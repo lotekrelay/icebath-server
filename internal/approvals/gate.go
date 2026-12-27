@@ -31,18 +31,21 @@ func (a *Approvals) reader(cfg *config.Config) *detect.Reader {
 	return a.readerIn(cfg, nil)
 }
 
-// readerIn creates a command detector configured for cfg and optional carried shell state (nil when starting fresh).
+// readerIn creates a command detector configured for cfg and optional carried shell state (nil when starting fresh). It reads a call
+// spliced from quoted pieces against every route the self-protection guard knows, so a call to a procedure that runs slash commands counts
+// the same as a call to a core control route.
 func (a *Approvals) readerIn(cfg *config.Config, carried *shell.Carried) *detect.Reader {
-	return newReader(cfg, carried)
+	return newReader(cfg, carried, a.guard().Routes)
 }
 
-// newReader builds a command detector for cfg and optional carried shell state (nil when starting fresh).
-func newReader(cfg *config.Config, carried *shell.Carried) *detect.Reader {
+// newReader builds a command detector for cfg and optional carried shell state (nil when starting fresh), which reads spliced calls
+// against routes, or only against the core services' control routes when routes is nil.
+func newReader(cfg *config.Config, carried *shell.Carried, routes detect.Routes) *detect.Reader {
 	homes := []string{cfg.Dir(), cfg.ProfileDir(cfg.Profile())}
 	for _, dir := range homes[:2] {
 		homes = append(homes, fsx.Resolved(dir))
 	}
-	return detect.New(detect.Options{Profile: cfg.Profile(), Homes: homes, Secrets: cfg.Secrets(), Carried: carried})
+	return detect.New(detect.Options{Profile: cfg.Profile(), Homes: homes, Secrets: cfg.Secrets(), Carried: carried, Routes: routes})
 }
 
 // display redacts secrets and reveals hidden characters in text before showing it in an approval prompt.
@@ -801,7 +804,7 @@ func (a *Approvals) Recipe(ctx context.Context, c Context, command, cwd string, 
 
 // Identity returns a canonical JSON key covering every rule input for command so equivalent commands share the same identity.
 func Identity(cfg *config.Config, command string) string {
-	r := newReader(cfg, nil)
+	r := newReader(cfg, nil, nil)
 	key, _ := json.Marshal([]any{r.Hardline(command), r.Dangerous(command), r.Contents(command), r.ScanIncomplete(command),
 		r.RemoteWrites(command), r.SudoStdin(command, cfg.GetString(terminalconfig.SudoPassword) != ""), deletesRuntime(cfg, command, ""),
 		userDeny(r, cfg, command), allowlistEntry(cfg, command)})

@@ -15,17 +15,18 @@ import (
 )
 
 // Register registers the OpenCode Zen and OpenCode Go model listings.
-func Register(registry *models.Registry) {
-	registry.Register(models.Listing{Provider: opencodezenconfig.ZenName, Read: Read})
-	registry.Register(models.Listing{Provider: opencodezenconfig.GoName, Read: Read})
+func Register(registry *models.Registry, providers *provider.Registry) {
+	read := func(item map[string]any, facts *provider.Facts) { Read(item, facts, providers.APIOfEndpoint) }
+	registry.Register(models.Listing{Provider: opencodezenconfig.ZenName, Read: read})
+	registry.Register(models.Listing{Provider: opencodezenconfig.GoName, Read: read})
 }
 
 // relay is the placeholder vendor name used by OpenCode listings instead of the model's creator.
 const relay = "opencode"
 
 // Read parses an OpenCode model listing entry into facts (APIs, token limits, capabilities, modalities, and pricing).
-// Unexpected field shapes are logged and ignored.
-func Read(item map[string]any, facts *provider.Facts) {
+// Unexpected field shapes are logged and ignored. The speaks function returns the API mode served at an endpoint path.
+func Read(item map[string]any, facts *provider.Facts, speaks func(path string) provider.APIMode) {
 	if strings.EqualFold(facts.Vendor, relay) {
 		facts.Vendor = ""
 	}
@@ -45,7 +46,7 @@ func Read(item map[string]any, facts *provider.Facts) {
 			facts.Price = price(cost)
 		}
 	}
-	apis(item, facts)
+	apis(item, facts, speaks)
 	switch capabilities := item["capabilities"].(type) {
 	case map[string]any:
 		abilities(capabilities, facts)
@@ -73,7 +74,7 @@ func media(names []string) []string {
 }
 
 // apis populates supported APIs (prioritizing recommended_api) and sets the reasoning field from the first entry that specifies one.
-func apis(item map[string]any, facts *provider.Facts) {
+func apis(item map[string]any, facts *provider.Facts, speaks func(path string) provider.APIMode) {
 	served, ok := item["api"].(map[string]any)
 	if !ok {
 		if item["api"] != nil {
@@ -88,7 +89,7 @@ func apis(item map[string]any, facts *provider.Facts) {
 		}
 	}
 	for _, name := range names {
-		api := apiOf(name)
+		api := apiOf(name, speaks)
 		if api == "" {
 			continue
 		}
@@ -104,8 +105,8 @@ func apis(item map[string]any, facts *provider.Facts) {
 }
 
 // apiOf maps an OpenCode API identifier (such as "chat-completions" or "generate-content") to a supported APIMode.
-func apiOf(name string) provider.APIMode {
-	return cmp.Or(provider.APIOfEndpoint(strings.ReplaceAll(name, "-", "/")), provider.APIOfEndpoint(strings.ReplaceAll(name, "-", "")))
+func apiOf(name string, speaks func(path string) provider.APIMode) provider.APIMode {
+	return cmp.Or(speaks(strings.ReplaceAll(name, "-", "/")), speaks(strings.ReplaceAll(name, "-", "")))
 }
 
 // abilities extracts tool, structured output, temperature, caching, and reasoning flags from capabilities.

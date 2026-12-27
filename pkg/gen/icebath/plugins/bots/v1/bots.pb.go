@@ -3178,135 +3178,6 @@ func (x *UnpauseResponse) GetPaused() bool {
 	return false
 }
 
-// Request for running a /bots slash command.
-type CommandRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Acting profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Caller session ID, which provides the target profile context.
-	Session string `protobuf:"bytes,2,opt,name=session,proto3" json:"session,omitempty"`
-	// Words after /bots.
-	Words string `protobuf:"bytes,3,opt,name=words,proto3" json:"words,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[44]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[44]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_bots_v1_bots_proto_rawDescGZIP(), []int{44}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetSession() string {
-	if x != nil {
-		return x.Session
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetWords() string {
-	if x != nil {
-		return x.Words
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// Output from a /bots slash command.
-type CommandResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if the command syntax was valid.
-	Ok bool `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
-	// Command output, or the refusal in words.
-	Output        string `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[45]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[45]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_bots_v1_bots_proto_rawDescGZIP(), []int{45}
-}
-
-func (x *CommandResponse) GetOk() bool {
-	if x != nil {
-		return x.Ok
-	}
-	return false
-}
-
-func (x *CommandResponse) GetOutput() string {
-	if x != nil {
-		return x.Output
-	}
-	return ""
-}
-
 // Request for watching the bot roster.
 type WatchRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3322,7 +3193,7 @@ type WatchRequest struct {
 
 func (x *WatchRequest) Reset() {
 	*x = WatchRequest{}
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[46]
+	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3334,7 +3205,7 @@ func (x *WatchRequest) String() string {
 func (*WatchRequest) ProtoMessage() {}
 
 func (x *WatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[46]
+	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3347,7 +3218,7 @@ func (x *WatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchRequest.ProtoReflect.Descriptor instead.
 func (*WatchRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_bots_v1_bots_proto_rawDescGZIP(), []int{46}
+	return file_icebath_plugins_bots_v1_bots_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *WatchRequest) GetProfile() string {
@@ -3386,7 +3257,7 @@ type WatchResponse struct {
 
 func (x *WatchResponse) Reset() {
 	*x = WatchResponse{}
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[47]
+	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3398,7 +3269,7 @@ func (x *WatchResponse) String() string {
 func (*WatchResponse) ProtoMessage() {}
 
 func (x *WatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[47]
+	mi := &file_icebath_plugins_bots_v1_bots_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3411,7 +3282,7 @@ func (x *WatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchResponse.ProtoReflect.Descriptor instead.
 func (*WatchResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_bots_v1_bots_proto_rawDescGZIP(), []int{47}
+	return file_icebath_plugins_bots_v1_bots_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *WatchResponse) GetRoster() *RosterResponse {
@@ -3672,16 +3543,7 @@ const file_icebath_plugins_bots_v1_bots_proto_rawDesc = "" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x10\n" +
 	"\x03bot\x18\x02 \x01(\tR\x03bot\")\n" +
 	"\x0fUnpauseResponse\x12\x16\n" +
-	"\x06paused\x18\x01 \x01(\bR\x06paused\"y\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x18\n" +
-	"\asession\x18\x02 \x01(\tR\asession\x12\x14\n" +
-	"\x05words\x18\x03 \x01(\tR\x05words\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"9\n" +
-	"\x0fCommandResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x16\n" +
-	"\x06output\x18\x02 \x01(\tR\x06output\"V\n" +
+	"\x06paused\x18\x01 \x01(\bR\x06paused\"V\n" +
 	"\fWatchRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x10\n" +
 	"\x03bot\x18\x02 \x01(\tR\x03bot\x12\x1a\n" +
@@ -3689,7 +3551,7 @@ const file_icebath_plugins_bots_v1_bots_proto_rawDesc = "" +
 	"\rWatchResponse\x12?\n" +
 	"\x06roster\x18\x01 \x01(\v2'.icebath.plugins.bots.v1.RosterResponseR\x06roster\x126\n" +
 	"\x03bot\x18\x02 \x01(\v2$.icebath.plugins.bots.v1.BotResponseR\x03bot\x12!\n" +
-	"\fsnapshot_end\x18\x03 \x01(\bR\vsnapshotEnd2\x95\x0f\n" +
+	"\fsnapshot_end\x18\x03 \x01(\bR\vsnapshotEnd2\xae\x0e\n" +
 	"\vBotsService\x12b\n" +
 	"\x06Roster\x12&.icebath.plugins.bots.v1.RosterRequest\x1a'.icebath.plugins.bots.v1.RosterResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Y\n" +
 	"\x03Bot\x12#.icebath.plugins.bots.v1.BotRequest\x1a$.icebath.plugins.bots.v1.BotResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12U\n" +
@@ -3702,8 +3564,7 @@ const file_icebath_plugins_bots_v1_bots_proto_rawDesc = "" +
 	"\aMessage\x12'.icebath.plugins.bots.v1.MessageRequest\x1a(.icebath.plugins.bots.v1.MessageResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12X\n" +
 	"\x04Stop\x12$.icebath.plugins.bots.v1.StopRequest\x1a%.icebath.plugins.bots.v1.StopResponse\"\x03\x90\x02\x02\x12^\n" +
 	"\x06Resend\x12&.icebath.plugins.bots.v1.ResendRequest\x1a'.icebath.plugins.bots.v1.ResendResponse\"\x03\x90\x02\x02\x12a\n" +
-	"\aUnpause\x12'.icebath.plugins.bots.v1.UnpauseRequest\x1a(.icebath.plugins.bots.v1.UnpauseResponse\"\x03\x90\x02\x02\x12e\n" +
-	"\aCommand\x12'.icebath.plugins.bots.v1.CommandRequest\x1a(.icebath.plugins.bots.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12j\n" +
+	"\aUnpause\x12'.icebath.plugins.bots.v1.UnpauseRequest\x1a(.icebath.plugins.bots.v1.UnpauseResponse\"\x03\x90\x02\x02\x12j\n" +
 	"\n" +
 	"Deliveries\x12*.icebath.plugins.bots.v1.DeliveriesRequest\x1a+.icebath.plugins.bots.v1.DeliveriesResponse\"\x03\x90\x02\x02\x12X\n" +
 	"\x04Sync\x12$.icebath.plugins.bots.v1.SyncRequest\x1a%.icebath.plugins.bots.v1.SyncResponse\"\x03\x90\x02\x02\x12[\n" +
@@ -3726,7 +3587,7 @@ func file_icebath_plugins_bots_v1_bots_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_bots_v1_bots_proto_rawDescData
 }
 
-var file_icebath_plugins_bots_v1_bots_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
+var file_icebath_plugins_bots_v1_bots_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_icebath_plugins_bots_v1_bots_proto_goTypes = []any{
 	(*Bot)(nil),                   // 0: icebath.plugins.bots.v1.Bot
 	(*Chat)(nil),                  // 1: icebath.plugins.bots.v1.Chat
@@ -3772,27 +3633,25 @@ var file_icebath_plugins_bots_v1_bots_proto_goTypes = []any{
 	(*ResendResponse)(nil),        // 41: icebath.plugins.bots.v1.ResendResponse
 	(*UnpauseRequest)(nil),        // 42: icebath.plugins.bots.v1.UnpauseRequest
 	(*UnpauseResponse)(nil),       // 43: icebath.plugins.bots.v1.UnpauseResponse
-	(*CommandRequest)(nil),        // 44: icebath.plugins.bots.v1.CommandRequest
-	(*CommandResponse)(nil),       // 45: icebath.plugins.bots.v1.CommandResponse
-	(*WatchRequest)(nil),          // 46: icebath.plugins.bots.v1.WatchRequest
-	(*WatchResponse)(nil),         // 47: icebath.plugins.bots.v1.WatchResponse
-	(*timestamppb.Timestamp)(nil), // 48: google.protobuf.Timestamp
+	(*WatchRequest)(nil),          // 44: icebath.plugins.bots.v1.WatchRequest
+	(*WatchResponse)(nil),         // 45: icebath.plugins.bots.v1.WatchResponse
+	(*timestamppb.Timestamp)(nil), // 46: google.protobuf.Timestamp
 }
 var file_icebath_plugins_bots_v1_bots_proto_depIdxs = []int32{
 	1,  // 0: icebath.plugins.bots.v1.Bot.chat:type_name -> icebath.plugins.bots.v1.Chat
 	2,  // 1: icebath.plugins.bots.v1.Bot.standing:type_name -> icebath.plugins.bots.v1.Standing
 	1,  // 2: icebath.plugins.bots.v1.Bot.newest:type_name -> icebath.plugins.bots.v1.Chat
-	48, // 3: icebath.plugins.bots.v1.Chat.active:type_name -> google.protobuf.Timestamp
-	48, // 4: icebath.plugins.bots.v1.Standing.paused:type_name -> google.protobuf.Timestamp
+	46, // 3: icebath.plugins.bots.v1.Chat.active:type_name -> google.protobuf.Timestamp
+	46, // 4: icebath.plugins.bots.v1.Standing.paused:type_name -> google.protobuf.Timestamp
 	3,  // 5: icebath.plugins.bots.v1.Standing.last:type_name -> icebath.plugins.bots.v1.Message
-	48, // 6: icebath.plugins.bots.v1.Message.created:type_name -> google.protobuf.Timestamp
-	48, // 7: icebath.plugins.bots.v1.Message.started:type_name -> google.protobuf.Timestamp
-	48, // 8: icebath.plugins.bots.v1.Message.ended:type_name -> google.protobuf.Timestamp
-	48, // 9: icebath.plugins.bots.v1.Message.until:type_name -> google.protobuf.Timestamp
-	48, // 10: icebath.plugins.bots.v1.Delivery.since:type_name -> google.protobuf.Timestamp
+	46, // 6: icebath.plugins.bots.v1.Message.created:type_name -> google.protobuf.Timestamp
+	46, // 7: icebath.plugins.bots.v1.Message.started:type_name -> google.protobuf.Timestamp
+	46, // 8: icebath.plugins.bots.v1.Message.ended:type_name -> google.protobuf.Timestamp
+	46, // 9: icebath.plugins.bots.v1.Message.until:type_name -> google.protobuf.Timestamp
+	46, // 10: icebath.plugins.bots.v1.Delivery.since:type_name -> google.protobuf.Timestamp
 	4,  // 11: icebath.plugins.bots.v1.DeliveriesResponse.deliveries:type_name -> icebath.plugins.bots.v1.Delivery
 	7,  // 12: icebath.plugins.bots.v1.SyncRequest.agents:type_name -> icebath.plugins.bots.v1.Agent
-	48, // 13: icebath.plugins.bots.v1.Envelope.created:type_name -> google.protobuf.Timestamp
+	46, // 13: icebath.plugins.bots.v1.Envelope.created:type_name -> google.protobuf.Timestamp
 	10, // 14: icebath.plugins.bots.v1.DrainResponse.envelopes:type_name -> icebath.plugins.bots.v1.Envelope
 	3,  // 15: icebath.plugins.bots.v1.ReplyResponse.message:type_name -> icebath.plugins.bots.v1.Message
 	3,  // 16: icebath.plugins.bots.v1.DeliverResponse.message:type_name -> icebath.plugins.bots.v1.Message
@@ -3802,7 +3661,7 @@ var file_icebath_plugins_bots_v1_bots_proto_depIdxs = []int32{
 	3,  // 20: icebath.plugins.bots.v1.BotResponse.messages:type_name -> icebath.plugins.bots.v1.Message
 	0,  // 21: icebath.plugins.bots.v1.AddResponse.bot:type_name -> icebath.plugins.bots.v1.Bot
 	3,  // 22: icebath.plugins.bots.v1.SendResponse.message:type_name -> icebath.plugins.bots.v1.Message
-	48, // 23: icebath.plugins.bots.v1.MessagesRequest.before:type_name -> google.protobuf.Timestamp
+	46, // 23: icebath.plugins.bots.v1.MessagesRequest.before:type_name -> google.protobuf.Timestamp
 	3,  // 24: icebath.plugins.bots.v1.MessagesResponse.messages:type_name -> icebath.plugins.bots.v1.Message
 	3,  // 25: icebath.plugins.bots.v1.MessageResponse.message:type_name -> icebath.plugins.bots.v1.Message
 	3,  // 26: icebath.plugins.bots.v1.StopResponse.message:type_name -> icebath.plugins.bots.v1.Message
@@ -3821,36 +3680,34 @@ var file_icebath_plugins_bots_v1_bots_proto_depIdxs = []int32{
 	38, // 39: icebath.plugins.bots.v1.BotsService.Stop:input_type -> icebath.plugins.bots.v1.StopRequest
 	40, // 40: icebath.plugins.bots.v1.BotsService.Resend:input_type -> icebath.plugins.bots.v1.ResendRequest
 	42, // 41: icebath.plugins.bots.v1.BotsService.Unpause:input_type -> icebath.plugins.bots.v1.UnpauseRequest
-	44, // 42: icebath.plugins.bots.v1.BotsService.Command:input_type -> icebath.plugins.bots.v1.CommandRequest
-	5,  // 43: icebath.plugins.bots.v1.BotsService.Deliveries:input_type -> icebath.plugins.bots.v1.DeliveriesRequest
-	8,  // 44: icebath.plugins.bots.v1.BotsService.Sync:input_type -> icebath.plugins.bots.v1.SyncRequest
-	11, // 45: icebath.plugins.bots.v1.BotsService.Drain:input_type -> icebath.plugins.bots.v1.DrainRequest
-	13, // 46: icebath.plugins.bots.v1.BotsService.Outbox:input_type -> icebath.plugins.bots.v1.OutboxRequest
-	15, // 47: icebath.plugins.bots.v1.BotsService.Reply:input_type -> icebath.plugins.bots.v1.ReplyRequest
-	17, // 48: icebath.plugins.bots.v1.BotsService.Deliver:input_type -> icebath.plugins.bots.v1.DeliverRequest
-	46, // 49: icebath.plugins.bots.v1.BotsService.Watch:input_type -> icebath.plugins.bots.v1.WatchRequest
-	21, // 50: icebath.plugins.bots.v1.BotsService.Roster:output_type -> icebath.plugins.bots.v1.RosterResponse
-	23, // 51: icebath.plugins.bots.v1.BotsService.Bot:output_type -> icebath.plugins.bots.v1.BotResponse
-	25, // 52: icebath.plugins.bots.v1.BotsService.Add:output_type -> icebath.plugins.bots.v1.AddResponse
-	27, // 53: icebath.plugins.bots.v1.BotsService.Remove:output_type -> icebath.plugins.bots.v1.RemoveResponse
-	29, // 54: icebath.plugins.bots.v1.BotsService.Chat:output_type -> icebath.plugins.bots.v1.ChatResponse
-	31, // 55: icebath.plugins.bots.v1.BotsService.Fresh:output_type -> icebath.plugins.bots.v1.FreshResponse
-	33, // 56: icebath.plugins.bots.v1.BotsService.Send:output_type -> icebath.plugins.bots.v1.SendResponse
-	35, // 57: icebath.plugins.bots.v1.BotsService.Messages:output_type -> icebath.plugins.bots.v1.MessagesResponse
-	37, // 58: icebath.plugins.bots.v1.BotsService.Message:output_type -> icebath.plugins.bots.v1.MessageResponse
-	39, // 59: icebath.plugins.bots.v1.BotsService.Stop:output_type -> icebath.plugins.bots.v1.StopResponse
-	41, // 60: icebath.plugins.bots.v1.BotsService.Resend:output_type -> icebath.plugins.bots.v1.ResendResponse
-	43, // 61: icebath.plugins.bots.v1.BotsService.Unpause:output_type -> icebath.plugins.bots.v1.UnpauseResponse
-	45, // 62: icebath.plugins.bots.v1.BotsService.Command:output_type -> icebath.plugins.bots.v1.CommandResponse
-	6,  // 63: icebath.plugins.bots.v1.BotsService.Deliveries:output_type -> icebath.plugins.bots.v1.DeliveriesResponse
-	9,  // 64: icebath.plugins.bots.v1.BotsService.Sync:output_type -> icebath.plugins.bots.v1.SyncResponse
-	12, // 65: icebath.plugins.bots.v1.BotsService.Drain:output_type -> icebath.plugins.bots.v1.DrainResponse
-	14, // 66: icebath.plugins.bots.v1.BotsService.Outbox:output_type -> icebath.plugins.bots.v1.OutboxResponse
-	16, // 67: icebath.plugins.bots.v1.BotsService.Reply:output_type -> icebath.plugins.bots.v1.ReplyResponse
-	18, // 68: icebath.plugins.bots.v1.BotsService.Deliver:output_type -> icebath.plugins.bots.v1.DeliverResponse
-	47, // 69: icebath.plugins.bots.v1.BotsService.Watch:output_type -> icebath.plugins.bots.v1.WatchResponse
-	50, // [50:70] is the sub-list for method output_type
-	30, // [30:50] is the sub-list for method input_type
+	5,  // 42: icebath.plugins.bots.v1.BotsService.Deliveries:input_type -> icebath.plugins.bots.v1.DeliveriesRequest
+	8,  // 43: icebath.plugins.bots.v1.BotsService.Sync:input_type -> icebath.plugins.bots.v1.SyncRequest
+	11, // 44: icebath.plugins.bots.v1.BotsService.Drain:input_type -> icebath.plugins.bots.v1.DrainRequest
+	13, // 45: icebath.plugins.bots.v1.BotsService.Outbox:input_type -> icebath.plugins.bots.v1.OutboxRequest
+	15, // 46: icebath.plugins.bots.v1.BotsService.Reply:input_type -> icebath.plugins.bots.v1.ReplyRequest
+	17, // 47: icebath.plugins.bots.v1.BotsService.Deliver:input_type -> icebath.plugins.bots.v1.DeliverRequest
+	44, // 48: icebath.plugins.bots.v1.BotsService.Watch:input_type -> icebath.plugins.bots.v1.WatchRequest
+	21, // 49: icebath.plugins.bots.v1.BotsService.Roster:output_type -> icebath.plugins.bots.v1.RosterResponse
+	23, // 50: icebath.plugins.bots.v1.BotsService.Bot:output_type -> icebath.plugins.bots.v1.BotResponse
+	25, // 51: icebath.plugins.bots.v1.BotsService.Add:output_type -> icebath.plugins.bots.v1.AddResponse
+	27, // 52: icebath.plugins.bots.v1.BotsService.Remove:output_type -> icebath.plugins.bots.v1.RemoveResponse
+	29, // 53: icebath.plugins.bots.v1.BotsService.Chat:output_type -> icebath.plugins.bots.v1.ChatResponse
+	31, // 54: icebath.plugins.bots.v1.BotsService.Fresh:output_type -> icebath.plugins.bots.v1.FreshResponse
+	33, // 55: icebath.plugins.bots.v1.BotsService.Send:output_type -> icebath.plugins.bots.v1.SendResponse
+	35, // 56: icebath.plugins.bots.v1.BotsService.Messages:output_type -> icebath.plugins.bots.v1.MessagesResponse
+	37, // 57: icebath.plugins.bots.v1.BotsService.Message:output_type -> icebath.plugins.bots.v1.MessageResponse
+	39, // 58: icebath.plugins.bots.v1.BotsService.Stop:output_type -> icebath.plugins.bots.v1.StopResponse
+	41, // 59: icebath.plugins.bots.v1.BotsService.Resend:output_type -> icebath.plugins.bots.v1.ResendResponse
+	43, // 60: icebath.plugins.bots.v1.BotsService.Unpause:output_type -> icebath.plugins.bots.v1.UnpauseResponse
+	6,  // 61: icebath.plugins.bots.v1.BotsService.Deliveries:output_type -> icebath.plugins.bots.v1.DeliveriesResponse
+	9,  // 62: icebath.plugins.bots.v1.BotsService.Sync:output_type -> icebath.plugins.bots.v1.SyncResponse
+	12, // 63: icebath.plugins.bots.v1.BotsService.Drain:output_type -> icebath.plugins.bots.v1.DrainResponse
+	14, // 64: icebath.plugins.bots.v1.BotsService.Outbox:output_type -> icebath.plugins.bots.v1.OutboxResponse
+	16, // 65: icebath.plugins.bots.v1.BotsService.Reply:output_type -> icebath.plugins.bots.v1.ReplyResponse
+	18, // 66: icebath.plugins.bots.v1.BotsService.Deliver:output_type -> icebath.plugins.bots.v1.DeliverResponse
+	45, // 67: icebath.plugins.bots.v1.BotsService.Watch:output_type -> icebath.plugins.bots.v1.WatchResponse
+	49, // [49:68] is the sub-list for method output_type
+	30, // [30:49] is the sub-list for method input_type
 	30, // [30:30] is the sub-list for extension type_name
 	30, // [30:30] is the sub-list for extension extendee
 	0,  // [0:30] is the sub-list for field type_name
@@ -3870,7 +3727,7 @@ func file_icebath_plugins_bots_v1_bots_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_bots_v1_bots_proto_rawDesc), len(file_icebath_plugins_bots_v1_bots_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   48,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -104,7 +104,10 @@ type Hook struct {
 	// Where the webhook's answers go, labelled for a person: one label per address of deliver, joined by ", ", as RunnerService labels
 	// addresses ("Nowhere" for local, "Origin", "Every home chat", a target's title, with its suffix when the address has one), and
 	// "Scheduled job" with the job's title for a webhook that fires a scheduled job.
-	DeliverShown  string `protobuf:"bytes,37,opt,name=deliver_shown,json=deliverShown,proto3" json:"deliver_shown,omitempty"`
+	DeliverShown string `protobuf:"bytes,37,opt,name=deliver_shown,json=deliverShown,proto3" json:"deliver_shown,omitempty"`
+	// Owner key for the webhook's external subscriptions, which RenewRequest.owner takes. Empty when the webhook's kind does not keep
+	// external subscriptions (Kind.renews false).
+	RenewalOwner  string `protobuf:"bytes,38,opt,name=renewal_owner,json=renewalOwner,proto3" json:"renewal_owner,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -398,6 +401,68 @@ func (x *Hook) GetDeliverShown() string {
 	return ""
 }
 
+func (x *Hook) GetRenewalOwner() string {
+	if x != nil {
+		return x.RenewalOwner
+	}
+	return ""
+}
+
+// An owner of external subscriptions, such as a Microsoft Graph webhook or another profile feature that watches Microsoft Graph.
+type Owner struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Key RenewRequest.owner takes.
+	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// Title for a person.
+	Title         string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Owner) Reset() {
+	*x = Owner{}
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Owner) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Owner) ProtoMessage() {}
+
+func (x *Owner) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Owner.ProtoReflect.Descriptor instead.
+func (*Owner) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Owner) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *Owner) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
 // Supported webhook signature scheme.
 type Scheme struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -416,7 +481,7 @@ type Scheme struct {
 
 func (x *Scheme) Reset() {
 	*x = Scheme{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[1]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -428,7 +493,7 @@ func (x *Scheme) String() string {
 func (*Scheme) ProtoMessage() {}
 
 func (x *Scheme) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[1]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -441,7 +506,7 @@ func (x *Scheme) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Scheme.ProtoReflect.Descriptor instead.
 func (*Scheme) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{1}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Scheme) GetName() string {
@@ -500,7 +565,7 @@ type Kind struct {
 
 func (x *Kind) Reset() {
 	*x = Kind{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[2]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -512,7 +577,7 @@ func (x *Kind) String() string {
 func (*Kind) ProtoMessage() {}
 
 func (x *Kind) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[2]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -525,7 +590,7 @@ func (x *Kind) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Kind.ProtoReflect.Descriptor instead.
 func (*Kind) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{2}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Kind) GetName() string {
@@ -591,7 +656,7 @@ type Listener struct {
 
 func (x *Listener) Reset() {
 	*x = Listener{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[3]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -603,7 +668,7 @@ func (x *Listener) String() string {
 func (*Listener) ProtoMessage() {}
 
 func (x *Listener) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[3]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -616,7 +681,7 @@ func (x *Listener) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Listener.ProtoReflect.Descriptor instead.
 func (*Listener) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{3}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Listener) GetEnabled() bool {
@@ -679,7 +744,7 @@ type ListRequest struct {
 
 func (x *ListRequest) Reset() {
 	*x = ListRequest{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[4]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -691,7 +756,7 @@ func (x *ListRequest) String() string {
 func (*ListRequest) ProtoMessage() {}
 
 func (x *ListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[4]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -704,7 +769,7 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
 func (*ListRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{4}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListRequest) GetProfile() string {
@@ -728,7 +793,7 @@ type Job struct {
 
 func (x *Job) Reset() {
 	*x = Job{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[5]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -740,7 +805,7 @@ func (x *Job) String() string {
 func (*Job) ProtoMessage() {}
 
 func (x *Job) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[5]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -753,7 +818,7 @@ func (x *Job) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Job.ProtoReflect.Descriptor instead.
 func (*Job) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{5}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Job) GetId() string {
@@ -789,14 +854,16 @@ type ListResponse struct {
 	// Available webhook kinds.
 	Kinds []*Kind `protobuf:"bytes,4,rep,name=kinds,proto3" json:"kinds,omitempty"`
 	// Supported signature schemes, starting with "auto".
-	Schemes       []*Scheme `protobuf:"bytes,5,rep,name=schemes,proto3" json:"schemes,omitempty"`
+	Schemes []*Scheme `protobuf:"bytes,5,rep,name=schemes,proto3" json:"schemes,omitempty"`
+	// Owners of the external subscriptions that renewing kinds keep in the profile, both webhooks and other features.
+	Owners        []*Owner `protobuf:"bytes,6,rep,name=owners,proto3" json:"owners,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListResponse) Reset() {
 	*x = ListResponse{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[6]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -808,7 +875,7 @@ func (x *ListResponse) String() string {
 func (*ListResponse) ProtoMessage() {}
 
 func (x *ListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[6]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -821,7 +888,7 @@ func (x *ListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResponse.ProtoReflect.Descriptor instead.
 func (*ListResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{6}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListResponse) GetHooks() []*Hook {
@@ -859,6 +926,13 @@ func (x *ListResponse) GetSchemes() []*Scheme {
 	return nil
 }
 
+func (x *ListResponse) GetOwners() []*Owner {
+	if x != nil {
+		return x.Owners
+	}
+	return nil
+}
+
 // Creates or changes a webhook.
 type SaveRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -882,7 +956,7 @@ type SaveRequest struct {
 
 func (x *SaveRequest) Reset() {
 	*x = SaveRequest{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[7]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -894,7 +968,7 @@ func (x *SaveRequest) String() string {
 func (*SaveRequest) ProtoMessage() {}
 
 func (x *SaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[7]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -907,7 +981,7 @@ func (x *SaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRequest.ProtoReflect.Descriptor instead.
 func (*SaveRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{7}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SaveRequest) GetProfile() string {
@@ -965,7 +1039,7 @@ type SaveResponse struct {
 
 func (x *SaveResponse) Reset() {
 	*x = SaveResponse{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[8]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -977,7 +1051,7 @@ func (x *SaveResponse) String() string {
 func (*SaveResponse) ProtoMessage() {}
 
 func (x *SaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[8]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -990,7 +1064,7 @@ func (x *SaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveResponse.ProtoReflect.Descriptor instead.
 func (*SaveResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{8}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SaveResponse) GetHook() *Hook {
@@ -1023,7 +1097,7 @@ type NameRequest struct {
 
 func (x *NameRequest) Reset() {
 	*x = NameRequest{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[9]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1035,7 +1109,7 @@ func (x *NameRequest) String() string {
 func (*NameRequest) ProtoMessage() {}
 
 func (x *NameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[9]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1048,7 +1122,7 @@ func (x *NameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameRequest.ProtoReflect.Descriptor instead.
 func (*NameRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{9}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *NameRequest) GetProfile() string {
@@ -1081,7 +1155,7 @@ type RemoveResponse struct {
 
 func (x *RemoveResponse) Reset() {
 	*x = RemoveResponse{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[10]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1093,7 +1167,7 @@ func (x *RemoveResponse) String() string {
 func (*RemoveResponse) ProtoMessage() {}
 
 func (x *RemoveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[10]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1106,7 +1180,7 @@ func (x *RemoveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveResponse.ProtoReflect.Descriptor instead.
 func (*RemoveResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{10}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{11}
 }
 
 // Sends a test event.
@@ -1129,7 +1203,7 @@ type TestRequest struct {
 
 func (x *TestRequest) Reset() {
 	*x = TestRequest{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[11]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1215,7 @@ func (x *TestRequest) String() string {
 func (*TestRequest) ProtoMessage() {}
 
 func (x *TestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[11]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1228,7 @@ func (x *TestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestRequest.ProtoReflect.Descriptor instead.
 func (*TestRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{11}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TestRequest) GetProfile() string {
@@ -1207,7 +1281,7 @@ type TestResponse struct {
 
 func (x *TestResponse) Reset() {
 	*x = TestResponse{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[12]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1219,7 +1293,7 @@ func (x *TestResponse) String() string {
 func (*TestResponse) ProtoMessage() {}
 
 func (x *TestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[12]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1232,7 +1306,7 @@ func (x *TestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestResponse.ProtoReflect.Descriptor instead.
 func (*TestResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{12}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *TestResponse) GetStatus() int32 {
@@ -1283,7 +1357,7 @@ type Delivery struct {
 
 func (x *Delivery) Reset() {
 	*x = Delivery{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[13]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1295,7 +1369,7 @@ func (x *Delivery) String() string {
 func (*Delivery) ProtoMessage() {}
 
 func (x *Delivery) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[13]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1308,7 +1382,7 @@ func (x *Delivery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Delivery.ProtoReflect.Descriptor instead.
 func (*Delivery) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{13}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Delivery) GetId() string {
@@ -1394,7 +1468,7 @@ type DeliveriesRequest struct {
 
 func (x *DeliveriesRequest) Reset() {
 	*x = DeliveriesRequest{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[14]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1406,7 +1480,7 @@ func (x *DeliveriesRequest) String() string {
 func (*DeliveriesRequest) ProtoMessage() {}
 
 func (x *DeliveriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[14]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1419,7 +1493,7 @@ func (x *DeliveriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliveriesRequest.ProtoReflect.Descriptor instead.
 func (*DeliveriesRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{14}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DeliveriesRequest) GetProfile() string {
@@ -1447,7 +1521,7 @@ type DeliveriesResponse struct {
 
 func (x *DeliveriesResponse) Reset() {
 	*x = DeliveriesResponse{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[15]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1459,7 +1533,7 @@ func (x *DeliveriesResponse) String() string {
 func (*DeliveriesResponse) ProtoMessage() {}
 
 func (x *DeliveriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[15]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1472,7 +1546,7 @@ func (x *DeliveriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliveriesResponse.ProtoReflect.Descriptor instead.
 func (*DeliveriesResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{15}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeliveriesResponse) GetDeliveries() []*Delivery {
@@ -1482,20 +1556,93 @@ func (x *DeliveriesResponse) GetDeliveries() []*Delivery {
 	return nil
 }
 
-// The renewed webhook.
+// Asks to renew external subscriptions.
+type RenewRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name, the active profile when empty.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// Owner key for the subscriptions to renew (Owner.key, Hook.renewal_owner). Empty renews subscriptions for every owner in the profile.
+	Owner string `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+	// first one and does nothing twice. Empty sends every request as a new one.
+	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RenewRequest) Reset() {
+	*x = RenewRequest{}
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenewRequest) ProtoMessage() {}
+
+func (x *RenewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenewRequest.ProtoReflect.Descriptor instead.
+func (*RenewRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *RenewRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *RenewRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *RenewRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// Results of a renewal.
 type RenewResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The webhook after the renewal.
+	// The webhook after the renewal. Unset when the owner is not a webhook or the request left owner empty.
 	Hook *Hook `protobuf:"bytes,1,opt,name=hook,proto3" json:"hook,omitempty"`
 	// Human-readable renewal summary.
-	Said          string `protobuf:"bytes,2,opt,name=said,proto3" json:"said,omitempty"`
+	Said string `protobuf:"bytes,2,opt,name=said,proto3" json:"said,omitempty"`
+	// Renewed subscription IDs, the resources that got a new subscription, subscription IDs removed because nothing wants them, and
+	// subscription IDs that were missing at the service.
+	Renewed []string `protobuf:"bytes,3,rep,name=renewed,proto3" json:"renewed,omitempty"`
+	Created []string `protobuf:"bytes,4,rep,name=created,proto3" json:"created,omitempty"`
+	Removed []string `protobuf:"bytes,5,rep,name=removed,proto3" json:"removed,omitempty"`
+	Lost    []string `protobuf:"bytes,6,rep,name=lost,proto3" json:"lost,omitempty"`
+	// What went wrong with single subscriptions, each a sentence.
+	Problems      []string `protobuf:"bytes,7,rep,name=problems,proto3" json:"problems,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RenewResponse) Reset() {
 	*x = RenewResponse{}
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[16]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1507,7 +1654,7 @@ func (x *RenewResponse) String() string {
 func (*RenewResponse) ProtoMessage() {}
 
 func (x *RenewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[16]
+	mi := &file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1520,7 +1667,7 @@ func (x *RenewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenewResponse.ProtoReflect.Descriptor instead.
 func (*RenewResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{16}
+	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RenewResponse) GetHook() *Hook {
@@ -1537,11 +1684,46 @@ func (x *RenewResponse) GetSaid() string {
 	return ""
 }
 
+func (x *RenewResponse) GetRenewed() []string {
+	if x != nil {
+		return x.Renewed
+	}
+	return nil
+}
+
+func (x *RenewResponse) GetCreated() []string {
+	if x != nil {
+		return x.Created
+	}
+	return nil
+}
+
+func (x *RenewResponse) GetRemoved() []string {
+	if x != nil {
+		return x.Removed
+	}
+	return nil
+}
+
+func (x *RenewResponse) GetLost() []string {
+	if x != nil {
+		return x.Lost
+	}
+	return nil
+}
+
+func (x *RenewResponse) GetProblems() []string {
+	if x != nil {
+		return x.Problems
+	}
+	return nil
+}
+
 var File_icebath_plugins_webhooks_v1_webhooks_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_webhooks_v1_webhooks_proto_rawDesc = "" +
 	"\n" +
-	"*icebath/plugins/webhooks/v1/webhooks.proto\x12\x1bicebath.plugins.webhooks.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\"\xd4\b\n" +
+	"*icebath/plugins/webhooks/v1/webhooks.proto\x12\x1bicebath.plugins.webhooks.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\"\xf9\b\n" +
 	"\x04Hook\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
@@ -1583,7 +1765,11 @@ const file_icebath_plugins_webhooks_v1_webhooks_proto_rawDesc = "" +
 	"\x06mirror\x18\" \x01(\bR\x06mirror\x12\x1a\n" +
 	"\brevision\x18# \x01(\tR\brevision\x12\x14\n" +
 	"\x05agent\x18$ \x01(\tR\x05agent\x12#\n" +
-	"\rdeliver_shown\x18% \x01(\tR\fdeliverShown\"\x82\x01\n" +
+	"\rdeliver_shown\x18% \x01(\tR\fdeliverShown\x12#\n" +
+	"\rrenewal_owner\x18& \x01(\tR\frenewalOwner\"/\n" +
+	"\x05Owner\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\"\x82\x01\n" +
 	"\x06Scheme\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -1612,13 +1798,14 @@ const file_icebath_plugins_webhooks_v1_webhooks_proto_rawDesc = "" +
 	"\x03Job\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
-	"\bschedule\x18\x03 \x01(\tR\bschedule\"\xb8\x02\n" +
+	"\bschedule\x18\x03 \x01(\tR\bschedule\"\xf4\x02\n" +
 	"\fListResponse\x127\n" +
 	"\x05hooks\x18\x01 \x03(\v2!.icebath.plugins.webhooks.v1.HookR\x05hooks\x12A\n" +
 	"\blistener\x18\x02 \x01(\v2%.icebath.plugins.webhooks.v1.ListenerR\blistener\x124\n" +
 	"\x04jobs\x18\x03 \x03(\v2 .icebath.plugins.webhooks.v1.JobR\x04jobs\x127\n" +
 	"\x05kinds\x18\x04 \x03(\v2!.icebath.plugins.webhooks.v1.KindR\x05kinds\x12=\n" +
-	"\aschemes\x18\x05 \x03(\v2#.icebath.plugins.webhooks.v1.SchemeR\aschemes\"\xcd\x01\n" +
+	"\aschemes\x18\x05 \x03(\v2#.icebath.plugins.webhooks.v1.SchemeR\aschemes\x12:\n" +
+	"\x06owners\x18\x06 \x03(\v2\".icebath.plugins.webhooks.v1.OwnerR\x06owners\"\xcd\x01\n" +
 	"\vSaveRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1a\n" +
 	"\boriginal\x18\x02 \x01(\tR\boriginal\x125\n" +
@@ -1665,10 +1852,20 @@ const file_icebath_plugins_webhooks_v1_webhooks_proto_rawDesc = "" +
 	"\x12DeliveriesResponse\x12E\n" +
 	"\n" +
 	"deliveries\x18\x01 \x03(\v2%.icebath.plugins.webhooks.v1.DeliveryR\n" +
-	"deliveries\"Z\n" +
+	"deliveries\"]\n" +
+	"\fRenewRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
+	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\"\xd8\x01\n" +
 	"\rRenewResponse\x125\n" +
 	"\x04hook\x18\x01 \x01(\v2!.icebath.plugins.webhooks.v1.HookR\x04hook\x12\x12\n" +
-	"\x04said\x18\x02 \x01(\tR\x04said2\xc5\a\n" +
+	"\x04said\x18\x02 \x01(\tR\x04said\x12\x18\n" +
+	"\arenewed\x18\x03 \x03(\tR\arenewed\x12\x18\n" +
+	"\acreated\x18\x04 \x03(\tR\acreated\x12\x18\n" +
+	"\aremoved\x18\x05 \x03(\tR\aremoved\x12\x12\n" +
+	"\x04lost\x18\x06 \x03(\tR\x04lost\x12\x1a\n" +
+	"\bproblems\x18\a \x03(\tR\bproblems2\xc6\a\n" +
 	"\x0fWebhooksService\x12`\n" +
 	"\x04List\x12(.icebath.plugins.webhooks.v1.ListRequest\x1a).icebath.plugins.webhooks.v1.ListResponse\"\x03\x90\x02\x01\x12c\n" +
 	"\x05Watch\x12(.icebath.plugins.webhooks.v1.ListRequest\x1a).icebath.plugins.webhooks.v1.ListResponse\"\x03\x90\x02\x010\x01\x12y\n" +
@@ -1678,8 +1875,8 @@ const file_icebath_plugins_webhooks_v1_webhooks_proto_rawDesc = "" +
 	"\x06Rotate\x12(.icebath.plugins.webhooks.v1.NameRequest\x1a).icebath.plugins.webhooks.v1.SaveResponse\"\x03\x90\x02\x02\x12d\n" +
 	"\x04Test\x12(.icebath.plugins.webhooks.v1.TestRequest\x1a).icebath.plugins.webhooks.v1.TestResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12r\n" +
 	"\n" +
-	"Deliveries\x12..icebath.plugins.webhooks.v1.DeliveriesRequest\x1a/.icebath.plugins.webhooks.v1.DeliveriesResponse\"\x03\x90\x02\x01\x12f\n" +
-	"\x05Renew\x12(.icebath.plugins.webhooks.v1.NameRequest\x1a*.icebath.plugins.webhooks.v1.RenewResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x90\x02\n" +
+	"Deliveries\x12..icebath.plugins.webhooks.v1.DeliveriesRequest\x1a/.icebath.plugins.webhooks.v1.DeliveriesResponse\"\x03\x90\x02\x01\x12g\n" +
+	"\x05Renew\x12).icebath.plugins.webhooks.v1.RenewRequest\x1a*.icebath.plugins.webhooks.v1.RenewResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x90\x02\n" +
 	"\x1fcom.icebath.plugins.webhooks.v1B\rWebhooksProtoP\x01ZOgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/webhooks/v1;webhooksv1\xa2\x02\x03IPW\xaa\x02\x1bIcebath.Plugins.Webhooks.V1\xca\x02\x1bIcebath\\Plugins\\Webhooks\\V1\xe2\x02'Icebath\\Plugins\\Webhooks\\V1\\GPBMetadata\xea\x02\x1eIcebath::Plugins::Webhooks::V1b\x06proto3"
 
 var (
@@ -1694,63 +1891,66 @@ func file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_webhooks_v1_webhooks_proto_rawDescData
 }
 
-var file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_icebath_plugins_webhooks_v1_webhooks_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_icebath_plugins_webhooks_v1_webhooks_proto_goTypes = []any{
 	(*Hook)(nil),                  // 0: icebath.plugins.webhooks.v1.Hook
-	(*Scheme)(nil),                // 1: icebath.plugins.webhooks.v1.Scheme
-	(*Kind)(nil),                  // 2: icebath.plugins.webhooks.v1.Kind
-	(*Listener)(nil),              // 3: icebath.plugins.webhooks.v1.Listener
-	(*ListRequest)(nil),           // 4: icebath.plugins.webhooks.v1.ListRequest
-	(*Job)(nil),                   // 5: icebath.plugins.webhooks.v1.Job
-	(*ListResponse)(nil),          // 6: icebath.plugins.webhooks.v1.ListResponse
-	(*SaveRequest)(nil),           // 7: icebath.plugins.webhooks.v1.SaveRequest
-	(*SaveResponse)(nil),          // 8: icebath.plugins.webhooks.v1.SaveResponse
-	(*NameRequest)(nil),           // 9: icebath.plugins.webhooks.v1.NameRequest
-	(*RemoveResponse)(nil),        // 10: icebath.plugins.webhooks.v1.RemoveResponse
-	(*TestRequest)(nil),           // 11: icebath.plugins.webhooks.v1.TestRequest
-	(*TestResponse)(nil),          // 12: icebath.plugins.webhooks.v1.TestResponse
-	(*Delivery)(nil),              // 13: icebath.plugins.webhooks.v1.Delivery
-	(*DeliveriesRequest)(nil),     // 14: icebath.plugins.webhooks.v1.DeliveriesRequest
-	(*DeliveriesResponse)(nil),    // 15: icebath.plugins.webhooks.v1.DeliveriesResponse
-	(*RenewResponse)(nil),         // 16: icebath.plugins.webhooks.v1.RenewResponse
-	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(*Owner)(nil),                 // 1: icebath.plugins.webhooks.v1.Owner
+	(*Scheme)(nil),                // 2: icebath.plugins.webhooks.v1.Scheme
+	(*Kind)(nil),                  // 3: icebath.plugins.webhooks.v1.Kind
+	(*Listener)(nil),              // 4: icebath.plugins.webhooks.v1.Listener
+	(*ListRequest)(nil),           // 5: icebath.plugins.webhooks.v1.ListRequest
+	(*Job)(nil),                   // 6: icebath.plugins.webhooks.v1.Job
+	(*ListResponse)(nil),          // 7: icebath.plugins.webhooks.v1.ListResponse
+	(*SaveRequest)(nil),           // 8: icebath.plugins.webhooks.v1.SaveRequest
+	(*SaveResponse)(nil),          // 9: icebath.plugins.webhooks.v1.SaveResponse
+	(*NameRequest)(nil),           // 10: icebath.plugins.webhooks.v1.NameRequest
+	(*RemoveResponse)(nil),        // 11: icebath.plugins.webhooks.v1.RemoveResponse
+	(*TestRequest)(nil),           // 12: icebath.plugins.webhooks.v1.TestRequest
+	(*TestResponse)(nil),          // 13: icebath.plugins.webhooks.v1.TestResponse
+	(*Delivery)(nil),              // 14: icebath.plugins.webhooks.v1.Delivery
+	(*DeliveriesRequest)(nil),     // 15: icebath.plugins.webhooks.v1.DeliveriesRequest
+	(*DeliveriesResponse)(nil),    // 16: icebath.plugins.webhooks.v1.DeliveriesResponse
+	(*RenewRequest)(nil),          // 17: icebath.plugins.webhooks.v1.RenewRequest
+	(*RenewResponse)(nil),         // 18: icebath.plugins.webhooks.v1.RenewResponse
+	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
 }
 var file_icebath_plugins_webhooks_v1_webhooks_proto_depIdxs = []int32{
-	17, // 0: icebath.plugins.webhooks.v1.Hook.created:type_name -> google.protobuf.Timestamp
-	17, // 1: icebath.plugins.webhooks.v1.Hook.previous_until:type_name -> google.protobuf.Timestamp
+	19, // 0: icebath.plugins.webhooks.v1.Hook.created:type_name -> google.protobuf.Timestamp
+	19, // 1: icebath.plugins.webhooks.v1.Hook.previous_until:type_name -> google.protobuf.Timestamp
 	0,  // 2: icebath.plugins.webhooks.v1.ListResponse.hooks:type_name -> icebath.plugins.webhooks.v1.Hook
-	3,  // 3: icebath.plugins.webhooks.v1.ListResponse.listener:type_name -> icebath.plugins.webhooks.v1.Listener
-	5,  // 4: icebath.plugins.webhooks.v1.ListResponse.jobs:type_name -> icebath.plugins.webhooks.v1.Job
-	2,  // 5: icebath.plugins.webhooks.v1.ListResponse.kinds:type_name -> icebath.plugins.webhooks.v1.Kind
-	1,  // 6: icebath.plugins.webhooks.v1.ListResponse.schemes:type_name -> icebath.plugins.webhooks.v1.Scheme
-	0,  // 7: icebath.plugins.webhooks.v1.SaveRequest.hook:type_name -> icebath.plugins.webhooks.v1.Hook
-	0,  // 8: icebath.plugins.webhooks.v1.SaveResponse.hook:type_name -> icebath.plugins.webhooks.v1.Hook
-	17, // 9: icebath.plugins.webhooks.v1.Delivery.at:type_name -> google.protobuf.Timestamp
-	13, // 10: icebath.plugins.webhooks.v1.DeliveriesResponse.deliveries:type_name -> icebath.plugins.webhooks.v1.Delivery
-	0,  // 11: icebath.plugins.webhooks.v1.RenewResponse.hook:type_name -> icebath.plugins.webhooks.v1.Hook
-	4,  // 12: icebath.plugins.webhooks.v1.WebhooksService.List:input_type -> icebath.plugins.webhooks.v1.ListRequest
-	4,  // 13: icebath.plugins.webhooks.v1.WebhooksService.Watch:input_type -> icebath.plugins.webhooks.v1.ListRequest
-	14, // 14: icebath.plugins.webhooks.v1.WebhooksService.WatchDeliveries:input_type -> icebath.plugins.webhooks.v1.DeliveriesRequest
-	7,  // 15: icebath.plugins.webhooks.v1.WebhooksService.Save:input_type -> icebath.plugins.webhooks.v1.SaveRequest
-	9,  // 16: icebath.plugins.webhooks.v1.WebhooksService.Remove:input_type -> icebath.plugins.webhooks.v1.NameRequest
-	9,  // 17: icebath.plugins.webhooks.v1.WebhooksService.Rotate:input_type -> icebath.plugins.webhooks.v1.NameRequest
-	11, // 18: icebath.plugins.webhooks.v1.WebhooksService.Test:input_type -> icebath.plugins.webhooks.v1.TestRequest
-	14, // 19: icebath.plugins.webhooks.v1.WebhooksService.Deliveries:input_type -> icebath.plugins.webhooks.v1.DeliveriesRequest
-	9,  // 20: icebath.plugins.webhooks.v1.WebhooksService.Renew:input_type -> icebath.plugins.webhooks.v1.NameRequest
-	6,  // 21: icebath.plugins.webhooks.v1.WebhooksService.List:output_type -> icebath.plugins.webhooks.v1.ListResponse
-	6,  // 22: icebath.plugins.webhooks.v1.WebhooksService.Watch:output_type -> icebath.plugins.webhooks.v1.ListResponse
-	15, // 23: icebath.plugins.webhooks.v1.WebhooksService.WatchDeliveries:output_type -> icebath.plugins.webhooks.v1.DeliveriesResponse
-	8,  // 24: icebath.plugins.webhooks.v1.WebhooksService.Save:output_type -> icebath.plugins.webhooks.v1.SaveResponse
-	10, // 25: icebath.plugins.webhooks.v1.WebhooksService.Remove:output_type -> icebath.plugins.webhooks.v1.RemoveResponse
-	8,  // 26: icebath.plugins.webhooks.v1.WebhooksService.Rotate:output_type -> icebath.plugins.webhooks.v1.SaveResponse
-	12, // 27: icebath.plugins.webhooks.v1.WebhooksService.Test:output_type -> icebath.plugins.webhooks.v1.TestResponse
-	15, // 28: icebath.plugins.webhooks.v1.WebhooksService.Deliveries:output_type -> icebath.plugins.webhooks.v1.DeliveriesResponse
-	16, // 29: icebath.plugins.webhooks.v1.WebhooksService.Renew:output_type -> icebath.plugins.webhooks.v1.RenewResponse
-	21, // [21:30] is the sub-list for method output_type
-	12, // [12:21] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	4,  // 3: icebath.plugins.webhooks.v1.ListResponse.listener:type_name -> icebath.plugins.webhooks.v1.Listener
+	6,  // 4: icebath.plugins.webhooks.v1.ListResponse.jobs:type_name -> icebath.plugins.webhooks.v1.Job
+	3,  // 5: icebath.plugins.webhooks.v1.ListResponse.kinds:type_name -> icebath.plugins.webhooks.v1.Kind
+	2,  // 6: icebath.plugins.webhooks.v1.ListResponse.schemes:type_name -> icebath.plugins.webhooks.v1.Scheme
+	1,  // 7: icebath.plugins.webhooks.v1.ListResponse.owners:type_name -> icebath.plugins.webhooks.v1.Owner
+	0,  // 8: icebath.plugins.webhooks.v1.SaveRequest.hook:type_name -> icebath.plugins.webhooks.v1.Hook
+	0,  // 9: icebath.plugins.webhooks.v1.SaveResponse.hook:type_name -> icebath.plugins.webhooks.v1.Hook
+	19, // 10: icebath.plugins.webhooks.v1.Delivery.at:type_name -> google.protobuf.Timestamp
+	14, // 11: icebath.plugins.webhooks.v1.DeliveriesResponse.deliveries:type_name -> icebath.plugins.webhooks.v1.Delivery
+	0,  // 12: icebath.plugins.webhooks.v1.RenewResponse.hook:type_name -> icebath.plugins.webhooks.v1.Hook
+	5,  // 13: icebath.plugins.webhooks.v1.WebhooksService.List:input_type -> icebath.plugins.webhooks.v1.ListRequest
+	5,  // 14: icebath.plugins.webhooks.v1.WebhooksService.Watch:input_type -> icebath.plugins.webhooks.v1.ListRequest
+	15, // 15: icebath.plugins.webhooks.v1.WebhooksService.WatchDeliveries:input_type -> icebath.plugins.webhooks.v1.DeliveriesRequest
+	8,  // 16: icebath.plugins.webhooks.v1.WebhooksService.Save:input_type -> icebath.plugins.webhooks.v1.SaveRequest
+	10, // 17: icebath.plugins.webhooks.v1.WebhooksService.Remove:input_type -> icebath.plugins.webhooks.v1.NameRequest
+	10, // 18: icebath.plugins.webhooks.v1.WebhooksService.Rotate:input_type -> icebath.plugins.webhooks.v1.NameRequest
+	12, // 19: icebath.plugins.webhooks.v1.WebhooksService.Test:input_type -> icebath.plugins.webhooks.v1.TestRequest
+	15, // 20: icebath.plugins.webhooks.v1.WebhooksService.Deliveries:input_type -> icebath.plugins.webhooks.v1.DeliveriesRequest
+	17, // 21: icebath.plugins.webhooks.v1.WebhooksService.Renew:input_type -> icebath.plugins.webhooks.v1.RenewRequest
+	7,  // 22: icebath.plugins.webhooks.v1.WebhooksService.List:output_type -> icebath.plugins.webhooks.v1.ListResponse
+	7,  // 23: icebath.plugins.webhooks.v1.WebhooksService.Watch:output_type -> icebath.plugins.webhooks.v1.ListResponse
+	16, // 24: icebath.plugins.webhooks.v1.WebhooksService.WatchDeliveries:output_type -> icebath.plugins.webhooks.v1.DeliveriesResponse
+	9,  // 25: icebath.plugins.webhooks.v1.WebhooksService.Save:output_type -> icebath.plugins.webhooks.v1.SaveResponse
+	11, // 26: icebath.plugins.webhooks.v1.WebhooksService.Remove:output_type -> icebath.plugins.webhooks.v1.RemoveResponse
+	9,  // 27: icebath.plugins.webhooks.v1.WebhooksService.Rotate:output_type -> icebath.plugins.webhooks.v1.SaveResponse
+	13, // 28: icebath.plugins.webhooks.v1.WebhooksService.Test:output_type -> icebath.plugins.webhooks.v1.TestResponse
+	16, // 29: icebath.plugins.webhooks.v1.WebhooksService.Deliveries:output_type -> icebath.plugins.webhooks.v1.DeliveriesResponse
+	18, // 30: icebath.plugins.webhooks.v1.WebhooksService.Renew:output_type -> icebath.plugins.webhooks.v1.RenewResponse
+	22, // [22:31] is the sub-list for method output_type
+	13, // [13:22] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_webhooks_v1_webhooks_proto_init() }
@@ -1764,7 +1964,7 @@ func file_icebath_plugins_webhooks_v1_webhooks_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_webhooks_v1_webhooks_proto_rawDesc), len(file_icebath_plugins_webhooks_v1_webhooks_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

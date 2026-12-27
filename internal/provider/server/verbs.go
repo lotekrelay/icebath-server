@@ -115,6 +115,25 @@ func (v *Verbs) Enable(ctx context.Context, profile, name string, on bool) (stri
 	return set.GetSaid(), nil
 }
 
+// Load starts loading model into memory on the server for the provider called name, and says how to follow the load.
+func (v *Verbs) Load(ctx context.Context, profile, name, model string) (string, error) {
+	loading, err := v.service.Load(ctx, &providerv1.LoadRequest{Profile: profile, Provider: name, Model: model})
+	if err != nil {
+		return "", plain(err)
+	}
+	id := loading.GetJob().GetId()
+	return "Loading " + model + " on " + name + " as job " + id + ". /runs jobs shows how it goes, and /runs pause " + id + " stops it.", nil
+}
+
+// Unload unloads model from memory on the server for the provider called name.
+func (v *Verbs) Unload(ctx context.Context, profile, name, model string) (string, error) {
+	unloaded, err := v.service.Unload(ctx, &providerv1.UnloadRequest{Profile: profile, Provider: name, Model: model})
+	if err != nil {
+		return "", plain(err)
+	}
+	return unloaded.GetSaid(), nil
+}
+
 // Timeouts sets how long a request to model of the provider named name may take, and how long its stream may stay silent, in seconds.
 // Zero idle seconds keep the provider's idle timeout.
 func (v *Verbs) Timeouts(ctx context.Context, profile, name, model string, seconds, idle float64) (string, error) {

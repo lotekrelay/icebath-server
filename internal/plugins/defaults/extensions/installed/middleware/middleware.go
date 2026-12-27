@@ -374,15 +374,7 @@ func (c *chain) Exchange(ctx context.Context, ex *transport.Exchange,
 
 // answered builds a synthetic HTTP response from a middleware's direct answer.
 func answered(ex *transport.Exchange, change *protocolv1.MiddlewareChange) *http.Response {
-	header := http.Header{}
-	switch {
-	case ex.Stream && ex.Route.Mode == provider.ModeBedrockConverse:
-		header.Set("Content-Type", "application/vnd.amazon.eventstream")
-	case ex.Stream:
-		header.Set("Content-Type", "text/event-stream")
-	default:
-		header.Set("Content-Type", "application/json")
-	}
+	header := http.Header{"Content-Type": {ex.ReplyType()}}
 	code := int(change.GetStatus())
 	if code == 0 {
 		code = http.StatusOK
@@ -395,7 +387,7 @@ func answered(ex *transport.Exchange, change *protocolv1.MiddlewareChange) *http
 // streamed pipes a streaming model response through subscribed stream middlewares.
 func (c *chain) streamed(ctx context.Context, profile string, links []link, request *protocolv1.MiddlewareRequest, ex *transport.Exchange,
 	response *http.Response) (*http.Response, error) {
-	pieces, err := transport.NewPieces(response, ex.Route.Mode == provider.ModeAnthropicMessages)
+	pieces, err := transport.NewPieces(response, ex.Format)
 	if err != nil {
 		response.Body.Close()
 		return nil, err

@@ -15,13 +15,18 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/mcp"
 )
 
-// TestRedirectedReportsWhetherTheClientReceives verifies that a client's redirect replaces the server's unless the server's OAuth client
-// pins a redirect port, and says which happened, so a sign-in never waits for a callback the client will not receive.
+// TestRedirectedReportsWhetherTheClientReceives verifies that a client's redirect replaces the server's unless the server's settings choose
+// a redirect or its OAuth client pins a redirect port. It also verifies that redirected says which happened, so a sign-in never waits for a
+// callback the client will not receive.
 func TestRedirectedReportsWhetherTheClientReceives(t *testing.T) {
 	client := "http://127.0.0.1:9/callback"
 	pinned := map[string]any{"url": "https://mcp.example.test/mcp", "oauth": map[string]any{"client_id": "client-a", "redirect_port": 8765}}
 	if out, applied := redirected(pinned, client); applied || table(out["oauth"])["redirect_uri"] != nil {
 		t.Errorf("redirected() with a pinned port = (%v, %v), want the server's redirect kept", out, applied)
+	}
+	named := map[string]any{"url": "https://mcp.example.test/mcp", "oauth": map[string]any{"redirect_uri": "https://proxy.example.test/back"}}
+	if out, applied := redirected(named, client); applied || table(out["oauth"])["redirect_uri"] != "https://proxy.example.test/back" {
+		t.Errorf("redirected() with the server's own redirect = (%v, %v), want it kept", out, applied)
 	}
 	open := map[string]any{"url": "https://mcp.example.test/mcp"}
 	if out, applied := redirected(open, client); !applied || table(out["oauth"])["redirect_uri"] != client {

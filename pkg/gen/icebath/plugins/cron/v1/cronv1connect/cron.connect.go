@@ -74,8 +74,6 @@ const (
 	CronServiceTickProcedure = "/icebath.plugins.cron.v1.CronService/Tick"
 	// CronServiceStatusProcedure is the procedure name of the CronService's Status RPC.
 	CronServiceStatusProcedure = "/icebath.plugins.cron.v1.CronService/Status"
-	// CronServiceDoctorProcedure is the procedure name of the CronService's Doctor RPC.
-	CronServiceDoctorProcedure = "/icebath.plugins.cron.v1.CronService/Doctor"
 	// CronServiceCatalogProcedure is the procedure name of the CronService's Catalog RPC.
 	CronServiceCatalogProcedure = "/icebath.plugins.cron.v1.CronService/Catalog"
 	// CronServiceClearSuggestionsProcedure is the procedure name of the CronService's ClearSuggestions
@@ -284,14 +282,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
-	cronServiceDoctorSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_cron_v1_cron_proto.Services().ByName("CronService").Methods().ByName("Doctor"),
-			Procedure:        CronServiceDoctorProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
 	cronServiceCatalogSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -379,8 +369,6 @@ type CronServiceClient interface {
 	Tick(context.Context, *v1.TickRequest) (*v1.TickResponse, error)
 	// Reports whether the profile's jobs are being scheduled: the scheduler serving them, its heartbeat, the job store and the next run.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Lists health problems of the profile's jobs, such as overdue runs, failing deliveries, or missing scripts.
-	Doctor(context.Context, *v1.DoctorRequest) (*v1.DoctorResponse, error)
 	// Adds the catalog starter automations not yet offered or answered to the pending suggestions.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Catalog(context.Context, *v1.CatalogRequest) (*v1.CatalogResponse, error)
@@ -484,8 +472,6 @@ type CronServiceHandler interface {
 	Tick(context.Context, *v1.TickRequest) (*v1.TickResponse, error)
 	// Reports whether the profile's jobs are being scheduled: the scheduler serving them, its heartbeat, the job store and the next run.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Lists health problems of the profile's jobs, such as overdue runs, failing deliveries, or missing scripts.
-	Doctor(context.Context, *v1.DoctorRequest) (*v1.DoctorResponse, error)
 	// Adds the catalog starter automations not yet offered or answered to the pending suggestions.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Catalog(context.Context, *v1.CatalogRequest) (*v1.CatalogResponse, error)
@@ -524,7 +510,6 @@ func RegisterCronServiceHandler(server *connect.Server, svc CronServiceHandler) 
 		connect.Method{Spec: cronServiceMarkInboxSpec(), Handler: adapter.markInbox},
 		connect.Method{Spec: cronServiceTickSpec(), Handler: adapter.tick},
 		connect.Method{Spec: cronServiceStatusSpec(), Handler: adapter.status},
-		connect.Method{Spec: cronServiceDoctorSpec(), Handler: adapter.doctor},
 		connect.Method{Spec: cronServiceCatalogSpec(), Handler: adapter.catalog},
 		connect.Method{Spec: cronServiceClearSuggestionsSpec(), Handler: adapter.clearSuggestions},
 	)
@@ -646,10 +631,6 @@ func (UnimplementedCronServiceHandler) Tick(context.Context, *v1.TickRequest) (*
 
 func (UnimplementedCronServiceHandler) Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.cron.v1.CronService.Status is not implemented")
-}
-
-func (UnimplementedCronServiceHandler) Doctor(context.Context, *v1.DoctorRequest) (*v1.DoctorResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.cron.v1.CronService.Doctor is not implemented")
 }
 
 func (UnimplementedCronServiceHandler) Catalog(context.Context, *v1.CatalogRequest) (*v1.CatalogResponse, error) {
@@ -859,14 +840,6 @@ func (c *cronServiceClient) Tick(ctx context.Context, req *v1.TickRequest) (*v1.
 func (c *cronServiceClient) Status(ctx context.Context, req *v1.StatusRequest) (*v1.StatusResponse, error) {
 	var res v1.StatusResponse
 	if err := c.client.CallUnary(ctx, cronServiceStatusSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *cronServiceClient) Doctor(ctx context.Context, req *v1.DoctorRequest) (*v1.DoctorResponse, error) {
-	var res v1.DoctorResponse
-	if err := c.client.CallUnary(ctx, cronServiceDoctorSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1180,18 +1153,6 @@ func (h cronServiceHandler) status(ctx context.Context, _ connect.Spec, stream c
 		return err
 	}
 	res, err := h.svc.Status(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h cronServiceHandler) doctor(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.DoctorRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Doctor(ctx, &req)
 	if err != nil {
 		return err
 	}

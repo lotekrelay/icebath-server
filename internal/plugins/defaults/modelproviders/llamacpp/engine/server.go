@@ -99,6 +99,12 @@ func (e *Engine) Running() (Record, bool) {
 	return r, true
 }
 
+// Restarting reports whether the server ended without being stopped, so its supervisor starts it again.
+func (e *Engine) Restarting() bool {
+	r, ok := e.record()
+	return ok && !r.Live()
+}
+
 // forget deletes server.json if the recorded process is no longer alive.
 func (e *Engine) forget() {
 	if r, ok := e.record(); ok && !r.Live() {

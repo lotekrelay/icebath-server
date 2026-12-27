@@ -133,8 +133,8 @@ type Pieces struct {
 }
 
 // NewPieces creates a Pieces reader for response, gunzipping if needed.
-// wrapped indicates AWS event stream frames with base64-encoded Anthropic payloads under a "bytes" field.
-func NewPieces(response *http.Response, wrapped bool) (*Pieces, error) {
+// Wrapped formats carry each event base64-encoded under a "bytes" field in an AWS event stream frame.
+func NewPieces(response *http.Response, format Format) (*Pieces, error) {
 	var source io.Reader = response.Body
 	if strings.EqualFold(response.Header.Get("Content-Encoding"), "gzip") {
 		inflated, err := gzip.NewReader(response.Body)
@@ -144,7 +144,7 @@ func NewPieces(response *http.Response, wrapped bool) (*Pieces, error) {
 		source = inflated
 	}
 	if strings.Contains(strings.ToLower(response.Header.Get("Content-Type")), "vnd.amazon.eventstream") {
-		return &Pieces{events: true, wrapped: wrapped, frames: NewEventStream(source)}, nil
+		return &Pieces{events: true, wrapped: format.Wrapped, frames: NewEventStream(source)}, nil
 	}
 	return &Pieces{sse: &blocks{reader: bufio.NewReaderSize(source, 64<<10)}}, nil
 }

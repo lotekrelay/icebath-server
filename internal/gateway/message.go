@@ -53,6 +53,8 @@ type Person struct {
 	ID string `json:"id"`
 	// Display name on the platform.
 	Name string `json:"name,omitempty"`
+	// Chat app the sender writes in when the connection carries several others, such as a relay, or empty.
+	App string `json:"app,omitempty"`
 	// Alternate identifiers such as handles, phone numbers, or email addresses.
 	Aliases []string `json:"aliases,omitempty"`
 	// True if the sender is another bot.
@@ -491,6 +493,12 @@ type Expecter interface {
 // own handle in a group, or return empty to add nothing.
 type Introducer interface {
 	Introduce(chat Chat) string
+}
+
+// Secluded is implemented by connections that have places inside a group chat which only one person there sees, such as private messages to
+// the bot in a channel. Nothing meant for such a place may go to the chat around it.
+type Secluded interface {
+	Secluded(chat Chat) bool
 }
 
 // Triggered is implemented by connections whose tools act on a chat message by its ID, such as replying to, reacting to or pinning it.

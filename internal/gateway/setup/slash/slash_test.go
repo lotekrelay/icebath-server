@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	gatewayserver "github.com/lotekrelay/icebath/v2/internal/gateway/server"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
@@ -106,6 +107,55 @@ func TestChatSendersCannotTurnOnTurnOffOrFixChatApps(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("/chatapps %s from %s = %q, %v, want it refused with %q", argument, tc.name, said, err, tc.want)
 			}
+		}
+	}
+}
+
+// TestSetupMaterialIsKeptFromChatApps verifies that /chatapps setup is refused to a chat app and to a chat sender's command that runs in a
+// local session, before any material is made. Its answer can show the address the server takes webhooks at, and it can save files on the
+// server's computer.
+func TestSetupMaterialIsKeptFromChatApps(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	registry := slash.New()
+	// No chat app setup is given, so a call that gets as far as making material fails the test.
+	Register(registry, nil, nil)
+	command, _, ok := registry.Command(cfg, "/chatapps")
+	if !ok {
+		t.Fatal("/chatapps is not registered")
+	}
+	for platform, ctx := range map[string]context.Context{"telegram": context.Background(),
+		"tui": tools.WithAuthor(context.Background(), tools.Author{ID: "u1", Name: "Ann"})} {
+		for _, argument := range []string{"setup slack", "setup slack --save"} {
+			if said, err := command.Run(ctx, &slash.Call{Platform: platform, Config: cfg, Argument: argument}); err == nil ||
+				!strings.Contains(err.Error(), "shows where the server takes webhooks and can save files on its computer, so it runs only from an "+
+					"icebath client.") {
+				t.Errorf("/chatapps %s for a chat sender on %s = %q, %v, want it refused", argument, platform, said, err)
+			}
+		}
+	}
+}
+
+// TestSetupAnswerShowsTheMaterial verifies the text /chatapps setup answers with: numbered steps, each file as text, by its place once
+// saved or with how to save it when it is not text, the commands left out grouped by their reason, and every option with its value.
+func TestSetupAnswerShowsTheMaterial(t *testing.T) {
+	said := material(gateway.Prepared{Platform: gateway.Platform{Name: "acme", Title: "Acme"},
+		Values:  map[string]string{"name": "helper"},
+		Options: []gateway.MaterialOption{{Key: "name", About: "Name of the bot.", Choices: []gateway.MaterialChoice{{Value: "icebath"}, {Value: "helper"}}}},
+		Material: gateway.Material{Steps: []string{"Open the console.", "Paste the manifest."},
+			Files: []gateway.MaterialFile{{Name: "acme-app.json", About: "The app.", Data: []byte("{}\n")},
+				{Name: "acme-app.zip", About: "The package.", Data: []byte{0xff}}, {Name: "acme-icon.png", About: "The icon.", Path: "/p/acme-icon.png"}},
+			Commands: []gateway.MaterialCommand{{Name: "help"}, {Name: "new"}},
+			LeftOut:  []gateway.MaterialLeftOut{{Name: "one", Why: "No room."}, {Name: "two", Why: "Taken."}, {Name: "three", Why: "No room."}}}})
+	for _, want := range []string{"**Set up Acme**\n1. Open the console.\n2. Paste the manifest.", "**acme-app.json**: The app.\n```\n{}\n```",
+		"**acme-app.zip**: The package.\nThis file is not text. Save it with /chatapps setup acme --save.",
+		"**acme-icon.png**: The icon.\nSaved to /p/acme-icon.png.", "Bot commands: /help, /new.",
+		"Commands left out:\n- one, three: No room.\n- two: Taken.", "- `name`: Name of the bot. It is helper. Use icebath or helper."} {
+		if !strings.Contains(said, want) {
+			t.Errorf("/chatapps setup = %q, missing %q", said, want)
 		}
 	}
 }

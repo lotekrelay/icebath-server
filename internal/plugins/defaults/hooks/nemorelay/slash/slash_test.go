@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	hooksconfig "github.com/lotekrelay/icebath/v2/internal/hooks/config"
 	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
@@ -22,6 +23,7 @@ func TestWhatLetsAPluginRunIsKeptToTheUser(t *testing.T) {
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
 	t.Setenv(config.ManagedSystemEnv, "")
 	cfg := config.New(dir)
+	hooksconfig.Register(cfg)
 	nemorelayconfig.Register(cfg)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)

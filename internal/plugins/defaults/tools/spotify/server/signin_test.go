@@ -13,12 +13,11 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
-	spotifyv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/spotify/v1"
 )
 
 // TestSigningInIsKeptToTheUser verifies that /spotify signin, which saves the account's tokens for the agent, is refused to a sender who
-// may not lower a protection (tools.GuardOf) and held to CanLower for a client (server.Demand) before a sign-in starts or a pasted address
-// is delivered, and that SpotifyService.Command keeps the refusal's own code, as SpotifyService.SignIn's guard refuses it.
+// may not lower a protection (slash.Guard). A client needs CanLower (server.Demand) before a sign-in starts or a pasted address is
+// delivered. The refusal keeps its own code, the same code SignInService.Start returns.
 func TestSigningInIsKeptToTheUser(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -40,12 +39,8 @@ func TestSigningInIsKeptToTheUser(t *testing.T) {
 	}
 	servertest.Ticketed(t, cfg)("default", server.PurposeNativeHTTP, server.ScopeProfile, func(ctx context.Context) {
 		if said, err := v.Run(ctx, from, "signin"); connect.CodeOf(err) != connect.CodePermissionDenied ||
-			!strings.Contains(err.Error(), "does not allow") {
+			!strings.Contains(err.Error(), "does not allow") || !strings.HasPrefix(err.Error(), "permission_denied: This connection's ticket ") {
 			t.Errorf("/spotify signin through a ticket without CanLower = %q, %v, want PermissionDenied", said, err)
-		}
-		said, err := (&service{config: cfg, verbs: v}).Command(ctx, &spotifyv1.CommandRequest{Profile: "default", Line: "signin"})
-		if connect.CodeOf(err) != connect.CodePermissionDenied || !strings.HasPrefix(err.Error(), "permission_denied: This connection's") {
-			t.Errorf("SpotifyService.Command signin through a ticket without CanLower = %v, %v, want PermissionDenied", said, err)
 		}
 	})
 }

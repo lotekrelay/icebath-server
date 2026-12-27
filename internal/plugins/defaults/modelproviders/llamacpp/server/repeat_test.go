@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"context"
@@ -15,16 +15,18 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connectinprocess"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	llamacppconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
+	llamacppprovider "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/provider"
+	llamacppserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath/v2/internal/runner"
 	llamacppv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1/llamacppv1connect"
+	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 )
 
 // localKind declares the llama.cpp provider kind, at the address of the server icebath runs, so a test can add llama.cpp providers.
@@ -35,9 +37,9 @@ func (localKind) Specs() []provider.Spec {
 		BaseURL: fmt.Sprintf("http://127.0.0.1:%d/v1", llamacppconfig.DefaultPort), Auth: provider.AuthNone, Local: true}}
 }
 
-// providing mounts LocalModelsService as served does, over a provider registry that knows the llama.cpp kind, and returns its client,
-// its engine, the settings of its profile default and the provider registry.
-func providing(t *testing.T) (llamacppv1connect.LocalModelsServiceClient, *engine.Engine, *config.Config, *provider.Provider) {
+// providing mounts the services the way served does, over a provider registry that knows the llama.cpp kind. It returns their clients, the
+// engine, the default profile's settings and the provider registry.
+func providing(t *testing.T) (clients, *engine.Engine, *config.Config, *provider.Provider) {
 	t.Helper()
 	dir := t.TempDir()
 	t.Setenv("HOME", filepath.Join(dir, "home"))
@@ -60,10 +62,7 @@ func providing(t *testing.T) (llamacppv1connect.LocalModelsServiceClient, *engin
 	}
 	t.Cleanup(func() { cfg.Close() })
 	e := engine.New(cfg, pk, nil, &providers.Registry, nil)
-	s := &service{config: cfg, engine: e, verbs: NewVerbs(e)}
-	services := connect.NewServer()
-	s.Mount(services)
-	return llamacppv1connect.NewLocalModelsServiceClient(connect.NewClient(connectinprocess.New(services))), e, cfg, providers
+	return mounted(t, cfg, e), e, cfg, providers
 }
 
 // downloaded puts a model file in the local models folder of e and returns the ID the engine lists it by.
@@ -84,20 +83,20 @@ func downloaded(t *testing.T, e *engine.Engine) string {
 
 // ended pauses each job of ids that still runs, which an install waiting out the retries of a download it cannot make needs, and follows
 // it to its end, so no job of the test still writes into its folder when the test ends. A job that ended already refuses the pause.
-func ended(t *testing.T, ctx context.Context, client llamacppv1connect.LocalModelsServiceClient, ids ...string) {
+func ended(t *testing.T, ctx context.Context, client clients, ids ...string) {
 	t.Helper()
 	for _, id := range ids {
-		if _, err := client.Pause(ctx, &llamacppv1.PauseRequest{Profile: "default", Id: id}); err != nil &&
+		if _, err := client.stop(ctx, id, ""); err != nil &&
 			connect.CodeOf(err) != connect.CodeFailedPrecondition {
-			t.Fatalf("Pause of job %s: %v", id, err)
+			t.Fatalf("StopJob of job %s: %v", id, err)
 		}
 		followed(t, ctx, client, id)
 	}
 }
 
-// TestAJobSentAgainWithItsRequestIDStartsOnce verifies that Install, Use, Check, Load and Start sent again with the request ID of an
-// earlier request answer with the job the first one started and start no second job, and that another request ID, or none, starts
-// another job.
+// TestAJobSentAgainWithItsRequestIDStartsOnce sends Install, Use, Check and a server start through RunnerService.Control again with an
+// earlier request ID. It verifies that each answers with the first request's job and does not start a second job, and that a request with
+// another ID or without an ID starts another job.
 func TestAJobSentAgainWithItsRequestIDStartsOnce(t *testing.T) {
 	through(t, "http://127.0.0.1:1")
 	client, _, _ := served(t)
@@ -107,61 +106,57 @@ func TestAJobSentAgainWithItsRequestIDStartsOnce(t *testing.T) {
 	}
 	for _, call := range []struct {
 		name  string
-		start func(id string) (*llamacppv1.JobResponse, error)
+		start func(id string) (interface{ GetJob() *runnerv1.Job }, error)
 	}{
-		{"Install", func(id string) (*llamacppv1.JobResponse, error) {
+		{"Install", func(id string) (interface{ GetJob() *runnerv1.Job }, error) {
 			return client.Install(ctx, &llamacppv1.InstallRequest{Profile: "default", RequestId: id})
 		}},
-		{"Use", func(id string) (*llamacppv1.JobResponse, error) { return client.Use(ctx, model(id)) }},
-		{"Check", func(id string) (*llamacppv1.JobResponse, error) { return client.Check(ctx, model(id)) }},
-		{"Load", func(id string) (*llamacppv1.JobResponse, error) { return client.Load(ctx, model(id)) }},
-		{"Start", func(id string) (*llamacppv1.JobResponse, error) {
-			return client.Start(ctx, &llamacppv1.StartRequest{Profile: "default", RequestId: id})
+		{"Use", func(id string) (interface{ GetJob() *runnerv1.Job }, error) { return client.Use(ctx, model(id)) }},
+		{"Check", func(id string) (interface{ GetJob() *runnerv1.Job }, error) { return client.Check(ctx, model(id)) }},
+		{"Control", func(id string) (interface{ GetJob() *runnerv1.Job }, error) {
+			return client.services.Control(ctx, &runnerv1.ControlRequest{Profile: "default", Name: owner, Unit: llamacppconfig.Unit,
+				Verb: runner.VerbUp, RequestId: id})
 		}},
 	} {
-		started := func(id string) *llamacppv1.JobResponse {
+		started := func(id string) *runnerv1.Job {
 			t.Helper()
 			answer, err := call.start(id)
 			if err != nil || answer.GetJob().GetId() == "" {
 				t.Fatalf("%s with request ID %q = %v, %v, want a job", call.name, id, answer, err)
 			}
-			return answer
+			return answer.GetJob()
 		}
 		first := started(call.name + "-a")
 		if again := started(call.name + "-a"); !proto.Equal(again, first) {
 			t.Fatalf("%s sent again with its request ID = %v, want the first answer %v", call.name, again, first)
 		}
 		other, bare := started(call.name+"-b"), started("")
-		ids := []string{first.GetJob().GetId(), other.GetJob().GetId(), bare.GetJob().GetId()}
+		ids := []string{first.GetId(), other.GetId(), bare.GetId()}
 		if ids[1] == ids[0] || ids[2] == ids[0] || ids[2] == ids[1] {
 			t.Fatalf("%s started jobs %v, want another job for another request ID and for none", call.name, ids)
 		}
 		ended(t, ctx, client, ids...)
-		listed, err := client.Jobs(ctx, &llamacppv1.JobsRequest{Profile: "default"})
-		if err != nil {
-			t.Fatalf("Jobs: %v", err)
-		}
-		kind := 0
-		for _, j := range listed.GetJobs() {
-			if j.GetKind() == first.GetJob().GetKind() {
+		listed, kind := client.jobs(t, ctx), 0
+		for _, j := range listed {
+			if j.GetKind() == first.GetKind() {
 				kind++
 			}
 		}
 		if kind != 3 {
-			t.Fatalf("%s left %d jobs of its kind in %v, want three", call.name, kind, listed.GetJobs())
+			t.Fatalf("%s left %d jobs with the same kind in %v, want three", call.name, kind, listed)
 		}
 	}
 }
 
 // TestADownloadPauseAndResumeSentAgainWithTheirRequestIDActOnce verifies that Download sent again with its request ID answers with the
-// job it started, that Pause and Resume sent again with theirs answer as the first did instead of finding the job no longer running or
+// job it started, that StopJob and ResumeJob sent again with theirs answer as the first did instead of finding the job no longer running or
 // running already, and that another request ID, or none, acts again: a second download, or a refusal of what the job's state no longer
 // allows.
 func TestADownloadPauseAndResumeSentAgainWithTheirRequestIDActOnce(t *testing.T) {
 	through(t, silent(t))
 	client, _, _ := served(t)
 	ctx := bounded(t)
-	download := func(id string) *llamacppv1.Job {
+	download := func(id string) *runnerv1.Job {
 		t.Helper()
 		started, err := client.Download(ctx, &llamacppv1.DownloadRequest{Profile: "default", Repo: "vendor/model-a-GGUF",
 			Paths: []string{"model-a-Q4_K_M.gguf"}, RequestId: id})
@@ -170,16 +165,12 @@ func TestADownloadPauseAndResumeSentAgainWithTheirRequestIDActOnce(t *testing.T)
 		}
 		return started.GetJob()
 	}
-	pause := func(job, id string) (*llamacppv1.ActionResponse, error) {
-		return client.Pause(ctx, &llamacppv1.PauseRequest{Profile: "default", Id: job, RequestId: id})
-	}
-	resume := func(job, id string) (*llamacppv1.JobResponse, error) {
-		return client.Resume(ctx, &llamacppv1.ResumeRequest{Profile: "default", Id: job, RequestId: id})
-	}
+	pause := func(job, id string) (*runnerv1.StopJobResponse, error) { return client.stop(ctx, job, id) }
+	resume := func(job, id string) (*runnerv1.ResumeJobResponse, error) { return client.resume(ctx, job, id) }
 	stopped := func(job string) {
 		t.Helper()
 		if _, err := pause(job, ""); err != nil {
-			t.Fatalf("Pause of job %s: %v", job, err)
+			t.Fatalf("StopJob of job %s: %v", job, err)
 		}
 		followed(t, ctx, client, job)
 	}
@@ -197,28 +188,28 @@ func TestADownloadPauseAndResumeSentAgainWithTheirRequestIDActOnce(t *testing.T)
 
 	paused, err := pause(job.GetId(), "pause-a")
 	if err != nil {
-		t.Fatalf("Pause of the running download: %v", err)
+		t.Fatalf("StopJob for the running download: %v", err)
 	}
 	followed(t, ctx, client, job.GetId())
 	if again, err := pause(job.GetId(), "pause-a"); err != nil || !proto.Equal(again, paused) {
-		t.Fatalf("Pause sent again with its request ID = %v, %v, want the first answer %v", again, err, paused)
+		t.Fatalf("StopJob sent again with its request ID = %v, %v, want the first answer %v", again, err, paused)
 	}
 	for _, id := range []string{"pause-b", ""} {
 		if _, err := pause(job.GetId(), id); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-			t.Fatalf("Pause of the paused download with request ID %q = %v, want FailedPrecondition", id, err)
+			t.Fatalf("StopJob for the paused download with request ID %q = %v, want FailedPrecondition", id, err)
 		}
 	}
 
 	resumed, err := resume(job.GetId(), "resume-a")
 	if err != nil || resumed.GetJob().GetState() != engine.Running {
-		t.Fatalf("Resume of the paused download = %v, %v, want it running again", resumed, err)
+		t.Fatalf("ResumeJob for the paused download = %v, %v, want it running again", resumed, err)
 	}
 	if again, err := resume(job.GetId(), "resume-a"); err != nil || !proto.Equal(again, resumed) {
-		t.Fatalf("Resume sent again with its request ID = %v, %v, want the first answer %v", again, err, resumed)
+		t.Fatalf("ResumeJob sent again with its request ID = %v, %v, want the first answer %v", again, err, resumed)
 	}
 	for _, id := range []string{"resume-b", ""} {
 		if _, err := resume(job.GetId(), id); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-			t.Fatalf("Resume of the running download with request ID %q = %v, want FailedPrecondition", id, err)
+			t.Fatalf("ResumeJob for the running download with request ID %q = %v, want FailedPrecondition", id, err)
 		}
 	}
 	stopped(job.GetId())
@@ -247,11 +238,10 @@ func TestADeleteSentAgainWithItsRequestIDAnswersAsTheFirst(t *testing.T) {
 	}
 }
 
-// TestAddServerAndChooseSentAgainWithTheirRequestIDAddOneProvider verifies that AddServer sent again with the request ID of the request
-// that added a llama.cpp server found on this computer answers as that one did and adds no second provider, while another request ID,
-// or none, finds the server already added, and that Choose sent again with its request ID answers as the first and keeps one provider
-// for the server icebath runs.
-func TestAddServerAndChooseSentAgainWithTheirRequestIDAddOneProvider(t *testing.T) {
+// TestAServerFoundIsAddedOnceAndChooseSentAgainAddsNoProvider verifies that Servers reports what ProviderService.Add needs to
+// add a llama.cpp server found on this computer. Adding the server again does not add a second provider, and /llamacpp add refuses it as
+// already added. Choose sent again with its request ID gives the first answer and keeps one provider for the server that icebath runs.
+func TestAServerFoundIsAddedOnceAndChooseSentAgainAddsNoProvider(t *testing.T) {
 	found := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -277,9 +267,6 @@ func TestAddServerAndChooseSentAgainWithTheirRequestIDAddOneProvider(t *testing.
 		t.Fatal(err)
 	}
 	ctx := bounded(t)
-	add := func(id string) (*llamacppv1.ActionResponse, error) {
-		return client.AddServer(ctx, &llamacppv1.AddServerRequest{Profile: "default", Port: int32(port), RequestId: id})
-	}
 	kinds := func() int {
 		n := 0
 		for _, instance := range providers.Instances(cfg) {
@@ -289,18 +276,31 @@ func TestAddServerAndChooseSentAgainWithTheirRequestIDAddOneProvider(t *testing.
 		}
 		return n
 	}
-	first, err := add("add-a")
-	if err != nil || !strings.HasPrefix(first.GetSaid(), "Added ") || kinds() != 1 {
-		t.Fatalf("AddServer = %v, %v with %d llama.cpp providers, want one added", first, err, kinds())
-	}
-	if again, err := add("add-a"); err != nil || !proto.Equal(again, first) || kinds() != 1 {
-		t.Fatalf("AddServer sent again with its request ID = %v, %v with %d providers, want the first answer and one provider", again, err,
-			kinds())
-	}
-	for _, id := range []string{"add-b", ""} {
-		if _, err := add(id); connect.CodeOf(err) != connect.CodeFailedPrecondition || kinds() != 1 {
-			t.Fatalf("AddServer with request ID %q = %v with %d providers, want FailedPrecondition and one provider", id, err, kinds())
+	servers := func() *llamacppv1.Other {
+		t.Helper()
+		listed, err := client.Servers(ctx, &llamacppv1.ServersRequest{Profile: "default"})
+		if err != nil || len(listed.GetServers()) != 1 {
+			t.Fatalf("Servers = %v, %v, want the one server found", listed, err)
 		}
+		return listed.GetServers()[0]
+	}
+	other := servers()
+	if other.GetSpec() != llamacppconfig.Name || other.GetTitle() != "llama.cpp on port "+strconv.Itoa(port) || other.GetProvider() != "" {
+		t.Fatalf("server found = %v, want the kind and title to add it with, and no provider yet", other)
+	}
+	var id string
+	for range 2 {
+		added, err := providers.Add(cfg, other.GetSpec(), "", other.GetTitle(), other.GetAddress())
+		if err != nil || kinds() != 1 || id != "" && added.ID != id || added.Label() != other.GetTitle() {
+			t.Fatalf("adding the server = %+v, %v with %d llama.cpp providers, want a single provider with the server's title", added, err, kinds())
+		}
+		id = added.ID
+	}
+	if got := servers().GetProvider(); got != id {
+		t.Fatalf("provider for the found server = %q, want %q", got, id)
+	}
+	if _, err := llamacppserver.NewVerbs(e).AddServer(ctx, cfg, port); connect.CodeOf(err) != connect.CodeFailedPrecondition || kinds() != 1 {
+		t.Fatalf("/llamacpp add for the same server = %v with %d providers, want FailedPrecondition and one provider", err, kinds())
 	}
 
 	model := downloaded(t, e)
@@ -324,10 +324,10 @@ func TestAddServerAndChooseSentAgainWithTheirRequestIDAddOneProvider(t *testing.
 	}
 }
 
-// TestAnUnloadSentAgainWithItsRequestIDUnloadsOnce verifies that Unload sent again with the request ID of an earlier unload answers as
-// that one did and asks the server to unload nothing more, and that another request ID, or none, asks the server again. The server
-// icebath runs is stood in for by one the test serves, recorded under the test's own process so the engine finds it running.
-func TestAnUnloadSentAgainWithItsRequestIDUnloadsOnce(t *testing.T) {
+// TestTheProviderLoadsAndUnloadsThroughTheEngine verifies that the provider for the server that icebath runs loads and unloads models
+// when it gets the calls that ProviderService.Load and Unload make. A load is a local models job, and an unload asks the server once. A
+// test server replaces the server that icebath runs. It is recorded under the test's own process so the engine finds it running.
+func TestTheProviderLoadsAndUnloadsThroughTheEngine(t *testing.T) {
 	var unloads atomic.Int32
 	running := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -350,7 +350,7 @@ func TestAnUnloadSentAgainWithItsRequestIDUnloadsOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, e, _ := served(t)
+	client, e, cfg := served(t)
 	record, err := json.Marshal(engine.Record{PID: os.Getpid(), Port: port})
 	if err != nil {
 		t.Fatal(err)
@@ -365,24 +365,27 @@ func TestAnUnloadSentAgainWithItsRequestIDUnloadsOnce(t *testing.T) {
 		t.Fatal("the engine does not find the recorded server running")
 	}
 	ctx := bounded(t)
-	unload := func(id string) *llamacppv1.ActionResponse {
-		t.Helper()
-		said, err := client.Unload(ctx, &llamacppv1.ModelRequest{Profile: "default", Model: "model-x", RequestId: id})
-		if err != nil {
-			t.Fatalf("Unload with request ID %q: %v", id, err)
-		}
-		return said
+	specs := &provider.Registry{}
+	llamacppprovider.Register(specs, e, llamacppserver.NewVerbs(e))
+	managed := provider.Instance{Spec: provider.Spec{Name: llamacppconfig.Name}}
+	loader, ok := specs.Loader(managed)
+	if !ok {
+		t.Fatal("the provider for the server that icebath runs does not load models")
 	}
-	first := unload("unload-a")
-	if unloads.Load() != 1 {
-		t.Fatalf("the first Unload asked the server %d times, want once", unloads.Load())
+	elsewhere := provider.Instance{Spec: provider.Spec{Name: llamacppconfig.Name, BaseURL: "http://192.0.2.1:8080/v1"}}
+	if _, ok := specs.Loader(elsewhere); ok {
+		t.Error("a llama.cpp server on another computer loads models when asked, want it left out")
 	}
-	if again := unload("unload-a"); !proto.Equal(again, first) || unloads.Load() != 1 {
-		t.Fatalf("Unload sent again with its request ID = %v after %d asks, want the first answer after one", again, unloads.Load())
+	said, err := loader.Unload(ctx, cfg, provider.Route{}, "model-x")
+	if err != nil || said != "Unloaded model-x." || unloads.Load() != 1 {
+		t.Fatalf("Unload = %q, %v after %d asks, want the model unloaded with one", said, err, unloads.Load())
 	}
-	unload("unload-b")
-	unload("")
-	if unloads.Load() != 3 {
-		t.Fatalf("Unload with another request ID and with none asked the server %d times in all, want three", unloads.Load())
+	job, err := loader.Load(ctx, cfg, provider.Route{}, "model-missing")
+	if err != nil || job.GetOwner() != owner || job.GetKind() != engine.Load {
+		t.Fatalf("Load = %v, %v, want a load job of local models", job, err)
+	}
+	ended(t, ctx, client, job.GetId())
+	if _, err := loader.Load(ctx, cfg, provider.Route{}, " "); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("Load without a model = %v, want InvalidArgument", err)
 	}
 }

@@ -33,19 +33,8 @@ const (
 	// TrajectoriesServiceCompressProcedure is the procedure name of the TrajectoriesService's Compress
 	// RPC.
 	TrajectoriesServiceCompressProcedure = "/icebath.trajectories.v1.TrajectoriesService/Compress"
-	// TrajectoriesServiceJobsProcedure is the procedure name of the TrajectoriesService's Jobs RPC.
-	TrajectoriesServiceJobsProcedure = "/icebath.trajectories.v1.TrajectoriesService/Jobs"
-	// TrajectoriesServiceWatchProcedure is the procedure name of the TrajectoriesService's Watch RPC.
-	TrajectoriesServiceWatchProcedure = "/icebath.trajectories.v1.TrajectoriesService/Watch"
 	// TrajectoriesServiceJobProcedure is the procedure name of the TrajectoriesService's Job RPC.
 	TrajectoriesServiceJobProcedure = "/icebath.trajectories.v1.TrajectoriesService/Job"
-	// TrajectoriesServiceStopProcedure is the procedure name of the TrajectoriesService's Stop RPC.
-	TrajectoriesServiceStopProcedure = "/icebath.trajectories.v1.TrajectoriesService/Stop"
-	// TrajectoriesServiceContinueProcedure is the procedure name of the TrajectoriesService's Continue
-	// RPC.
-	TrajectoriesServiceContinueProcedure = "/icebath.trajectories.v1.TrajectoriesService/Continue"
-	// TrajectoriesServiceRemoveProcedure is the procedure name of the TrajectoriesService's Remove RPC.
-	TrajectoriesServiceRemoveProcedure = "/icebath.trajectories.v1.TrajectoriesService/Remove"
 )
 
 var (
@@ -81,52 +70,12 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	trajectoriesServiceJobsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_trajectories_v1_trajectories_proto.Services().ByName("TrajectoriesService").Methods().ByName("Jobs"),
-			Procedure:        TrajectoriesServiceJobsProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
-	trajectoriesServiceWatchSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeServer,
-			Schema:           v1.File_icebath_trajectories_v1_trajectories_proto.Services().ByName("TrajectoriesService").Methods().ByName("Watch"),
-			Procedure:        TrajectoriesServiceWatchProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
 	trajectoriesServiceJobSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
 			Schema:           v1.File_icebath_trajectories_v1_trajectories_proto.Services().ByName("TrajectoriesService").Methods().ByName("Job"),
 			Procedure:        TrajectoriesServiceJobProcedure,
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
-	trajectoriesServiceStopSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_trajectories_v1_trajectories_proto.Services().ByName("TrajectoriesService").Methods().ByName("Stop"),
-			Procedure:        TrajectoriesServiceStopProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	trajectoriesServiceContinueSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_trajectories_v1_trajectories_proto.Services().ByName("TrajectoriesService").Methods().ByName("Continue"),
-			Procedure:        TrajectoriesServiceContinueProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	trajectoriesServiceRemoveSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_trajectories_v1_trajectories_proto.Services().ByName("TrajectoriesService").Methods().ByName("Remove"),
-			Procedure:        TrajectoriesServiceRemoveProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
 )
@@ -138,32 +87,16 @@ type TrajectoriesServiceClient interface {
 	Files(context.Context, *v1.FilesRequest) (*v1.FilesResponse, error)
 	// Enables or disables automatic session trajectory saving for the profile.
 	Save(context.Context, *v1.SaveRequest) (*v1.ChangeResponse, error)
-	// Uploads a trajectory file to the user's Hugging Face dataset with sensitive data redacted. A request sent again with the same
-	// request_id gets the first answer and does nothing twice.
+	// Uploads a trajectory file with sensitive data redacted to a destination SessionService.Destinations lists. A request sent again with
+	// the same request_id gets the first answer and does nothing twice.
 	Upload(context.Context, *v1.UploadRequest) (*v1.UploadResponse, error)
-	// Starts an asynchronous job to compress a trajectory file or directory to a target token budget. The server checks the options: a
-	// sample outside 0 to 100, a negative target or summary size, an input that does not exist, an output inside the input folder or no
-	// tokenizer is refused with InvalidArgument and a sentence that says what to change. A seed of 0 takes the default seed. A request sent
-	// again with the same request_id gets the first answer and does nothing twice.
-	Compress(context.Context, *v1.CompressRequest) (*v1.JobResponse, error)
-	// Lists trajectory compression jobs for the profile, newest first.
-	Jobs(context.Context, *v1.JobsRequest) (*v1.JobsResponse, error)
-	// Streams the compression jobs of the profile: every job when the stream begins, newest first, then listed, then each job that
-	// starts, makes progress, ends or no longer runs in this process, and the ID of each job that is removed, as it happens, until the
-	// client disconnects. Progress comes at most every two seconds per job, the pace at which a running job saves it.
-	Watch(context.Context, *v1.JobsRequest) (TrajectoriesServiceWatchClientStream, error)
-	// Returns status and metrics for a single compression job.
+	// Starts a background job that compresses a trajectory file or directory to a target token budget, and answers with the job. The
+	// server checks the options: a sample outside 0 to 100, a negative target or summary size, an input that does not exist, an output
+	// inside the input folder or no tokenizer is refused with InvalidArgument and a sentence that says what to change. A seed of 0 takes
+	// the default seed. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Compress(context.Context, *v1.CompressRequest) (*v1.CompressResponse, error)
+	// Returns status and metrics for a single compression job. A job missing from the profile answers NotFound.
 	Job(context.Context, *v1.JobRequest) (*v1.JobResponse, error)
-	// Stops an active compression job while keeping completed trajectories. A job that is not running is refused with
-	// FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
-	Stop(context.Context, *v1.StopRequest) (*v1.ChangeResponse, error)
-	// Resumes a stopped, failed or interrupted compression job, skipping already compressed trajectories. A job that is running or
-	// complete is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing
-	// twice.
-	Continue(context.Context, *v1.ContinueRequest) (*v1.JobResponse, error)
-	// Removes a finished compression job record while preserving its output files. A running job is refused with FailedPrecondition. A
-	// request sent again with the same request_id gets the first answer and does nothing twice.
-	Remove(context.Context, *v1.RemoveRequest) (*v1.ChangeResponse, error)
 }
 
 // NewTrajectoriesServiceClient constructs a client for the
@@ -173,27 +106,6 @@ func NewTrajectoriesServiceClient(client *connect.Client) TrajectoriesServiceCli
 	return &trajectoriesServiceClient{client: client}
 }
 
-// TrajectoriesServiceWatchClientStream is the client stream for the TrajectoriesService's Watch
-// RPC.
-type TrajectoriesServiceWatchClientStream struct {
-	stream connect.ClientStream
-}
-
-// Receive returns the next response message from the server.
-func (s TrajectoriesServiceWatchClientStream) Receive() (*v1.WatchJobsResponse, error) {
-	var res v1.WatchJobsResponse
-	if err := s.stream.Receive(&res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
-// stream abandoned before io.EOF.
-func (s TrajectoriesServiceWatchClientStream) Close() error {
-	return s.stream.Close()
-}
-
 // TrajectoriesServiceHandler is an implementation of the
 // icebath.trajectories.v1.TrajectoriesService service.
 type TrajectoriesServiceHandler interface {
@@ -201,32 +113,16 @@ type TrajectoriesServiceHandler interface {
 	Files(context.Context, *v1.FilesRequest) (*v1.FilesResponse, error)
 	// Enables or disables automatic session trajectory saving for the profile.
 	Save(context.Context, *v1.SaveRequest) (*v1.ChangeResponse, error)
-	// Uploads a trajectory file to the user's Hugging Face dataset with sensitive data redacted. A request sent again with the same
-	// request_id gets the first answer and does nothing twice.
+	// Uploads a trajectory file with sensitive data redacted to a destination SessionService.Destinations lists. A request sent again with
+	// the same request_id gets the first answer and does nothing twice.
 	Upload(context.Context, *v1.UploadRequest) (*v1.UploadResponse, error)
-	// Starts an asynchronous job to compress a trajectory file or directory to a target token budget. The server checks the options: a
-	// sample outside 0 to 100, a negative target or summary size, an input that does not exist, an output inside the input folder or no
-	// tokenizer is refused with InvalidArgument and a sentence that says what to change. A seed of 0 takes the default seed. A request sent
-	// again with the same request_id gets the first answer and does nothing twice.
-	Compress(context.Context, *v1.CompressRequest) (*v1.JobResponse, error)
-	// Lists trajectory compression jobs for the profile, newest first.
-	Jobs(context.Context, *v1.JobsRequest) (*v1.JobsResponse, error)
-	// Streams the compression jobs of the profile: every job when the stream begins, newest first, then listed, then each job that
-	// starts, makes progress, ends or no longer runs in this process, and the ID of each job that is removed, as it happens, until the
-	// client disconnects. Progress comes at most every two seconds per job, the pace at which a running job saves it.
-	Watch(context.Context, *v1.JobsRequest, TrajectoriesServiceWatchServerStream) error
-	// Returns status and metrics for a single compression job.
+	// Starts a background job that compresses a trajectory file or directory to a target token budget, and answers with the job. The
+	// server checks the options: a sample outside 0 to 100, a negative target or summary size, an input that does not exist, an output
+	// inside the input folder or no tokenizer is refused with InvalidArgument and a sentence that says what to change. A seed of 0 takes
+	// the default seed. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Compress(context.Context, *v1.CompressRequest) (*v1.CompressResponse, error)
+	// Returns status and metrics for a single compression job. A job missing from the profile answers NotFound.
 	Job(context.Context, *v1.JobRequest) (*v1.JobResponse, error)
-	// Stops an active compression job while keeping completed trajectories. A job that is not running is refused with
-	// FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
-	Stop(context.Context, *v1.StopRequest) (*v1.ChangeResponse, error)
-	// Resumes a stopped, failed or interrupted compression job, skipping already compressed trajectories. A job that is running or
-	// complete is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing
-	// twice.
-	Continue(context.Context, *v1.ContinueRequest) (*v1.JobResponse, error)
-	// Removes a finished compression job record while preserving its output files. A running job is refused with FailedPrecondition. A
-	// request sent again with the same request_id gets the first answer and does nothing twice.
-	Remove(context.Context, *v1.RemoveRequest) (*v1.ChangeResponse, error)
 }
 
 // RegisterTrajectoriesServiceHandler registers svc as the
@@ -238,29 +134,8 @@ func RegisterTrajectoriesServiceHandler(server *connect.Server, svc Trajectories
 		connect.Method{Spec: trajectoriesServiceSaveSpec(), Handler: adapter.save},
 		connect.Method{Spec: trajectoriesServiceUploadSpec(), Handler: adapter.upload},
 		connect.Method{Spec: trajectoriesServiceCompressSpec(), Handler: adapter.compress},
-		connect.Method{Spec: trajectoriesServiceJobsSpec(), Handler: adapter.jobs},
-		connect.Method{Spec: trajectoriesServiceWatchSpec(), Handler: adapter.watch},
 		connect.Method{Spec: trajectoriesServiceJobSpec(), Handler: adapter.job},
-		connect.Method{Spec: trajectoriesServiceStopSpec(), Handler: adapter.stop},
-		connect.Method{Spec: trajectoriesServiceContinueSpec(), Handler: adapter._continue},
-		connect.Method{Spec: trajectoriesServiceRemoveSpec(), Handler: adapter.remove},
 	)
-}
-
-// TrajectoriesServiceWatchServerStream is the server stream for the TrajectoriesService's Watch
-// RPC.
-type TrajectoriesServiceWatchServerStream struct {
-	stream connect.ServerStream
-}
-
-// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
-func (s TrajectoriesServiceWatchServerStream) SendHeaders() error {
-	return s.stream.SendHeaders()
-}
-
-// Send sends a response message to the client.
-func (s TrajectoriesServiceWatchServerStream) Send(res *v1.WatchJobsResponse) error {
-	return s.stream.Send(res)
 }
 
 // UnimplementedTrajectoriesServiceHandler returns CodeUnimplemented from all methods.
@@ -278,32 +153,12 @@ func (UnimplementedTrajectoriesServiceHandler) Upload(context.Context, *v1.Uploa
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Upload is not implemented")
 }
 
-func (UnimplementedTrajectoriesServiceHandler) Compress(context.Context, *v1.CompressRequest) (*v1.JobResponse, error) {
+func (UnimplementedTrajectoriesServiceHandler) Compress(context.Context, *v1.CompressRequest) (*v1.CompressResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Compress is not implemented")
-}
-
-func (UnimplementedTrajectoriesServiceHandler) Jobs(context.Context, *v1.JobsRequest) (*v1.JobsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Jobs is not implemented")
-}
-
-func (UnimplementedTrajectoriesServiceHandler) Watch(context.Context, *v1.JobsRequest, TrajectoriesServiceWatchServerStream) error {
-	return connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Watch is not implemented")
 }
 
 func (UnimplementedTrajectoriesServiceHandler) Job(context.Context, *v1.JobRequest) (*v1.JobResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Job is not implemented")
-}
-
-func (UnimplementedTrajectoriesServiceHandler) Stop(context.Context, *v1.StopRequest) (*v1.ChangeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Stop is not implemented")
-}
-
-func (UnimplementedTrajectoriesServiceHandler) Continue(context.Context, *v1.ContinueRequest) (*v1.JobResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Continue is not implemented")
-}
-
-func (UnimplementedTrajectoriesServiceHandler) Remove(context.Context, *v1.RemoveRequest) (*v1.ChangeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.trajectories.v1.TrajectoriesService.Remove is not implemented")
 }
 
 type trajectoriesServiceClient struct {
@@ -334,57 +189,17 @@ func (c *trajectoriesServiceClient) Upload(ctx context.Context, req *v1.UploadRe
 	return &res, nil
 }
 
-func (c *trajectoriesServiceClient) Compress(ctx context.Context, req *v1.CompressRequest) (*v1.JobResponse, error) {
-	var res v1.JobResponse
+func (c *trajectoriesServiceClient) Compress(ctx context.Context, req *v1.CompressRequest) (*v1.CompressResponse, error) {
+	var res v1.CompressResponse
 	if err := c.client.CallUnary(ctx, trajectoriesServiceCompressSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
 }
 
-func (c *trajectoriesServiceClient) Jobs(ctx context.Context, req *v1.JobsRequest) (*v1.JobsResponse, error) {
-	var res v1.JobsResponse
-	if err := c.client.CallUnary(ctx, trajectoriesServiceJobsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *trajectoriesServiceClient) Watch(ctx context.Context, req *v1.JobsRequest) (TrajectoriesServiceWatchClientStream, error) {
-	stream, err := c.client.CallServerStream(ctx, trajectoriesServiceWatchSpec(), req)
-	if err != nil {
-		return TrajectoriesServiceWatchClientStream{}, err
-	}
-	return TrajectoriesServiceWatchClientStream{stream: stream}, nil
-}
-
 func (c *trajectoriesServiceClient) Job(ctx context.Context, req *v1.JobRequest) (*v1.JobResponse, error) {
 	var res v1.JobResponse
 	if err := c.client.CallUnary(ctx, trajectoriesServiceJobSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *trajectoriesServiceClient) Stop(ctx context.Context, req *v1.StopRequest) (*v1.ChangeResponse, error) {
-	var res v1.ChangeResponse
-	if err := c.client.CallUnary(ctx, trajectoriesServiceStopSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *trajectoriesServiceClient) Continue(ctx context.Context, req *v1.ContinueRequest) (*v1.JobResponse, error) {
-	var res v1.JobResponse
-	if err := c.client.CallUnary(ctx, trajectoriesServiceContinueSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *trajectoriesServiceClient) Remove(ctx context.Context, req *v1.RemoveRequest) (*v1.ChangeResponse, error) {
-	var res v1.ChangeResponse
-	if err := c.client.CallUnary(ctx, trajectoriesServiceRemoveSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -440,68 +255,12 @@ func (h trajectoriesServiceHandler) compress(ctx context.Context, _ connect.Spec
 	return stream.Send(res)
 }
 
-func (h trajectoriesServiceHandler) jobs(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.JobsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Jobs(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h trajectoriesServiceHandler) watch(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.JobsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	return h.svc.Watch(ctx, &req, TrajectoriesServiceWatchServerStream{stream: stream})
-}
-
 func (h trajectoriesServiceHandler) job(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.JobRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}
 	res, err := h.svc.Job(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h trajectoriesServiceHandler) stop(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.StopRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Stop(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h trajectoriesServiceHandler) _continue(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ContinueRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Continue(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h trajectoriesServiceHandler) remove(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.RemoveRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Remove(ctx, &req)
 	if err != nil {
 		return err
 	}

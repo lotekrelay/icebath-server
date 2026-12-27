@@ -173,7 +173,7 @@ func (c *client) prepare(ctx context.Context, request *provider.Request, known *
 		sanitize = neutralize
 	}
 	// Enable native compaction only when the model supports it and the endpoint allows it.
-	_, compaction := request.Extra["context_management"]
+	_, compaction := request.Extra[fieldCompaction]
 	compaction = compaction && !hosted.ResponsesNoNativeCompaction && known.Facts.Compacts == provider.Yes
 	verdicts := replayKey(request.SessionID, p.issuer, p.model)
 	encrypted := !c.r.off(verdicts) && !((spec.ResponsesToolReasoningOff || hosted.ResponsesToolReasoningOff) && afterTools(payload))
@@ -284,7 +284,7 @@ func (c *client) prepare(ctx context.Context, request *provider.Request, known *
 			}
 		case "extra_headers":
 			addHeaders(v)
-		case "context_management":
+		case fieldCompaction:
 			if compaction {
 				body[k] = v
 			}
@@ -313,7 +313,7 @@ func (c *client) prepare(ctx context.Context, request *provider.Request, known *
 			delete(body, "prompt_cache_key")
 		}
 	}
-	if tier := known.Facts.AskedTier(body); tier != "" && known.Facts.TierRefused(provider.ModeCodexResponses, tier) {
+	if tier := known.Facts.AskedTier(body); tier != "" && known.Facts.TierRefused(traits(), tier) {
 		body = known.Facts.WithoutTier(body)
 	}
 	p.flex = body["service_tier"] == "flex"
@@ -397,7 +397,7 @@ func (c *client) headers(p *prepared, extra map[string]string) (http.Header, err
 	for name, value := range extra {
 		h.Set(name, value)
 	}
-	if err := transport.Extra(h, p.cfg, p.spec, c.route, p.settings, p.call.Affinity, true); err != nil {
+	if err := transport.Extra(h, p.cfg, p.spec, c.route, p.settings, p.call.Affinity); err != nil {
 		return nil, err
 	}
 	if c.route.Sign == nil {

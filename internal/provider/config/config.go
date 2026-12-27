@@ -194,8 +194,10 @@ func Under(prefix string, settings []config.Setting) []config.Setting {
 	return out
 }
 
-// Instance returns the configuration settings schema for a provider instance.
-func Instance(kind, title, base, baseEnv, keyHeader string, own bool, accounts func() []config.Option) []config.Setting {
+// Instance returns the configuration settings schema for a provider instance. Accounts lists its accounts, and formats lists the request
+// formats it can be set to, or is nil when none are known.
+func Instance(kind, title, base, baseEnv, keyHeader string, own bool, accounts,
+	formats func() []config.Option) []config.Setting {
 	var env []string
 	if baseEnv != "" {
 		env = []string{baseEnv}
@@ -227,7 +229,7 @@ func Instance(kind, title, base, baseEnv, keyHeader string, own bool, accounts f
 			Help: "Also called the Base URL in provider documentation.", Default: base, Env: env, Custom: own, Advanced: !own,
 			Domain: providerDomain("List", "SetAddress")},
 		{Key: APIMode, Title: "Request format", About: "API format for this provider.",
-			Help: "Leave empty to choose based on the provider and model.", Default: "", Empty: true, Options: Modes, Advanced: true},
+			Help: "Leave empty to choose based on the provider and model.", Default: "", Empty: true, Options: formats, Advanced: true},
 		{Key: KeyHeader, Title: "Key header", About: "Header that carries this provider's API key.",
 			Help:    "Change this if the provider documentation specifies another header. Sign-in tokens always use a bearer token.",
 			Default: keyHeader, Options: KeyHeaders, Advanced: true},
@@ -273,7 +275,7 @@ func Instance(kind, title, base, baseEnv, keyHeader string, own bool, accounts f
 			Help: "Takes precedence over the catalog address under Model list for this provider.", Default: "", Empty: true,
 			Starts: []string{"http://", "https://"}, Advanced: true},
 		{Key: PromptCacheMaxTTL, Title: "Prompt cache limit", About: "Maximum duration this provider caches a prompt.",
-			Help: "A shorter transports.prompt_cache_ttl still applies. Leave empty for no limit.", Default: "", Empty: true, Advanced: true,
+			Help: "A shorter Cache duration in the Prompt cache settings still applies. Leave empty for no limit.", Default: "", Empty: true, Advanced: true,
 			Options: config.Options(config.Option{Value: transportconfig.CacheShort, Title: "5 minutes"},
 				config.Option{Value: transportconfig.CacheLong, Title: "1 hour"})},
 		{Key: PromptParts, Title: "System prompt", About: "Parts of icebath's system prompt sent to this provider.",
@@ -295,18 +297,6 @@ func PromptChoice(cfg *config.Config, provider string) ([]string, bool) {
 		return nil, true
 	}
 	return slices.DeleteFunc(promptconfig.Parts(), func(part string) bool { return !slices.Contains(chosen, part) }), true
-}
-
-// Modes returns supported API format options.
-func Modes() []config.Option {
-	return []config.Option{
-		{Value: "chat_completions", Title: "OpenAI chat completions"},
-		{Value: "codex_responses", Title: "OpenAI responses"},
-		{Value: "anthropic_messages", Title: "Anthropic messages"},
-		{Value: "gemini_native", Title: "Gemini generateContent"},
-		{Value: "bedrock_converse", Title: "Bedrock Converse"},
-		{Value: "codex_app_server", Title: "Codex app", About: "Run the agent through Codex using the OpenAI Responses API"},
-	}
 }
 
 // KeyHeaders returns supported API key header options.

@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +20,9 @@ import (
 	mattermostconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/mattermost/config"
 )
 
+// knownID is Ada's Mattermost user ID.
+var knownID = strings.Repeat("a", 26)
+
 // Mock Mattermost REST and WebSocket server for gateway tests.
 type fake struct {
 	mu     sync.Mutex
@@ -26,6 +30,8 @@ type fake struct {
 	calls  []string
 	bodies map[string]map[string]any
 	signed chan string
+	// Users a search for each term finds, in JSON.
+	found map[string]string
 }
 
 func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -74,6 +80,20 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{"id":"bot","username":"icebot","is_bot":true}`)
 	case "GET /users/ada":
 		io.WriteString(w, `{"id":"ada","username":"ada","first_name":"Ada","last_name":"L","email":"ada@example.com"}`)
+	case "POST /users/search":
+		if body["in_channel_id"] == "gone" {
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"message":"You do not have the appropriate permissions."}`)
+			return
+		}
+		term, _ := body["term"].(string)
+		if f.found[term] == "" {
+			io.WriteString(w, `[]`)
+			return
+		}
+		io.WriteString(w, f.found[term])
+	case "GET /users/" + knownID:
+		io.WriteString(w, `{"id":"`+knownID+`","username":"ada","first_name":"Ada","last_name":"L","email":"ada@example.com"}`)
 	case "POST /posts":
 		if body["channel_id"] == "gone" {
 			w.WriteHeader(http.StatusForbidden)
@@ -249,5 +269,81 @@ func TestMattermostLimitsAndTables(t *testing.T) {
 		if got := triggerShape().MatchString(trigger); got != want {
 			t.Errorf("triggerShape().MatchString(%q) = %t, want %t", trigger, got, want)
 		}
+	}
+}
+
+// TestMattermostMaterial verifies the Mattermost bot's setup material. Every command is left out with the reason while no public address is
+// set. After the address is set, the material contains it and lists the commands Mattermost takes, with aliases next to them. The bot's
+// token never appears in an answer.
+func TestMattermostMaterial(t *testing.T) {
+	commands := gatewaytest.Commands("help", "no spaces")
+	commands[0].Aliases = []string{"h"}
+	setup := gatewaytest.Material(t, Register, mattermostconfig.Register, map[string]any{mattermostconfig.URL: "https://chat.example.com",
+		mattermostconfig.Token: "hidden-token", mattermostconfig.ActionsListen: "127.0.0.1:8645"}, commands...)
+	made := setup.Made("mattermost", nil)
+	if len(made.Files)+len(made.Commands) > 0 || !strings.Contains(gatewaytest.LeftOut(made, "help"), "need Public address") ||
+		!gatewaytest.Said(made, "set Public address in /settings mattermost") {
+		t.Errorf("material without a public address = %+v, want every command left out", made)
+	}
+	gatewaytest.Secretless(t, made, "hidden-token")
+
+	setup.Set(mattermostconfig.PublicURL, "https://bot.example.com")
+	setup.Set(mattermostconfig.ActionsPath, "/actions")
+	made = setup.Made("mattermost", nil)
+	var names []string
+	for _, command := range made.Commands {
+		names = append(names, command.Name)
+	}
+	// The gateway itself answers whoami and the words that start a new session, so the bot has these commands too.
+	if strings.Join(names, " ") != "help h whoami new reset" || made.Commands[0].Usage != "[word]" ||
+		made.Commands[1].About != "Alias for /help. Runs help" {
+		t.Errorf("commands = %+v, want help, its alias h and the commands the gateway answers itself", made.Commands)
+	}
+	if why := gatewaytest.LeftOut(made, "no spaces"); !strings.Contains(why, "does not allow its name") || len(made.LeftOut) != 1 {
+		t.Errorf("left out = %+v, want the command whose name Mattermost does not take", made.LeftOut)
+	}
+	if !gatewaytest.Said(made, "Mattermost calls https://bot.example.com/actions for slash commands") ||
+		!gatewaytest.Said(made, "Forward requests for https://bot.example.com/actions to http://127.0.0.1:8645/actions") {
+		t.Errorf("steps = %q, want the address Mattermost calls and its forwarding target", made.Steps)
+	}
+	gatewaytest.Secretless(t, made, "hidden-token")
+}
+
+// TestMattermostMentionee verifies that a member is found by user ID, username, display name and email address, that a search which finds
+// only similar people or two of the same name finds nobody, that an unknown ID is searched as a name, and that a channel the bot may not
+// search is refused.
+func TestMattermostMentionee(t *testing.T) {
+	const adaFound, adamFound = `{"id":"u-ada","username":"ada","first_name":"Ada","last_name":"L","email":"ada@example.com"}`,
+		`{"id":"u-adam","username":"adam","nickname":"Adam the Great"}`
+	word := strings.Repeat("z", 26)
+	api := &fake{bodies: map[string]map[string]any{}, found: map[string]string{"ada": "[" + adaFound + "," + adamFound + "]", "Ada L": "[" + adaFound + "]",
+		"ada@example.com": "[" + adaFound + "]", "adam the great": "[" + adamFound + "]", "ad": "[" + adaFound + "," + adamFound + "]",
+		"Sam": `[{"id":"u-sam1","username":"sam1","nickname":"Sam"},{"id":"u-sam2","username":"sam2","nickname":"Sam"}]`,
+		word:  `[{"id":"u-word","username":"` + word + `"}]`}}
+	server := httptest.NewServer(api)
+	defer server.Close()
+	link, _ := gatewaytest.Link(t, gatewaytest.Config(t, mattermostconfig.Register, nil), gatewaytest.Platform(t, Register))
+	b := &bot{link: link, base: server.URL, token: "TOKEN", client: link.Client(0), people: map[string]known{}}
+	chat := gateway.Chat{ID: "c1", Kind: gateway.Channel}
+	for who, want := range map[string][2]string{knownID: {knownID, "Ada L"}, "@ada": {"u-ada", "Ada L"}, "Ada L": {"u-ada", "Ada L"},
+		" ada@example.com ": {"u-ada", "Ada L"}, "adam the great": {"u-adam", "Adam the Great"}, "ad": {}, "Sam": {}, "nobody": {},
+		word: {"u-word", word}, strings.Repeat("y", 26): {}} {
+		person, err := b.Mentionee(t.Context(), chat, who)
+		if err != nil || person.ID != want[0] || person.Name != want[1] {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q called %q", who, person, err, want[0], want[1])
+		}
+		if want[0] != "" && handle(person) == "" {
+			t.Errorf("Mentionee(%q) = %+v, want the handle Mattermost uses in a mention", who, person)
+		}
+	}
+	api.mu.Lock()
+	searched := api.bodies["POST /users/search"]
+	api.mu.Unlock()
+	if searched["in_channel_id"] != "c1" {
+		t.Errorf("search = %v, want it kept to the channel", searched)
+	}
+	person, err := b.Mentionee(t.Context(), gateway.Chat{ID: "gone"}, "ada")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+		t.Errorf("Mentionee in a channel the bot may not search = %+v, %v, want the refusal", person, err)
 	}
 }

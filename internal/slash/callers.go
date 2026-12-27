@@ -101,7 +101,7 @@ type Who struct {
 	// (server.Guarded), such as server.CanLower. The run of the command holds the caller to it the way that RPC is held (server.Demand),
 	// so a connection nothing proves the user started waits for /confirm where the RPC would. For a grant that lowers a protection
 	// (server.CanLower, server.CanLock), a sender who may not lower one, such as a chat sender in a shared chat, is refused first
-	// (tools.GuardOf).
+	// (Guard).
 	Grant string
 	// Because says what it does that keeps it, as it completes "/<command> <verb> ..., so it runs only from an icebath client.", such as
 	// "rewrites this profile's settings".
@@ -220,6 +220,41 @@ func (w Who) refusal(named string, kind, admits Callers) string {
 	return w.said(named, "runs only "+whom(admits))
 }
 
+// Guard returns why the sender of the command in ctx may not lower a protection (tools.GuardOf), or "" when nothing stops the sender. It
+// leaves out one reason: that nothing proves the user started the client (server.Held). server.Demand holds such a client itself and lets
+// it continue once /confirm answers for it, so a command that asks Guard always asks server.Demand, Demand or Lowering next.
+func Guard(ctx context.Context) string {
+	if why := tools.GuardOf(ctx); why != server.Held(ctx) {
+		return why
+	}
+	return ""
+}
+
+// Demand holds the sender of the command in ctx to capability, in the same way as the RPC that does the same thing (server.Demand). In the
+// refusal and in the /confirm notice, what is the name for the command. Demand returns the context for the rest of the command. A client
+// that got this far to lower a protection has the user's word for it, so its connection no longer guards the rest of the command. The
+// sender's own guard, such as a shared chat's guard, stays.
+func Demand(ctx context.Context, capability, what string) (context.Context, error) {
+	if err := server.Demand(ctx, capability, what); err != nil {
+		return ctx, err
+	}
+	if lowers(capability) && Guard(ctx) == "" {
+		ctx = tools.WithoutGuard(ctx)
+	}
+	return ctx, nil
+}
+
+// Lowering is for a command that learns only from its words or its settings that it lowers a protection. what is the form of the command
+// that lowers it. Lowering applies the same check as a rule that has server.CanLower as its Grant (Who.Grant). It refuses a sender who may
+// not lower a protection, and it holds a client the way Demand does. because says what the form does, like Who.Because. Lowering returns
+// the context for the rest of the command.
+func Lowering(ctx context.Context, what, because string) (context.Context, error) {
+	if why := Guard(ctx); why != "" {
+		return ctx, errors.New(Who{Because: because}.held(what, why))
+	}
+	return Demand(ctx, server.CanLower, what)
+}
+
 // Proto converts w to who may run a command or a verb, as SlashService lists it.
 func (w Who) Proto() *slashv1.Who {
 	return &slashv1.Who{Callers: w.Callers.Proto(), Host: w.Host, Grant: w.Grant}
@@ -294,6 +329,13 @@ func (c Caller) Performs(target string) bool {
 // it.
 func (c *Call) From(ctx context.Context) Caller {
 	return Caller{Client: c.Caller(), Link: LinkOf(ctx), Chat: c.Commands != nil || tools.AuthorOf(ctx) != (tools.Author{})}
+}
+
+// Direct reports whether one of icebath's own clients sent the call in its own request (server.Requested), and not a chat app, a code
+// editor, a loop, a scheduled job or a process the agent started. With the command, such a caller reaches the same things it reaches with
+// the RPCs for the same feature.
+func (c *Call) Direct(ctx context.Context) bool {
+	return server.Requested(ctx) && c.From(ctx).Kind()&Clients != 0
 }
 
 // VerbOf returns the verb words of a call's argument, which a rule for some verbs is matched against: its words from the first that
@@ -436,7 +478,7 @@ func (c Command) ArgumentRequired() bool {
 
 // guarded returns the command with its rules made part of what it runs: a caller its rules (Who) keep from it, or from the verb its
 // argument starts with, is refused before the command does anything, and so is a process the agent started that no rule admits. Each
-// rule's Grant holds the caller as the RPC that does the same is held (server.Demand). The run reads the caller's link from the
+// rule's Grant holds the caller as the RPC that does the same is held (Demand). The run reads the caller's link from the
 // request, so a runner that judged the caller by its surface alone cannot let it through. LocalOnly, like the other rules a surface
 // alone decides, stays the runner's to check before the run (Refuses).
 func (c Command) guarded() Command {
@@ -452,10 +494,11 @@ func (c Command) guarded() Command {
 				continue
 			}
 			named := rule.named(rules.Name, verb)
-			if why := tools.GuardOf(ctx); why != "" && lowers(rule.Grant) {
+			if why := Guard(ctx); why != "" && lowers(rule.Grant) {
 				return "", errors.New(rule.held(named, why))
 			}
-			if err := server.Demand(ctx, rule.Grant, named); err != nil {
+			var err error
+			if ctx, err = Demand(ctx, rule.Grant, named); err != nil {
 				return "", err
 			}
 		}

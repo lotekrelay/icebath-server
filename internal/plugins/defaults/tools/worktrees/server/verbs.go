@@ -176,8 +176,8 @@ func words(code string) string {
 		return "Skip as locked"
 	case "skip-live-process":
 		return "Skip as in use"
-	case "skip-kanban":
-		return "Skip as a kanban tree"
+	case "skip-managed":
+		return "Leave to its owner"
 	}
 	return strs.Capital(strings.ReplaceAll(code, "-", " "))
 }

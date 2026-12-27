@@ -24,36 +24,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// SpotifyServiceStatusProcedure is the procedure name of the SpotifyService's Status RPC.
-	SpotifyServiceStatusProcedure = "/icebath.plugins.spotify.v1.SpotifyService/Status"
 	// SpotifyServicePlayerProcedure is the procedure name of the SpotifyService's Player RPC.
 	SpotifyServicePlayerProcedure = "/icebath.plugins.spotify.v1.SpotifyService/Player"
 	// SpotifyServiceDevicesProcedure is the procedure name of the SpotifyService's Devices RPC.
 	SpotifyServiceDevicesProcedure = "/icebath.plugins.spotify.v1.SpotifyService/Devices"
 	// SpotifyServiceControlProcedure is the procedure name of the SpotifyService's Control RPC.
 	SpotifyServiceControlProcedure = "/icebath.plugins.spotify.v1.SpotifyService/Control"
-	// SpotifyServiceSignInProcedure is the procedure name of the SpotifyService's SignIn RPC.
-	SpotifyServiceSignInProcedure = "/icebath.plugins.spotify.v1.SpotifyService/SignIn"
-	// SpotifyServicePasteProcedure is the procedure name of the SpotifyService's Paste RPC.
-	SpotifyServicePasteProcedure = "/icebath.plugins.spotify.v1.SpotifyService/Paste"
-	// SpotifyServiceCancelSignInProcedure is the procedure name of the SpotifyService's CancelSignIn
-	// RPC.
-	SpotifyServiceCancelSignInProcedure = "/icebath.plugins.spotify.v1.SpotifyService/CancelSignIn"
-	// SpotifyServiceSignOutProcedure is the procedure name of the SpotifyService's SignOut RPC.
-	SpotifyServiceSignOutProcedure = "/icebath.plugins.spotify.v1.SpotifyService/SignOut"
-	// SpotifyServiceCommandProcedure is the procedure name of the SpotifyService's Command RPC.
-	SpotifyServiceCommandProcedure = "/icebath.plugins.spotify.v1.SpotifyService/Command"
 )
 
 var (
-	spotifyServiceStatusSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_spotify_v1_spotify_proto.Services().ByName("SpotifyService").Methods().ByName("Status"),
-			Procedure:        SpotifyServiceStatusProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
 	spotifyServicePlayerSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -78,51 +57,10 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	spotifyServiceSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeServer,
-			Schema:     v1.File_icebath_plugins_spotify_v1_spotify_proto.Services().ByName("SpotifyService").Methods().ByName("SignIn"),
-			Procedure:  SpotifyServiceSignInProcedure,
-		}
-	})
-	spotifyServicePasteSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_spotify_v1_spotify_proto.Services().ByName("SpotifyService").Methods().ByName("Paste"),
-			Procedure:        SpotifyServicePasteProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	spotifyServiceCancelSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_spotify_v1_spotify_proto.Services().ByName("SpotifyService").Methods().ByName("CancelSignIn"),
-			Procedure:        SpotifyServiceCancelSignInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	spotifyServiceSignOutSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_spotify_v1_spotify_proto.Services().ByName("SpotifyService").Methods().ByName("SignOut"),
-			Procedure:        SpotifyServiceSignOutProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	spotifyServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_spotify_v1_spotify_proto.Services().ByName("SpotifyService").Methods().ByName("Command"),
-			Procedure:        SpotifyServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // SpotifyServiceClient is a client for the icebath.plugins.spotify.v1.SpotifyService service.
 type SpotifyServiceClient interface {
-	// Returns Spotify authentication status, user identity, permissions, and setup requirements.
-	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
 	// Returns current playback state and active device.
 	Player(context.Context, *v1.PlayerRequest) (*v1.PlayerResponse, error)
 	// Lists available Spotify Connect devices.
@@ -130,18 +68,6 @@ type SpotifyServiceClient interface {
 	// Executes a playback control action (play, pause, toggle, next, previous, volume, shuffle, repeat, seek, or transfer).
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Control(context.Context, *v1.ControlRequest) (*v1.ControlResponse, error)
-	// Starts a browser OAuth flow, streaming the login URL followed by the completion result.
-	SignIn(context.Context, *v1.SignInRequest) (SpotifyServiceSignInClientStream, error)
-	// Completes an OAuth flow manually using a pasted redirect URL when the browser cannot reach the server.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Paste(context.Context, *v1.PasteRequest) (*v1.PasteResponse, error)
-	// Cancels an in-progress sign-in flow.
-	CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error)
-	// Clears stored Spotify credentials for the profile.
-	SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error)
-	// Executes a /spotify slash command and returns its output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewSpotifyServiceClient constructs a client for the icebath.plugins.spotify.v1.SpotifyService
@@ -150,31 +76,9 @@ func NewSpotifyServiceClient(client *connect.Client) SpotifyServiceClient {
 	return &spotifyServiceClient{client: client}
 }
 
-// SpotifyServiceSignInClientStream is the client stream for the SpotifyService's SignIn RPC.
-type SpotifyServiceSignInClientStream struct {
-	stream connect.ClientStream
-}
-
-// Receive returns the next response message from the server.
-func (s SpotifyServiceSignInClientStream) Receive() (*v1.SignInEvent, error) {
-	var res v1.SignInEvent
-	if err := s.stream.Receive(&res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
-// stream abandoned before io.EOF.
-func (s SpotifyServiceSignInClientStream) Close() error {
-	return s.stream.Close()
-}
-
 // SpotifyServiceHandler is an implementation of the icebath.plugins.spotify.v1.SpotifyService
 // service.
 type SpotifyServiceHandler interface {
-	// Returns Spotify authentication status, user identity, permissions, and setup requirements.
-	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
 	// Returns current playback state and active device.
 	Player(context.Context, *v1.PlayerRequest) (*v1.PlayerResponse, error)
 	// Lists available Spotify Connect devices.
@@ -182,18 +86,6 @@ type SpotifyServiceHandler interface {
 	// Executes a playback control action (play, pause, toggle, next, previous, volume, shuffle, repeat, seek, or transfer).
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Control(context.Context, *v1.ControlRequest) (*v1.ControlResponse, error)
-	// Starts a browser OAuth flow, streaming the login URL followed by the completion result.
-	SignIn(context.Context, *v1.SignInRequest, SpotifyServiceSignInServerStream) error
-	// Completes an OAuth flow manually using a pasted redirect URL when the browser cannot reach the server.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Paste(context.Context, *v1.PasteRequest) (*v1.PasteResponse, error)
-	// Cancels an in-progress sign-in flow.
-	CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error)
-	// Clears stored Spotify credentials for the profile.
-	SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error)
-	// Executes a /spotify slash command and returns its output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterSpotifyServiceHandler registers svc as the icebath.plugins.spotify.v1.SpotifyService
@@ -201,39 +93,14 @@ type SpotifyServiceHandler interface {
 func RegisterSpotifyServiceHandler(server *connect.Server, svc SpotifyServiceHandler) {
 	adapter := spotifyServiceHandler{svc: svc}
 	server.Register(
-		connect.Method{Spec: spotifyServiceStatusSpec(), Handler: adapter.status},
 		connect.Method{Spec: spotifyServicePlayerSpec(), Handler: adapter.player},
 		connect.Method{Spec: spotifyServiceDevicesSpec(), Handler: adapter.devices},
 		connect.Method{Spec: spotifyServiceControlSpec(), Handler: adapter.control},
-		connect.Method{Spec: spotifyServiceSignInSpec(), Handler: adapter.signIn},
-		connect.Method{Spec: spotifyServicePasteSpec(), Handler: adapter.paste},
-		connect.Method{Spec: spotifyServiceCancelSignInSpec(), Handler: adapter.cancelSignIn},
-		connect.Method{Spec: spotifyServiceSignOutSpec(), Handler: adapter.signOut},
-		connect.Method{Spec: spotifyServiceCommandSpec(), Handler: adapter.command},
 	)
-}
-
-// SpotifyServiceSignInServerStream is the server stream for the SpotifyService's SignIn RPC.
-type SpotifyServiceSignInServerStream struct {
-	stream connect.ServerStream
-}
-
-// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
-func (s SpotifyServiceSignInServerStream) SendHeaders() error {
-	return s.stream.SendHeaders()
-}
-
-// Send sends a response message to the client.
-func (s SpotifyServiceSignInServerStream) Send(res *v1.SignInEvent) error {
-	return s.stream.Send(res)
 }
 
 // UnimplementedSpotifyServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedSpotifyServiceHandler struct{}
-
-func (UnimplementedSpotifyServiceHandler) Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.Status is not implemented")
-}
 
 func (UnimplementedSpotifyServiceHandler) Player(context.Context, *v1.PlayerRequest) (*v1.PlayerResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.Player is not implemented")
@@ -247,36 +114,8 @@ func (UnimplementedSpotifyServiceHandler) Control(context.Context, *v1.ControlRe
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.Control is not implemented")
 }
 
-func (UnimplementedSpotifyServiceHandler) SignIn(context.Context, *v1.SignInRequest, SpotifyServiceSignInServerStream) error {
-	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.SignIn is not implemented")
-}
-
-func (UnimplementedSpotifyServiceHandler) Paste(context.Context, *v1.PasteRequest) (*v1.PasteResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.Paste is not implemented")
-}
-
-func (UnimplementedSpotifyServiceHandler) CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.CancelSignIn is not implemented")
-}
-
-func (UnimplementedSpotifyServiceHandler) SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.SignOut is not implemented")
-}
-
-func (UnimplementedSpotifyServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.spotify.v1.SpotifyService.Command is not implemented")
-}
-
 type spotifyServiceClient struct {
 	client *connect.Client
-}
-
-func (c *spotifyServiceClient) Status(ctx context.Context, req *v1.StatusRequest) (*v1.StatusResponse, error) {
-	var res v1.StatusResponse
-	if err := c.client.CallUnary(ctx, spotifyServiceStatusSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
 }
 
 func (c *spotifyServiceClient) Player(ctx context.Context, req *v1.PlayerRequest) (*v1.PlayerResponse, error) {
@@ -303,59 +142,7 @@ func (c *spotifyServiceClient) Control(ctx context.Context, req *v1.ControlReque
 	return &res, nil
 }
 
-func (c *spotifyServiceClient) SignIn(ctx context.Context, req *v1.SignInRequest) (SpotifyServiceSignInClientStream, error) {
-	stream, err := c.client.CallServerStream(ctx, spotifyServiceSignInSpec(), req)
-	if err != nil {
-		return SpotifyServiceSignInClientStream{}, err
-	}
-	return SpotifyServiceSignInClientStream{stream: stream}, nil
-}
-
-func (c *spotifyServiceClient) Paste(ctx context.Context, req *v1.PasteRequest) (*v1.PasteResponse, error) {
-	var res v1.PasteResponse
-	if err := c.client.CallUnary(ctx, spotifyServicePasteSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *spotifyServiceClient) CancelSignIn(ctx context.Context, req *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error) {
-	var res v1.CancelSignInResponse
-	if err := c.client.CallUnary(ctx, spotifyServiceCancelSignInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *spotifyServiceClient) SignOut(ctx context.Context, req *v1.SignOutRequest) (*v1.SignOutResponse, error) {
-	var res v1.SignOutResponse
-	if err := c.client.CallUnary(ctx, spotifyServiceSignOutSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *spotifyServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, spotifyServiceCommandSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
 type spotifyServiceHandler struct{ svc SpotifyServiceHandler }
-
-func (h spotifyServiceHandler) status(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.StatusRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Status(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
 
 func (h spotifyServiceHandler) player(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.PlayerRequest
@@ -387,62 +174,6 @@ func (h spotifyServiceHandler) control(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.Control(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h spotifyServiceHandler) signIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	return h.svc.SignIn(ctx, &req, SpotifyServiceSignInServerStream{stream: stream})
-}
-
-func (h spotifyServiceHandler) paste(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.PasteRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Paste(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h spotifyServiceHandler) cancelSignIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CancelSignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.CancelSignIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h spotifyServiceHandler) signOut(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignOutRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignOut(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h spotifyServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

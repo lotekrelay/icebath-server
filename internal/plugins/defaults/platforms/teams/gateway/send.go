@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime"
 	"net/http"
 	"net/url"
@@ -71,6 +72,7 @@ func (b *bot) call(ctx context.Context, token *wire.Token, method, address strin
 
 // target resolves the service URL and conversation ID (with optional channel thread) for chat, opening a 1:1 chat for unseen user IDs.
 func (b *bot) target(ctx context.Context, chat gateway.Chat) (string, string, error) {
+	chat, _ = seclusion(chat)
 	b.mu.Lock()
 	known, ok := b.chats[chat.ID]
 	b.mu.Unlock()
@@ -120,16 +122,47 @@ func settled(err error) error {
 	return err
 }
 
-// post sends a Bot Framework activity and records its ID for reply detection.
-func (b *bot) post(ctx context.Context, chat gateway.Chat, activity map[string]any) (string, error) {
+// create sends a Bot Framework activity to the conversation of chat, with query on the address, and records its ID for reply detection.
+func (b *bot) create(ctx context.Context, chat gateway.Chat, query string, activity map[string]any) (string, error) {
 	service, id, err := b.target(ctx, chat)
 	if err != nil {
 		return "", err
 	}
+	if query == targeted {
+		b.mu.Lock()
+		name := strs.Filled(b.name, "Teams bot")
+		b.mu.Unlock()
+		activity = maps.Clone(activity)
+		activity["from"], activity["conversation"] = map[string]any{"id": "28:" + b.app, "name": name}, map[string]any{"id": id}
+	}
 	var posted struct {
 		ID string `json:"id"`
 	}
-	if err := b.call(ctx, b.token, http.MethodPost, service+"v3/conversations/"+url.PathEscape(id)+"/activities", activity, &posted); err != nil {
+	if err := b.call(ctx, b.token, http.MethodPost, service+"v3/conversations/"+url.PathEscape(id)+"/activities"+query, activity,
+		&posted); err != nil {
+		return "", err
+	}
+	b.mu.Lock()
+	b.sent[posted.ID] = true
+	if b.sends = append(b.sends, posted.ID); len(b.sends) > mostSent {
+		delete(b.sent, b.sends[0])
+		delete(b.placed, b.sends[0])
+		b.sends = b.sends[1:]
+	}
+	b.mu.Unlock()
+	return posted.ID, nil
+}
+
+// post sends a Bot Framework activity to chat. When only one person sees chat, it sends a targeted message.
+func (b *bot) post(ctx context.Context, chat gateway.Chat, activity map[string]any) (string, error) {
+	if within, person := seclusion(chat); person != "" {
+		return b.whisper(ctx, within, person, activity)
+	}
+	id, err := b.create(ctx, chat, "", activity)
+	if _, refused := errors.AsType[*gateway.Refusal](err); refused {
+		return "", err
+	}
+	if err != nil {
 		// A conversation that refuses the bot (it was removed or the app uninstalled) or no longer exists is lost for good, so scheduled
 		// deliveries stop trying it until it is reached again. A missing reply thread loses only that thread.
 		if failed, ok := errors.AsType[*wire.Error](err); ok && (failed.Status == http.StatusForbidden ||
@@ -138,14 +171,7 @@ func (b *bot) post(ctx context.Context, chat gateway.Chat, activity map[string]a
 		}
 		return "", settled(err)
 	}
-	b.mu.Lock()
-	b.sent[posted.ID] = true
-	if b.sends = append(b.sends, posted.ID); len(b.sends) > mostSent {
-		delete(b.sent, b.sends[0])
-		b.sends = b.sends[1:]
-	}
-	b.mu.Unlock()
-	return posted.ID, nil
+	return id, nil
 }
 
 // styles returns the map from gateway button styles to Adaptive Card action styles.
@@ -153,9 +179,14 @@ var styles = sync.OnceValue(func() map[string]string {
 	return map[string]string{gateway.ButtonGo: "positive", gateway.ButtonMain: "positive", gateway.ButtonStop: "destructive"}
 })
 
-// message builds a Teams message activity with optional Adaptive Card buttons.
-func message(out gateway.Outgoing) map[string]any {
-	activity := map[string]any{"type": "message", "text": out.Text, "textFormat": "markdown"}
+// message builds a Teams message activity with optional Adaptive Card buttons. alone marks one that only one person sees, so that a button
+// on it answers in private too.
+func message(out gateway.Outgoing, alone bool) map[string]any {
+	text, entities := mentioned(out.Text, out.Mentions)
+	activity := map[string]any{"type": "message", "text": text, "textFormat": "markdown"}
+	if len(entities) > 0 {
+		activity["entities"] = entities
+	}
 	if out.Reply != "" {
 		activity["replyToId"] = out.Reply
 	}
@@ -167,7 +198,11 @@ func message(out gateway.Outgoing) map[string]any {
 				actions = append(actions, map[string]any{"type": "Action.OpenUrl", "title": button.Label, "url": button.URL})
 				continue
 			}
-			action := map[string]any{"type": "Action.Submit", "title": button.Label, "data": map[string]any{"icebath": button.Data}}
+			data := map[string]any{"icebath": button.Data}
+			if alone {
+				data["private"] = true
+			}
+			action := map[string]any{"type": "Action.Submit", "title": button.Label, "data": data}
 			if style := looks[button.Style]; style != "" {
 				action["style"] = style
 			}
@@ -184,11 +219,21 @@ func message(out gateway.Outgoing) map[string]any {
 	return activity
 }
 
-// Send posts text/buttons and any attached files to a Teams chat or channel.
+// Send posts text/buttons and any attached files to a Teams chat or channel. A notice for one person in a group is a targeted message.
 func (b *bot) Send(ctx context.Context, chat gateway.Chat, out gateway.Outgoing) (gateway.Sent, error) {
 	var sent gateway.Sent
+	alone, from := b.Secluded(chat), chat
+	if person := teamsID(out.To); out.Private && person != "" && !alone {
+		// The message it answers was not targeted, and Teams shows only a targeted one above a targeted answer.
+		chat, out.Reply = secluded(chat, person), ""
+		defer func() {
+			for _, id := range sent.IDs {
+				b.place(id, placed{at: b.whereabouts(chat, id).at, from: from})
+			}
+		}()
+	}
 	if out.Text != "" || len(out.Buttons) > 0 {
-		id, err := b.post(ctx, chat, message(out))
+		id, err := b.post(ctx, chat, message(out, alone))
 		if err != nil {
 			return sent, err
 		}
@@ -227,6 +272,9 @@ func (b *bot) file(ctx context.Context, chat gateway.Chat, file gateway.File) (s
 		}
 		return b.post(ctx, chat, map[string]any{"type": "message", "attachments": []map[string]any{{"contentType": kind,
 			"contentUrl": "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(data), "name": name}}})
+	}
+	if _, person := seclusion(chat); person != "" {
+		return b.hand(ctx, person, chat, file.Path, name, info.Size())
 	}
 	b.mu.Lock()
 	known := b.chats[chat.ID]
@@ -475,31 +523,45 @@ func (b *bot) share(ctx context.Context, chat gateway.Chat, known conversation, 
 		"content": map[string]any{"uniqueId": itemID().FindString(kept.ETag), "fileType": strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")}}}})
 }
 
-// Edit updates an existing bot activity in place.
+// addressing returns the query for a request about an existing message in chat.
+func addressing(chat gateway.Chat) string {
+	if _, person := seclusion(chat); person != "" {
+		return targeted
+	}
+	return ""
+}
+
+// Edit updates an existing bot activity in place. Teams refuses to update a targeted message when the update includes a recipient.
 func (b *bot) Edit(ctx context.Context, chat gateway.Chat, target string, out gateway.Outgoing) error {
-	service, id, err := b.target(ctx, chat)
+	where := b.whereabouts(chat, target)
+	service, id, err := b.target(ctx, where.at)
 	if err != nil {
 		return err
 	}
-	activity := message(out)
+	activity := message(out, b.Secluded(where.from))
 	activity["id"] = target
 	delete(activity, "replyToId")
 	return settled(b.call(ctx, b.token, http.MethodPut,
-		service+"v3/conversations/"+url.PathEscape(id)+"/activities/"+url.PathEscape(target), activity, nil))
+		service+"v3/conversations/"+url.PathEscape(id)+"/activities/"+url.PathEscape(target)+addressing(where.at), activity, nil))
 }
 
 // Delete removes an existing bot activity.
 func (b *bot) Delete(ctx context.Context, chat gateway.Chat, target string) error {
-	service, id, err := b.target(ctx, chat)
+	where := b.whereabouts(chat, target)
+	service, id, err := b.target(ctx, where.at)
 	if err != nil {
 		return err
 	}
 	return settled(b.call(ctx, b.token, http.MethodDelete,
-		service+"v3/conversations/"+url.PathEscape(id)+"/activities/"+url.PathEscape(target), nil, nil))
+		service+"v3/conversations/"+url.PathEscape(id)+"/activities/"+url.PathEscape(target)+addressing(where.at), nil, nil))
 }
 
-// Typing sends a typing indicator activity to the chat.
+// Typing sends a typing indicator activity to the chat. Everyone in a group sees the indicator, so it is not sent to a place that only one
+// person sees.
 func (b *bot) Typing(ctx context.Context, chat gateway.Chat) error {
+	if b.Secluded(chat) {
+		return nil
+	}
 	service, id, err := b.target(ctx, chat)
 	if err != nil {
 		return err

@@ -389,7 +389,7 @@ func (g *Gateway) weighed(link *Link, conn Connection, chat Chat, found []Messag
 		}
 		switch trusted := g.access.Trusts(link.Config, access.Request{Platform: link.Platform.Name, Chat: chat.ID, Kind: kindOf(chat.Kind),
 			Thread: chat.Thread, User: message.From.ID, Aliases: message.From.Aliases, Name: message.From.Name, Bot: message.From.Bot,
-			Roles: message.From.Roles, ChatAliases: known, Trusted: link.Platform.Access.Trusted}); {
+			Roles: message.From.Roles, ChatAliases: known, Fronted: message.From.App, Trusted: link.Platform.Access.Trusted}); {
 		case self != "" && message.From.ID == self:
 			said.Own, said.Aside, said.From = true, true, ""
 		case message.From.Bot && !trusted:

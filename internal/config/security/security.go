@@ -8,7 +8,6 @@ import (
 	"maps"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,7 +21,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/profile/home"
 	"github.com/lotekrelay/icebath/v2/internal/security"
 	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -133,51 +131,24 @@ func folder(_ context.Context, cfg *config.Config) ([]security.Finding, error) {
 }
 
 // files checks permissions on profile directories, config files, and .env files.
-// On Unix, findings behind a locked-down icebath directory are reported at Low severity as defense-in-depth hygiene.
+// A plugin checks the credential files it keeps in the profile folder itself, with the same security.Exposed.
 func files(_ context.Context, cfg *config.Config) ([]security.Finding, error) {
-	home, err := security.Others(cfg.Dir())
-	if err != nil {
-		return nil, err
-	}
-	closed := runtime.GOOS != "windows" && !home.Open()
 	shared, own := cfg.Files()
 	dir := cfg.ProfileDir(cfg.Profile())
 	paths := []struct{ key, path, what string }{
 		{"profile", dir, "the " + cfg.Profile() + " profile directory"},
 		{"settings", own, "the " + cfg.Profile() + " profile settings"},
 		{"env", cfg.EnvPath(), "the " + cfg.Profile() + " profile keys"},
-		{"op-env", filepath.Join(dir, ".op.env"), "the 1Password environment variables for profile " + cfg.Profile()},
 		{"shared", shared, "the shared settings"},
 		{"program-env", config.ProjectEnvPath(), "the shared project environment variables"},
 	}
 	var out []security.Finding
 	for _, p := range paths {
-		if p.path == "" || !fsx.Exists(p.path) {
-			continue
-		}
-		reach, err := security.Others(p.path)
+		found, err := security.Exposed(cfg, p.path, p.key, p.what)
 		if err != nil {
 			return nil, err
 		}
-		if !reach.Open() {
-			continue
-		}
-		finding := security.Finding{Key: p.key, Severity: security.High, Title: fmt.Sprintf("Others can %s %s", reach.Said(), p.what),
-			About:   fmt.Sprintf("%s can %s %s (%s).", reach.Subject(), reach.Said(), p.path, p.what),
-			Fix:     "Restrict read and write access on " + p.path + " to your user account.",
-			Repairs: "Restricts read and write access on " + p.path + " to your user account."}
-		if closed {
-			finding.Severity = security.Low
-			finding.About += " The icebath directory currently blocks access, so this only applies if the file is copied or directory permissions are relaxed."
-		}
-		path := p.path
-		finding.Repair = func(context.Context) (string, error) {
-			if err := security.Private(path); err != nil {
-				return "", err
-			}
-			return "Restricted access on " + path + " to your user account.", nil
-		}
-		out = append(out, finding)
+		out = append(out, found...)
 	}
 	return out, nil
 }

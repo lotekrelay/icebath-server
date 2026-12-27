@@ -111,6 +111,11 @@ func (source) Fetch(ctx context.Context, f secrets.Fetch) secrets.Result {
 	if command == "" {
 		return secrets.Failed("Custom command is enabled, but no command is configured.", secrets.NotConfigured)
 	}
+	return load(ctx, f, command)
+}
+
+// load runs command and returns the variables it prints.
+func load(ctx context.Context, f secrets.Fetch, command string) secrets.Result {
 	out, reason, kind, ok := helper(ctx, command, f.Config.GetDuration(commandconfig.Helper), f.Env)
 	if !ok {
 		return secrets.Failed(reason, kind)

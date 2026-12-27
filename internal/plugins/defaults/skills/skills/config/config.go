@@ -10,4 +10,6 @@ const (
 	GitHubAppID           = Hub + ".github_app_id"
 	GitHubAppKey          = Hub + ".github_app_private_key_path"
 	GitHubAppInstallation = Hub + ".github_app_installation_id"
+	// API token that publishes skills to ClawHub
+	ClawHubToken = Hub + ".clawhub_token"
 )

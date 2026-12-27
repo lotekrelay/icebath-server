@@ -54,23 +54,20 @@ type service struct {
 	mu      sync.Mutex
 	found   map[string]finding
 	looking map[string]chan struct{}
-	// Active server-side sign-in flows keyed by flow ID.
-	signInMu sync.Mutex
-	flows    map[string]*signInFlow
 	// Answers of the requests that carried a request ID, one store per call, each kept by the profile and what the request names
-	added          server.Receipts[*providerv1.AddResponse]
-	removed        server.Receipts[*providerv1.RemoveResponse]
-	renamed        server.Receipts[*providerv1.RenameResponse]
-	addressed      server.Receipts[*providerv1.SetAddressResponse]
-	connected      server.Receipts[*providerv1.ConnectResponse]
-	unaccounted    server.Receipts[*providerv1.RemoveAccountResponse]
-	renewed        server.Receipts[*providerv1.RenewResponse]
-	retitled       server.Receipts[*providerv1.RenameAccountResponse]
-	keptKeys       server.Receipts[*providerv1.KeepKeyResponse]
-	signedOut      server.Receipts[*providerv1.SignOutResponse]
-	moved          server.Receipts[*providerv1.MoveRetiredResponse]
-	signIns        server.Receipts[*providerv1.SignInStep]
-	answeredSignIn server.Receipts[*providerv1.AnswerSignInResponse]
+	added       server.Receipts[*providerv1.AddResponse]
+	removed     server.Receipts[*providerv1.RemoveResponse]
+	renamed     server.Receipts[*providerv1.RenameResponse]
+	addressed   server.Receipts[*providerv1.SetAddressResponse]
+	connected   server.Receipts[*providerv1.ConnectResponse]
+	unaccounted server.Receipts[*providerv1.RemoveAccountResponse]
+	renewed     server.Receipts[*providerv1.RenewResponse]
+	retitled    server.Receipts[*providerv1.RenameAccountResponse]
+	keptKeys    server.Receipts[*providerv1.KeepKeyResponse]
+	signedOut   server.Receipts[*providerv1.SignOutResponse]
+	moved       server.Receipts[*providerv1.MoveRetiredResponse]
+	loaded      server.Receipts[*providerv1.LoadResponse]
+	unloaded    server.Receipts[*providerv1.UnloadResponse]
 }
 
 // scoped joins the profile a request acts for and what it names into the scope its request ID is kept under.
@@ -104,7 +101,7 @@ func (s *service) Mount(services *connect.Server) {
 	providerv1connect.RegisterProviderServiceHandler(services, s)
 }
 
-// Guards restricts mutating provider configuration, credential, and sign-in RPCs to user-authorized callers.
+// Guards restricts mutating provider configuration and credential RPCs to user-authorized callers.
 func (s *service) Guards() map[string]string {
 	return map[string]string{
 		providerv1connect.ProviderServiceAllowProcedure:               server.CanLower,
@@ -132,15 +129,11 @@ func (s *service) Guards() map[string]string {
 		providerv1connect.ProviderServiceSetOnExhaustedProcedure:      server.CanLower,
 		providerv1connect.ProviderServiceSetModelTimeoutsProcedure:    server.CanLower,
 		providerv1connect.ProviderServiceRemoveModelTimeoutsProcedure: server.CanLower,
-		providerv1connect.ProviderServiceStartSignInProcedure:         server.CanLower,
-		providerv1connect.ProviderServiceAnswerSignInProcedure:        server.CanLower,
-		providerv1connect.ProviderServiceCancelSignInProcedure:        server.CanLower,
 	}
 }
 
-// Close stops active sign-in flows and background credential refreshers on server shutdown.
+// Close stops background credential refreshers on server shutdown.
 func (s *service) Close() error {
-	s.stopSignIns()
 	return s.credentials.Close()
 }
 
@@ -260,6 +253,7 @@ func (s *service) message(cfg *config.Config, instance provider.Instance, wired 
 			message.Accounts = append(message.Accounts, account)
 		}
 	}
+	_, message.Loads = s.providers.Loader(instance)
 	message.State, message.Standing = providerState(instance, message, credential, unready)
 	message.Group = providerGroup(message)
 	message.GroupTitle = providerGroups[message.Group]
@@ -573,7 +567,7 @@ func (s *service) detail(cfg *config.Config, route provider.Route, row models.Ca
 		Deprecated: facts.Deprecated}
 	if reasoning := facts.Reasoning; reasoning.Known {
 		detail.Reasoning = new(reasoning.Takes)
-		fields := provider.ReasoningFieldsOf(route.Mode)
+		fields := s.providers.Traits(route.Mode).ReasoningFields()
 		detail.Efforts = facts.EffortsFor(fields.Effort)
 		detail.MandatoryReasoning = !facts.TurnsOff(fields)
 		// A model that reasons and names no efforts of its own offers the standard ones, without "none" when its reasoning cannot be
@@ -586,7 +580,7 @@ func (s *service) detail(cfg *config.Config, route provider.Route, row models.Ca
 	}
 	// Speeds come from the listing's modes alone (relayed routes carry none), so a picker never offers a tier the provider only might take.
 	for _, tier := range facts.Tiers() {
-		if !facts.TierRefused(route.Mode, tier) {
+		if !facts.TierRefused(s.providers.Traits(route.Mode), tier) {
 			detail.Speeds = append(detail.Speeds, provider.TierWord(tier))
 		}
 	}
@@ -643,6 +637,85 @@ func (s *service) Usage(ctx context.Context, request *providerv1.UsageRequest) (
 		return &providerv1.UsageResponse{}, nil
 	}
 	return &providerv1.UsageResponse{Usage: reading.Message()}, nil
+}
+
+// loading returns the provider a load or an unload names, with its settings, what loads and unloads its models, and the route to its
+// server. It refuses a request without a model, a provider that is off or not ready, and a provider with a server that does not load models
+// when asked.
+func (s *service) loading(ctx context.Context, profile, name, model string) (provider.Loader, *config.Config, provider.Route, error) {
+	refuse := func(code connect.Code, why string) (provider.Loader, *config.Config, provider.Route, error) {
+		return nil, nil, provider.Route{}, connect.NewError(code, why)
+	}
+	instance, err := s.instance(ctx, profile, name)
+	if err != nil {
+		return nil, nil, provider.Route{}, err
+	}
+	loader, ok := s.providers.Loader(instance)
+	switch {
+	case !ok:
+		return refuse(connect.CodeFailedPrecondition, instance.Label()+" does not load or unload models when asked.")
+	case instance.Disabled:
+		return refuse(connect.CodeFailedPrecondition, off(instance).Error())
+	case model == "":
+		return refuse(connect.CodeInvalidArgument, "Choose the model to load or unload from "+instance.Label()+"'s model list.")
+	}
+	route, err := s.credentials.Route(ctx, instance, "", nil)
+	if err != nil {
+		return refuse(connect.CodeFailedPrecondition, err.Error())
+	}
+	return loader, instance.Settings.Config(), route, nil
+}
+
+// unsettled answers err as it is when it says which kind of refusal it is, and as a state the request met otherwise.
+func unsettled(err error) error {
+	if _, ok := errors.AsType[*connect.Error](err); ok {
+		return err
+	}
+	return server.Refuse(connect.CodeFailedPrecondition, err)
+}
+
+// Load starts a job that loads a model into memory on a provider's server. A request with an earlier request's ID gets that request's job
+// without a second load.
+func (s *service) Load(ctx context.Context, request *providerv1.LoadRequest) (*providerv1.LoadResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	model := strings.TrimSpace(request.GetModel())
+	scope := scoped(cfg.Profile(), strings.ToLower(strings.TrimSpace(request.GetProvider())), model)
+	return s.loaded.Once(ctx, scope, request.GetRequestId(), func() (*providerv1.LoadResponse, error) {
+		loader, own, route, err := s.loading(ctx, request.GetProfile(), request.GetProvider(), model)
+		if err != nil {
+			return nil, err
+		}
+		job, err := loader.Load(ctx, own, route, model)
+		if err != nil {
+			return nil, unsettled(err)
+		}
+		return &providerv1.LoadResponse{Job: job}, nil
+	})
+}
+
+// Unload unloads a model from memory on a provider's server. A request with an earlier request's ID gets that request's answer without a
+// second unload, and an unload that began finishes when its caller leaves.
+func (s *service) Unload(ctx context.Context, request *providerv1.UnloadRequest) (*providerv1.UnloadResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	model := strings.TrimSpace(request.GetModel())
+	scope := scoped(cfg.Profile(), strings.ToLower(strings.TrimSpace(request.GetProvider())), model)
+	return s.unloaded.Once(ctx, scope, request.GetRequestId(), func() (*providerv1.UnloadResponse, error) {
+		loader, own, route, err := s.loading(ctx, request.GetProfile(), request.GetProvider(), model)
+		if err != nil {
+			return nil, err
+		}
+		said, err := loader.Unload(context.WithoutCancel(ctx), own, route, model)
+		if err != nil {
+			return nil, unsettled(err)
+		}
+		return &providerv1.UnloadResponse{Said: said}, nil
+	})
 }
 
 // Add adds a provider of a kind. A request whose request ID an earlier one of the profile carried gets that one's answer without a second

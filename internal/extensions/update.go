@@ -52,7 +52,9 @@ func (h *Extensions) CheckUpdates(ctx context.Context, cfg *config.Config) (map[
 // checkUpdates does what CheckUpdates does and also names the installed extensions whose source could not be queried, so their update
 // status is unknown rather than current.
 func (h *Extensions) checkUpdates(ctx context.Context, cfg *config.Config) (map[string]Available, []string, error) {
-	defer h.working(cfg.Profile())()
+	// A check asks the sources and does not download anything, so it does not hold the profile. Its findings are kept only for a profile
+	// that is still where it was when the check began, so a profile renamed or deleted meanwhile leaves nothing under its old name.
+	since := h.stopped(cfg.Profile())
 	installed := h.Installed(cfg)
 	var entries []Entry
 	var catalogErr error
@@ -70,16 +72,22 @@ func (h *Extensions) checkUpdates(ctx context.Context, cfg *config.Config) (map[
 			continue
 		}
 		key := guestKey{cfg.Profile(), e.Name}
-		h.mu.Lock()
-		was, had := h.updates[key]
-		if found {
-			h.updates[key] = available
-			moved = moved || !had || was.To != available.To
-		} else {
-			delete(h.updates, key)
-			moved = moved || had
+		kept, _ := h.keeps(cfg.Profile(), since, func() error {
+			h.mu.Lock()
+			defer h.mu.Unlock()
+			was, had := h.updates[key]
+			if found {
+				h.updates[key] = available
+				moved = moved || !had || was.To != available.To
+			} else {
+				delete(h.updates, key)
+				moved = moved || had
+			}
+			return nil
+		})
+		if !kept {
+			break
 		}
-		h.mu.Unlock()
 	}
 	if moved {
 		h.changed(cfg.Profile())

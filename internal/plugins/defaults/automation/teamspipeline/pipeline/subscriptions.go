@@ -15,7 +15,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// feature is the Microsoft Graph subscription owner prefix: teams_pipeline:<resource>.
+// feature is what the pipeline's Microsoft Graph subscriptions are kept for (msgraph.Want.Holder), each owned by teams_pipeline:<resource>.
 const feature = "teams_pipeline"
 
 // ownerOf returns the Graph subscription owner key for resource.
@@ -39,8 +39,8 @@ func (p *Pipeline) Wants(cfg *config.Config) []msgraph.Want {
 	var wants []msgraph.Want
 	for _, resource := range cfg.GetStringSlice(pipelineconfig.Resources) {
 		if resource = strings.TrimSpace(resource); resource != "" {
-			wants = append(wants, msgraph.Want{Owner: ownerOf(resource), Title: "Teams meetings", Resource: resource,
-				Changes: []string{graph.ChangeFor(resource)}})
+			wants = append(wants, msgraph.Want{Holder: feature, Owner: ownerOf(resource), Title: "Teams meetings",
+				Resource: resource, Changes: []string{graph.ChangeFor(resource)}})
 		}
 	}
 	return wants
@@ -64,7 +64,7 @@ func (p *Pipeline) Subscribe(ctx context.Context, cfg *config.Config, resource s
 			return msgraph.Subscription{}, err
 		}
 	}
-	if _, err := p.Graph().Keep(ctx, cfg, false); err != nil {
+	if _, err := p.Graph().Keep(ctx, cfg, feature, false); err != nil {
 		return msgraph.Subscription{}, err
 	}
 	for _, s := range p.Graph().Kept(cfg, ownerOf(resource)) {
@@ -99,9 +99,10 @@ func (p *Pipeline) Unsubscribe(ctx context.Context, cfg *config.Config, id strin
 	return p.Graph().Remove(ctx, cfg, id)
 }
 
-// Maintain runs Graph subscription maintenance for cfg, or performs a dry run if dryRun is true.
+// Maintain renews the pipeline's expiring Graph subscriptions, creates missing subscriptions and removes unwanted subscriptions for cfg, or
+// says what it would do if dryRun is true.
 func (p *Pipeline) Maintain(ctx context.Context, cfg *config.Config, dryRun bool) (msgraph.Upkeep, error) {
-	return p.Graph().Keep(ctx, cfg, dryRun)
+	return p.Graph().Keep(ctx, cfg, feature, dryRun)
 }
 
 // Subscriptions lists all Microsoft Graph subscriptions for the app, marking those owned by the Teams pipeline.
@@ -111,7 +112,7 @@ func (p *Pipeline) Subscriptions(ctx context.Context, cfg *config.Config) ([]msg
 		return nil, err
 	}
 	for i := range listed {
-		listed[i].Ours = strings.HasPrefix(listed[i].Owner, feature+":")
+		listed[i].Ours = listed[i].Holder == feature
 	}
 	return listed, nil
 }

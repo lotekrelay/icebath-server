@@ -51,6 +51,13 @@ type Driver struct {
 	Open func(cfg *config.Config, session, mode string) (Backend, error)
 	// Running reports whether the driver's own process runs now. Nil for the built-in cua-driver, since each session starts its program.
 	Running func(cfg *config.Config) bool
+	// Status reports the driver: whether it is installed and ready, its version, the facts it tells and its permissions.
+	Status func(ctx context.Context, cfg *config.Config) (*computerusev1.DriverStatus, error)
+	// Permissions reports which of the system's permissions the driver needs and has, and does not ask for any.
+	Permissions func(ctx context.Context, cfg *config.Config) (*computerusev1.DriverPermissions, error)
+	// Grant asks the system for the permission named, or for each one the driver lacks when permission is empty, and reports the
+	// permissions once the request ends. It is nil when the driver does not ask for permissions.
+	Grant func(ctx context.Context, cfg *config.Config, permission string) (*computerusev1.DriverPermissions, error)
 	// Doctor runs the driver's own health checks, limited to the checks include names when it names any and without those skip names.
 	// Nil when the driver does not ship any.
 	Doctor func(ctx context.Context, cfg *config.Config, include, skip []string) (*computerusev1.DoctorResponse, error)
@@ -117,7 +124,8 @@ func (c *Catalog) builtin() Driver {
 			// Sandboxed desktops provide cua-driver inside the container.
 			return installed || c.cua.Desktop.InSandbox(cfg)
 		},
-		Open: func(cfg *config.Config, _, mode string) (Backend, error) { return c.cua.Backend(cfg, mode) }, Doctor: c.cua.Doctor}
+		Open:   func(cfg *config.Config, _, mode string) (Backend, error) { return c.cua.Backend(cfg, mode) },
+		Status: c.cua.Status, Permissions: c.cua.Permissions, Grant: c.cua.Grant, Doctor: c.cua.Doctor}
 }
 
 // List returns the built-in driver first, then extension drivers in extension name order. The built-in name wins on a collision.
@@ -164,6 +172,9 @@ func (c *Catalog) Known(cfg *config.Config) (Driver, bool) {
 // Active returns the selected driver, starting the profile's extensions when the name is not among the known drivers.
 func (c *Catalog) Active(cfg *config.Config) (Driver, error) {
 	name := Selected(cfg)
+	if name == cuconfig.Cua {
+		return c.builtin(), nil
+	}
 	listed := c.List(cfg)
 	if found, ok := named(listed, name); ok {
 		return found, nil

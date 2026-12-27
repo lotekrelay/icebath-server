@@ -9,6 +9,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/doctor"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
+	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
 	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
@@ -37,18 +38,18 @@ func (c checks) runtime(ctx context.Context, cfg *config.Config) ([]doctor.Findi
 	if !runtimes.On(cfg) {
 		return nil, nil
 	}
-	reinstall := func(ctx context.Context) (string, error) {
+	reinstall := packagesserver.Held(func(ctx context.Context) (string, error) {
 		if err := c.runtimes.Reinstall(ctx, cfg, nil); err != nil {
 			return "", err
 		}
 		return "Reinstalled the NeMo Relay runtime.", nil
-	}
-	install := func(ctx context.Context) (string, error) {
+	}, "Reinstalling the NeMo Relay runtime")
+	install := packagesserver.Held(func(ctx context.Context) (string, error) {
 		if _, err := c.runtimes.Install(ctx, cfg, nil); err != nil {
 			return "", err
 		}
 		return "Installed the NeMo Relay runtime.", nil
-	}
+	}, "Installing the NeMo Relay runtime")
 	standing, unsupported := c.runtimes.Installed()
 	switch standing {
 	case packages.Unsupported:

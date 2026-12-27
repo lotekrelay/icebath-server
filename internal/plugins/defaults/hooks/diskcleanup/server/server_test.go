@@ -16,6 +16,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/diskcleanup/cleanup"
 	diskcleanupconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/diskcleanup/config"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	diskcleanupv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/diskcleanup/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/diskcleanup/v1/diskcleanupv1connect"
@@ -27,6 +28,7 @@ type composed struct {
 	cfg     *config.Config
 	srv     *server.Server
 	cleanup *cleanup.Cleanup
+	verbs   *Verbs
 }
 
 func compose(t *testing.T) composed {
@@ -39,7 +41,7 @@ func compose(t *testing.T) composed {
 	diskcleanupconfig.Register(cfg)
 	srv := server.New(cfg)
 	tidy := cleanup.New(cfg, nil)
-	Register(&srv.Registry, cfg, tidy)
+	verbs := Register(&srv.Registry, cfg, tidy)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +63,7 @@ func compose(t *testing.T) composed {
 		_ = tidy.Close()
 		cfg.Close()
 	})
-	return composed{cfg: cfg, srv: srv, cleanup: tidy}
+	return composed{cfg: cfg, srv: srv, cleanup: tidy, verbs: verbs}
 }
 
 // client returns a DiskCleanupService client of c inside this process, for a window on profile default.
@@ -345,30 +347,33 @@ func TestWatchSendsTheStatusAgainWhenItChangesAndOnlyThen(t *testing.T) {
 }
 
 // TestACommandTakesRelativePathsFromItsFolderAndActsOnTheProfileItNames verifies that /disk-cleanup track takes a relative path from
-// the folder the request names, that an "@profile" line acts on that profile, and that an unknown verb answers with the usage.
+// the folder the call names, that an "@profile" line acts on that profile, and that an unknown verb answers with the usage.
 func TestACommandTakesRelativePathsFromItsFolderAndActsOnTheProfileItNames(t *testing.T) {
 	c := compose(t)
 	ctx := t.Context()
 	path := c.scratch(t, "two.tmp")
-	said, err := c.client().Command(ctx, &diskcleanupv1.CommandRequest{Line: "track two.tmp temp", Cwd: filepath.Dir(path)})
+	run := func(folder, line string) (string, error) {
+		return slash.Answered(c.verbs.Run(ctx, From{Profile: "default", Cwd: folder}, line))
+	}
+	said, err := run(filepath.Dir(path), "track two.tmp temp")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if said.GetSaid() != "Tracked "+fsx.Tilde(fsx.Resolved(path))+" as temp." {
-		t.Fatalf("Command(track two.tmp temp) = %q, want it tracked", said.GetSaid())
+	if said != "Tracked "+fsx.Tilde(fsx.Resolved(path))+" as temp." {
+		t.Fatalf("/disk-cleanup track two.tmp temp = %q, want it tracked", said)
 	}
-	other, err := c.client().Command(ctx, &diskcleanupv1.CommandRequest{Line: "@other dry-run"})
+	other, err := run("", "@other dry-run")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(other.GetSaid(), "two.tmp") || !strings.Contains(other.GetSaid(), "Disk cleanup is off for this profile") {
-		t.Fatalf("Command(@other dry-run) = %q, want profile other, which tracks nothing and has tracking off", other.GetSaid())
+	if strings.Contains(other, "two.tmp") || !strings.Contains(other, "Disk cleanup is off for this profile") {
+		t.Fatalf("/disk-cleanup @other dry-run = %q, want profile other, which tracks nothing and has tracking off", other)
 	}
-	unknown, err := c.client().Command(ctx, &diskcleanupv1.CommandRequest{Line: "frobnicate"})
+	unknown, err := run("", "frobnicate")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(unknown.GetSaid(), "Unknown /disk-cleanup command frobnicate.") || !strings.Contains(unknown.GetSaid(), Usage) {
-		t.Fatalf("Command(frobnicate) = %q, want the unknown command named with the usage", unknown.GetSaid())
+	if !strings.Contains(unknown, "Unknown /disk-cleanup command frobnicate.") || !strings.Contains(unknown, Usage) {
+		t.Fatalf("/disk-cleanup frobnicate = %q, want the unknown command named with the usage", unknown)
 	}
 }

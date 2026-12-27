@@ -16,7 +16,7 @@ func Register(cfg *config.Config, rules func() []config.Option) {
 		Domain: &config.Domain{
 			Domain:  Key,
 			Service: securityguidancev1connect.SecurityGuidanceServiceName,
-			RPCs:    []string{"Status", "Watch", "Rule", "Scan", "Command"},
+			RPCs:    []string{"Status", "Watch", "Scan"},
 			Label:   "Security guidance",
 		},
 		Settings: []config.Setting{

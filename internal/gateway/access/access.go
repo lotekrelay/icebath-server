@@ -41,6 +41,9 @@ func Local(source string) bool {
 type Request struct {
 	// Platform is the normalized chat app name (such as "telegram").
 	Platform string
+	// Fronted is the chat app the sender writes in when Platform carries several others, such as a relay, or empty. Whoever is blocked
+	// there is blocked here.
+	Fronted string
 	// Chat is the chat ID on the platform.
 	Chat string
 	// Kind is Direct, Group, or Channel.
@@ -143,6 +146,8 @@ type Access struct {
 	mu sync.Mutex
 	// apps returns registered chat apps for a profile.
 	apps func(cfg *config.Config) []App
+	// linkers returns the chat apps that keep their own record of who reaches the agent, nil until Linking sets it.
+	linkers func() []Linker
 	// tell surfaces pairing notifications inside icebath.
 	tell func(profile, text string)
 	// post delivers approval/stranger notices to a chat or home channel on a connected app.
@@ -305,7 +310,7 @@ func (a *Access) Trusts(cfg *config.Config, request Request) bool {
 	chat := places(request.Chat, request.ChatAliases...)
 	several := request.Kind == Group || request.Kind == Channel
 	held := a.people(cfg)
-	if p.blocked(held, who) {
+	if p.blocked(held, who) || request.Fronted != "" && p.fronting(request).blocked(held, who) {
 		return false
 	}
 	rule := p.rule(chat, request.Thread)
@@ -360,7 +365,7 @@ func (a *Access) admit(ctx context.Context, cfg *config.Config, request Request)
 	// A sender the Bot users setting names is another bot even on an app whose messages carry no bot flag.
 	bot := request.Bot || p.peer(who)
 
-	if p.blocked(held, who) {
+	if p.blocked(held, who) || request.Fronted != "" && p.fronting(request).blocked(held, who) {
 		return Decision{Verdict: Ignore, Why: "sender is blocked"}
 	}
 	if chat.listed(p.list(accessconfig.IgnoredChats)) {
@@ -506,6 +511,16 @@ func (a *Access) Engage(ctx context.Context, cfg *config.Config, platform, chat,
 func (a *Access) joined(cfg *config.Config, app, chat, id string) bool {
 	_, ok := a.store(cfg).joined(app, chat, id)
 	return ok
+}
+
+// fronting returns the policy for the chat app in request.Fronted, which the sender writes in through p's app, or p when p's app does not
+// front another app.
+func (p policy) fronting(request Request) policy {
+	app := normal(request.Fronted)
+	if app == "" || !config.Named(app) {
+		return p
+	}
+	return policy{cfg: p.cfg, app: app, view: p.cfg.View(gatewayconfig.Platform(app))}
 }
 
 // blocked reports whether the sender appears in the app, global, or stored blocklists.

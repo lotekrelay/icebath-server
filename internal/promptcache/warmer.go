@@ -387,18 +387,13 @@ func (c *Chat) refusal(sent *provider.Sent) string {
 		return "parent agent manages prefix warming"
 	case (*transport.Registry)(nil).CacheTime(c.settings(), nil, sent.Route) == "":
 		return "prompt caching disabled"
-	case markersOnly(sent.Mode) && !sent.Attempt.Marked:
+	case sent.Attempt.MarkedOnly && !sent.Attempt.Marked:
 		return "request has no cache markers"
 	case sent.Attempt.Budget:
 		return "request cannot be replayed safely (budget thinking)"
 	}
 	c.marked = sent.Attempt.Marked
 	return ""
-}
-
-// markersOnly reports whether mode caches only explicitly marked content.
-func markersOnly(mode provider.APIMode) bool {
-	return mode == provider.ModeAnthropicMessages || mode == provider.ModeBedrockConverse
 }
 
 // arm activates r for the current keep-alive run and schedules its next refresh.

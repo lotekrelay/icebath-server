@@ -524,22 +524,28 @@ func (b *bot) ask(ctx context.Context, command string, data []byte) (fields, err
 	return answer, nil
 }
 
-// members returns cached or paginated group members from Yuanbao.
+// members returns the group members listed finds, or none when Yuanbao does not tell them.
 func (b *bot) members(ctx context.Context, code string) []member {
+	found, _ := b.listed(ctx, code)
+	return found
+}
+
+// listed returns cached or paginated group members from Yuanbao. It uses the last known members when Yuanbao cannot be asked.
+func (b *bot) listed(ctx context.Context, code string) ([]member, error) {
 	b.mu.Lock()
 	known, ok := b.rosters[code]
 	b.mu.Unlock()
 	if ok && time.Since(known.at) < rosterFor {
-		return known.members
+		return known.members, nil
 	}
 	var out []member
 	for offset := int64(0); ; {
 		answer, err := b.ask(ctx, "get_group_member_list", message{}.text(1, code).number(2, offset).number(3, pageSize))
 		if err != nil {
 			if ok {
-				return known.members
+				return known.members, nil
 			}
-			return nil
+			return nil, err
 		}
 		page := answer.each(3)
 		for _, one := range page {
@@ -557,7 +563,7 @@ func (b *bot) members(ctx context.Context, code string) []member {
 	b.mu.Lock()
 	b.rosters[code] = roster{members: out, at: time.Now()}
 	b.mu.Unlock()
-	return out
+	return out, nil
 }
 
 // Group summarizes Yuanbao group metadata.

@@ -7,7 +7,6 @@
 package securityguidancev1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -71,7 +70,7 @@ func (x *StatusRequest) GetProfile() string {
 // Security pattern rule for detecting unsafe code writes.
 type Rule struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Stable name of the pattern, as /security-guidance rule and RuleRequest.name take it, such as "child_process_exec".
+	// Stable name of the pattern, as /security-guidance rule and security_guidance.rules_off take it, such as "child_process_exec".
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Short title for showing to a person, such as "Node exec".
 	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
@@ -306,126 +305,6 @@ func (x *StatusResponse) GetResponse() string {
 	return ""
 }
 
-// Switches one pattern on or off.
-type RuleRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, defaults to the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Name of the pattern, matched without regard to letter case.
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// True switches the pattern on, false switches it off.
-	On            bool `protobuf:"varint,3,opt,name=on,proto3" json:"on,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RuleRequest) Reset() {
-	*x = RuleRequest{}
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RuleRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RuleRequest) ProtoMessage() {}
-
-func (x *RuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RuleRequest.ProtoReflect.Descriptor instead.
-func (*RuleRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *RuleRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *RuleRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *RuleRequest) GetOn() bool {
-	if x != nil {
-		return x.On
-	}
-	return false
-}
-
-// What switching a pattern did.
-type RuleResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The pattern after the change.
-	Rule *Rule `protobuf:"bytes,1,opt,name=rule,proto3" json:"rule,omitempty"`
-	// Sentence about the change, such as "Node exec is off for this profile.", followed by anything that still keeps the pattern from
-	// checking writes.
-	Said          string `protobuf:"bytes,2,opt,name=said,proto3" json:"said,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RuleResponse) Reset() {
-	*x = RuleResponse{}
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RuleResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RuleResponse) ProtoMessage() {}
-
-func (x *RuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RuleResponse.ProtoReflect.Descriptor instead.
-func (*RuleResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *RuleResponse) GetRule() *Rule {
-	if x != nil {
-		return x.Rule
-	}
-	return nil
-}
-
-func (x *RuleResponse) GetSaid() string {
-	if x != nil {
-		return x.Said
-	}
-	return ""
-}
-
 // Asks which patterns a file or a text matches.
 type ScanRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -445,7 +324,7 @@ type ScanRequest struct {
 
 func (x *ScanRequest) Reset() {
 	*x = ScanRequest{}
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[5]
+	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -457,7 +336,7 @@ func (x *ScanRequest) String() string {
 func (*ScanRequest) ProtoMessage() {}
 
 func (x *ScanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[5]
+	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -470,7 +349,7 @@ func (x *ScanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScanRequest.ProtoReflect.Descriptor instead.
 func (*ScanRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{5}
+	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ScanRequest) GetProfile() string {
@@ -518,7 +397,7 @@ type Finding struct {
 
 func (x *Finding) Reset() {
 	*x = Finding{}
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[6]
+	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +409,7 @@ func (x *Finding) String() string {
 func (*Finding) ProtoMessage() {}
 
 func (x *Finding) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[6]
+	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +422,7 @@ func (x *Finding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Finding.ProtoReflect.Descriptor instead.
 func (*Finding) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{6}
+	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Finding) GetName() string {
@@ -591,7 +470,7 @@ type ScanResponse struct {
 
 func (x *ScanResponse) Reset() {
 	*x = ScanResponse{}
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[7]
+	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -603,7 +482,7 @@ func (x *ScanResponse) String() string {
 func (*ScanResponse) ProtoMessage() {}
 
 func (x *ScanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[7]
+	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -616,7 +495,7 @@ func (x *ScanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScanResponse.ProtoReflect.Descriptor instead.
 func (*ScanResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{7}
+	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ScanResponse) GetFindings() []*Finding {
@@ -647,121 +526,11 @@ func (x *ScanResponse) GetPath() string {
 	return ""
 }
 
-// A /security-guidance line to run.
-type CommandRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, defaults to the active profile when empty. A line that starts with "@profile" acts on that profile instead.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// The words after /security-guidance, such as "rule eval_injection off".
-	Line string `protobuf:"bytes,2,opt,name=line,proto3" json:"line,omitempty"`
-	// The folder to resolve relative paths in the line against, such as the path for /security-guidance scan.
-	Cwd           string `protobuf:"bytes,3,opt,name=cwd,proto3" json:"cwd,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetLine() string {
-	if x != nil {
-		return x.Line
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetCwd() string {
-	if x != nil {
-		return x.Cwd
-	}
-	return ""
-}
-
-// Answer to a /security-guidance line.
-type CommandResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The text the command answers with.
-	Said          string `protobuf:"bytes,1,opt,name=said,proto3" json:"said,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *CommandResponse) GetSaid() string {
-	if x != nil {
-		return x.Said
-	}
-	return ""
-}
-
 var File_icebath_plugins_securityguidance_v1_securityguidance_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDesc = "" +
 	"\n" +
-	":icebath/plugins/securityguidance/v1/securityguidance.proto\x12#icebath.plugins.securityguidance.v1\x1a icebath/options/v1/options.proto\")\n" +
+	":icebath/plugins/securityguidance/v1/securityguidance.proto\x12#icebath.plugins.securityguidance.v1\")\n" +
 	"\rStatusRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xe4\x01\n" +
 	"\x04Rule\x12\x12\n" +
@@ -784,14 +553,7 @@ const file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDesc = 
 	"\toverrides\x18\x05 \x03(\tR\toverrides\x12\x12\n" +
 	"\x04said\x18\x06 \x01(\tR\x04said\x12\x16\n" +
 	"\x06active\x18\a \x01(\x05R\x06active\x12\x1a\n" +
-	"\bresponse\x18\b \x01(\tR\bresponse\"K\n" +
-	"\vRuleRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
-	"\x02on\x18\x03 \x01(\bR\x02on\"a\n" +
-	"\fRuleResponse\x12=\n" +
-	"\x04rule\x18\x01 \x01(\v2).icebath.plugins.securityguidance.v1.RuleR\x04rule\x12\x12\n" +
-	"\x04said\x18\x02 \x01(\tR\x04said\"a\n" +
+	"\bresponse\x18\b \x01(\tR\bresponse\"a\n" +
 	"\vScanRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x12\n" +
@@ -806,19 +568,11 @@ const file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDesc = 
 	"\bfindings\x18\x01 \x03(\v2,.icebath.plugins.securityguidance.v1.FindingR\bfindings\x12\x1a\n" +
 	"\bguidance\x18\x02 \x01(\tR\bguidance\x12\x12\n" +
 	"\x04said\x18\x03 \x01(\tR\x04said\x12\x12\n" +
-	"\x04path\x18\x04 \x01(\tR\x04path\"P\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04line\x18\x02 \x01(\tR\x04line\x12\x10\n" +
-	"\x03cwd\x18\x03 \x01(\tR\x03cwd\"%\n" +
-	"\x0fCommandResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said2\xf1\x04\n" +
+	"\x04path\x18\x04 \x01(\tR\x04path2\xfc\x02\n" +
 	"\x17SecurityGuidanceService\x12v\n" +
 	"\x06Status\x122.icebath.plugins.securityguidance.v1.StatusRequest\x1a3.icebath.plugins.securityguidance.v1.StatusResponse\"\x03\x90\x02\x01\x12w\n" +
-	"\x05Watch\x122.icebath.plugins.securityguidance.v1.StatusRequest\x1a3.icebath.plugins.securityguidance.v1.StatusResponse\"\x03\x90\x02\x010\x01\x12t\n" +
-	"\x04Rule\x120.icebath.plugins.securityguidance.v1.RuleRequest\x1a1.icebath.plugins.securityguidance.v1.RuleResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12p\n" +
-	"\x04Scan\x120.icebath.plugins.securityguidance.v1.ScanRequest\x1a1.icebath.plugins.securityguidance.v1.ScanResponse\"\x03\x90\x02\x01\x12}\n" +
-	"\aCommand\x123.icebath.plugins.securityguidance.v1.CommandRequest\x1a4.icebath.plugins.securityguidance.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xd0\x02\n" +
+	"\x05Watch\x122.icebath.plugins.securityguidance.v1.StatusRequest\x1a3.icebath.plugins.securityguidance.v1.StatusResponse\"\x03\x90\x02\x010\x01\x12p\n" +
+	"\x04Scan\x120.icebath.plugins.securityguidance.v1.ScanRequest\x1a1.icebath.plugins.securityguidance.v1.ScanResponse\"\x03\x90\x02\x01B\xd0\x02\n" +
 	"'com.icebath.plugins.securityguidance.v1B\x15SecurityguidanceProtoP\x01Z_github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/securityguidance/v1;securityguidancev1\xa2\x02\x03IPS\xaa\x02#Icebath.Plugins.Securityguidance.V1\xca\x02#Icebath\\Plugins\\Securityguidance\\V1\xe2\x02/Icebath\\Plugins\\Securityguidance\\V1\\GPBMetadata\xea\x02&Icebath::Plugins::Securityguidance::V1b\x06proto3"
 
 var (
@@ -833,38 +587,29 @@ func file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescGZIP
 	return file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescData
 }
 
-var file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_icebath_plugins_securityguidance_v1_securityguidance_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_icebath_plugins_securityguidance_v1_securityguidance_proto_goTypes = []any{
-	(*StatusRequest)(nil),   // 0: icebath.plugins.securityguidance.v1.StatusRequest
-	(*Rule)(nil),            // 1: icebath.plugins.securityguidance.v1.Rule
-	(*StatusResponse)(nil),  // 2: icebath.plugins.securityguidance.v1.StatusResponse
-	(*RuleRequest)(nil),     // 3: icebath.plugins.securityguidance.v1.RuleRequest
-	(*RuleResponse)(nil),    // 4: icebath.plugins.securityguidance.v1.RuleResponse
-	(*ScanRequest)(nil),     // 5: icebath.plugins.securityguidance.v1.ScanRequest
-	(*Finding)(nil),         // 6: icebath.plugins.securityguidance.v1.Finding
-	(*ScanResponse)(nil),    // 7: icebath.plugins.securityguidance.v1.ScanResponse
-	(*CommandRequest)(nil),  // 8: icebath.plugins.securityguidance.v1.CommandRequest
-	(*CommandResponse)(nil), // 9: icebath.plugins.securityguidance.v1.CommandResponse
+	(*StatusRequest)(nil),  // 0: icebath.plugins.securityguidance.v1.StatusRequest
+	(*Rule)(nil),           // 1: icebath.plugins.securityguidance.v1.Rule
+	(*StatusResponse)(nil), // 2: icebath.plugins.securityguidance.v1.StatusResponse
+	(*ScanRequest)(nil),    // 3: icebath.plugins.securityguidance.v1.ScanRequest
+	(*Finding)(nil),        // 4: icebath.plugins.securityguidance.v1.Finding
+	(*ScanResponse)(nil),   // 5: icebath.plugins.securityguidance.v1.ScanResponse
 }
 var file_icebath_plugins_securityguidance_v1_securityguidance_proto_depIdxs = []int32{
 	1, // 0: icebath.plugins.securityguidance.v1.StatusResponse.rules:type_name -> icebath.plugins.securityguidance.v1.Rule
-	1, // 1: icebath.plugins.securityguidance.v1.RuleResponse.rule:type_name -> icebath.plugins.securityguidance.v1.Rule
-	6, // 2: icebath.plugins.securityguidance.v1.ScanResponse.findings:type_name -> icebath.plugins.securityguidance.v1.Finding
-	0, // 3: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Status:input_type -> icebath.plugins.securityguidance.v1.StatusRequest
-	0, // 4: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Watch:input_type -> icebath.plugins.securityguidance.v1.StatusRequest
-	3, // 5: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Rule:input_type -> icebath.plugins.securityguidance.v1.RuleRequest
-	5, // 6: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Scan:input_type -> icebath.plugins.securityguidance.v1.ScanRequest
-	8, // 7: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Command:input_type -> icebath.plugins.securityguidance.v1.CommandRequest
-	2, // 8: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Status:output_type -> icebath.plugins.securityguidance.v1.StatusResponse
-	2, // 9: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Watch:output_type -> icebath.plugins.securityguidance.v1.StatusResponse
-	4, // 10: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Rule:output_type -> icebath.plugins.securityguidance.v1.RuleResponse
-	7, // 11: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Scan:output_type -> icebath.plugins.securityguidance.v1.ScanResponse
-	9, // 12: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Command:output_type -> icebath.plugins.securityguidance.v1.CommandResponse
-	8, // [8:13] is the sub-list for method output_type
-	3, // [3:8] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	4, // 1: icebath.plugins.securityguidance.v1.ScanResponse.findings:type_name -> icebath.plugins.securityguidance.v1.Finding
+	0, // 2: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Status:input_type -> icebath.plugins.securityguidance.v1.StatusRequest
+	0, // 3: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Watch:input_type -> icebath.plugins.securityguidance.v1.StatusRequest
+	3, // 4: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Scan:input_type -> icebath.plugins.securityguidance.v1.ScanRequest
+	2, // 5: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Status:output_type -> icebath.plugins.securityguidance.v1.StatusResponse
+	2, // 6: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Watch:output_type -> icebath.plugins.securityguidance.v1.StatusResponse
+	5, // 7: icebath.plugins.securityguidance.v1.SecurityGuidanceService.Scan:output_type -> icebath.plugins.securityguidance.v1.ScanResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_securityguidance_v1_securityguidance_proto_init() }
@@ -878,7 +623,7 @@ func file_icebath_plugins_securityguidance_v1_securityguidance_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDesc), len(file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

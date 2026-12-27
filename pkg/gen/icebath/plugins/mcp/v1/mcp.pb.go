@@ -8,6 +8,7 @@ package mcpv1
 
 import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -2224,116 +2225,6 @@ func (x *GetResponse) GetProbe() *ProbeResponse {
 	return nil
 }
 
-// A sign-in to clear.
-type LogoutRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Name of the server.
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Signs out of every server instead of the named one.
-	All           bool `protobuf:"varint,3,opt,name=all,proto3" json:"all,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LogoutRequest) Reset() {
-	*x = LogoutRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[27]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LogoutRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LogoutRequest) ProtoMessage() {}
-
-func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[27]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
-func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{27}
-}
-
-func (x *LogoutRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *LogoutRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *LogoutRequest) GetAll() bool {
-	if x != nil {
-		return x.All
-	}
-	return false
-}
-
-// The outcome of a Logout.
-type LogoutResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Servers whose saved sign-in was cleared.
-	Cleared       []string `protobuf:"bytes,1,rep,name=cleared,proto3" json:"cleared,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LogoutResponse) Reset() {
-	*x = LogoutResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LogoutResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LogoutResponse) ProtoMessage() {}
-
-func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[28]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
-func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *LogoutResponse) GetCleared() []string {
-	if x != nil {
-		return x.Cleared
-	}
-	return nil
-}
-
 // A tool filter to save.
 type SetFilterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2353,7 +2244,7 @@ type SetFilterRequest struct {
 
 func (x *SetFilterRequest) Reset() {
 	*x = SetFilterRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[29]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2365,7 +2256,7 @@ func (x *SetFilterRequest) String() string {
 func (*SetFilterRequest) ProtoMessage() {}
 
 func (x *SetFilterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[29]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2378,7 +2269,7 @@ func (x *SetFilterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetFilterRequest.ProtoReflect.Descriptor instead.
 func (*SetFilterRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{29}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SetFilterRequest) GetProfile() string {
@@ -2425,7 +2316,7 @@ type SetFilterResponse struct {
 
 func (x *SetFilterResponse) Reset() {
 	*x = SetFilterResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[30]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2437,7 +2328,7 @@ func (x *SetFilterResponse) String() string {
 func (*SetFilterResponse) ProtoMessage() {}
 
 func (x *SetFilterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[30]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2450,7 +2341,7 @@ func (x *SetFilterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetFilterResponse.ProtoReflect.Descriptor instead.
 func (*SetFilterResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{30}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{28}
 }
 
 // Tools of a server to turn on or off.
@@ -2468,7 +2359,7 @@ type SetToolsRequest struct {
 
 func (x *SetToolsRequest) Reset() {
 	*x = SetToolsRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[31]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2480,7 +2371,7 @@ func (x *SetToolsRequest) String() string {
 func (*SetToolsRequest) ProtoMessage() {}
 
 func (x *SetToolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[31]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2493,7 +2384,7 @@ func (x *SetToolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetToolsRequest.ProtoReflect.Descriptor instead.
 func (*SetToolsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{31}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SetToolsRequest) GetProfile() string {
@@ -2531,7 +2422,7 @@ type SetToolsResponse struct {
 
 func (x *SetToolsResponse) Reset() {
 	*x = SetToolsResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[32]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2543,7 +2434,7 @@ func (x *SetToolsResponse) String() string {
 func (*SetToolsResponse) ProtoMessage() {}
 
 func (x *SetToolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[32]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2556,7 +2447,7 @@ func (x *SetToolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetToolsResponse.ProtoReflect.Descriptor instead.
 func (*SetToolsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{32}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SetToolsResponse) GetOn() int32 {
@@ -2600,7 +2491,7 @@ type ReconnectRequest struct {
 
 func (x *ReconnectRequest) Reset() {
 	*x = ReconnectRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[33]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2612,7 +2503,7 @@ func (x *ReconnectRequest) String() string {
 func (*ReconnectRequest) ProtoMessage() {}
 
 func (x *ReconnectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[33]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2625,7 +2516,7 @@ func (x *ReconnectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconnectRequest.ProtoReflect.Descriptor instead.
 func (*ReconnectRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{33}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ReconnectRequest) GetProfile() string {
@@ -2683,7 +2574,7 @@ type ReconnectResponse struct {
 
 func (x *ReconnectResponse) Reset() {
 	*x = ReconnectResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[34]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2695,7 +2586,7 @@ func (x *ReconnectResponse) String() string {
 func (*ReconnectResponse) ProtoMessage() {}
 
 func (x *ReconnectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[34]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2708,7 +2599,7 @@ func (x *ReconnectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconnectResponse.ProtoReflect.Descriptor instead.
 func (*ReconnectResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{34}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ReconnectResponse) GetIssues() []string {
@@ -2740,7 +2631,7 @@ type SetValueRequest struct {
 
 func (x *SetValueRequest) Reset() {
 	*x = SetValueRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[35]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2752,7 +2643,7 @@ func (x *SetValueRequest) String() string {
 func (*SetValueRequest) ProtoMessage() {}
 
 func (x *SetValueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[35]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2765,7 +2656,7 @@ func (x *SetValueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetValueRequest.ProtoReflect.Descriptor instead.
 func (*SetValueRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{35}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetValueRequest) GetProfile() string {
@@ -2798,7 +2689,7 @@ type SetValueResponse struct {
 
 func (x *SetValueResponse) Reset() {
 	*x = SetValueResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[36]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2810,7 +2701,7 @@ func (x *SetValueResponse) String() string {
 func (*SetValueResponse) ProtoMessage() {}
 
 func (x *SetValueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[36]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2823,7 +2714,7 @@ func (x *SetValueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetValueResponse.ProtoReflect.Descriptor instead.
 func (*SetValueResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{36}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{34}
 }
 
 // A value to look for.
@@ -2839,7 +2730,7 @@ type HasValueRequest struct {
 
 func (x *HasValueRequest) Reset() {
 	*x = HasValueRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[37]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2851,7 +2742,7 @@ func (x *HasValueRequest) String() string {
 func (*HasValueRequest) ProtoMessage() {}
 
 func (x *HasValueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[37]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2864,7 +2755,7 @@ func (x *HasValueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasValueRequest.ProtoReflect.Descriptor instead.
 func (*HasValueRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{37}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *HasValueRequest) GetProfile() string {
@@ -2892,7 +2783,7 @@ type HasValueResponse struct {
 
 func (x *HasValueResponse) Reset() {
 	*x = HasValueResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[38]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2904,7 +2795,7 @@ func (x *HasValueResponse) String() string {
 func (*HasValueResponse) ProtoMessage() {}
 
 func (x *HasValueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[38]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2917,7 +2808,7 @@ func (x *HasValueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasValueResponse.ProtoReflect.Descriptor instead.
 func (*HasValueResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{38}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *HasValueResponse) GetSet() bool {
@@ -2942,7 +2833,7 @@ type SaveBearerRequest struct {
 
 func (x *SaveBearerRequest) Reset() {
 	*x = SaveBearerRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[39]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2954,7 +2845,7 @@ func (x *SaveBearerRequest) String() string {
 func (*SaveBearerRequest) ProtoMessage() {}
 
 func (x *SaveBearerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[39]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2967,7 +2858,7 @@ func (x *SaveBearerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveBearerRequest.ProtoReflect.Descriptor instead.
 func (*SaveBearerRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{39}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SaveBearerRequest) GetProfile() string {
@@ -3004,7 +2895,7 @@ type SaveBearerResponse struct {
 
 func (x *SaveBearerResponse) Reset() {
 	*x = SaveBearerResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[40]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3016,7 +2907,7 @@ func (x *SaveBearerResponse) String() string {
 func (*SaveBearerResponse) ProtoMessage() {}
 
 func (x *SaveBearerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[40]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3029,7 +2920,7 @@ func (x *SaveBearerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveBearerResponse.ProtoReflect.Descriptor instead.
 func (*SaveBearerResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{40}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SaveBearerResponse) GetHeaders() string {
@@ -3063,7 +2954,7 @@ type SaveKeyRequest struct {
 
 func (x *SaveKeyRequest) Reset() {
 	*x = SaveKeyRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[41]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3075,7 +2966,7 @@ func (x *SaveKeyRequest) String() string {
 func (*SaveKeyRequest) ProtoMessage() {}
 
 func (x *SaveKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[41]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3088,7 +2979,7 @@ func (x *SaveKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveKeyRequest.ProtoReflect.Descriptor instead.
 func (*SaveKeyRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{41}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *SaveKeyRequest) GetProfile() string {
@@ -3132,7 +3023,7 @@ type SaveKeyResponse struct {
 
 func (x *SaveKeyResponse) Reset() {
 	*x = SaveKeyResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[42]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3144,7 +3035,7 @@ func (x *SaveKeyResponse) String() string {
 func (*SaveKeyResponse) ProtoMessage() {}
 
 func (x *SaveKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[42]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3157,7 +3048,7 @@ func (x *SaveKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveKeyResponse.ProtoReflect.Descriptor instead.
 func (*SaveKeyResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{42}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SaveKeyResponse) GetEnvVar() string {
@@ -3191,7 +3082,7 @@ type InstallConfigRequest struct {
 
 func (x *InstallConfigRequest) Reset() {
 	*x = InstallConfigRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[43]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3203,7 +3094,7 @@ func (x *InstallConfigRequest) String() string {
 func (*InstallConfigRequest) ProtoMessage() {}
 
 func (x *InstallConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[43]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3216,7 +3107,7 @@ func (x *InstallConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallConfigRequest.ProtoReflect.Descriptor instead.
 func (*InstallConfigRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{43}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *InstallConfigRequest) GetProfile() string {
@@ -3258,7 +3149,7 @@ type InstallConfigResponse struct {
 
 func (x *InstallConfigResponse) Reset() {
 	*x = InstallConfigResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[44]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3270,7 +3161,7 @@ func (x *InstallConfigResponse) String() string {
 func (*InstallConfigResponse) ProtoMessage() {}
 
 func (x *InstallConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[44]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3283,7 +3174,7 @@ func (x *InstallConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallConfigResponse.ProtoReflect.Descriptor instead.
 func (*InstallConfigResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{44}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *InstallConfigResponse) GetSettings() string {
@@ -3309,7 +3200,7 @@ type GitInstallRequest struct {
 
 func (x *GitInstallRequest) Reset() {
 	*x = GitInstallRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[45]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3321,7 +3212,7 @@ func (x *GitInstallRequest) String() string {
 func (*GitInstallRequest) ProtoMessage() {}
 
 func (x *GitInstallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[45]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3334,7 +3225,7 @@ func (x *GitInstallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitInstallRequest.ProtoReflect.Descriptor instead.
 func (*GitInstallRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{45}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GitInstallRequest) GetProfile() string {
@@ -3374,7 +3265,7 @@ type GitInstallResponse struct {
 
 func (x *GitInstallResponse) Reset() {
 	*x = GitInstallResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[46]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3386,7 +3277,7 @@ func (x *GitInstallResponse) String() string {
 func (*GitInstallResponse) ProtoMessage() {}
 
 func (x *GitInstallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[46]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3399,7 +3290,7 @@ func (x *GitInstallResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitInstallResponse.ProtoReflect.Descriptor instead.
 func (*GitInstallResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{46}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GitInstallResponse) GetDir() string {
@@ -3464,15 +3355,18 @@ type AddRequest struct {
 	Include []string `protobuf:"bytes,14,rep,name=include,proto3" json:"include,omitempty"`
 	// Sign-in flow, "browser" or "device". Empty uses the server's own choice.
 	Flow string `protobuf:"bytes,15,opt,name=flow,proto3" json:"flow,omitempty"`
-	// Loopback http address the client receives the browser's callback on, as LoginRequest.client_redirect.
-	ClientRedirect string `protobuf:"bytes,16,opt,name=client_redirect,json=clientRedirect,proto3" json:"client_redirect,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Where the user's browser is for a sign-in the Add starts, and whether the client catches the browser's return there, as in
+	// SignInService.StartRequest.
+	Remote        bool `protobuf:"varint,16,opt,name=remote,proto3" json:"remote,omitempty"`
+	Relay         bool `protobuf:"varint,17,opt,name=relay,proto3" json:"relay,omitempty"`
+	Here          bool `protobuf:"varint,18,opt,name=here,proto3" json:"here,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AddRequest) Reset() {
 	*x = AddRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[47]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3484,7 +3378,7 @@ func (x *AddRequest) String() string {
 func (*AddRequest) ProtoMessage() {}
 
 func (x *AddRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[47]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3497,7 +3391,7 @@ func (x *AddRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddRequest.ProtoReflect.Descriptor instead.
 func (*AddRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{47}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *AddRequest) GetProfile() string {
@@ -3605,11 +3499,25 @@ func (x *AddRequest) GetFlow() string {
 	return ""
 }
 
-func (x *AddRequest) GetClientRedirect() string {
+func (x *AddRequest) GetRemote() bool {
 	if x != nil {
-		return x.ClientRedirect
+		return x.Remote
 	}
-	return ""
+	return false
+}
+
+func (x *AddRequest) GetRelay() bool {
+	if x != nil {
+		return x.Relay
+	}
+	return false
+}
+
+func (x *AddRequest) GetHere() bool {
+	if x != nil {
+		return x.Here
+	}
+	return false
 }
 
 // One step of an Add.
@@ -3617,7 +3525,7 @@ type AddEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Event:
 	//
-	//	*AddEvent_Login
+	//	*AddEvent_SignIn
 	//	*AddEvent_Done
 	Event         isAddEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
@@ -3626,7 +3534,7 @@ type AddEvent struct {
 
 func (x *AddEvent) Reset() {
 	*x = AddEvent{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[48]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3638,7 +3546,7 @@ func (x *AddEvent) String() string {
 func (*AddEvent) ProtoMessage() {}
 
 func (x *AddEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[48]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3651,7 +3559,7 @@ func (x *AddEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddEvent.ProtoReflect.Descriptor instead.
 func (*AddEvent) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{48}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *AddEvent) GetEvent() isAddEvent_Event {
@@ -3661,10 +3569,10 @@ func (x *AddEvent) GetEvent() isAddEvent_Event {
 	return nil
 }
 
-func (x *AddEvent) GetLogin() *LoginEvent {
+func (x *AddEvent) GetSignIn() *v1.Step {
 	if x != nil {
-		if x, ok := x.Event.(*AddEvent_Login); ok {
-			return x.Login
+		if x, ok := x.Event.(*AddEvent_SignIn); ok {
+			return x.SignIn
 		}
 	}
 	return nil
@@ -3683,9 +3591,10 @@ type isAddEvent_Event interface {
 	isAddEvent_Event()
 }
 
-type AddEvent_Login struct {
-	// The sign-in the Add started. Open link and enter code, or hand the callback over through Callback with its id.
-	Login *LoginEvent `protobuf:"bytes,1,opt,name=login,proto3,oneof"`
+type AddEvent_SignIn struct {
+	// The sign-in that the Add started, as a SignInService step: its link and code, and what to do with the browser's return.
+	// SignInService.Answer and Cancel take its ID. The stream's last event says how the sign-in ended.
+	SignIn *v1.Step `protobuf:"bytes,1,opt,name=sign_in,json=signIn,proto3,oneof"`
 }
 
 type AddEvent_Done struct {
@@ -3693,7 +3602,7 @@ type AddEvent_Done struct {
 	Done *AddDone `protobuf:"bytes,2,opt,name=done,proto3,oneof"`
 }
 
-func (*AddEvent_Login) isAddEvent_Event() {}
+func (*AddEvent_SignIn) isAddEvent_Event() {}
 
 func (*AddEvent_Done) isAddEvent_Event() {}
 
@@ -3725,7 +3634,7 @@ type AddDone struct {
 
 func (x *AddDone) Reset() {
 	*x = AddDone{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[49]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3737,7 +3646,7 @@ func (x *AddDone) String() string {
 func (*AddDone) ProtoMessage() {}
 
 func (x *AddDone) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[49]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3750,7 +3659,7 @@ func (x *AddDone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddDone.ProtoReflect.Descriptor instead.
 func (*AddDone) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{49}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *AddDone) GetAdded() bool {
@@ -3816,428 +3725,6 @@ func (x *AddDone) GetEnabled() bool {
 	return false
 }
 
-// A sign-in to start.
-type LoginRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Name of the server.
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// "browser" or "device". Empty uses the server's own choice.
-	Flow string `protobuf:"bytes,3,opt,name=flow,proto3" json:"flow,omitempty"`
-	// Settings to sign in with, as a JSON object, instead of the saved ones.
-	Settings string `protobuf:"bytes,4,opt,name=settings,proto3" json:"settings,omitempty"`
-	// Loopback http address on which the client receives the browser callback, such as http://127.0.0.1:<port>/callback.
-	// The client hands the callback over through Callback, so no listener starts on the server. A server whose OAuth client pins a
-	// redirect port keeps that port.
-	ClientRedirect string `protobuf:"bytes,5,opt,name=client_redirect,json=clientRedirect,proto3" json:"client_redirect,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *LoginRequest) Reset() {
-	*x = LoginRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[50]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LoginRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LoginRequest) ProtoMessage() {}
-
-func (x *LoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[50]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
-func (*LoginRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{50}
-}
-
-func (x *LoginRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *LoginRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *LoginRequest) GetFlow() string {
-	if x != nil {
-		return x.Flow
-	}
-	return ""
-}
-
-func (x *LoginRequest) GetSettings() string {
-	if x != nil {
-		return x.Settings
-	}
-	return ""
-}
-
-func (x *LoginRequest) GetClientRedirect() string {
-	if x != nil {
-		return x.ClientRedirect
-	}
-	return ""
-}
-
-// One step of a sign-in.
-type LoginEvent struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the sign-in, for Callback and CancelLogin.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Address to open, and the code to enter there for a device sign-in.
-	Link string `protobuf:"bytes,2,opt,name=link,proto3" json:"link,omitempty"`
-	Code string `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
-	// Address the browser is sent back to.
-	Redirect string `protobuf:"bytes,4,opt,name=redirect,proto3" json:"redirect,omitempty"`
-	// True on the last event.
-	Done bool `protobuf:"varint,5,opt,name=done,proto3" json:"done,omitempty"`
-	// Why it failed.
-	Error string `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
-	// Tools the server offered once signed in.
-	Tools int32 `protobuf:"varint,7,opt,name=tools,proto3" json:"tools,omitempty"`
-	// True when it finished without getting a token.
-	NoToken bool `protobuf:"varint,8,opt,name=no_token,json=noToken,proto3" json:"no_token,omitempty"`
-	// How to finish when the browser cannot reach the callback, such as when the server runs on a computer reached over SSH.
-	Note string `protobuf:"bytes,9,opt,name=note,proto3" json:"note,omitempty"`
-	// Tools the server listed once sign-in finished.
-	Listed []*ToolSummary `protobuf:"bytes,10,rep,name=listed,proto3" json:"listed,omitempty"`
-	// Why listing the tools failed after the server accepted the sign-in, which is kept.
-	DiscoveryError string `protobuf:"bytes,11,opt,name=discovery_error,json=discoveryError,proto3" json:"discovery_error,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *LoginEvent) Reset() {
-	*x = LoginEvent{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[51]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LoginEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LoginEvent) ProtoMessage() {}
-
-func (x *LoginEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[51]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LoginEvent.ProtoReflect.Descriptor instead.
-func (*LoginEvent) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{51}
-}
-
-func (x *LoginEvent) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *LoginEvent) GetLink() string {
-	if x != nil {
-		return x.Link
-	}
-	return ""
-}
-
-func (x *LoginEvent) GetCode() string {
-	if x != nil {
-		return x.Code
-	}
-	return ""
-}
-
-func (x *LoginEvent) GetRedirect() string {
-	if x != nil {
-		return x.Redirect
-	}
-	return ""
-}
-
-func (x *LoginEvent) GetDone() bool {
-	if x != nil {
-		return x.Done
-	}
-	return false
-}
-
-func (x *LoginEvent) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *LoginEvent) GetTools() int32 {
-	if x != nil {
-		return x.Tools
-	}
-	return 0
-}
-
-func (x *LoginEvent) GetNoToken() bool {
-	if x != nil {
-		return x.NoToken
-	}
-	return false
-}
-
-func (x *LoginEvent) GetNote() string {
-	if x != nil {
-		return x.Note
-	}
-	return ""
-}
-
-func (x *LoginEvent) GetListed() []*ToolSummary {
-	if x != nil {
-		return x.Listed
-	}
-	return nil
-}
-
-func (x *LoginEvent) GetDiscoveryError() string {
-	if x != nil {
-		return x.DiscoveryError
-	}
-	return ""
-}
-
-// The address a browser was sent back to.
-type CallbackRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the sign-in.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The address, as the person pasted it.
-	Pasted string `protobuf:"bytes,2,opt,name=pasted,proto3" json:"pasted,omitempty"`
-	// Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-	Profile string `protobuf:"bytes,3,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CallbackRequest) Reset() {
-	*x = CallbackRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[52]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CallbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CallbackRequest) ProtoMessage() {}
-
-func (x *CallbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[52]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CallbackRequest.ProtoReflect.Descriptor instead.
-func (*CallbackRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{52}
-}
-
-func (x *CallbackRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *CallbackRequest) GetPasted() string {
-	if x != nil {
-		return x.Pasted
-	}
-	return ""
-}
-
-func (x *CallbackRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CallbackRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// The answer to a Callback.
-type CallbackResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CallbackResponse) Reset() {
-	*x = CallbackResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[53]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CallbackResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CallbackResponse) ProtoMessage() {}
-
-func (x *CallbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[53]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CallbackResponse.ProtoReflect.Descriptor instead.
-func (*CallbackResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{53}
-}
-
-// A sign-in to cancel.
-type CancelLoginRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID of the sign-in.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-	Profile       string `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CancelLoginRequest) Reset() {
-	*x = CancelLoginRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[54]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CancelLoginRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CancelLoginRequest) ProtoMessage() {}
-
-func (x *CancelLoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[54]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CancelLoginRequest.ProtoReflect.Descriptor instead.
-func (*CancelLoginRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{54}
-}
-
-func (x *CancelLoginRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *CancelLoginRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-// The answer to a CancelLogin.
-type CancelLoginResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CancelLoginResponse) Reset() {
-	*x = CancelLoginResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[55]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CancelLoginResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CancelLoginResponse) ProtoMessage() {}
-
-func (x *CancelLoginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[55]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CancelLoginResponse.ProtoReflect.Descriptor instead.
-func (*CancelLoginResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{55}
-}
-
 // A reconnect of the profile's servers.
 type ReloadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -4261,7 +3748,7 @@ type ReloadRequest struct {
 
 func (x *ReloadRequest) Reset() {
 	*x = ReloadRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[56]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4273,7 +3760,7 @@ func (x *ReloadRequest) String() string {
 func (*ReloadRequest) ProtoMessage() {}
 
 func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[56]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4286,7 +3773,7 @@ func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadRequest.ProtoReflect.Descriptor instead.
 func (*ReloadRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{56}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ReloadRequest) GetProfile() string {
@@ -4358,7 +3845,7 @@ type ReloadResponse struct {
 
 func (x *ReloadResponse) Reset() {
 	*x = ReloadResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[57]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4370,7 +3857,7 @@ func (x *ReloadResponse) String() string {
 func (*ReloadResponse) ProtoMessage() {}
 
 func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[57]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4383,7 +3870,7 @@ func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadResponse.ProtoReflect.Descriptor instead.
 func (*ReloadResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{57}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ReloadResponse) GetReconnected() []string {
@@ -4480,7 +3967,7 @@ type Launch struct {
 
 func (x *Launch) Reset() {
 	*x = Launch{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[58]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4492,7 +3979,7 @@ func (x *Launch) String() string {
 func (*Launch) ProtoMessage() {}
 
 func (x *Launch) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[58]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4505,7 +3992,7 @@ func (x *Launch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Launch.ProtoReflect.Descriptor instead.
 func (*Launch) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{58}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *Launch) GetKind() string {
@@ -4557,7 +4044,7 @@ type Target struct {
 	Tools []string `protobuf:"bytes,8,rep,name=tools,proto3" json:"tools,omitempty"`
 	// Why listing its tools failed.
 	DiscoveryError string `protobuf:"bytes,9,opt,name=discovery_error,json=discoveryError,proto3" json:"discovery_error,omitempty"`
-	// ID of the sign-in connect_url belongs to, for Callback.
+	// The sign-in ID for connect_url, for SignInService.Answer and Cancel.
 	Signin string `protobuf:"bytes,10,opt,name=signin,proto3" json:"signin,omitempty"`
 	// "mcp", "plugin" or "skill".
 	Kind string `protobuf:"bytes,11,opt,name=kind,proto3" json:"kind,omitempty"`
@@ -4573,7 +4060,7 @@ type Target struct {
 
 func (x *Target) Reset() {
 	*x = Target{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[59]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4585,7 +4072,7 @@ func (x *Target) String() string {
 func (*Target) ProtoMessage() {}
 
 func (x *Target) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[59]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4598,7 +4085,7 @@ func (x *Target) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Target.ProtoReflect.Descriptor instead.
 func (*Target) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{59}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *Target) GetName() string {
@@ -4709,7 +4196,7 @@ type Display struct {
 
 func (x *Display) Reset() {
 	*x = Display{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[60]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4721,7 +4208,7 @@ func (x *Display) String() string {
 func (*Display) ProtoMessage() {}
 
 func (x *Display) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[60]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4734,7 +4221,7 @@ func (x *Display) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Display.ProtoReflect.Descriptor instead.
 func (*Display) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{60}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *Display) GetSuggested() []string {
@@ -4761,7 +4248,7 @@ type Change struct {
 
 func (x *Change) Reset() {
 	*x = Change{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[61]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4773,7 +4260,7 @@ func (x *Change) String() string {
 func (*Change) ProtoMessage() {}
 
 func (x *Change) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[61]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4786,7 +4273,7 @@ func (x *Change) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Change.ProtoReflect.Descriptor instead.
 func (*Change) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{61}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *Change) GetTarget() string {
@@ -4861,7 +4348,7 @@ type Operation struct {
 
 func (x *Operation) Reset() {
 	*x = Operation{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[62]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4873,7 +4360,7 @@ func (x *Operation) String() string {
 func (*Operation) ProtoMessage() {}
 
 func (x *Operation) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[62]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4886,7 +4373,7 @@ func (x *Operation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Operation.ProtoReflect.Descriptor instead.
 func (*Operation) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{62}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *Operation) GetId() string {
@@ -4993,7 +4480,7 @@ type WatchRequest struct {
 
 func (x *WatchRequest) Reset() {
 	*x = WatchRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[63]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5005,7 +4492,7 @@ func (x *WatchRequest) String() string {
 func (*WatchRequest) ProtoMessage() {}
 
 func (x *WatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[63]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5018,7 +4505,7 @@ func (x *WatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchRequest.ProtoReflect.Descriptor instead.
 func (*WatchRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{63}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *WatchRequest) GetProfile() string {
@@ -5050,7 +4537,7 @@ type SnapshotRequest struct {
 
 func (x *SnapshotRequest) Reset() {
 	*x = SnapshotRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[64]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5062,7 +4549,7 @@ func (x *SnapshotRequest) String() string {
 func (*SnapshotRequest) ProtoMessage() {}
 
 func (x *SnapshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[64]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5075,7 +4562,7 @@ func (x *SnapshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotRequest.ProtoReflect.Descriptor instead.
 func (*SnapshotRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{64}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *SnapshotRequest) GetId() string {
@@ -5111,7 +4598,7 @@ type Refusal struct {
 
 func (x *Refusal) Reset() {
 	*x = Refusal{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[65]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5123,7 +4610,7 @@ func (x *Refusal) String() string {
 func (*Refusal) ProtoMessage() {}
 
 func (x *Refusal) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[65]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5136,7 +4623,7 @@ func (x *Refusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Refusal.ProtoReflect.Descriptor instead.
 func (*Refusal) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{65}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *Refusal) GetReason() string {
@@ -5163,7 +4650,7 @@ type TargetAnswer struct {
 
 func (x *TargetAnswer) Reset() {
 	*x = TargetAnswer{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[66]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5175,7 +4662,7 @@ func (x *TargetAnswer) String() string {
 func (*TargetAnswer) ProtoMessage() {}
 
 func (x *TargetAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[66]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5188,7 +4675,7 @@ func (x *TargetAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TargetAnswer.ProtoReflect.Descriptor instead.
 func (*TargetAnswer) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{66}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *TargetAnswer) GetName() string {
@@ -5243,7 +4730,7 @@ type RespondRequest struct {
 
 func (x *RespondRequest) Reset() {
 	*x = RespondRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[67]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5255,7 +4742,7 @@ func (x *RespondRequest) String() string {
 func (*RespondRequest) ProtoMessage() {}
 
 func (x *RespondRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[67]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5268,7 +4755,7 @@ func (x *RespondRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RespondRequest.ProtoReflect.Descriptor instead.
 func (*RespondRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{67}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *RespondRequest) GetId() string {
@@ -5331,7 +4818,7 @@ type RespondResponse struct {
 
 func (x *RespondResponse) Reset() {
 	*x = RespondResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[68]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5343,7 +4830,7 @@ func (x *RespondResponse) String() string {
 func (*RespondResponse) ProtoMessage() {}
 
 func (x *RespondResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[68]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5356,7 +4843,7 @@ func (x *RespondResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RespondResponse.ProtoReflect.Descriptor instead.
 func (*RespondResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{68}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *RespondResponse) GetSettled() bool {
@@ -5381,7 +4868,7 @@ type WakeRequest struct {
 
 func (x *WakeRequest) Reset() {
 	*x = WakeRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[69]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5393,7 +4880,7 @@ func (x *WakeRequest) String() string {
 func (*WakeRequest) ProtoMessage() {}
 
 func (x *WakeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[69]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5406,7 +4893,7 @@ func (x *WakeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WakeRequest.ProtoReflect.Descriptor instead.
 func (*WakeRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{69}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *WakeRequest) GetId() string {
@@ -5439,7 +4926,7 @@ type WakeResponse struct {
 
 func (x *WakeResponse) Reset() {
 	*x = WakeResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[70]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5451,7 +4938,7 @@ func (x *WakeResponse) String() string {
 func (*WakeResponse) ProtoMessage() {}
 
 func (x *WakeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[70]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5464,7 +4951,7 @@ func (x *WakeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WakeResponse.ProtoReflect.Descriptor instead.
 func (*WakeResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{70}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{62}
 }
 
 // Failed rows of a connection prompt to run again.
@@ -5487,7 +4974,7 @@ type RetryRequest struct {
 
 func (x *RetryRequest) Reset() {
 	*x = RetryRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[71]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5499,7 +4986,7 @@ func (x *RetryRequest) String() string {
 func (*RetryRequest) ProtoMessage() {}
 
 func (x *RetryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[71]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5512,7 +4999,7 @@ func (x *RetryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryRequest.ProtoReflect.Descriptor instead.
 func (*RetryRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{71}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *RetryRequest) GetId() string {
@@ -5560,7 +5047,7 @@ type RetryResponse struct {
 
 func (x *RetryResponse) Reset() {
 	*x = RetryResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[72]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5572,7 +5059,7 @@ func (x *RetryResponse) String() string {
 func (*RetryResponse) ProtoMessage() {}
 
 func (x *RetryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[72]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5585,7 +5072,7 @@ func (x *RetryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryResponse.ProtoReflect.Descriptor instead.
 func (*RetryResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{72}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *RetryResponse) GetOperation() *Operation {
@@ -5615,7 +5102,7 @@ type CallToolRequest struct {
 
 func (x *CallToolRequest) Reset() {
 	*x = CallToolRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[73]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5627,7 +5114,7 @@ func (x *CallToolRequest) String() string {
 func (*CallToolRequest) ProtoMessage() {}
 
 func (x *CallToolRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[73]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5640,7 +5127,7 @@ func (x *CallToolRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallToolRequest.ProtoReflect.Descriptor instead.
 func (*CallToolRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{73}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *CallToolRequest) GetProfile() string {
@@ -5691,7 +5178,7 @@ type CallToolResponse struct {
 
 func (x *CallToolResponse) Reset() {
 	*x = CallToolResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[74]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5703,7 +5190,7 @@ func (x *CallToolResponse) String() string {
 func (*CallToolResponse) ProtoMessage() {}
 
 func (x *CallToolResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[74]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5716,7 +5203,7 @@ func (x *CallToolResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallToolResponse.ProtoReflect.Descriptor instead.
 func (*CallToolResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{74}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *CallToolResponse) GetResult() string {
@@ -5750,7 +5237,7 @@ type ServeTool struct {
 
 func (x *ServeTool) Reset() {
 	*x = ServeTool{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[75]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5762,7 +5249,7 @@ func (x *ServeTool) String() string {
 func (*ServeTool) ProtoMessage() {}
 
 func (x *ServeTool) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[75]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5775,7 +5262,7 @@ func (x *ServeTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServeTool.ProtoReflect.Descriptor instead.
 func (*ServeTool) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{75}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ServeTool) GetName() string {
@@ -5821,7 +5308,7 @@ type ServeToolsRequest struct {
 
 func (x *ServeToolsRequest) Reset() {
 	*x = ServeToolsRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[76]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5833,7 +5320,7 @@ func (x *ServeToolsRequest) String() string {
 func (*ServeToolsRequest) ProtoMessage() {}
 
 func (x *ServeToolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[76]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5846,7 +5333,7 @@ func (x *ServeToolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServeToolsRequest.ProtoReflect.Descriptor instead.
 func (*ServeToolsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{76}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ServeToolsRequest) GetProfile() string {
@@ -5883,7 +5370,7 @@ type ServeToolsResponse struct {
 
 func (x *ServeToolsResponse) Reset() {
 	*x = ServeToolsResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[77]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5895,7 +5382,7 @@ func (x *ServeToolsResponse) String() string {
 func (*ServeToolsResponse) ProtoMessage() {}
 
 func (x *ServeToolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[77]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5908,7 +5395,7 @@ func (x *ServeToolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServeToolsResponse.ProtoReflect.Descriptor instead.
 func (*ServeToolsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{77}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *ServeToolsResponse) GetTools() []*ServeTool {
@@ -5943,7 +5430,7 @@ type BridgeRequest struct {
 
 func (x *BridgeRequest) Reset() {
 	*x = BridgeRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[78]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5955,7 +5442,7 @@ func (x *BridgeRequest) String() string {
 func (*BridgeRequest) ProtoMessage() {}
 
 func (x *BridgeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[78]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5968,7 +5455,7 @@ func (x *BridgeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BridgeRequest.ProtoReflect.Descriptor instead.
 func (*BridgeRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{78}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *BridgeRequest) GetProfile() string {
@@ -6012,7 +5499,7 @@ type BridgeResponse struct {
 
 func (x *BridgeResponse) Reset() {
 	*x = BridgeResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[79]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6024,7 +5511,7 @@ func (x *BridgeResponse) String() string {
 func (*BridgeResponse) ProtoMessage() {}
 
 func (x *BridgeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[79]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6037,7 +5524,7 @@ func (x *BridgeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BridgeResponse.ProtoReflect.Descriptor instead.
 func (*BridgeResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{79}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *BridgeResponse) GetResult() string {
@@ -6079,7 +5566,7 @@ type ServeRequest struct {
 
 func (x *ServeRequest) Reset() {
 	*x = ServeRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[80]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6091,7 +5578,7 @@ func (x *ServeRequest) String() string {
 func (*ServeRequest) ProtoMessage() {}
 
 func (x *ServeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[80]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6104,7 +5591,7 @@ func (x *ServeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServeRequest.ProtoReflect.Descriptor instead.
 func (*ServeRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{80}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *ServeRequest) GetProfile() string {
@@ -6153,7 +5640,7 @@ type ServeResponse struct {
 
 func (x *ServeResponse) Reset() {
 	*x = ServeResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[81]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6165,7 +5652,7 @@ func (x *ServeResponse) String() string {
 func (*ServeResponse) ProtoMessage() {}
 
 func (x *ServeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[81]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6178,7 +5665,7 @@ func (x *ServeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServeResponse.ProtoReflect.Descriptor instead.
 func (*ServeResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{81}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *ServeResponse) GetMessage() string {
@@ -6199,7 +5686,7 @@ type EndpointRequest struct {
 
 func (x *EndpointRequest) Reset() {
 	*x = EndpointRequest{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[82]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6211,7 +5698,7 @@ func (x *EndpointRequest) String() string {
 func (*EndpointRequest) ProtoMessage() {}
 
 func (x *EndpointRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[82]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6224,7 +5711,7 @@ func (x *EndpointRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndpointRequest.ProtoReflect.Descriptor instead.
 func (*EndpointRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{82}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *EndpointRequest) GetProfile() string {
@@ -6263,7 +5750,7 @@ type EndpointResponse struct {
 
 func (x *EndpointResponse) Reset() {
 	*x = EndpointResponse{}
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[83]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6275,7 +5762,7 @@ func (x *EndpointResponse) String() string {
 func (*EndpointResponse) ProtoMessage() {}
 
 func (x *EndpointResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[83]
+	mi := &file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6288,7 +5775,7 @@ func (x *EndpointResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndpointResponse.ProtoReflect.Descriptor instead.
 func (*EndpointResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{83}
+	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *EndpointResponse) GetEnabled() bool {
@@ -6365,7 +5852,7 @@ var File_icebath_plugins_mcp_v1_mcp_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\n" +
-	" icebath/plugins/mcp/v1/mcp.proto\x12\x16icebath.plugins.mcp.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\")\n" +
+	" icebath/plugins/mcp/v1/mcp.proto\x12\x16icebath.plugins.mcp.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\x1a\x1eicebath/signin/v1/signin.proto\")\n" +
 	"\rEventsRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xd8\x04\n" +
 	"\x11EventSubscription\x12\x14\n" +
@@ -6563,13 +6050,7 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\x05probe\x18\x03 \x01(\bR\x05probe\"\x82\x01\n" +
 	"\vGetResponse\x126\n" +
 	"\x06server\x18\x01 \x01(\v2\x1e.icebath.plugins.mcp.v1.ServerR\x06server\x12;\n" +
-	"\x05probe\x18\x02 \x01(\v2%.icebath.plugins.mcp.v1.ProbeResponseR\x05probe\"O\n" +
-	"\rLogoutRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
-	"\x03all\x18\x03 \x01(\bR\x03all\"*\n" +
-	"\x0eLogoutResponse\x12\x18\n" +
-	"\acleared\x18\x01 \x03(\tR\acleared\"\x82\x01\n" +
+	"\x05probe\x18\x02 \x01(\v2%.icebath.plugins.mcp.v1.ProbeResponseR\x05probe\"\x82\x01\n" +
 	"\x10SetFilterRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -6644,7 +6125,7 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\x03dir\x18\x01 \x01(\tR\x03dir\x12\x16\n" +
 	"\x06output\x18\x02 \x01(\tR\x06output\x12\x14\n" +
 	"\x05error\x18\x03 \x01(\tR\x05error\x12\x14\n" +
-	"\x05class\x18\x04 \x01(\tR\x05class\"\x82\x05\n" +
+	"\x05class\x18\x04 \x01(\tR\x05class\"\x9b\x05\n" +
 	"\n" +
 	"AddRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
@@ -6662,16 +6143,18 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\areplace\x18\f \x01(\bR\areplace\x122\n" +
 	"\x15keep_when_unreachable\x18\r \x01(\bR\x13keepWhenUnreachable\x12\x18\n" +
 	"\ainclude\x18\x0e \x03(\tR\ainclude\x12\x12\n" +
-	"\x04flow\x18\x0f \x01(\tR\x04flow\x12'\n" +
-	"\x0fclient_redirect\x18\x10 \x01(\tR\x0eclientRedirect\x1a6\n" +
+	"\x04flow\x18\x0f \x01(\tR\x04flow\x12\x16\n" +
+	"\x06remote\x18\x10 \x01(\bR\x06remote\x12\x14\n" +
+	"\x05relay\x18\x11 \x01(\bR\x05relay\x12\x12\n" +
+	"\x04here\x18\x12 \x01(\bR\x04here\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a9\n" +
 	"\vValuesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x86\x01\n" +
-	"\bAddEvent\x12:\n" +
-	"\x05login\x18\x01 \x01(\v2\".icebath.plugins.mcp.v1.LoginEventH\x00R\x05login\x125\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"~\n" +
+	"\bAddEvent\x122\n" +
+	"\asign_in\x18\x01 \x01(\v2\x17.icebath.signin.v1.StepH\x00R\x06signIn\x125\n" +
 	"\x04done\x18\x02 \x01(\v2\x1f.icebath.plugins.mcp.v1.AddDoneH\x00R\x04doneB\a\n" +
 	"\x05event\"\xfa\x01\n" +
 	"\aAddDone\x12\x14\n" +
@@ -6683,38 +6166,7 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\amissing\x18\x06 \x03(\v2\x1f.icebath.plugins.mcp.v1.EnvSpecR\amissing\x12\x16\n" +
 	"\x06notice\x18\a \x01(\tR\x06notice\x12\x14\n" +
 	"\x05tools\x18\b \x01(\x05R\x05tools\x12\x18\n" +
-	"\aenabled\x18\t \x01(\bR\aenabled\"\x95\x01\n" +
-	"\fLoginRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04flow\x18\x03 \x01(\tR\x04flow\x12\x1a\n" +
-	"\bsettings\x18\x04 \x01(\tR\bsettings\x12'\n" +
-	"\x0fclient_redirect\x18\x05 \x01(\tR\x0eclientRedirect\"\xb5\x02\n" +
-	"\n" +
-	"LoginEvent\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04link\x18\x02 \x01(\tR\x04link\x12\x12\n" +
-	"\x04code\x18\x03 \x01(\tR\x04code\x12\x1a\n" +
-	"\bredirect\x18\x04 \x01(\tR\bredirect\x12\x12\n" +
-	"\x04done\x18\x05 \x01(\bR\x04done\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\x12\x14\n" +
-	"\x05tools\x18\a \x01(\x05R\x05tools\x12\x19\n" +
-	"\bno_token\x18\b \x01(\bR\anoToken\x12\x12\n" +
-	"\x04note\x18\t \x01(\tR\x04note\x12;\n" +
-	"\x06listed\x18\n" +
-	" \x03(\v2#.icebath.plugins.mcp.v1.ToolSummaryR\x06listed\x12'\n" +
-	"\x0fdiscovery_error\x18\v \x01(\tR\x0ediscoveryError\"r\n" +
-	"\x0fCallbackRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
-	"\x06pasted\x18\x02 \x01(\tR\x06pasted\x12\x18\n" +
-	"\aprofile\x18\x03 \x01(\tR\aprofile\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"\x12\n" +
-	"\x10CallbackResponse\">\n" +
-	"\x12CancelLoginRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\aprofile\x18\x02 \x01(\tR\aprofile\"\x15\n" +
-	"\x13CancelLoginResponse\"\x9e\x01\n" +
+	"\aenabled\x18\t \x01(\bR\aenabled\"\x9e\x01\n" +
 	"\rReloadRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x18\n" +
 	"\asession\x18\x02 \x01(\tR\asession\x12\x10\n" +
@@ -6879,7 +6331,7 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\x05tools\x18\b \x01(\bR\x05tools\x12!\n" +
 	"\faccept_hooks\x18\t \x01(\bR\vacceptHooks\x12\x1a\n" +
 	"\bsessions\x18\n" +
-	" \x01(\x05R\bsessions2\xfe\x1a\n" +
+	" \x01(\x05R\bsessions2\xf6\x17\n" +
 	"\n" +
 	"McpService\x12V\n" +
 	"\x04List\x12#.icebath.plugins.mcp.v1.ListRequest\x1a$.icebath.plugins.mcp.v1.ListResponse\"\x03\x90\x02\x01\x12_\n" +
@@ -6888,8 +6340,7 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\x05Check\x12$.icebath.plugins.mcp.v1.CheckRequest\x1a%.icebath.plugins.mcp.v1.CheckResponse\"\x03\x90\x02\x02\x12`\n" +
 	"\x06Remove\x12%.icebath.plugins.mcp.v1.RemoveRequest\x1a&.icebath.plugins.mcp.v1.RemoveResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12`\n" +
 	"\x06Enable\x12%.icebath.plugins.mcp.v1.EnableRequest\x1a&.icebath.plugins.mcp.v1.EnableResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12W\n" +
-	"\x03Get\x12\".icebath.plugins.mcp.v1.GetRequest\x1a#.icebath.plugins.mcp.v1.GetResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12`\n" +
-	"\x06Logout\x12%.icebath.plugins.mcp.v1.LogoutRequest\x1a&.icebath.plugins.mcp.v1.LogoutResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12]\n" +
+	"\x03Get\x12\".icebath.plugins.mcp.v1.GetRequest\x1a#.icebath.plugins.mcp.v1.GetResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12]\n" +
 	"\x05Probe\x12$.icebath.plugins.mcp.v1.ProbeRequest\x1a%.icebath.plugins.mcp.v1.ProbeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12i\n" +
 	"\tSetFilter\x12(.icebath.plugins.mcp.v1.SetFilterRequest\x1a).icebath.plugins.mcp.v1.SetFilterResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12f\n" +
 	"\bSetTools\x12'.icebath.plugins.mcp.v1.SetToolsRequest\x1a(.icebath.plugins.mcp.v1.SetToolsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12i\n" +
@@ -6902,10 +6353,7 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\rInstallConfig\x12,.icebath.plugins.mcp.v1.InstallConfigRequest\x1a-.icebath.plugins.mcp.v1.InstallConfigResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12l\n" +
 	"\n" +
 	"GitInstall\x12).icebath.plugins.mcp.v1.GitInstallRequest\x1a*.icebath.plugins.mcp.v1.GitInstallResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12M\n" +
-	"\x03Add\x12\".icebath.plugins.mcp.v1.AddRequest\x1a .icebath.plugins.mcp.v1.AddEvent0\x01\x12S\n" +
-	"\x05Login\x12$.icebath.plugins.mcp.v1.LoginRequest\x1a\".icebath.plugins.mcp.v1.LoginEvent0\x01\x12b\n" +
-	"\bCallback\x12'.icebath.plugins.mcp.v1.CallbackRequest\x1a(.icebath.plugins.mcp.v1.CallbackResponse\"\x03\x90\x02\x02\x12k\n" +
-	"\vCancelLogin\x12*.icebath.plugins.mcp.v1.CancelLoginRequest\x1a+.icebath.plugins.mcp.v1.CancelLoginResponse\"\x03\x90\x02\x02\x12`\n" +
+	"\x03Add\x12\".icebath.plugins.mcp.v1.AddRequest\x1a .icebath.plugins.mcp.v1.AddEvent0\x01\x12`\n" +
 	"\x06Reload\x12%.icebath.plugins.mcp.v1.ReloadRequest\x1a&.icebath.plugins.mcp.v1.ReloadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12W\n" +
 	"\x05Watch\x12$.icebath.plugins.mcp.v1.WatchRequest\x1a!.icebath.plugins.mcp.v1.Operation\"\x03\x90\x02\x020\x01\x12_\n" +
 	"\aRespond\x12&.icebath.plugins.mcp.v1.RespondRequest\x1a'.icebath.plugins.mcp.v1.RespondResponse\"\x03\x90\x02\x02\x12V\n" +
@@ -6934,7 +6382,7 @@ func file_icebath_plugins_mcp_v1_mcp_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_mcp_v1_mcp_proto_rawDescData
 }
 
-var file_icebath_plugins_mcp_v1_mcp_proto_msgTypes = make([]protoimpl.MessageInfo, 93)
+var file_icebath_plugins_mcp_v1_mcp_proto_msgTypes = make([]protoimpl.MessageInfo, 85)
 var file_icebath_plugins_mcp_v1_mcp_proto_goTypes = []any{
 	(*EventsRequest)(nil),         // 0: icebath.plugins.mcp.v1.EventsRequest
 	(*EventSubscription)(nil),     // 1: icebath.plugins.mcp.v1.EventSubscription
@@ -6963,192 +6411,176 @@ var file_icebath_plugins_mcp_v1_mcp_proto_goTypes = []any{
 	(*ProbeResponse)(nil),         // 24: icebath.plugins.mcp.v1.ProbeResponse
 	(*GetRequest)(nil),            // 25: icebath.plugins.mcp.v1.GetRequest
 	(*GetResponse)(nil),           // 26: icebath.plugins.mcp.v1.GetResponse
-	(*LogoutRequest)(nil),         // 27: icebath.plugins.mcp.v1.LogoutRequest
-	(*LogoutResponse)(nil),        // 28: icebath.plugins.mcp.v1.LogoutResponse
-	(*SetFilterRequest)(nil),      // 29: icebath.plugins.mcp.v1.SetFilterRequest
-	(*SetFilterResponse)(nil),     // 30: icebath.plugins.mcp.v1.SetFilterResponse
-	(*SetToolsRequest)(nil),       // 31: icebath.plugins.mcp.v1.SetToolsRequest
-	(*SetToolsResponse)(nil),      // 32: icebath.plugins.mcp.v1.SetToolsResponse
-	(*ReconnectRequest)(nil),      // 33: icebath.plugins.mcp.v1.ReconnectRequest
-	(*ReconnectResponse)(nil),     // 34: icebath.plugins.mcp.v1.ReconnectResponse
-	(*SetValueRequest)(nil),       // 35: icebath.plugins.mcp.v1.SetValueRequest
-	(*SetValueResponse)(nil),      // 36: icebath.plugins.mcp.v1.SetValueResponse
-	(*HasValueRequest)(nil),       // 37: icebath.plugins.mcp.v1.HasValueRequest
-	(*HasValueResponse)(nil),      // 38: icebath.plugins.mcp.v1.HasValueResponse
-	(*SaveBearerRequest)(nil),     // 39: icebath.plugins.mcp.v1.SaveBearerRequest
-	(*SaveBearerResponse)(nil),    // 40: icebath.plugins.mcp.v1.SaveBearerResponse
-	(*SaveKeyRequest)(nil),        // 41: icebath.plugins.mcp.v1.SaveKeyRequest
-	(*SaveKeyResponse)(nil),       // 42: icebath.plugins.mcp.v1.SaveKeyResponse
-	(*InstallConfigRequest)(nil),  // 43: icebath.plugins.mcp.v1.InstallConfigRequest
-	(*InstallConfigResponse)(nil), // 44: icebath.plugins.mcp.v1.InstallConfigResponse
-	(*GitInstallRequest)(nil),     // 45: icebath.plugins.mcp.v1.GitInstallRequest
-	(*GitInstallResponse)(nil),    // 46: icebath.plugins.mcp.v1.GitInstallResponse
-	(*AddRequest)(nil),            // 47: icebath.plugins.mcp.v1.AddRequest
-	(*AddEvent)(nil),              // 48: icebath.plugins.mcp.v1.AddEvent
-	(*AddDone)(nil),               // 49: icebath.plugins.mcp.v1.AddDone
-	(*LoginRequest)(nil),          // 50: icebath.plugins.mcp.v1.LoginRequest
-	(*LoginEvent)(nil),            // 51: icebath.plugins.mcp.v1.LoginEvent
-	(*CallbackRequest)(nil),       // 52: icebath.plugins.mcp.v1.CallbackRequest
-	(*CallbackResponse)(nil),      // 53: icebath.plugins.mcp.v1.CallbackResponse
-	(*CancelLoginRequest)(nil),    // 54: icebath.plugins.mcp.v1.CancelLoginRequest
-	(*CancelLoginResponse)(nil),   // 55: icebath.plugins.mcp.v1.CancelLoginResponse
-	(*ReloadRequest)(nil),         // 56: icebath.plugins.mcp.v1.ReloadRequest
-	(*ReloadResponse)(nil),        // 57: icebath.plugins.mcp.v1.ReloadResponse
-	(*Launch)(nil),                // 58: icebath.plugins.mcp.v1.Launch
-	(*Target)(nil),                // 59: icebath.plugins.mcp.v1.Target
-	(*Display)(nil),               // 60: icebath.plugins.mcp.v1.Display
-	(*Change)(nil),                // 61: icebath.plugins.mcp.v1.Change
-	(*Operation)(nil),             // 62: icebath.plugins.mcp.v1.Operation
-	(*WatchRequest)(nil),          // 63: icebath.plugins.mcp.v1.WatchRequest
-	(*SnapshotRequest)(nil),       // 64: icebath.plugins.mcp.v1.SnapshotRequest
-	(*Refusal)(nil),               // 65: icebath.plugins.mcp.v1.Refusal
-	(*TargetAnswer)(nil),          // 66: icebath.plugins.mcp.v1.TargetAnswer
-	(*RespondRequest)(nil),        // 67: icebath.plugins.mcp.v1.RespondRequest
-	(*RespondResponse)(nil),       // 68: icebath.plugins.mcp.v1.RespondResponse
-	(*WakeRequest)(nil),           // 69: icebath.plugins.mcp.v1.WakeRequest
-	(*WakeResponse)(nil),          // 70: icebath.plugins.mcp.v1.WakeResponse
-	(*RetryRequest)(nil),          // 71: icebath.plugins.mcp.v1.RetryRequest
-	(*RetryResponse)(nil),         // 72: icebath.plugins.mcp.v1.RetryResponse
-	(*CallToolRequest)(nil),       // 73: icebath.plugins.mcp.v1.CallToolRequest
-	(*CallToolResponse)(nil),      // 74: icebath.plugins.mcp.v1.CallToolResponse
-	(*ServeTool)(nil),             // 75: icebath.plugins.mcp.v1.ServeTool
-	(*ServeToolsRequest)(nil),     // 76: icebath.plugins.mcp.v1.ServeToolsRequest
-	(*ServeToolsResponse)(nil),    // 77: icebath.plugins.mcp.v1.ServeToolsResponse
-	(*BridgeRequest)(nil),         // 78: icebath.plugins.mcp.v1.BridgeRequest
-	(*BridgeResponse)(nil),        // 79: icebath.plugins.mcp.v1.BridgeResponse
-	(*ServeRequest)(nil),          // 80: icebath.plugins.mcp.v1.ServeRequest
-	(*ServeResponse)(nil),         // 81: icebath.plugins.mcp.v1.ServeResponse
-	(*EndpointRequest)(nil),       // 82: icebath.plugins.mcp.v1.EndpointRequest
-	(*EndpointResponse)(nil),      // 83: icebath.plugins.mcp.v1.EndpointResponse
-	nil,                           // 84: icebath.plugins.mcp.v1.Server.SamplingEntry
-	nil,                           // 85: icebath.plugins.mcp.v1.Server.ElicitationEntry
-	nil,                           // 86: icebath.plugins.mcp.v1.ProbeRequest.ValuesEntry
-	nil,                           // 87: icebath.plugins.mcp.v1.ProbeResponse.SchemaCharsEntry
-	nil,                           // 88: icebath.plugins.mcp.v1.SetToolsRequest.ToolsEntry
-	nil,                           // 89: icebath.plugins.mcp.v1.InstallConfigRequest.ValuesEntry
-	nil,                           // 90: icebath.plugins.mcp.v1.AddRequest.EnvEntry
-	nil,                           // 91: icebath.plugins.mcp.v1.AddRequest.ValuesEntry
-	nil,                           // 92: icebath.plugins.mcp.v1.TargetAnswer.EnvEntry
-	(*timestamppb.Timestamp)(nil), // 93: google.protobuf.Timestamp
+	(*SetFilterRequest)(nil),      // 27: icebath.plugins.mcp.v1.SetFilterRequest
+	(*SetFilterResponse)(nil),     // 28: icebath.plugins.mcp.v1.SetFilterResponse
+	(*SetToolsRequest)(nil),       // 29: icebath.plugins.mcp.v1.SetToolsRequest
+	(*SetToolsResponse)(nil),      // 30: icebath.plugins.mcp.v1.SetToolsResponse
+	(*ReconnectRequest)(nil),      // 31: icebath.plugins.mcp.v1.ReconnectRequest
+	(*ReconnectResponse)(nil),     // 32: icebath.plugins.mcp.v1.ReconnectResponse
+	(*SetValueRequest)(nil),       // 33: icebath.plugins.mcp.v1.SetValueRequest
+	(*SetValueResponse)(nil),      // 34: icebath.plugins.mcp.v1.SetValueResponse
+	(*HasValueRequest)(nil),       // 35: icebath.plugins.mcp.v1.HasValueRequest
+	(*HasValueResponse)(nil),      // 36: icebath.plugins.mcp.v1.HasValueResponse
+	(*SaveBearerRequest)(nil),     // 37: icebath.plugins.mcp.v1.SaveBearerRequest
+	(*SaveBearerResponse)(nil),    // 38: icebath.plugins.mcp.v1.SaveBearerResponse
+	(*SaveKeyRequest)(nil),        // 39: icebath.plugins.mcp.v1.SaveKeyRequest
+	(*SaveKeyResponse)(nil),       // 40: icebath.plugins.mcp.v1.SaveKeyResponse
+	(*InstallConfigRequest)(nil),  // 41: icebath.plugins.mcp.v1.InstallConfigRequest
+	(*InstallConfigResponse)(nil), // 42: icebath.plugins.mcp.v1.InstallConfigResponse
+	(*GitInstallRequest)(nil),     // 43: icebath.plugins.mcp.v1.GitInstallRequest
+	(*GitInstallResponse)(nil),    // 44: icebath.plugins.mcp.v1.GitInstallResponse
+	(*AddRequest)(nil),            // 45: icebath.plugins.mcp.v1.AddRequest
+	(*AddEvent)(nil),              // 46: icebath.plugins.mcp.v1.AddEvent
+	(*AddDone)(nil),               // 47: icebath.plugins.mcp.v1.AddDone
+	(*ReloadRequest)(nil),         // 48: icebath.plugins.mcp.v1.ReloadRequest
+	(*ReloadResponse)(nil),        // 49: icebath.plugins.mcp.v1.ReloadResponse
+	(*Launch)(nil),                // 50: icebath.plugins.mcp.v1.Launch
+	(*Target)(nil),                // 51: icebath.plugins.mcp.v1.Target
+	(*Display)(nil),               // 52: icebath.plugins.mcp.v1.Display
+	(*Change)(nil),                // 53: icebath.plugins.mcp.v1.Change
+	(*Operation)(nil),             // 54: icebath.plugins.mcp.v1.Operation
+	(*WatchRequest)(nil),          // 55: icebath.plugins.mcp.v1.WatchRequest
+	(*SnapshotRequest)(nil),       // 56: icebath.plugins.mcp.v1.SnapshotRequest
+	(*Refusal)(nil),               // 57: icebath.plugins.mcp.v1.Refusal
+	(*TargetAnswer)(nil),          // 58: icebath.plugins.mcp.v1.TargetAnswer
+	(*RespondRequest)(nil),        // 59: icebath.plugins.mcp.v1.RespondRequest
+	(*RespondResponse)(nil),       // 60: icebath.plugins.mcp.v1.RespondResponse
+	(*WakeRequest)(nil),           // 61: icebath.plugins.mcp.v1.WakeRequest
+	(*WakeResponse)(nil),          // 62: icebath.plugins.mcp.v1.WakeResponse
+	(*RetryRequest)(nil),          // 63: icebath.plugins.mcp.v1.RetryRequest
+	(*RetryResponse)(nil),         // 64: icebath.plugins.mcp.v1.RetryResponse
+	(*CallToolRequest)(nil),       // 65: icebath.plugins.mcp.v1.CallToolRequest
+	(*CallToolResponse)(nil),      // 66: icebath.plugins.mcp.v1.CallToolResponse
+	(*ServeTool)(nil),             // 67: icebath.plugins.mcp.v1.ServeTool
+	(*ServeToolsRequest)(nil),     // 68: icebath.plugins.mcp.v1.ServeToolsRequest
+	(*ServeToolsResponse)(nil),    // 69: icebath.plugins.mcp.v1.ServeToolsResponse
+	(*BridgeRequest)(nil),         // 70: icebath.plugins.mcp.v1.BridgeRequest
+	(*BridgeResponse)(nil),        // 71: icebath.plugins.mcp.v1.BridgeResponse
+	(*ServeRequest)(nil),          // 72: icebath.plugins.mcp.v1.ServeRequest
+	(*ServeResponse)(nil),         // 73: icebath.plugins.mcp.v1.ServeResponse
+	(*EndpointRequest)(nil),       // 74: icebath.plugins.mcp.v1.EndpointRequest
+	(*EndpointResponse)(nil),      // 75: icebath.plugins.mcp.v1.EndpointResponse
+	nil,                           // 76: icebath.plugins.mcp.v1.Server.SamplingEntry
+	nil,                           // 77: icebath.plugins.mcp.v1.Server.ElicitationEntry
+	nil,                           // 78: icebath.plugins.mcp.v1.ProbeRequest.ValuesEntry
+	nil,                           // 79: icebath.plugins.mcp.v1.ProbeResponse.SchemaCharsEntry
+	nil,                           // 80: icebath.plugins.mcp.v1.SetToolsRequest.ToolsEntry
+	nil,                           // 81: icebath.plugins.mcp.v1.InstallConfigRequest.ValuesEntry
+	nil,                           // 82: icebath.plugins.mcp.v1.AddRequest.EnvEntry
+	nil,                           // 83: icebath.plugins.mcp.v1.AddRequest.ValuesEntry
+	nil,                           // 84: icebath.plugins.mcp.v1.TargetAnswer.EnvEntry
+	(*timestamppb.Timestamp)(nil), // 85: google.protobuf.Timestamp
+	(*v1.Step)(nil),               // 86: icebath.signin.v1.Step
 }
 var file_icebath_plugins_mcp_v1_mcp_proto_depIdxs = []int32{
-	93, // 0: icebath.plugins.mcp.v1.EventSubscription.created:type_name -> google.protobuf.Timestamp
-	93, // 1: icebath.plugins.mcp.v1.EventSubscription.refresh_before:type_name -> google.protobuf.Timestamp
-	93, // 2: icebath.plugins.mcp.v1.EventSubscription.last_delivery:type_name -> google.protobuf.Timestamp
-	93, // 3: icebath.plugins.mcp.v1.EventSubscription.retry_at:type_name -> google.protobuf.Timestamp
-	93, // 4: icebath.plugins.mcp.v1.EventGrant.approved_at:type_name -> google.protobuf.Timestamp
+	85, // 0: icebath.plugins.mcp.v1.EventSubscription.created:type_name -> google.protobuf.Timestamp
+	85, // 1: icebath.plugins.mcp.v1.EventSubscription.refresh_before:type_name -> google.protobuf.Timestamp
+	85, // 2: icebath.plugins.mcp.v1.EventSubscription.last_delivery:type_name -> google.protobuf.Timestamp
+	85, // 3: icebath.plugins.mcp.v1.EventSubscription.retry_at:type_name -> google.protobuf.Timestamp
+	85, // 4: icebath.plugins.mcp.v1.EventGrant.approved_at:type_name -> google.protobuf.Timestamp
 	1,  // 5: icebath.plugins.mcp.v1.EventsResponse.subscriptions:type_name -> icebath.plugins.mcp.v1.EventSubscription
 	2,  // 6: icebath.plugins.mcp.v1.EventsResponse.grants:type_name -> icebath.plugins.mcp.v1.EventGrant
 	3,  // 7: icebath.plugins.mcp.v1.EventActionResponse.events:type_name -> icebath.plugins.mcp.v1.EventsResponse
-	84, // 8: icebath.plugins.mcp.v1.Server.sampling:type_name -> icebath.plugins.mcp.v1.Server.SamplingEntry
-	85, // 9: icebath.plugins.mcp.v1.Server.elicitation:type_name -> icebath.plugins.mcp.v1.Server.ElicitationEntry
+	76, // 8: icebath.plugins.mcp.v1.Server.sampling:type_name -> icebath.plugins.mcp.v1.Server.SamplingEntry
+	77, // 9: icebath.plugins.mcp.v1.Server.elicitation:type_name -> icebath.plugins.mcp.v1.Server.ElicitationEntry
 	7,  // 10: icebath.plugins.mcp.v1.ListResponse.servers:type_name -> icebath.plugins.mcp.v1.Server
 	6,  // 11: icebath.plugins.mcp.v1.Entry.requires:type_name -> icebath.plugins.mcp.v1.EnvSpec
 	6,  // 12: icebath.plugins.mcp.v1.Entry.missing:type_name -> icebath.plugins.mcp.v1.EnvSpec
 	10, // 13: icebath.plugins.mcp.v1.CatalogResponse.entries:type_name -> icebath.plugins.mcp.v1.Entry
-	86, // 14: icebath.plugins.mcp.v1.ProbeRequest.values:type_name -> icebath.plugins.mcp.v1.ProbeRequest.ValuesEntry
+	78, // 14: icebath.plugins.mcp.v1.ProbeRequest.values:type_name -> icebath.plugins.mcp.v1.ProbeRequest.ValuesEntry
 	22, // 15: icebath.plugins.mcp.v1.ToolSummary.hints:type_name -> icebath.plugins.mcp.v1.ToolHints
 	23, // 16: icebath.plugins.mcp.v1.ProbeResponse.tools:type_name -> icebath.plugins.mcp.v1.ToolSummary
-	87, // 17: icebath.plugins.mcp.v1.ProbeResponse.schema_chars:type_name -> icebath.plugins.mcp.v1.ProbeResponse.SchemaCharsEntry
+	79, // 17: icebath.plugins.mcp.v1.ProbeResponse.schema_chars:type_name -> icebath.plugins.mcp.v1.ProbeResponse.SchemaCharsEntry
 	7,  // 18: icebath.plugins.mcp.v1.GetResponse.server:type_name -> icebath.plugins.mcp.v1.Server
 	24, // 19: icebath.plugins.mcp.v1.GetResponse.probe:type_name -> icebath.plugins.mcp.v1.ProbeResponse
-	88, // 20: icebath.plugins.mcp.v1.SetToolsRequest.tools:type_name -> icebath.plugins.mcp.v1.SetToolsRequest.ToolsEntry
+	80, // 20: icebath.plugins.mcp.v1.SetToolsRequest.tools:type_name -> icebath.plugins.mcp.v1.SetToolsRequest.ToolsEntry
 	23, // 21: icebath.plugins.mcp.v1.SetToolsResponse.tools:type_name -> icebath.plugins.mcp.v1.ToolSummary
 	7,  // 22: icebath.plugins.mcp.v1.ReconnectResponse.server:type_name -> icebath.plugins.mcp.v1.Server
 	7,  // 23: icebath.plugins.mcp.v1.SaveKeyResponse.server:type_name -> icebath.plugins.mcp.v1.Server
-	89, // 24: icebath.plugins.mcp.v1.InstallConfigRequest.values:type_name -> icebath.plugins.mcp.v1.InstallConfigRequest.ValuesEntry
-	90, // 25: icebath.plugins.mcp.v1.AddRequest.env:type_name -> icebath.plugins.mcp.v1.AddRequest.EnvEntry
-	91, // 26: icebath.plugins.mcp.v1.AddRequest.values:type_name -> icebath.plugins.mcp.v1.AddRequest.ValuesEntry
-	51, // 27: icebath.plugins.mcp.v1.AddEvent.login:type_name -> icebath.plugins.mcp.v1.LoginEvent
-	49, // 28: icebath.plugins.mcp.v1.AddEvent.done:type_name -> icebath.plugins.mcp.v1.AddDone
+	81, // 24: icebath.plugins.mcp.v1.InstallConfigRequest.values:type_name -> icebath.plugins.mcp.v1.InstallConfigRequest.ValuesEntry
+	82, // 25: icebath.plugins.mcp.v1.AddRequest.env:type_name -> icebath.plugins.mcp.v1.AddRequest.EnvEntry
+	83, // 26: icebath.plugins.mcp.v1.AddRequest.values:type_name -> icebath.plugins.mcp.v1.AddRequest.ValuesEntry
+	86, // 27: icebath.plugins.mcp.v1.AddEvent.sign_in:type_name -> icebath.signin.v1.Step
+	47, // 28: icebath.plugins.mcp.v1.AddEvent.done:type_name -> icebath.plugins.mcp.v1.AddDone
 	6,  // 29: icebath.plugins.mcp.v1.AddDone.missing:type_name -> icebath.plugins.mcp.v1.EnvSpec
-	23, // 30: icebath.plugins.mcp.v1.LoginEvent.listed:type_name -> icebath.plugins.mcp.v1.ToolSummary
-	6,  // 31: icebath.plugins.mcp.v1.Target.required:type_name -> icebath.plugins.mcp.v1.EnvSpec
-	58, // 32: icebath.plugins.mcp.v1.Target.launch:type_name -> icebath.plugins.mcp.v1.Launch
-	93, // 33: icebath.plugins.mcp.v1.Operation.deadline:type_name -> google.protobuf.Timestamp
-	59, // 34: icebath.plugins.mcp.v1.Operation.targets:type_name -> icebath.plugins.mcp.v1.Target
-	93, // 35: icebath.plugins.mcp.v1.Operation.settled_at:type_name -> google.protobuf.Timestamp
-	60, // 36: icebath.plugins.mcp.v1.Operation.display:type_name -> icebath.plugins.mcp.v1.Display
-	61, // 37: icebath.plugins.mcp.v1.Operation.change:type_name -> icebath.plugins.mcp.v1.Change
-	92, // 38: icebath.plugins.mcp.v1.TargetAnswer.env:type_name -> icebath.plugins.mcp.v1.TargetAnswer.EnvEntry
-	66, // 39: icebath.plugins.mcp.v1.RespondRequest.answers:type_name -> icebath.plugins.mcp.v1.TargetAnswer
-	62, // 40: icebath.plugins.mcp.v1.RetryResponse.operation:type_name -> icebath.plugins.mcp.v1.Operation
-	75, // 41: icebath.plugins.mcp.v1.ServeToolsResponse.tools:type_name -> icebath.plugins.mcp.v1.ServeTool
-	8,  // 42: icebath.plugins.mcp.v1.McpService.List:input_type -> icebath.plugins.mcp.v1.ListRequest
-	11, // 43: icebath.plugins.mcp.v1.McpService.Catalog:input_type -> icebath.plugins.mcp.v1.CatalogRequest
-	13, // 44: icebath.plugins.mcp.v1.McpService.Save:input_type -> icebath.plugins.mcp.v1.SaveRequest
-	15, // 45: icebath.plugins.mcp.v1.McpService.Check:input_type -> icebath.plugins.mcp.v1.CheckRequest
-	17, // 46: icebath.plugins.mcp.v1.McpService.Remove:input_type -> icebath.plugins.mcp.v1.RemoveRequest
-	19, // 47: icebath.plugins.mcp.v1.McpService.Enable:input_type -> icebath.plugins.mcp.v1.EnableRequest
-	25, // 48: icebath.plugins.mcp.v1.McpService.Get:input_type -> icebath.plugins.mcp.v1.GetRequest
-	27, // 49: icebath.plugins.mcp.v1.McpService.Logout:input_type -> icebath.plugins.mcp.v1.LogoutRequest
-	21, // 50: icebath.plugins.mcp.v1.McpService.Probe:input_type -> icebath.plugins.mcp.v1.ProbeRequest
-	29, // 51: icebath.plugins.mcp.v1.McpService.SetFilter:input_type -> icebath.plugins.mcp.v1.SetFilterRequest
-	31, // 52: icebath.plugins.mcp.v1.McpService.SetTools:input_type -> icebath.plugins.mcp.v1.SetToolsRequest
-	33, // 53: icebath.plugins.mcp.v1.McpService.Reconnect:input_type -> icebath.plugins.mcp.v1.ReconnectRequest
-	35, // 54: icebath.plugins.mcp.v1.McpService.SetValue:input_type -> icebath.plugins.mcp.v1.SetValueRequest
-	37, // 55: icebath.plugins.mcp.v1.McpService.HasValue:input_type -> icebath.plugins.mcp.v1.HasValueRequest
-	39, // 56: icebath.plugins.mcp.v1.McpService.SaveBearer:input_type -> icebath.plugins.mcp.v1.SaveBearerRequest
-	41, // 57: icebath.plugins.mcp.v1.McpService.SaveKey:input_type -> icebath.plugins.mcp.v1.SaveKeyRequest
-	43, // 58: icebath.plugins.mcp.v1.McpService.InstallConfig:input_type -> icebath.plugins.mcp.v1.InstallConfigRequest
-	45, // 59: icebath.plugins.mcp.v1.McpService.GitInstall:input_type -> icebath.plugins.mcp.v1.GitInstallRequest
-	47, // 60: icebath.plugins.mcp.v1.McpService.Add:input_type -> icebath.plugins.mcp.v1.AddRequest
-	50, // 61: icebath.plugins.mcp.v1.McpService.Login:input_type -> icebath.plugins.mcp.v1.LoginRequest
-	52, // 62: icebath.plugins.mcp.v1.McpService.Callback:input_type -> icebath.plugins.mcp.v1.CallbackRequest
-	54, // 63: icebath.plugins.mcp.v1.McpService.CancelLogin:input_type -> icebath.plugins.mcp.v1.CancelLoginRequest
-	56, // 64: icebath.plugins.mcp.v1.McpService.Reload:input_type -> icebath.plugins.mcp.v1.ReloadRequest
-	63, // 65: icebath.plugins.mcp.v1.McpService.Watch:input_type -> icebath.plugins.mcp.v1.WatchRequest
-	67, // 66: icebath.plugins.mcp.v1.McpService.Respond:input_type -> icebath.plugins.mcp.v1.RespondRequest
-	69, // 67: icebath.plugins.mcp.v1.McpService.Wake:input_type -> icebath.plugins.mcp.v1.WakeRequest
-	71, // 68: icebath.plugins.mcp.v1.McpService.Retry:input_type -> icebath.plugins.mcp.v1.RetryRequest
-	64, // 69: icebath.plugins.mcp.v1.McpService.Snapshot:input_type -> icebath.plugins.mcp.v1.SnapshotRequest
-	73, // 70: icebath.plugins.mcp.v1.McpService.CallTool:input_type -> icebath.plugins.mcp.v1.CallToolRequest
-	76, // 71: icebath.plugins.mcp.v1.McpService.ServeTools:input_type -> icebath.plugins.mcp.v1.ServeToolsRequest
-	78, // 72: icebath.plugins.mcp.v1.McpService.Bridge:input_type -> icebath.plugins.mcp.v1.BridgeRequest
-	80, // 73: icebath.plugins.mcp.v1.McpService.Serve:input_type -> icebath.plugins.mcp.v1.ServeRequest
-	82, // 74: icebath.plugins.mcp.v1.McpService.Endpoint:input_type -> icebath.plugins.mcp.v1.EndpointRequest
-	0,  // 75: icebath.plugins.mcp.v1.McpService.Events:input_type -> icebath.plugins.mcp.v1.EventsRequest
-	4,  // 76: icebath.plugins.mcp.v1.McpService.EventAction:input_type -> icebath.plugins.mcp.v1.EventActionRequest
-	9,  // 77: icebath.plugins.mcp.v1.McpService.List:output_type -> icebath.plugins.mcp.v1.ListResponse
-	12, // 78: icebath.plugins.mcp.v1.McpService.Catalog:output_type -> icebath.plugins.mcp.v1.CatalogResponse
-	14, // 79: icebath.plugins.mcp.v1.McpService.Save:output_type -> icebath.plugins.mcp.v1.SaveResponse
-	16, // 80: icebath.plugins.mcp.v1.McpService.Check:output_type -> icebath.plugins.mcp.v1.CheckResponse
-	18, // 81: icebath.plugins.mcp.v1.McpService.Remove:output_type -> icebath.plugins.mcp.v1.RemoveResponse
-	20, // 82: icebath.plugins.mcp.v1.McpService.Enable:output_type -> icebath.plugins.mcp.v1.EnableResponse
-	26, // 83: icebath.plugins.mcp.v1.McpService.Get:output_type -> icebath.plugins.mcp.v1.GetResponse
-	28, // 84: icebath.plugins.mcp.v1.McpService.Logout:output_type -> icebath.plugins.mcp.v1.LogoutResponse
-	24, // 85: icebath.plugins.mcp.v1.McpService.Probe:output_type -> icebath.plugins.mcp.v1.ProbeResponse
-	30, // 86: icebath.plugins.mcp.v1.McpService.SetFilter:output_type -> icebath.plugins.mcp.v1.SetFilterResponse
-	32, // 87: icebath.plugins.mcp.v1.McpService.SetTools:output_type -> icebath.plugins.mcp.v1.SetToolsResponse
-	34, // 88: icebath.plugins.mcp.v1.McpService.Reconnect:output_type -> icebath.plugins.mcp.v1.ReconnectResponse
-	36, // 89: icebath.plugins.mcp.v1.McpService.SetValue:output_type -> icebath.plugins.mcp.v1.SetValueResponse
-	38, // 90: icebath.plugins.mcp.v1.McpService.HasValue:output_type -> icebath.plugins.mcp.v1.HasValueResponse
-	40, // 91: icebath.plugins.mcp.v1.McpService.SaveBearer:output_type -> icebath.plugins.mcp.v1.SaveBearerResponse
-	42, // 92: icebath.plugins.mcp.v1.McpService.SaveKey:output_type -> icebath.plugins.mcp.v1.SaveKeyResponse
-	44, // 93: icebath.plugins.mcp.v1.McpService.InstallConfig:output_type -> icebath.plugins.mcp.v1.InstallConfigResponse
-	46, // 94: icebath.plugins.mcp.v1.McpService.GitInstall:output_type -> icebath.plugins.mcp.v1.GitInstallResponse
-	48, // 95: icebath.plugins.mcp.v1.McpService.Add:output_type -> icebath.plugins.mcp.v1.AddEvent
-	51, // 96: icebath.plugins.mcp.v1.McpService.Login:output_type -> icebath.plugins.mcp.v1.LoginEvent
-	53, // 97: icebath.plugins.mcp.v1.McpService.Callback:output_type -> icebath.plugins.mcp.v1.CallbackResponse
-	55, // 98: icebath.plugins.mcp.v1.McpService.CancelLogin:output_type -> icebath.plugins.mcp.v1.CancelLoginResponse
-	57, // 99: icebath.plugins.mcp.v1.McpService.Reload:output_type -> icebath.plugins.mcp.v1.ReloadResponse
-	62, // 100: icebath.plugins.mcp.v1.McpService.Watch:output_type -> icebath.plugins.mcp.v1.Operation
-	68, // 101: icebath.plugins.mcp.v1.McpService.Respond:output_type -> icebath.plugins.mcp.v1.RespondResponse
-	70, // 102: icebath.plugins.mcp.v1.McpService.Wake:output_type -> icebath.plugins.mcp.v1.WakeResponse
-	72, // 103: icebath.plugins.mcp.v1.McpService.Retry:output_type -> icebath.plugins.mcp.v1.RetryResponse
-	62, // 104: icebath.plugins.mcp.v1.McpService.Snapshot:output_type -> icebath.plugins.mcp.v1.Operation
-	74, // 105: icebath.plugins.mcp.v1.McpService.CallTool:output_type -> icebath.plugins.mcp.v1.CallToolResponse
-	77, // 106: icebath.plugins.mcp.v1.McpService.ServeTools:output_type -> icebath.plugins.mcp.v1.ServeToolsResponse
-	79, // 107: icebath.plugins.mcp.v1.McpService.Bridge:output_type -> icebath.plugins.mcp.v1.BridgeResponse
-	81, // 108: icebath.plugins.mcp.v1.McpService.Serve:output_type -> icebath.plugins.mcp.v1.ServeResponse
-	83, // 109: icebath.plugins.mcp.v1.McpService.Endpoint:output_type -> icebath.plugins.mcp.v1.EndpointResponse
-	3,  // 110: icebath.plugins.mcp.v1.McpService.Events:output_type -> icebath.plugins.mcp.v1.EventsResponse
-	5,  // 111: icebath.plugins.mcp.v1.McpService.EventAction:output_type -> icebath.plugins.mcp.v1.EventActionResponse
-	77, // [77:112] is the sub-list for method output_type
-	42, // [42:77] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	6,  // 30: icebath.plugins.mcp.v1.Target.required:type_name -> icebath.plugins.mcp.v1.EnvSpec
+	50, // 31: icebath.plugins.mcp.v1.Target.launch:type_name -> icebath.plugins.mcp.v1.Launch
+	85, // 32: icebath.plugins.mcp.v1.Operation.deadline:type_name -> google.protobuf.Timestamp
+	51, // 33: icebath.plugins.mcp.v1.Operation.targets:type_name -> icebath.plugins.mcp.v1.Target
+	85, // 34: icebath.plugins.mcp.v1.Operation.settled_at:type_name -> google.protobuf.Timestamp
+	52, // 35: icebath.plugins.mcp.v1.Operation.display:type_name -> icebath.plugins.mcp.v1.Display
+	53, // 36: icebath.plugins.mcp.v1.Operation.change:type_name -> icebath.plugins.mcp.v1.Change
+	84, // 37: icebath.plugins.mcp.v1.TargetAnswer.env:type_name -> icebath.plugins.mcp.v1.TargetAnswer.EnvEntry
+	58, // 38: icebath.plugins.mcp.v1.RespondRequest.answers:type_name -> icebath.plugins.mcp.v1.TargetAnswer
+	54, // 39: icebath.plugins.mcp.v1.RetryResponse.operation:type_name -> icebath.plugins.mcp.v1.Operation
+	67, // 40: icebath.plugins.mcp.v1.ServeToolsResponse.tools:type_name -> icebath.plugins.mcp.v1.ServeTool
+	8,  // 41: icebath.plugins.mcp.v1.McpService.List:input_type -> icebath.plugins.mcp.v1.ListRequest
+	11, // 42: icebath.plugins.mcp.v1.McpService.Catalog:input_type -> icebath.plugins.mcp.v1.CatalogRequest
+	13, // 43: icebath.plugins.mcp.v1.McpService.Save:input_type -> icebath.plugins.mcp.v1.SaveRequest
+	15, // 44: icebath.plugins.mcp.v1.McpService.Check:input_type -> icebath.plugins.mcp.v1.CheckRequest
+	17, // 45: icebath.plugins.mcp.v1.McpService.Remove:input_type -> icebath.plugins.mcp.v1.RemoveRequest
+	19, // 46: icebath.plugins.mcp.v1.McpService.Enable:input_type -> icebath.plugins.mcp.v1.EnableRequest
+	25, // 47: icebath.plugins.mcp.v1.McpService.Get:input_type -> icebath.plugins.mcp.v1.GetRequest
+	21, // 48: icebath.plugins.mcp.v1.McpService.Probe:input_type -> icebath.plugins.mcp.v1.ProbeRequest
+	27, // 49: icebath.plugins.mcp.v1.McpService.SetFilter:input_type -> icebath.plugins.mcp.v1.SetFilterRequest
+	29, // 50: icebath.plugins.mcp.v1.McpService.SetTools:input_type -> icebath.plugins.mcp.v1.SetToolsRequest
+	31, // 51: icebath.plugins.mcp.v1.McpService.Reconnect:input_type -> icebath.plugins.mcp.v1.ReconnectRequest
+	33, // 52: icebath.plugins.mcp.v1.McpService.SetValue:input_type -> icebath.plugins.mcp.v1.SetValueRequest
+	35, // 53: icebath.plugins.mcp.v1.McpService.HasValue:input_type -> icebath.plugins.mcp.v1.HasValueRequest
+	37, // 54: icebath.plugins.mcp.v1.McpService.SaveBearer:input_type -> icebath.plugins.mcp.v1.SaveBearerRequest
+	39, // 55: icebath.plugins.mcp.v1.McpService.SaveKey:input_type -> icebath.plugins.mcp.v1.SaveKeyRequest
+	41, // 56: icebath.plugins.mcp.v1.McpService.InstallConfig:input_type -> icebath.plugins.mcp.v1.InstallConfigRequest
+	43, // 57: icebath.plugins.mcp.v1.McpService.GitInstall:input_type -> icebath.plugins.mcp.v1.GitInstallRequest
+	45, // 58: icebath.plugins.mcp.v1.McpService.Add:input_type -> icebath.plugins.mcp.v1.AddRequest
+	48, // 59: icebath.plugins.mcp.v1.McpService.Reload:input_type -> icebath.plugins.mcp.v1.ReloadRequest
+	55, // 60: icebath.plugins.mcp.v1.McpService.Watch:input_type -> icebath.plugins.mcp.v1.WatchRequest
+	59, // 61: icebath.plugins.mcp.v1.McpService.Respond:input_type -> icebath.plugins.mcp.v1.RespondRequest
+	61, // 62: icebath.plugins.mcp.v1.McpService.Wake:input_type -> icebath.plugins.mcp.v1.WakeRequest
+	63, // 63: icebath.plugins.mcp.v1.McpService.Retry:input_type -> icebath.plugins.mcp.v1.RetryRequest
+	56, // 64: icebath.plugins.mcp.v1.McpService.Snapshot:input_type -> icebath.plugins.mcp.v1.SnapshotRequest
+	65, // 65: icebath.plugins.mcp.v1.McpService.CallTool:input_type -> icebath.plugins.mcp.v1.CallToolRequest
+	68, // 66: icebath.plugins.mcp.v1.McpService.ServeTools:input_type -> icebath.plugins.mcp.v1.ServeToolsRequest
+	70, // 67: icebath.plugins.mcp.v1.McpService.Bridge:input_type -> icebath.plugins.mcp.v1.BridgeRequest
+	72, // 68: icebath.plugins.mcp.v1.McpService.Serve:input_type -> icebath.plugins.mcp.v1.ServeRequest
+	74, // 69: icebath.plugins.mcp.v1.McpService.Endpoint:input_type -> icebath.plugins.mcp.v1.EndpointRequest
+	0,  // 70: icebath.plugins.mcp.v1.McpService.Events:input_type -> icebath.plugins.mcp.v1.EventsRequest
+	4,  // 71: icebath.plugins.mcp.v1.McpService.EventAction:input_type -> icebath.plugins.mcp.v1.EventActionRequest
+	9,  // 72: icebath.plugins.mcp.v1.McpService.List:output_type -> icebath.plugins.mcp.v1.ListResponse
+	12, // 73: icebath.plugins.mcp.v1.McpService.Catalog:output_type -> icebath.plugins.mcp.v1.CatalogResponse
+	14, // 74: icebath.plugins.mcp.v1.McpService.Save:output_type -> icebath.plugins.mcp.v1.SaveResponse
+	16, // 75: icebath.plugins.mcp.v1.McpService.Check:output_type -> icebath.plugins.mcp.v1.CheckResponse
+	18, // 76: icebath.plugins.mcp.v1.McpService.Remove:output_type -> icebath.plugins.mcp.v1.RemoveResponse
+	20, // 77: icebath.plugins.mcp.v1.McpService.Enable:output_type -> icebath.plugins.mcp.v1.EnableResponse
+	26, // 78: icebath.plugins.mcp.v1.McpService.Get:output_type -> icebath.plugins.mcp.v1.GetResponse
+	24, // 79: icebath.plugins.mcp.v1.McpService.Probe:output_type -> icebath.plugins.mcp.v1.ProbeResponse
+	28, // 80: icebath.plugins.mcp.v1.McpService.SetFilter:output_type -> icebath.plugins.mcp.v1.SetFilterResponse
+	30, // 81: icebath.plugins.mcp.v1.McpService.SetTools:output_type -> icebath.plugins.mcp.v1.SetToolsResponse
+	32, // 82: icebath.plugins.mcp.v1.McpService.Reconnect:output_type -> icebath.plugins.mcp.v1.ReconnectResponse
+	34, // 83: icebath.plugins.mcp.v1.McpService.SetValue:output_type -> icebath.plugins.mcp.v1.SetValueResponse
+	36, // 84: icebath.plugins.mcp.v1.McpService.HasValue:output_type -> icebath.plugins.mcp.v1.HasValueResponse
+	38, // 85: icebath.plugins.mcp.v1.McpService.SaveBearer:output_type -> icebath.plugins.mcp.v1.SaveBearerResponse
+	40, // 86: icebath.plugins.mcp.v1.McpService.SaveKey:output_type -> icebath.plugins.mcp.v1.SaveKeyResponse
+	42, // 87: icebath.plugins.mcp.v1.McpService.InstallConfig:output_type -> icebath.plugins.mcp.v1.InstallConfigResponse
+	44, // 88: icebath.plugins.mcp.v1.McpService.GitInstall:output_type -> icebath.plugins.mcp.v1.GitInstallResponse
+	46, // 89: icebath.plugins.mcp.v1.McpService.Add:output_type -> icebath.plugins.mcp.v1.AddEvent
+	49, // 90: icebath.plugins.mcp.v1.McpService.Reload:output_type -> icebath.plugins.mcp.v1.ReloadResponse
+	54, // 91: icebath.plugins.mcp.v1.McpService.Watch:output_type -> icebath.plugins.mcp.v1.Operation
+	60, // 92: icebath.plugins.mcp.v1.McpService.Respond:output_type -> icebath.plugins.mcp.v1.RespondResponse
+	62, // 93: icebath.plugins.mcp.v1.McpService.Wake:output_type -> icebath.plugins.mcp.v1.WakeResponse
+	64, // 94: icebath.plugins.mcp.v1.McpService.Retry:output_type -> icebath.plugins.mcp.v1.RetryResponse
+	54, // 95: icebath.plugins.mcp.v1.McpService.Snapshot:output_type -> icebath.plugins.mcp.v1.Operation
+	66, // 96: icebath.plugins.mcp.v1.McpService.CallTool:output_type -> icebath.plugins.mcp.v1.CallToolResponse
+	69, // 97: icebath.plugins.mcp.v1.McpService.ServeTools:output_type -> icebath.plugins.mcp.v1.ServeToolsResponse
+	71, // 98: icebath.plugins.mcp.v1.McpService.Bridge:output_type -> icebath.plugins.mcp.v1.BridgeResponse
+	73, // 99: icebath.plugins.mcp.v1.McpService.Serve:output_type -> icebath.plugins.mcp.v1.ServeResponse
+	75, // 100: icebath.plugins.mcp.v1.McpService.Endpoint:output_type -> icebath.plugins.mcp.v1.EndpointResponse
+	3,  // 101: icebath.plugins.mcp.v1.McpService.Events:output_type -> icebath.plugins.mcp.v1.EventsResponse
+	5,  // 102: icebath.plugins.mcp.v1.McpService.EventAction:output_type -> icebath.plugins.mcp.v1.EventActionResponse
+	72, // [72:103] is the sub-list for method output_type
+	41, // [41:72] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_mcp_v1_mcp_proto_init() }
@@ -7158,18 +6590,18 @@ func file_icebath_plugins_mcp_v1_mcp_proto_init() {
 	}
 	file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[22].OneofWrappers = []any{}
 	file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[24].OneofWrappers = []any{}
-	file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[48].OneofWrappers = []any{
-		(*AddEvent_Login)(nil),
+	file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[46].OneofWrappers = []any{
+		(*AddEvent_SignIn)(nil),
 		(*AddEvent_Done)(nil),
 	}
-	file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[80].OneofWrappers = []any{}
+	file_icebath_plugins_mcp_v1_mcp_proto_msgTypes[72].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_mcp_v1_mcp_proto_rawDesc), len(file_icebath_plugins_mcp_v1_mcp_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   93,
+			NumMessages:   85,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

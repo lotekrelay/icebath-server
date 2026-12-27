@@ -1112,7 +1112,7 @@ type declared struct {
 }
 
 // schema builds the declared-key tree from fixed and dynamic sections.
-// Dynamic sections under Parent mark added segment names as exact-case.
+// Dynamic sections keyed under Parent mark added segment names as exact-case.
 func schema(fixed, moving []Section) *declared {
 	root := &declared{}
 	for _, section := range fixed {
@@ -1120,7 +1120,7 @@ func schema(fixed, moving []Section) *declared {
 	}
 	for _, section := range moving {
 		own := -1
-		if section.Parent != "" {
+		if section.Parent != "" && !section.Rooted() {
 			own = strings.Count(section.Parent, ".") + 1
 		}
 		root.declare(section, own)

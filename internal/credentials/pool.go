@@ -791,8 +791,7 @@ func (r *Registry) View(instance provider.Instance, model, held string, wires ma
 		return Viewed{Route: route}, &provider.Disabled{ID: instance.ID, Label: instance.Label()}
 	}
 	if _, wired := wires[instance.Spec.Mode]; wires != nil && !wired {
-		return Viewed{Route: route}, fmt.Errorf("%s requires the %s request format, which icebath does not support yet.", instance.Label(),
-			format(instance.Spec.Mode))
+		return Viewed{Route: route}, unserved(instance, instance.Spec.Mode)
 	}
 	account, credential, ok := Account{}, Credential{}, false
 	if held != "" {
@@ -809,8 +808,7 @@ func (r *Registry) View(instance provider.Instance, model, held string, wires ma
 	viewed.Keeper = nil
 	if err == nil && wires != nil {
 		if _, wired := wires[viewed.Mode]; !wired {
-			return Viewed{Route: viewed, Account: account, Credential: credential}, fmt.Errorf("%s requires the %s request format, which icebath does not support yet.", instance.Label(),
-				format(viewed.Mode))
+			return Viewed{Route: viewed, Account: account, Credential: credential}, unserved(instance, viewed.Mode)
 		}
 	}
 	return Viewed{Route: viewed, Account: account, Credential: credential}, err
@@ -830,14 +828,11 @@ func unknown(instance provider.Instance) error {
 	return fmt.Errorf("%s uses provider type %s, which no registered plugin supports.", instance.Label(), instance.Spec.Name)
 }
 
-// format returns the display title for mode from providerconfig.Modes.
-func format(mode provider.APIMode) string {
-	for _, option := range providerconfig.Modes() {
-		if option.Value == string(mode) && option.Value != "" {
-			return option.Title
-		}
-	}
-	return strings.ReplaceAll(string(mode), "_", " ")
+// unserved returns an error for a request format that no registered transport serves, named by its setting value because nothing
+// describes it.
+func unserved(instance provider.Instance, mode provider.APIMode) error {
+	return fmt.Errorf("%s requires the %s request format, which this build of icebath does not include.", instance.Label(),
+		strings.ReplaceAll(string(mode), "_", " "))
 }
 
 // usable reports whether account can serve model now, optionally refreshing due credentials and checking early resets.
@@ -1652,23 +1647,23 @@ func (r *Registry) Mode(ctx context.Context, instance provider.Instance, route p
 	return r.mode(ctx, instance, route)
 }
 
-// mode returns the API that a request for the route's model uses. A provider that is a program, or a routed account backed by a process
-// program, uses the Agent Client Protocol regardless of settings. In other cases the API in the provider's settings applies while the
-// model's facts list it or list zero APIs, then the first API in the model's listing, then the kind's API. A route read for a view fetches
-// nothing, so it does not read the model's APIs.
+// mode returns the API that a request for the route's model uses. A provider kind with a fixed API keeps it, and a routed account
+// backed by a process program uses the Agent Client Protocol, both regardless of settings. In other cases the API in the provider's
+// settings applies while the model's facts list it or list zero APIs, then the first API in the model's listing, then the kind's API.
+// A route read for a view fetches nothing, so it does not read the model's APIs.
 func (r *Registry) mode(ctx context.Context, instance provider.Instance, route provider.Route) provider.APIMode {
-	if instance.Spec.Mode == provider.ModeACP || r.programACP(instance, route) {
-		return provider.ModeACP
+	formats := r.lent()
+	if formats.Traits(instance.Spec.Mode).Fixed {
+		return instance.Spec.Mode
 	}
-	var configured provider.APIMode
-	if written := instance.Settings.GetString(providerconfig.APIMode); provider.KnownMode(written) {
-		configured = provider.APIMode(written)
+	if r.programACP(instance, route) {
+		return provider.ModeACP
 	}
 	var facts provider.Facts
 	if known, cfg := r.knower(), instance.Settings.Config(); ctx.Value(viewing{}) == nil && known != nil && cfg != nil && route.Model != "" {
 		facts = known.Facts(ctx, cfg, route)
 	}
-	return facts.API(configured, route.Mode)
+	return formats.API(facts, instance.API, route.Mode)
 }
 
 // programACP reports whether the routed account runs a local ACP process rather than borrowing an HTTP sign-in from another program.

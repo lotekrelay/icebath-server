@@ -128,14 +128,25 @@ func mfaLeft(text string, start int) bool {
 
 // snowflake reports whether head decodes as padded URL-safe base64 to a 17-20 digit ASCII Discord user ID.
 func snowflake(head string) bool {
+	return userID(head) != ""
+}
+
+// userID decodes head from URL-safe base64 and returns the 17-20 digit Discord user ID in it, or "" when there is no such ID.
+func userID(head string) string {
 	decoded, err := base64.URLEncoding.DecodeString(head + strings.Repeat("=", (4-len(head)%4)%4))
 	if err != nil || len(decoded) < 17 || len(decoded) > 20 {
-		return false
+		return ""
 	}
 	for _, c := range decoded {
 		if c < '0' || c > '9' {
-			return false
+			return ""
 		}
 	}
-	return true
+	return string(decoded)
+}
+
+// BotID returns the bot's user ID from the first part of its token, or "" for a token without that ID.
+func BotID(token string) string {
+	head, _, _ := strings.Cut(strings.TrimSpace(token), ".")
+	return userID(head)
 }

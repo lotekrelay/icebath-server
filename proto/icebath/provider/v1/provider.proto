@@ -4,62 +4,15 @@ package icebath.provider.v1;
 
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
+import "icebath/runner/v1/runner.proto";
 
-// Manages the model providers of a profile: their accounts, credentials, sign-ins, limits and model choices.
+// Manages a profile's model providers: their accounts, credentials, limits and model choices.
 //
-// Connecting a provider. Every way to connect a provider runs on the server, the sign-ins of a provider kind and the "API key" and
-// "Environment variable" ways of a kind that takes keys alike, so a client in any language connects every provider with three calls
-// and knows no account field. Only the steps that need the computer the user sits at are the client's, and they reach it as data on
-// the sign-in stream.
-//
-// The sign-in protocol, step by step:
-//  1. Ways. SignInMethods lists the ways to connect a provider kind, a configured provider, or one of its accounts again, in the order a
-//     client offers them. A client shows each way's title and about. For a way with outside set it shows the elsewhere instructions
-//     instead of starting it. For a way with reads_computer set, a client on another computer than the server tells the user the way
-//     uses what the server's computer has, not theirs. For a way with needs_name set it asks the user for a title of the new account.
-//  2. Where the user is. The server needs to know whether the user's browser can reach a loopback address of the server's computer. A
-//     client that knows the user is at another computer (a web client, a program reached over SSH) sets StartSignInRequest.remote. A
-//     client that knows it runs on the server's computer although it connected to a non-loopback address sets here. Otherwise the
-//     server decides: an in-process client and a client holding a ticket minted over this computer's control channel are on the
-//     server's computer (unless the server itself runs in a remote session such as SSH), and a client that signed in with a password or
-//     a web login is elsewhere. A client that can catch the browser's return on the user's computer and open links there sets relay.
-//  3. Start. StartSignIn starts the way and streams its steps. It fails before any step with InvalidArgument for a bad request, NotFound
-//     when the provider, the kind or the way does not exist, and FailedPrecondition, whose message is the instructions, for a way the
-//     server cannot run. The first step carries the flow ID alone (SignInStep.id), which AnswerSignIn and CancelSignIn take.
-//  4. Steps. A client handles each step by what it sets, and a step may set several of these:
-//     - say: lines to show, in order.
-//     - link and code: a link to show, with the code the user enters there.
-//     - open: the client opens link in the user's browser now, once per step that sets it. A client that cannot open a browser shows
-//       the link instead.
-//     - redirect: the loopback address the browser comes back to at the end of a browser sign-in. Without relay, a browser on another
-//       computer ends on an address that does not load. The flow then has said so, and the client offers the user to paste the address
-//       the browser ended on, which it sends as AnswerSignIn.pasted.
-//     - relay: the client catches the browser's return at redirect on the user's computer (step 6).
-//     - ask, with question, secret and file: a question (step 5).
-//     - done: the last step (step 8). The stream ends after it.
-//  5. Questions. A step with ask opens a question numbered by question. The client answers with AnswerSignIn{id, question, text}. A
-//     secret question is answered with masked input. A question with file set takes a file: the answer is the file's whole contents,
-//     as they are when they are UTF-8 text and in standard base64 otherwise, which a client on the user's computer reads from a file
-//     the user picks there and never shows, or a path on the server's computer. A question stays open while say, link and open steps
-//     arrive. It closes when it is answered, when a step opens the next question, and with the last step. An answer to a question that
-//     closed is dropped, and AnswerSignIn answers NotFound once the flow ended, which means the client reads the stream on to its last
-//     step.
-//  6. The relay. For a step with relay set, the client listens at the host and port of redirect on the user's computer, over TLS when
-//     redirect uses https. The server holds no port of its own computer for such a redirect, so a client on the server's computer can
-//     listen there too. When the browser asks for the path of redirect there, the client sends AnswerSignIn{id, relayed} with the path
-//     and query the browser asked for, and answers the browser with AnswerSignInResponse.page as an HTML page. It answers any other path
-//     with Not Found. A return that carries another state than the link the flow sent, or none, belongs to another sign-in: it is
-//     refused before anything else, its page says so, and the flow goes on waiting for its own. Once a return was accepted, the client
-//     answers later ones with the same page and passes no more of them on. It stops listening when the stream ends or a later step names
-//     another redirect. A client that cannot listen there, such as one whose computer already uses the port, falls back to the paste of
-//     step 4 and has the user paste the address the browser ended on.
-//  7. Cancel. CancelSignIn, or closing the stream, ends a flow that is still waiting: its last step says it was cancelled. A flow that
-//     already obtained its credential saves the account even when its client left, since a sign-in used up at the provider cannot be
-//     repeated. A second StartSignIn for the same profile and provider ends the first, whose last step says a newer sign-in replaced
-//     it.
-//  8. The end. The last step sets done. One that saved an account carries the provider and the account as they stand after the save,
-//     the signed-in identity, added when the sign-in added the provider and again when it signed an existing account in again. One that
-//     saved nothing carries failure, error and the advice lines to show. No step ever carries a credential.
+// Connecting a provider. Every way to connect a provider runs on the server as a SignInService sign-in. That includes a provider kind's
+// sign-ins, and the "API key" and "Environment variable" ways for a kind that takes keys. List gives the ways, Start runs one and Answer
+// answers its questions, so a client connects every provider without knowing an account field. The sign-in's subject is a configured
+// provider ("provider"), one of its accounts to connect again, or a provider kind ("provider_kind"), where the server adds a provider
+// with that kind for the account.
 service ProviderService {
   // Lists the providers of a profile, disabled ones too, grouped and ordered as a client shows them (Provider.group, then the display
   // name).
@@ -90,8 +43,9 @@ service ProviderService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Adds a provider of a kind. A kind with a server address of its own reuses the provider already added at that address. A request
-  // sent again with the same request_id gets the first answer and does nothing twice.
+  // Adds a provider with a given kind. With a base_url and no name, when a provider with that kind already exists at that address, it
+  // answers with that provider instead of adding a second one. A request sent again with the same request_id gets the first answer and
+  // does nothing twice.
   rpc Add(AddRequest) returns (AddResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
@@ -248,28 +202,16 @@ service ProviderService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Lists the ways to connect a provider kind, or one configured provider, or to connect one of its accounts again, in the order a
-  // client offers them.
-  rpc SignInMethods(SignInMethodsRequest) returns (SignInMethodsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Starts a provider sign-in flow on the server, streaming its steps: what it says, links, codes, questions, and the last step with
-  // the account saved or the reason nothing was saved. The service comment gives the whole protocol. A request sent again with the same
-  // request_id gets the first answer and does nothing twice: after the first flow ended, its flow ID and then its last step.
-  rpc StartSignIn(StartSignInRequest) returns (stream SignInStep) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Answers the open question of a sign-in flow, hands it the address the browser ended on as the user pasted it, or hands it the
-  // browser's return a client relayed from the user's computer. It answers NotFound once the flow ended, InvalidArgument for a pasted
-  // address that holds neither a code nor an error, and FailedPrecondition for a pasted address while the flow waits for no browser.
-  // A relayed return is always answered with a page for the browser, the one that says the sign-in stopped waiting when it did. A
-  // request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc AnswerSignIn(AnswerSignInRequest) returns (AnswerSignInResponse) {
+  // Starts a background job that loads a model into memory on the server a provider reaches, and answers with the job.
+  // RunnerService.FollowJob follows the job and RunnerService.StopJob stops it. Provider.loads says which providers take it, and any other
+  // is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
+  rpc Load(LoadRequest) returns (LoadResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Cancels an active sign-in flow. Its stream ends with a cancelled last step. Cancelling a flow that ended does nothing.
-  rpc CancelSignIn(CancelSignInRequest) returns (CancelSignInResponse) {
+  // Unloads a model from memory on the server a provider reaches. Provider.loads says which providers take it, and any other is
+  // refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
+  rpc Unload(UnloadRequest) returns (UnloadResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -293,9 +235,9 @@ enum Origin {
 enum AccountAction {
   // No action.
   ACCOUNT_ACTION_UNSPECIFIED = 0;
-  // Sign in again: StartSignIn with the provider, the account, and a method SignInMethods lists for the account.
+  // Sign in again: SignInService.Start with the account as its subject, and a method SignInService.List lists for the account.
   ACCOUNT_ACTION_SIGN_IN = 1;
-  // Replace the key: StartSignIn with the provider, the account, and a key method SignInMethods lists for the account.
+  // Replace this key: SignInService.Start with the account as its subject, and a key method SignInService.List lists for the account.
   ACCOUNT_ACTION_EDIT_KEY = 2;
   // Refresh the sign-in now: Renew.
   ACCOUNT_ACTION_RENEW = 3;
@@ -493,6 +435,8 @@ message Provider {
   ProviderGroup group = 44;
   // Heading of the group, such as "Ready to use".
   string group_title = 45;
+  // Load and Unload take the provider: it reaches a server that keeps models in memory and loads and unloads them when asked.
+  bool loads = 46;
 }
 
 // A provider kind a profile can add.
@@ -861,7 +805,7 @@ message ConnectRequest {
   // Display title for new accounts. It defaults to the identity or the auth method when empty, and an update keeps the existing title.
   string title = 3;
   // Credential fields keyed by account field name, formatted as YAML ("null" to clear). A key is "api_key", an environment variable
-  // that holds it is "key_env", and a command that prints it is "key_cmd". SignInMethods lists ways that ask for these without a
+  // that holds it is "key_env", and a command that prints it is "key_cmd". SignInService.List lists ways that ask for these without a
   // client knowing the names.
   map<string, string> fields = 4;
   // Target profile. Defaults to the active profile when empty.
@@ -1346,222 +1290,45 @@ message RemoveModelTimeoutsResponse {
   Provider provider = 1;
 }
 
-message SignInMethodsRequest {
+message LoadRequest {
   // Target profile. Defaults to the active profile when empty.
   string profile = 1;
-  // Provider specification name to filter by, or empty for all specs.
-  string spec = 2;
-  // Configured provider to connect, or empty. Given, the methods are the ways to connect that provider, needs_name says which ways
-  // already connect one of its accounts, and spec defaults to the provider's kind.
-  string provider = 3;
-  // Account of provider to connect again, or empty. Given, only the ways that connect that account again are listed: sign-ins for an
-  // account that signs in, key ways for one that holds a key, and never a way that saves to a provider of another kind.
-  string account = 4;
-}
-
-// What a way to connect a provider does.
-enum SignInKind {
-  // Not known.
-  SIGN_IN_KIND_UNSPECIFIED = 0;
-  // A sign-in: in a browser, with a code, or with what the computer icebath runs on has.
-  SIGN_IN_KIND_SIGN_IN = 1;
-  // An API key the user pastes, checked with the provider before it is saved, or a key of a plan of the provider's own with what that
-  // plan needs beside it.
-  SIGN_IN_KIND_API_KEY = 2;
-  // An environment variable of the profile that holds the key.
-  SIGN_IN_KIND_KEY_ENV = 3;
-}
-
-// A way to connect a provider kind, run on the server by StartSignIn.
-message SignInMethod {
-  // Provider kind the method signs in to.
-  string spec = 1;
-  // Name StartSignIn takes the method by.
-  string name = 2;
-  // Title shown for the method.
-  string title = 3;
-  // Short description shown with the title.
-  string about = 4;
-  // Flow type the method is chosen by: "oauth", "api-key", "key-env", or a type of the provider kind's own.
-  string type = 5;
-  // Provider kind that owns the flow when spec reaches it through another kind. The signed-in account is saved to a provider of that kind.
-  string through = 6;
-  // Instructions for signing in to the provider kind outside icebath, to show a user who asks for a browser sign-in the kind lacks.
-  string elsewhere = 7;
-  // What the flow's browser variant does, for a flow that signs in with a device code unless its "browser" setting is "true".
-  string browser = 8;
-  // True when the flow needs a person to answer it, so a caller with nobody attending does not pick it by itself.
-  bool attended = 9;
-  // True when signing in with an identity ends that identity's earlier sign-ins, so a second account of the same identity adds nothing.
-  bool exclusive = 10;
-  // Environment variables the provider kind shares with other programs, each with what to say about it.
-  map<string, string> shared = 11;
-  // True when the server cannot run the method, which stands only for the elsewhere instructions. StartSignIn refuses it with them.
-  bool outside = 12;
-  // True when the method signs in with what the computer icebath runs on has: another program's sign-in, a program it runs there, or
-  // credential files or profiles it finds there. A client on another computer tells the user it uses that computer, not theirs.
-  bool reads_computer = 13;
-  // True when the method may end with the browser coming back to a loopback address (SignInStep.redirect), which a client on another
-  // computer relays or has the user paste.
-  bool loopback = 14;
-  // True when the method asks for a file, such as a key file (SignInStep.file).
-  bool asks_file = 15;
-  // True when the provider of the request already has an account connected this way, so a client asks for a title of the new account
-  // (StartSignInRequest.title). Without one, the account is titled after the identity it signs in as, or after the way with a number.
-  bool needs_name = 16;
-  // What the method does.
-  SignInKind kind = 17;
-}
-
-message SignInMethodsResponse {
-  // Methods in the order a client offers them.
-  repeated SignInMethod methods = 1;
-}
-
-message StartSignInRequest {
-  // Target profile. Defaults to the active profile when empty.
-  string profile = 1;
-  // Configured provider that gets the account, or empty to sign in to spec, where the server adds a provider of the kind for the
-  // account. A kind with a server address of its own reuses the provider already added at that address.
+  // Configured provider name.
   string provider = 2;
-  // Provider kind to sign in for. Empty uses the provider's kind. It differs from the provider's kind only for a method with through.
-  string spec = 3;
-  // SignInMethod.name, type, or title, or empty for the provider kind's OAuth method, or its first.
-  string method = 4;
-  // Provider settings and flow options by name, such as "base_url" for a provider the sign-in adds, or "browser".
-  map<string, string> settings = 5;
-  // True when the user's browser is not on the server's computer. Without relay, the flow then gives manual steps instead of
-  // expecting the browser's return to reach it. A connection from another computer counts as remote without it.
-  bool remote = 6;
-  // How long each wait of the flow lasts, such as the wait for the browser, in seconds. Zero keeps the wait the flow sets itself.
-  double timeout_seconds = 7;
-  // Existing account to sign in again, or empty to save a new account (or the account the signed-in identity already has).
-  string account = 9;
-  // Display title for a new account, or empty for the signed-in identity.
-  string title = 10;
-  // True when the client does the steps that need the user's computer: it opens the link of every step that sets open in the user's
-  // browser, catches the browser's return at the redirect of every step that sets one on the user's computer and hands it to
-  // AnswerSignIn.relayed, and answers a question that sets file with a file of the user's computer. The flow then runs as for a browser
-  // on the server's computer wherever the user is.
-  bool relay = 11;
-  // True when the client knows it runs on the server's computer, such as one that reached the server at an address of that computer
-  // other than a loopback one. Ignored when remote is set.
-  bool here = 12;
+  // Model ID from the Models answer.
+  string model = 3;
   // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
   // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 13;
+  string request_id = 4;
 }
 
-// Why a sign-in flow ended without an account.
-enum SignInFailure {
-  // Not a failure.
-  SIGN_IN_FAILURE_UNSPECIFIED = 0;
-  // The sign-in failed for the reason error gives.
-  SIGN_IN_FAILURE_FAILED = 1;
-  // The user or the caller cancelled it.
-  SIGN_IN_FAILURE_CANCELLED = 2;
-  // The sign-in service could not be reached.
-  SIGN_IN_FAILURE_UNREACHABLE = 3;
-  // A code or link of the flow ran out before it was used.
-  SIGN_IN_FAILURE_EXPIRED = 4;
-  // A newer sign-in to the same provider replaced it.
-  SIGN_IN_FAILURE_REPLACED = 5;
-  // The sign-in worked and the account could not be saved.
-  SIGN_IN_FAILURE_UNSAVED = 6;
+message LoadResponse {
+  // The job that loads the model.
+  icebath.runner.v1.Job job = 1;
 }
 
-// Single step event in a provider sign-in flow. The first step of every flow carries its ID and nothing else.
-message SignInStep {
-  // Sign-in flow ID referenced by AnswerSignIn and CancelSignIn.
-  string id = 1;
-  // Lines the flow says, in order.
-  repeated string say = 2;
-  // Verification or sign-in URL.
-  string link = 3;
-  // User code to enter at link, or empty.
-  string code = 4;
-  // Question for the user, answered with AnswerSignIn.text and question.
-  string ask = 5;
-  // True when the answer to ask is secret, so a client masks it.
-  bool secret = 6;
-  // Loopback address on the server's computer the sign-in redirects the browser to, sent with the link that names it. A browser that
-  // cannot reach it ends on an address that does not load, which the user pastes for AnswerSignIn.pasted, or which a relaying client
-  // catches on the user's computer at the same address and hands to AnswerSignIn.relayed.
-  string redirect = 7;
-  // True on the last step. A flow that ended without an account sets failure, error, and advice, and one that saved an account sets
-  // provider, account, and identity. No step carries a credential.
-  bool done = 8;
-  // The reason the sign-in ended without an account, as one sentence.
-  string error = 9;
-  // Signed-in identity, such as an email address, or empty when the flow learned none.
-  string identity = 11;
-  // Number of the question ask opens, which AnswerSignIn.question names, so an answer to a question that closed is never taken for the
-  // next one. Zero on a step that asks nothing.
-  int32 question = 12;
-  // Why the sign-in ended without an account.
-  SignInFailure failure = 13;
-  // What to tell the user about the failure and what to do next, one line each.
-  repeated string advice = 14;
-  // The provider the account was saved to, as it stands after the save.
-  Provider provider = 15;
-  // The account the sign-in saved.
-  Account account = 16;
-  // True when the sign-in added provider, which was not configured before.
-  bool added = 17;
-  // True when account existed before and was signed in again.
-  bool again = 18;
-  // True when the flow asks the client to open link in the user's browser now. A client opens each such link once, and one that cannot
-  // open a browser shows the link. The server never opens a browser itself.
-  bool open = 19;
-  // True when the question asks for a file: the answer is the file's whole contents, as they are when they are UTF-8 text and in
-  // standard base64 otherwise, or a path on the server's computer. A client on the user's computer may offer to pick a file there and
-  // send its contents. The contents are secret: a client never shows them.
-  bool file = 20;
-  // True on a step with redirect when the client is to catch the browser's return there on the user's computer and hand it to
-  // AnswerSignIn.relayed: the request set relay and the user's browser is on another computer than the server. The client listens at
-  // the host and port of redirect, over TLS when it uses https, answers the browser with AnswerSignInResponse.page, and stops when the
-  // stream ends or a later step names another redirect. A client that cannot listen at that address, such as one whose computer already
-  // uses the port, has the user paste the address the browser ended on instead (AnswerSignIn.pasted).
-  bool relay = 21;
+// Record that the services "local-models" and "lmstudio" put in icebath.runner.v1.Job for their background jobs. It adds the fields that
+// the job itself lacks.
+message ModelJob {
+  // Model ID or model repository the job works on. Empty for a job that installs an engine or starts a server.
+  string model = 1;
+  // Configured provider that loads the model. Empty for a job in the service "local-models", which every profile shares.
+  string provider = 2;
 }
 
-message AnswerSignInRequest {
+message UnloadRequest {
   // Target profile. Defaults to the active profile when empty.
   string profile = 1;
-  // Sign-in flow ID, from the first step.
-  string id = 2;
-  // Answer to the open question: what the user typed, or for a question with file set, the file's whole contents, in standard base64
-  // when they are not UTF-8 text, or a path on the server's computer.
-  string text = 3;
-  // The address the browser ended on, as the user pasted it, even when that address did not load. It answers the open question when
-  // the flow asks for the address itself, and otherwise goes to the loopback listener the flow waits at, which refuses it with
-  // InvalidArgument when it carries another state than the link the flow sent, or none.
-  string pasted = 4;
-  // Number of the question answered (SignInStep.question), or zero for whichever question is open.
-  int32 question = 5;
-  // The browser's return a relaying client caught at the step's redirect on the user's computer: the whole address it asked for, or
-  // its path and query. The response carries the page to answer the browser with.
-  string relayed = 6;
+  // Configured provider name.
+  string provider = 2;
+  // Model ID from the Models answer.
+  string model = 3;
   // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
   // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 7;
+  string request_id = 4;
 }
 
-// The answer to a relayed browser return: the page for the browser, and whether the flow took the return.
-message AnswerSignInResponse {
-  // For relayed: the page to answer the browser with, as HTML: signed in, failed, or no longer waiting.
-  string page = 1;
-  // For relayed: true when the flow took this return as its answer. A return that came after the flow had its answer or stopped
-  // waiting is not taken, and its page says what the flow went on with. A return that carries another state than the link the flow
-  // sent, or none, is not taken either, and its page says it belongs to another sign-in.
-  bool accepted = 2;
+message UnloadResponse {
+  // One-sentence summary of the call's result.
+  string said = 1;
 }
-
-message CancelSignInRequest {
-  // Target profile. Defaults to the active profile when empty.
-  string profile = 1;
-  // Sign-in flow ID, from the first step.
-  string id = 2;
-}
-
-message CancelSignInResponse {}

@@ -103,7 +103,7 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		if err := takes(0, 0); err != nil {
 			return "", err
 		}
-		return c.list(cfg)
+		return c.list(ctx, cfg)
 	case "approve":
 		if len(rest) == 0 {
 			return "", errors.New("Provide the pairing code to approve, for example: /pairing approve ABCD2345.")
@@ -142,10 +142,11 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		said := fmt.Sprintf("Revoked %s on %s.", called(revoked.Person), c.access.Title(cfg, revoked.Person.Platform))
 		if revoked.Still != "" {
-			return called(revoked.Person) + " still has access. " + revoked.Still, nil
+			said = called(revoked.Person) + " still has access. " + revoked.Still
 		}
-		return fmt.Sprintf("Revoked %s on %s.", called(revoked.Person), c.access.Title(cfg, revoked.Person.Platform)), nil
+		return strings.Join(append([]string{said}, revoked.Problems...), " "), nil
 	case "block":
 		if err := takes(2, 2); err != nil {
 			return "", err
@@ -213,8 +214,8 @@ func (c commands) waiting(cfg *config.Config, id string) (access.Asking, error) 
 	return access.Asking{}, fmt.Errorf("Multiple pairing requests match prefix %s. Provide more characters.", id)
 }
 
-// list formats pending requests, allowed users, allowlisted entries, and blocked users.
-func (c commands) list(cfg *config.Config) (string, error) {
+// list formats pending requests, allowed users, linked accounts, allowlisted entries, and blocked users.
+func (c commands) list(ctx context.Context, cfg *config.Config) (string, error) {
 	pending, err := c.access.Pending(cfg)
 	if err != nil {
 		return "", err
@@ -235,7 +236,8 @@ func (c commands) list(cfg *config.Config) (string, error) {
 	for _, entry := range c.access.Shared(cfg) {
 		listed = append(listed, entry+" on all chat apps")
 	}
-	if len(pending)+len(approved)+len(blocked)+len(listed) == 0 {
+	linked, unread := c.access.Linked(ctx, cfg)
+	if len(pending)+len(approved)+len(linked)+len(blocked)+len(listed)+len(unread) == 0 {
 		return "No pending requests, approved users, or blocked users. Unknown users receive a pairing code that can be approved with " +
 			"/pairing approve.", nil
 	}
@@ -276,8 +278,16 @@ func (c commands) list(cfg *config.Config) (string, error) {
 		}
 		allowed = append(allowed, line)
 	}
+	for i, line := range on(linked) {
+		allowed = append(allowed, line+", linked through "+title(linked[i].Through))
+	}
 	section("Allowed", allowed)
 	section("Listed in settings", listed)
 	section("Blocked", on(blocked))
+	var problems []string
+	for _, problem := range unread {
+		problems = append(problems, problem.Why)
+	}
+	section("Could not be read", problems)
 	return strings.TrimRight(b.String(), "\n"), nil
 }

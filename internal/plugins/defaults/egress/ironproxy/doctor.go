@@ -38,7 +38,7 @@ func (c checks) proxy(ctx context.Context, cfg *config.Config) ([]doctor.Finding
 		return []doctor.Finding{{Status: doctor.Fail, Text: "Key proxy is enabled but not running", Key: "stopped",
 			Fix: "Run /egress start before launching Docker sandboxes, or /doctor fix to start it.",
 			Repair: func(ctx context.Context) (string, error) {
-				start, refusal, _, _ := c.egress.PlanStart(cfg)
+				start, refusal, _, _ := c.egress.PlanStart(ctx, cfg)
 				if refusal != "" {
 					return "", errors.New(refusal)
 				}

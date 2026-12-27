@@ -85,6 +85,7 @@ func Register(registry *gateway.Registry) {
 		},
 		Connect: connect,
 	})
+	registry.Register(gateway.Preparation{App: chatconfig.Name, Options: materialOptions, Build: material})
 }
 
 // Google Cloud service account JSON key fields.

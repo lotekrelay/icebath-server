@@ -430,10 +430,10 @@ func holdsCarrier(m *sessionsv1.Message) bool {
 	return false
 }
 
-// answersInReasoning reports whether reasoning text on a clean stop can be promoted to the final answer, learning the capability for
-// local chat-completion routes after a completion nudge.
+// answersInReasoning reports whether reasoning text on a clean stop can be promoted to the final answer. For local routes it learns the
+// capability after a completion nudge, when their API format allows it.
 func (a *Agent) answersInReasoning(ctx context.Context, settings *config.Config, route provider.Route, again, sealed bool) bool {
-	if route.Mode != provider.ModeChatCompletions || sealed {
+	if sealed || !a.transports.Format(route).AnswersInReasoning {
 		return false
 	}
 	if spec, ok := a.providers.RouteSpec(route); ok && (spec.Aggregator || spec.SkipEmptyRetry) {

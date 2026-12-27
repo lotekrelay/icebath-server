@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 
 	"golang.org/x/crypto/blake2b"
+
+	"github.com/lotekrelay/icebath/v2/internal/provider"
 )
 
 // Piece represents a prefix component of a request body with a marker- and key-order-insensitive digest.
@@ -21,9 +23,9 @@ var heads = [...]struct{ key, kind string }{
 // bodies lists request fields that contain message or input arrays.
 var bodies = [...]string{"messages", "input", "contents"}
 
-// Pieces splits a JSON request body into prefix-ordered pieces (model, tools, system prompt, and messages), returning nil for non-object JSON.
-func Pieces(body []byte) []Piece {
-	decoder := json.NewDecoder(bytes.NewReader(body))
+// Pieces splits the JSON body of sent into prefix-ordered pieces (model, tools, system prompt, and messages), returning nil for non-object JSON.
+func Pieces(sent *provider.Sent) []Piece {
+	decoder := json.NewDecoder(bytes.NewReader(sent.Body))
 	decoder.UseNumber()
 	var request map[string]any
 	if decoder.Decode(&request) != nil || request == nil {
@@ -34,6 +36,7 @@ func Pieces(body []byte) []Piece {
 		model = request["modelId"]
 	}
 	pieces := []Piece{{Kind: "model", Sum: digest(model)}}
+	request = sent.Attempt.Opened(request)
 	for _, head := range heads {
 		if value := request[head.key]; truthy(value) {
 			pieces = append(pieces, Piece{Kind: head.kind, Sum: digest(value)})

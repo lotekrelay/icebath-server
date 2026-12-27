@@ -2,7 +2,10 @@ package security
 
 import (
 	"context"
+	"errors"
 	"fmt"
+
+	"connectrpc.com/connect/v2"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
@@ -33,7 +36,7 @@ func (c checks) Components(_ context.Context, cfg *config.Config) ([]security.Co
 		component := security.Component{Ecosystem: d.Ecosystem, Name: d.Name, Version: d.Version, Source: d.Of, Global: d.Shared}
 		names, what, slash := []string{d.Update}, d.Of, "/programs update "+d.Update
 		if d.Update == "" {
-			names, what, slash = nil, "all managed packages and profile Node packages", "/programs update"
+			names, what, slash = nil, "all managed packages", "/programs update"
 		}
 		component.Fix = "Update " + what + " with " + slash + "."
 		component.Slash = slash
@@ -41,6 +44,13 @@ func (c checks) Components(_ context.Context, cfg *config.Config) ([]security.Co
 		// An update moves pins that every profile on this computer uses, so a connection held to one profile is refused this repair, like
 		// PackageService.Update.
 		component.Repair = packagesserver.HeldWide(func(ctx context.Context) (string, error) {
+			// A program its owner keeps from some callers (Package.Holds) is kept from them here as PackageService.Update keeps it.
+			if err := c.packages.Allowed(ctx, cfg, names); err != nil {
+				if refused, ok := errors.AsType[*connect.Error](err); ok {
+					return "", errors.New(refused.Message())
+				}
+				return "", err
+			}
 			if ok, err := c.packages.Update(ctx, cfg, names, nil); err != nil || !ok {
 				if err == nil {
 					err = fmt.Errorf("Updating %s did not finish. /programs history says why.", what)

@@ -6,13 +6,13 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
 	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/onepassword/v1/onepasswordv1connect"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1/secretsv1connect"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/vault/v1/vaultv1connect"
 )
 
 func Register(cfg *config.Config) {
-	cfg.Register(config.Credentials{Files: []config.CredentialFile{{Path: "op_cache.json"}}})
+	cfg.Register(config.Credentials{Files: []config.CredentialFile{{Path: "op_cache.json"},
+		{Path: KeysFile, KeysFor: DefaultTokenEnv}}})
 	cfg.Register(config.Sections{
 		{
 			Key:    Key,
@@ -43,8 +43,8 @@ func Register(cfg *config.Config) {
 				{Key: Account, Title: "Account", About: "1Password account to use.", Default: "",
 					Empty: true, Picks: Accounts, Custom: true, Domain: &config.Domain{
 						Domain:   "secrets",
-						Service:  onepasswordv1connect.OnePasswordServiceName,
-						RPCs:     []string{"State", "Accounts", "Setup"},
+						Service:  secretsv1connect.SecretServiceName,
+						RPCs:     []string{"Sources", "SetupForm", "Setup"},
 						Resource: Name,
 						Label:    "Secrets",
 					}},

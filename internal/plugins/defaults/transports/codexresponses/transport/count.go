@@ -90,7 +90,7 @@ func (c *client) Wired(ctx context.Context, request *provider.Request) (int, boo
 		return 0, false
 	}
 	items, _ := p.body["input"].([]any)
-	if _, ok := p.body["context_management"]; !ok || !slices.ContainsFunc(items, checkpoint) {
+	if _, ok := p.body[fieldCompaction]; !ok || !slices.ContainsFunc(items, checkpoint) {
 		return 0, false
 	}
 	return p.tokens, true

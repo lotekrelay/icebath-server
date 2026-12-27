@@ -2,6 +2,7 @@ package transport
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -24,6 +25,8 @@ import (
 // Exchange describes an outgoing HTTP model request and its mutable body.
 type Exchange struct {
 	Route provider.Route
+	// API format of the request and its reply.
+	Format Format
 	// Original session request passed to the client.
 	Request *provider.Request
 	// Constructed HTTP request and serialized body.
@@ -35,15 +38,12 @@ type Exchange struct {
 	Trace *[]map[string]any
 }
 
-// Exchanges reports whether route sends HTTP requests through Send and records outgoing attempts.
-// Local subprocess transports (ACP, app servers) and custom extensions return false.
-func Exchanges(route provider.Route) bool {
-	switch route.Mode {
-	case provider.ModeChatCompletions, provider.ModeAnthropicMessages, provider.ModeCodexResponses, provider.ModeGeminiNative,
-		provider.ModeBedrockConverse:
-		return true
+// ReplyType returns the content type of a successful reply to the exchange.
+func (e *Exchange) ReplyType() string {
+	if !e.Stream {
+		return "application/json"
 	}
-	return false
+	return cmp.Or(e.Format.StreamType, "text/event-stream")
 }
 
 // Exchanger intercepts outgoing HTTP exchanges to inspect or rewrite requests and responses.
@@ -75,9 +75,10 @@ func (r *Registry) exchangers(into []Exchanger) []Exchanger {
 	return into
 }
 
-// exchanging stores the active route, request, and exchangers on the request context for Send.
+// exchanging stores the active route, its API format, the request, and exchangers on the request context for Send.
 type exchanging struct {
 	route      provider.Route
+	format     Format
 	request    *provider.Request
 	exchangers []Exchanger
 }
@@ -135,7 +136,9 @@ func (e *exchanged) Stream(ctx context.Context, request *provider.Request, fn pr
 	}
 	if e.root != nil {
 		if found := e.root.exchangers(nil); len(found) > 0 {
-			ctx = context.WithValue(ctx, exchangingKey{}, &exchanging{route: client.Route(), request: request, exchangers: found})
+			route := client.Route()
+			ctx = context.WithValue(ctx, exchangingKey{}, &exchanging{route: route, format: e.root.Described(route.Mode), request: request,
+				exchangers: found})
 		}
 	}
 	return client.Stream(ctx, request, fn)
@@ -188,13 +191,13 @@ func Send(client *http.Client, call *http.Request, body []byte, stream bool) (*h
 		attempt.record(out, given, *trace)
 		return client.Do(out)
 	}
-	exchange := &Exchange{Route: found.route, Request: found.request, Call: call, Body: body, Stream: stream, Trace: trace}
+	exchange := &Exchange{Route: found.route, Format: found.format, Request: found.request, Call: call, Body: body, Stream: stream, Trace: trace}
 	for _, exchanger := range slices.Backward(found.exchangers) {
 		next := send
 		send = func(ctx context.Context, call *http.Request, body []byte) (*http.Response, error) {
 			from := len(*trace)
-			return exchanger.Exchange(ctx, &Exchange{Route: exchange.Route, Request: exchange.Request, Call: call, Body: body, Stream: stream,
-				Trace: trace}, func(ctx context.Context, out *http.Request, given []byte) (*http.Response, error) {
+			return exchanger.Exchange(ctx, &Exchange{Route: exchange.Route, Format: exchange.Format, Request: exchange.Request, Call: call, Body: body,
+				Stream: stream, Trace: trace}, func(ctx context.Context, out *http.Request, given []byte) (*http.Response, error) {
 				if !bytes.Equal(given, body) {
 					changer = (*trace)[min(from, len(*trace)):]
 				}

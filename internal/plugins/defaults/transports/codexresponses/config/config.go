@@ -20,6 +20,10 @@ const (
 	TextVerbosity = Key + ".text_verbosity"
 	// Zstd-compress request bodies sent to ChatGPT's Codex endpoint.
 	Compress = Key + ".compress_codex"
+	// Lets the provider summarize a session as part of a normal request.
+	Compaction = Key + ".compaction"
+	// Session size in tokens at which the provider summarizes (0 derives it from the local trigger).
+	CompactThreshold = Key + ".compact_threshold"
 )
 
 // Environment variable names overriding Codex Responses timeout settings.

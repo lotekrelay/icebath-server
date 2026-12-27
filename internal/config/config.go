@@ -166,6 +166,13 @@ type Setting struct {
 	// Confirmation a person gives before a toggle with external risks turns on, or empty to turn it on at once. ConfigService refuses to
 	// turn such a toggle on unless the request says the person confirmed this text.
 	Consent string
+	// Free says which changes to the setting take nothing away from the user's protection, so ConfigService saves them for any interactive
+	// caller. ConfigService holds every other change to a caller who may lower a protection (server.CanLower). Free counts for a setting in
+	// a section, not for a field in an entry.
+	Free Free
+	// Wide marks a setting in one profile that affects the whole server when it changes, such as the switch for a service that listens on
+	// the server's computer. ConfigService refuses to change it for a connection held to one profile.
+	Wide bool
 	// Internal marks settings icebath manages itself, which settings lists and searches leave out.
 	Internal bool
 	// Advanced marks a setting changed rarely, which a client lists apart from the everyday settings of its section.
@@ -257,6 +264,20 @@ const (
 	Restart
 )
 
+// Free says which changes to a setting need no more than an interactive caller.
+type Free int
+
+const (
+	// Every change may lower a protection.
+	FreeNever Free = iota
+	// Turning the toggle off is free, and turning it on is not.
+	FreeOff
+	// A change that keeps every item in the list is free, and a change that takes an item out is not.
+	FreeAdd
+	// Every change is free.
+	FreeAlways
+)
+
 // Provenance tag displayed for values derived from computer facts.
 const followsComputer = "computer"
 
@@ -342,9 +363,10 @@ func (g Group) place() int {
 }
 
 type Section struct {
-	// Hierarchical section key ("<parent>.<name>" or a single top-level segment).
+	// Section key: "<parent>.<name>", or a single segment, which is a top-level key in the settings file.
 	Key string
-	// Parent section key, or "" for top-level sections.
+	// The parent section's key, or "" for a top-level section. A section with a single-segment key may sit under any section. Its settings
+	// then keep the keys and the scope that belong to its own top-level key, and the parent only decides its place in the settings tree.
 	Parent string
 	Title  string
 	// Short description without a trailing period.
@@ -358,7 +380,7 @@ type Section struct {
 	// Key of the area whose settings this section's settings join, so the section is no row of its own.
 	Into string
 	// Stores top-level fixed section values in the shared root config.yaml rather than per-profile files.
-	// Nested sections inherit their parent's scope, and dynamic sections are always per-profile.
+	// A section keyed under another uses its top-level key's scope, and dynamic sections are always per-profile.
 	Global bool
 	// Explicit scope for this section and its direct settings, or ScopeUnset to infer from storage.
 	Scope Scope
@@ -415,6 +437,11 @@ func EffectiveDomain(section Section, setting Setting) *Domain {
 		out.Label = section.Domain.Label
 	}
 	return out
+}
+
+// Rooted reports whether s has a top-level key in the settings file, wherever it sits in the settings tree.
+func (s Section) Rooted() bool {
+	return !strings.Contains(s.Key, ".")
 }
 
 // Menu reports whether s appears as a standalone area in the settings menu.
@@ -962,6 +989,8 @@ type Config struct {
 	batch *batch
 	// Optional callback receiving user-facing guard notices (see Noting).
 	noting func(text string)
+	// New values for the other settings in the current save, by key, or nil unless it saves several settings (see Coming).
+	coming map[string]any
 }
 
 // Reading returns a snapshot view of c that builds dynamic sections once and caches file, pin, env, and table reads
@@ -1689,14 +1718,16 @@ func (c *Config) Register(registrant Registrant) {
 func (c *Config) check(section Section) Section {
 	key := section.Key
 	switch name, _ := strings.CutPrefix(key, section.Parent+"."); {
-	case section.Parent == "" && strings.Contains(key, "."):
+	case section.Rooted() && (strings.EqualFold(key, FilesTarget) || strings.EqualFold(key, CheckTarget)):
+		panic("config: section " + key + " uses a word that /settings reserves for the settings files")
+	case section.Rooted():
+		// A single-segment key can go without a parent. When it has a parent, that only decides its place in the settings tree.
+	case section.Parent == "":
 		panic("config: top-level section " + key + " must use a single-segment key")
-	case section.Parent != "" && (name == key || strings.Contains(name, ".")):
-		panic("config: child section " + key + " under " + section.Parent + " must have key " + section.Parent + ".<name>")
-	case section.Parent != "" && section.Global:
-		panic("config: child section " + key + " inherits scope from " + section.Parent + " and cannot set Global")
-	case section.Parent == "" && (strings.EqualFold(key, FilesTarget) || strings.EqualFold(key, CheckTarget)):
-		panic("config: top-level section " + key + " takes a word /settings keeps for the settings files")
+	case name == key || strings.Contains(name, "."):
+		panic("config: child section " + key + " under " + section.Parent + " must have key " + section.Parent + ".<name> or a single-segment key")
+	case section.Global:
+		panic("config: child section " + key + " uses its top-level key's scope and cannot set Global")
 	}
 	if section.Parent != "" {
 		if _, ok := c.fixed(section.Parent); !ok {
@@ -1849,8 +1880,8 @@ func (c *Config) CheckFollows() error {
 		}
 	}
 	for _, section := range c.Sections() {
-		if section.Parent == "" && (strings.EqualFold(section.Key, FilesTarget) || strings.EqualFold(section.Key, CheckTarget)) {
-			errs = append(errs, fmt.Errorf("config: top-level section %s takes a word /settings keeps for the settings files", section.Key))
+		if section.Rooted() && (strings.EqualFold(section.Key, FilesTarget) || strings.EqualFold(section.Key, CheckTarget)) {
+			errs = append(errs, fmt.Errorf("config: section %s uses a word that /settings reserves for the settings files", section.Key))
 		}
 		isGlobal := section.Global || c.Global(section.Key)
 		if problem := checkScope(section.Scope, isGlobal); problem != "" {
@@ -2909,6 +2940,12 @@ func (c *Config) Held(global bool) map[string]any {
 	}
 	held, _ := c.planner().schema().canon(store.all()).(map[string]any)
 	return held
+}
+
+// Spelled takes values, the settings from a file, and returns them with every declared key in its declared spelling, just like Held.
+func (c *Config) Spelled(values any) map[string]any {
+	spelled, _ := c.planner().schema().canon(values).(map[string]any)
+	return spelled
 }
 
 // View scopes reads and writes under a single dotted config key prefix (such as a provider section).

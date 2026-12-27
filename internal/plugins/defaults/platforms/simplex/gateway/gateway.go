@@ -105,6 +105,10 @@ type answer struct {
 	} `json:"user"`
 	Contacts []contact         `json:"contacts"`
 	Groups   []json.RawMessage `json:"groups"`
+	// Group with its members, the answer to a listing of them.
+	Group struct {
+		Members []member `json:"members"`
+	} `json:"group"`
 	// Deleted message events and whether deleted locally by the user.
 	Deletions []struct {
 		Deleted entry `json:"deletedChatItem"`
@@ -261,7 +265,7 @@ type client struct {
 	// Deferred messages awaiting file transfer completion, keyed by fileId.
 	files map[int64]*waiting
 	// Active live/streaming message text keyed by item ID.
-	live map[string]string
+	live map[string]living
 	// Active profile user ID and display name.
 	id, name string
 	// Configured file storage directory for relative paths.
@@ -276,7 +280,7 @@ type client struct {
 func connect(ctx context.Context, link *gateway.Link) (gateway.Connection, error) {
 	c := &client{link: link, address: strings.TrimRight(strings.TrimSpace(link.Config.GetString(simplexconfig.SocketURL)), "/"),
 		accept:  link.Config.GetBool(simplexconfig.AutoAccept),
-		pending: map[string]chan answer{}, files: map[int64]*waiting{}, live: map[string]string{}, done: make(chan struct{})}
+		pending: map[string]chan answer{}, files: map[int64]*waiting{}, live: map[string]living{}, done: make(chan struct{})}
 	conn, err := c.dial(ctx)
 	if err != nil {
 		return nil, err
@@ -762,6 +766,12 @@ func settled(err error) error {
 	return err
 }
 
+// unmentionable reports whether SimpleX refused a message because it could not read a mention in it.
+func unmentionable(err error) bool {
+	refused, ok := errors.AsType[*refusal](err)
+	return ok && refused.store == "invalidMention"
+}
+
 // post sends a composed SimpleX JSON message payload and returns its item ID.
 func (c *client) post(ctx context.Context, chat gateway.Chat, composed map[string]any, growing bool) (string, error) {
 	to, err := target(chat)
@@ -795,17 +805,29 @@ func (c *client) Send(ctx context.Context, chat gateway.Chat, out gateway.Outgoi
 		return err
 	}
 	if out.Text != "" {
-		composed := map[string]any{"msgContent": map[string]string{"type": "text", "text": out.Text}}
+		text, named := c.mentioned(ctx, chat, out.Text, out.Mentions)
+		composed := map[string]any{"msgContent": map[string]string{"type": "text", "text": text}}
+		if len(named) > 0 {
+			composed["mentions"] = named
+		}
 		if quoted, err := strconv.ParseInt(out.Reply, 10, 64); err == nil {
 			composed["quotedItemId"] = quoted
 		}
 		id, err := c.post(ctx, chat, composed, out.Growing)
+		if unmentionable(err) && len(named) > 0 {
+			// The names stay in the text, so the message still says who it is for.
+			c.link.Log().Info().Err(err).Msg("SimpleX refused a mention. Sending the names as text")
+			text, named = out.Text, nil
+			delete(composed, "mentions")
+			composed["msgContent"] = map[string]string{"type": "text", "text": text}
+			id, err = c.post(ctx, chat, composed, out.Growing)
+		}
 		if add(id, err) != nil {
 			return sent, err
 		}
 		if out.Growing && id != "" {
 			c.mu.Lock()
-			c.live[id] = out.Text
+			c.live[id] = living{text: text, named: named, plain: out.Text}
 			c.mu.Unlock()
 		}
 	}
@@ -1029,7 +1051,7 @@ const (
 )
 
 // update edits a message, probing and caching which JSON payload format simplex-chat accepts.
-func (c *client) update(ctx context.Context, chat gateway.Chat, id, text string, growing bool) error {
+func (c *client) update(ctx context.Context, chat gateway.Chat, id string, said living, growing bool) error {
 	to, err := target(chat)
 	if err != nil {
 		return err
@@ -1038,7 +1060,11 @@ func (c *client) update(ctx context.Context, chat gateway.Chat, id, text string,
 	if growing {
 		live = " live=on"
 	}
-	content := map[string]string{"type": "text", "text": text}
+	named := said.named
+	if named == nil {
+		named = map[string]int64{}
+	}
+	content := map[string]string{"type": "text", "text": said.text}
 	c.mu.Lock()
 	known := c.form
 	c.mu.Unlock()
@@ -1049,7 +1075,7 @@ func (c *client) update(ctx context.Context, chat gateway.Chat, id, text string,
 	for _, form := range forms {
 		var encoded []byte
 		if form == wrapped {
-			encoded, _ = json.Marshal(map[string]any{"msgContent": content, "mentions": map[string]int{}})
+			encoded, _ = json.Marshal(map[string]any{"msgContent": content, "mentions": named})
 		} else {
 			encoded, _ = json.Marshal(content)
 		}
@@ -1058,6 +1084,10 @@ func (c *client) update(ctx context.Context, chat gateway.Chat, id, text string,
 			c.form = form
 			c.mu.Unlock()
 			return nil
+		}
+		if unmentionable(err) && len(said.named) > 0 {
+			c.link.Log().Info().Err(err).Msg("SimpleX refused a mention. Writing the names as text")
+			return c.update(ctx, chat, id, living{text: said.plain, plain: said.plain}, growing)
 		}
 		// Only fall back to the alternate format on an uncached refusal.
 		if _, refused := errors.AsType[*refusal](err); !refused || known == form {
@@ -1069,25 +1099,26 @@ func (c *client) update(ctx context.Context, chat gateway.Chat, id, text string,
 
 // Edit updates a sent message, keeping it live if still streaming.
 func (c *client) Edit(ctx context.Context, chat gateway.Chat, id string, out gateway.Outgoing) error {
+	text, named := c.mentioned(ctx, chat, out.Text, out.Mentions)
 	c.mu.Lock()
 	_, growing := c.live[id]
 	if growing {
-		c.live[id] = out.Text
+		c.live[id] = living{text: text, named: named, plain: out.Text}
 	}
 	c.mu.Unlock()
-	return c.update(ctx, chat, id, out.Text, growing)
+	return c.update(ctx, chat, id, living{text: text, named: named, plain: out.Text}, growing)
 }
 
 // Settle finalizes a live message with live=off.
 func (c *client) Settle(ctx context.Context, chat gateway.Chat, id string) error {
 	c.mu.Lock()
-	text, growing := c.live[id]
+	last, growing := c.live[id]
 	delete(c.live, id)
 	c.mu.Unlock()
 	if !growing {
 		return nil
 	}
-	return c.update(ctx, chat, id, text, false)
+	return c.update(ctx, chat, id, last, false)
 }
 
 // Delete broadcasts deletion of a sent message.

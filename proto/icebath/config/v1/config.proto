@@ -17,6 +17,10 @@ import "icebath/options/v1/options.proto";
 // mapping ({name: {field: 1}}). A secret that comes back as the mask (ListResponse.mask) keeps the stored secret, and ${NAME} references
 // are kept as written. Put and Validate.text take typed text instead, which the server parses by the setting's kind: a list may be words
 // or lines, a number may carry its unit (2GiB, 50%, 90s).
+//
+// Callers. A write needs the capability to lower a protection (protections:lower), except that Set, SetAll, Put and Unset make the changes
+// a setting declares free (Setting.free) for any interactive caller. A setting that reaches the whole server (Setting.wide) is refused to
+// a connection held to one profile.
 service ConfigService {
   // Lists the groups, sections and settings of a profile, with each value as written, where it comes from, and the rules it takes, the
   // titles of the scopes, and the facts about the section tree: where each setting is listed (Setting.place), whether it is changed,
@@ -370,6 +374,26 @@ message Setting {
   // setting, such as "Server time zone", "No aliases", "None" or "Not set". shown and default_shown carry these words when nothing is
   // set, and a client shows them in an empty editor.
   string zero = 54;
+  // Which changes to the setting an interactive caller can make without the capability to lower a protection (protections:lower).
+  Free free = 55;
+  // True when a change to the setting reaches past the profile to the whole server, such as the switch for a service that listens on the
+  // server's computer. A connection held to one profile cannot change it, and a write is refused with the error detail config_wide.
+  bool wide = 56;
+}
+
+// Which changes to a setting take nothing away from the user's protection. Set, SetAll, Put and Unset make them without the capability to
+// lower a protection. A call with any other change needs that capability.
+enum Free {
+  // No rule the wire names.
+  FREE_UNSPECIFIED = 0;
+  // No change is free.
+  FREE_NEVER = 1;
+  // Turning the toggle off is free, and turning it on is not.
+  FREE_OFF = 2;
+  // A change that keeps every listed item is free. A change that takes an item out is not.
+  FREE_ADD = 3;
+  // Every change is free.
+  FREE_ALWAYS = 4;
 }
 
 // Local filesystem path constraint and existence check for a setting value.

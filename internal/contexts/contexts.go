@@ -53,6 +53,8 @@ type Env struct {
 	Location *time.Location
 	// Native indicates the provider handles compaction natively.
 	Native bool
+	// Reasons indicates requests on Route carry the reasoning from every earlier reply, not only from the newest one.
+	Reasons bool
 	// Ending indicates the session terminates after the current turn (e.g. single-turn or scheduled runs).
 	Ending bool
 	// Notify displays progress or fallback notices to the user, or nil when unattended.

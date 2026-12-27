@@ -109,6 +109,12 @@ message Service {
   string watch = 10;
   // Pricing summary sentences; empty if none.
   string cost = 11;
+  // Address for the backend's server, with credentials redacted. Empty when the backend does not have its own address. When address is
+  // set and state is "Not answering", the backend does not answer there.
+  string address = 12;
+  // Browser user for the agent's sessions on the backend, such as "Ephemeral user per session". Empty if the backend does not report a
+  // user.
+  string identity = 13;
 }
 
 // Where the agent's browser can run.

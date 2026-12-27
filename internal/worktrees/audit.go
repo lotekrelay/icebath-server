@@ -30,9 +30,6 @@ var protected = sync.OnceValue(func() map[string]bool {
 	return map[string]bool{"main": true, "master": true, "develop": true, "dev": true, "trunk": true}
 })
 
-// Kanban task worktrees managed and cleaned up by the kanban plugin.
-var kanbanTree = lazyRegexp(`^t_[0-9a-f]+$`)
-
 // Branches further ahead of upstream than this are treated as active work rather than merged scratch.
 const cherryAhead = 50
 
@@ -55,6 +52,8 @@ type TreeRecord struct {
 	Reason  string  `json:"reason"`
 	// Untracked files to archive before removal
 	Untracked []string `json:"untracked"`
+	// The worktree's purpose, or the zero value when nobody declared it
+	Purpose Purpose `json:"purpose"`
 	// The worktree's HEAD commit when it was audited, the only commit Verdict covers
 	head string
 }
@@ -189,9 +188,9 @@ func (w *Worktrees) originHeads(ctx context.Context, cfg *config.Config, repo st
 
 // classifyTree determines the cleanup verdict, reason, and untracked paths for a worktree.
 func (w *Worktrees) classifyTree(ctx context.Context, repo, entry string, cache *verdicts, heads func() map[string]string,
-	shallow string) (string, string, []string) {
-	if kanbanTree().MatchString(filepath.Base(entry)) {
-		return "keep", "kanban task worktree managed by kanban cleanup", nil
+	shallow string, purposes *Purposes) (string, string, []string) {
+	if why := purposes.managed(entry); why != "" {
+		return "keep", why, nil
 	}
 	if w.lockState(ctx, repo, entry, 5*time.Second) == "live" {
 		return "keep", "in use by a running icebath session", nil
@@ -320,6 +319,7 @@ func (w *Worktrees) Audit(ctx context.Context, cfg *config.Config, repo string, 
 	if err != nil {
 		return nil, err
 	}
+	purposes := w.Purposes(cfg)
 	found := make([]*TreeRecord, len(entries))
 	slots := make(chan struct{}, max(1, min(8, runtime.NumCPU(), len(entries))))
 	var wg sync.WaitGroup
@@ -330,7 +330,7 @@ func (w *Worktrees) Audit(ctx context.Context, cfg *config.Config, repo string, 
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-slots }()
-			found[i] = w.audited(ctx, repo, filepath.Join(dir, entry.Name()), sizes, olderThanDays, cache, heads, shallow)
+			found[i] = w.audited(ctx, repo, filepath.Join(dir, entry.Name()), sizes, olderThanDays, cache, heads, shallow, purposes)
 		})
 	}
 	wg.Wait()
@@ -349,7 +349,7 @@ func (w *Worktrees) Audit(ctx context.Context, cfg *config.Config, repo string, 
 
 // audited inspects and classifies a single worktree directory.
 func (w *Worktrees) audited(ctx context.Context, repo, path string, sizes bool, olderThanDays *float64, cache *verdicts,
-	heads func() map[string]string, shallow string) *TreeRecord {
+	heads func() map[string]string, shallow string, purposes *Purposes) *TreeRecord {
 	info, err := os.Stat(path)
 	if err != nil || !info.IsDir() {
 		return nil
@@ -361,7 +361,7 @@ func (w *Worktrees) audited(ctx context.Context, repo, path string, sizes bool, 
 	if result, err := gcGit(ctx, path, 5*time.Second, "branch", "--show-current"); err == nil {
 		branch = strings.TrimRight(result.Stdout, "\r\n")
 	}
-	verdict, reason, others := w.classifyTree(ctx, repo, path, cache, heads, shallow)
+	verdict, reason, others := w.classifyTree(ctx, repo, path, cache, heads, shallow, purposes)
 	if olderThanDays != nil && reapVerdicts()[verdict] && age < *olderThanDays {
 		verdict, reason, others = "keep", fmt.Sprintf("eligible for removal, but only %s old (younger than --older-than %s)", strs.Counted(math.Round(age*10)/10, "days"),
 			strconv.FormatFloat(*olderThanDays, 'f', -1, 64)), nil
@@ -373,8 +373,9 @@ func (w *Worktrees) audited(ctx context.Context, repo, path string, sizes bool, 
 	if others == nil {
 		others = []string{}
 	}
+	purposed, _ := purposes.Of(path)
 	return &TreeRecord{Name: filepath.Base(path), Path: path, Branch: branch, AgeDays: age, SizeMB: mb, Verdict: verdict, Reason: reason,
-		Untracked: others, head: head}
+		Untracked: others, Purpose: purposed.Purpose, head: head}
 }
 
 // Reclaim removes worktrees marked for removal, archiving untracked files first.

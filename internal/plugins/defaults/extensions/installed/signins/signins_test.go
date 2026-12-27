@@ -33,14 +33,16 @@ import (
 	providerserver "github.com/lotekrelay/icebath/v2/internal/provider/server"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
 	"github.com/lotekrelay/icebath/v2/pkg/extensionsdk/wire"
 	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
-	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // guestProcess is the host's end of an extension that runs in this process and speaks the wire protocol over pipes.
@@ -187,23 +189,23 @@ func (k acmeKinds) Specs() []provider.Spec {
 		Auth: provider.AuthAPIKey}}
 }
 
-// An extension's sign-in method is listed and run through ProviderService like any provider sign-in: the host listens where the
+// An extension's sign-in method is listed and run through SignInService like any provider sign-in: the host listens where the
 // extension says, the pasted browser address reaches that listener, the extension's question is asked and answered, the granted key
 // is saved as an account that names the method, and a flow cancelled before it finished is cancelled in the extension too.
-func TestExtensionSignInRunsThroughProviderService(t *testing.T) {
-	extensionSignInThroughProviderService(t, "")
+func TestExtensionSignInRunsThroughSignInService(t *testing.T) {
+	extensionSignInThroughSignInService(t, "")
 }
 
 // An extension that shows its link in the same step as the listener it asks for has that listener opened before the link shows, so an
 // address pasted as soon as the link arrives reaches it.
 func TestExtensionSignInListensBeforeItShowsItsLink(t *testing.T) {
-	extensionSignInThroughProviderService(t, together)
+	extensionSignInThroughSignInService(t, together)
 }
 
 // An extension that asks for a second listener at the port its first one holds has the first closed before the second opens, so the
 // second is not refused as busy, and the address the user pastes reaches the second.
 func TestExtensionSignInMovesItsListener(t *testing.T) {
-	extensionSignInThroughProviderService(t, again)
+	extensionSignInThroughSignInService(t, again)
 }
 
 // A listener the extension asks for that cannot be opened ends the sign-in with the reason, after the one it opened before closed, and
@@ -213,13 +215,13 @@ func TestExtensionSignInReportsAListenerItCannotOpen(t *testing.T) {
 	client, _, _ := signInHarness(t, guest)
 	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: "demo-ext/device",
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: "demo-ext/device",
 		Remote: true})
 	if err != nil {
-		t.Fatalf("StartSignIn: %v", err)
+		t.Fatalf("Start: %v", err)
 	}
 	defer stream.Close()
-	var final *providerv1.SignInStep
+	var final *signinv1.Step
 	for final == nil {
 		step, err := stream.Receive()
 		if err != nil {
@@ -229,7 +231,7 @@ func TestExtensionSignInReportsAListenerItCannotOpen(t *testing.T) {
 			final = step
 		}
 	}
-	if final.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_FAILED || final.GetAccount() != nil ||
+	if final.GetFailure() != signinv1.Failure_FAILURE_FAILED || final.GetSignIn() != nil ||
 		!strings.Contains(final.GetError(), "must point to this computer") {
 		t.Fatalf("final step = %v, want a failure that says the listener must be on this computer", final)
 	}
@@ -241,9 +243,14 @@ func TestExtensionSignInReportsAListenerItCannotOpen(t *testing.T) {
 	}
 }
 
-// signInHarness starts a ProviderService whose profile default has guest enabled as the extension demo-ext, and an acme provider kind
-// whose model list answers, and returns a client of the service, the provider registry, and the configuration.
-func signInHarness(t *testing.T, guest *signInGuest) (providerv1connect.ProviderServiceClient, *provider.Provider, *config.Config) {
+// kindOf returns the sign-in subject for the provider kind spec.
+func kindOf(spec string) *signinv1.Subject {
+	return &signinv1.Subject{Kind: signin.ProviderKind, Name: spec}
+}
+
+// signInHarness starts a SignInService for a default profile. The profile has guest enabled as the extension demo-ext, and an acme provider
+// kind with a working model list. signInHarness returns a client for the service, the provider registry, and the configuration.
+func signInHarness(t *testing.T, guest *signInGuest) (signinv1connect.SignInServiceClient, *provider.Provider, *config.Config) {
 	t.Helper()
 	dir := t.TempDir()
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
@@ -264,7 +271,10 @@ func signInHarness(t *testing.T, guest *signInGuest) (providerv1connect.Provider
 	watch := monitoring.New(cfg)
 	Register(cfg, &keys.Registry, &providers.Registry, new(backup.Registry), &host.Registry, &watch.Registry)
 	srv := server.New(cfg)
-	providerserver.Register(srv, cfg, providers, transport.New(cfg), keys, models.New(cfg, &providers.Registry))
+	signIns := signin.New(cfg)
+	providerserver.RegisterSignIns(&signIns.Registry, providerserver.Register(srv, cfg, providers, transport.New(cfg), keys,
+		models.New(cfg, &providers.Registry)))
+	signinserver.Register(&srv.Registry, cfg, signIns)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -272,6 +282,7 @@ func signInHarness(t *testing.T, guest *signInGuest) (providerv1connect.Provider
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		signIns.Close()
 		host.Close()
 		tm.Close()
 		cfg.Close()
@@ -288,38 +299,39 @@ func signInHarness(t *testing.T, guest *signInGuest) (providerv1connect.Provider
 	if err := cfg.Set(extensionsconfig.Of("demo-ext", extensionsconfig.Enabled), true); err != nil {
 		t.Fatal(err)
 	}
-	return providerv1connect.NewProviderServiceClient(connect.NewClient(connectinprocess.New(srv.Services()))), providers, cfg
+	return signinv1connect.NewSignInServiceClient(connect.NewClient(connectinprocess.New(srv.Services()))), providers, cfg
 }
 
-// extensionSignInThroughProviderService runs an extension's sign-in through ProviderService, with the extension listening the way mode
+// extensionSignInThroughSignInService runs an extension's sign-in through SignInService, with the extension listening the way mode
 // names (signInGuest.mode).
-func extensionSignInThroughProviderService(t *testing.T, mode string) {
+func extensionSignInThroughSignInService(t *testing.T, mode string) {
 	guest := &signInGuest{mode: mode}
 	client, providers, cfg := signInHarness(t, guest)
 	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
 
-	listed, err := client.SignInMethods(ctx, &providerv1.SignInMethodsRequest{Profile: "default", Spec: "acme"})
+	listed, err := client.List(ctx, &signinv1.ListRequest{Profile: "default", Subject: kindOf("acme")})
 	if err != nil {
-		t.Fatalf("SignInMethods: %v", err)
+		t.Fatalf("List: %v", err)
 	}
-	at := slices.IndexFunc(listed.GetMethods(), func(m *providerv1.SignInMethod) bool { return m.GetName() == "demo-ext/device" })
+	methods := listed.GetSignIns()[0].GetMethods()
+	at := slices.IndexFunc(methods, func(m *signinv1.Method) bool { return m.GetName() == "demo-ext/device" })
 	if at < 0 {
-		t.Fatalf("SignInMethods = %v, want the extension's method demo-ext/device", listed.GetMethods())
+		t.Fatalf("methods = %v, want the extension's method demo-ext/device", methods)
 	}
-	if m := listed.GetMethods()[at]; m.GetSpec() != "acme" || m.GetType() != credentials.OAuth || m.GetTitle() != "Demo sign-in" || m.GetOutside() {
+	if m := methods[at]; m.GetType() != credentials.OAuth || m.GetTitle() != "Demo sign-in" || m.GetOutside() {
 		t.Fatalf("extension method = %v, want an oauth method for acme the server runs", m)
 	}
 
-	start := &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: "demo-ext/device", Remote: true}
-	stream, err := client.StartSignIn(ctx, start)
+	start := &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: "demo-ext/device", Remote: true}
+	stream, err := client.Start(ctx, start)
 	if err != nil {
-		t.Fatalf("StartSignIn: %v", err)
+		t.Fatalf("Start: %v", err)
 	}
 	defer stream.Close()
 	var flow string
 	var said []string
-	var final *providerv1.SignInStep
+	var final *signinv1.Step
 	for final == nil {
 		step, err := stream.Receive()
 		if err != nil {
@@ -337,32 +349,32 @@ func extensionSignInThroughProviderService(t *testing.T, mode string) {
 			if step.GetRedirect() == "" {
 				t.Fatalf("link step = %v, want the loopback address the host listens on", step)
 			}
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flow,
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flow,
 				Pasted: step.GetRedirect() + "?code=c1&state=demo-state"}); err != nil {
-				t.Fatalf("AnswerSignIn(pasted): %v", err)
+				t.Fatalf("Answer(pasted): %v", err)
 			}
 		case step.GetAsk() != "":
 			if step.GetAsk() != "Workspace" || step.GetQuestion() == 0 {
 				t.Fatalf("ask step = %v, want the extension's question with a number", step)
 			}
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flow, Text: "w1",
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flow, Text: "w1",
 				Question: step.GetQuestion()}); err != nil {
-				t.Fatalf("AnswerSignIn(text): %v", err)
+				t.Fatalf("Answer(text): %v", err)
 			}
 		}
 	}
 	if !slices.Contains(said, "Starting the demo sign-in.") {
 		t.Fatalf("said = %v, want the extension's line", said)
 	}
-	if final.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_UNSPECIFIED || final.GetAccount() == nil || !final.GetAdded() ||
-		final.GetProvider().GetSpec() != "acme" || final.GetIdentity() != "dana@acme.test" {
+	if final.GetFailure() != signinv1.Failure_FAILURE_UNSPECIFIED || final.GetSignIn() == nil || !final.GetAdded() ||
+		final.GetSignIn().GetSubject().GetName() != "acme" || final.GetIdentity() != "dana@acme.test" {
 		t.Fatalf("final step = %v, want a saved account on a new acme provider", final)
 	}
-	saved, ok := providers.Instance(cfg.In("default"), final.GetProvider().GetName())
+	saved, ok := providers.Instance(cfg.In("default"), final.GetSignIn().GetSubject().GetName())
 	if !ok {
-		t.Fatalf("provider %q was not saved", final.GetProvider().GetName())
+		t.Fatalf("provider %q was not saved", final.GetSignIn().GetSubject().GetName())
 	}
-	fields := saved.AccountFields(final.GetAccount().GetName())
+	fields := saved.AccountFields(final.GetSignIn().GetSubject().GetAccount())
 	if got := fields.GetString(providerconfig.APIKeyField); got != "key-c1-w1" {
 		t.Fatalf("saved key = %q, want key-c1-w1", got)
 	}
@@ -378,12 +390,12 @@ func extensionSignInThroughProviderService(t *testing.T, mode string) {
 	}
 
 	// A flow cancelled while it waits for the browser ends cancelled, and the extension is told to drop it.
-	again, err := client.StartSignIn(ctx, start)
+	again, err := client.Start(ctx, start)
 	if err != nil {
-		t.Fatalf("StartSignIn (second): %v", err)
+		t.Fatalf("Start (second): %v", err)
 	}
 	defer again.Close()
-	var ended *providerv1.SignInStep
+	var ended *signinv1.Step
 	for ended == nil {
 		step, err := again.Receive()
 		if err != nil {
@@ -393,13 +405,13 @@ func extensionSignInThroughProviderService(t *testing.T, mode string) {
 		case step.GetDone():
 			ended = step
 		case step.GetLink() != "":
-			if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: step.GetId()}); err != nil {
-				t.Fatalf("CancelSignIn: %v", err)
+			if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: step.GetId()}); err != nil {
+				t.Fatalf("Cancel: %v", err)
 			}
 		}
 	}
-	if ended.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_CANCELLED || ended.GetAccount() != nil {
-		t.Fatalf("cancelled flow ended with %v, want SIGN_IN_FAILURE_CANCELLED and no account", ended)
+	if ended.GetFailure() != signinv1.Failure_FAILURE_CANCELLED || ended.GetSignIn() != nil {
+		t.Fatalf("cancelled flow ended with %v, want FAILURE_CANCELLED and no account", ended)
 	}
 	guest.mu.Lock()
 	dropped := slices.Clone(guest.cancelled)

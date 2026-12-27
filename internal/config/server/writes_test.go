@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -14,7 +15,10 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
 	configv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1/configv1connect"
 )
 
 // keeper records the variables the credential hooks of ConfigService are handed.
@@ -373,5 +377,127 @@ func TestSetAllSavesEveryKeyOrNone(t *testing.T) {
 	want := "Saved Tries and Wait. Saved Region, but the environment variable NET_REGION overrides it."
 	if answer.GetNote() != want {
 		t.Errorf("SetAll note = %q, want %q", answer.GetNote(), want)
+	}
+}
+
+// TestOnlyFreeChangesNeedNoCanLower verifies that Set, SetAll, Put and Unset make a change in the direction its setting declares free for
+// a caller without CanLower and hold every other change to it, that one change that is not free holds the whole call, and that a
+// setting that reaches the whole server is refused to a connection held to one profile through every write and through Validate.
+func TestOnlyFreeChangesNeedNoCanLower(t *testing.T) {
+	want := map[string]string{configv1connect.ConfigServiceRenameProcedure: server.CanLower,
+		configv1connect.ConfigServiceWriteProcedure: server.CanLower, configv1connect.ConfigServiceSeedProcedure: server.CanLower}
+	if got := (&service{}).Guards(); !maps.Equal(got, want) {
+		t.Fatalf("Guards() = %v, want %v", got, want)
+	}
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	cfg.Register(config.Sections{{Key: "kit", Title: "Kit", Settings: []config.Setting{
+		{Key: "kit.active", Title: "Active", Default: false, Free: config.FreeOff},
+		{Key: "kit.preset", Title: "Preset", Default: true, Free: config.FreeOff},
+		{Key: "kit.blocked", Title: "Blocked", Default: []string{}, Free: config.FreeAdd, Entry: &config.Entry{Noun: "tool"}},
+		{Key: "kit.folders", Title: "Folders", Default: []string{}, Free: config.FreeAlways, Entry: &config.Entry{Noun: "folder"}},
+		{Key: "kit.size", Title: "Size", Default: 1},
+		{Key: "kit.listening", Title: "Listening", Default: false, Free: config.FreeOff, Wide: true},
+	}}})
+	s := &service{config: cfg, providers: &provider.Registry{}, credentials: &keeper{}}
+	ticketed := servertest.Ticketed(t, cfg)
+	profile := cfg.In("default")
+	held := func(err error) bool {
+		return connect.CodeOf(err) == connect.CodePermissionDenied && strings.Contains(err.Error(), "does not allow")
+	}
+	ticketed("default", server.PurposeNativeHTTP, server.ScopeProfile, func(ctx context.Context) {
+		set := func(key, value string) error {
+			_, err := s.Set(ctx, &configv1.SetRequest{Profile: "default", Key: key, Value: value})
+			return err
+		}
+		put := func(key, value string) error {
+			_, err := s.Put(ctx, &configv1.PutRequest{Profile: "default", Key: key, Value: value})
+			return err
+		}
+		all := func(values ...*configv1.KeyValue) error {
+			_, err := s.SetAll(ctx, &configv1.SetAllRequest{Profile: "default", Values: values})
+			return err
+		}
+		unset := func(key string) error {
+			_, err := s.Unset(ctx, &configv1.UnsetRequest{Profile: "default", Key: key})
+			return err
+		}
+		if err := profile.Set("kit.active", true); err != nil {
+			t.Fatal(err)
+		}
+		for name, err := range map[string]error{
+			"Set of a toggle to on":                             set("kit.active", "true"),
+			"Set of a toggle to a variable":                     set("kit.active", "${KIT_ON}"),
+			"Put that turns a toggle on":                        put("kit.active", "on"),
+			"Set of a setting with no rule":                     set("kit.size", "2"),
+			"Unset on a toggle that is preset":                  unset("kit.preset"),
+			"Unset on a setting with no rule":                   unset("kit.size"),
+			"Set of a variable":                                 set("KIT_KEY", "abc"),
+			"Set of a section with one change that is not free": set("kit", "{active: false, size: 2}"),
+			"SetAll with one change that is not free": all(&configv1.KeyValue{Key: "kit.active", Value: "false"},
+				&configv1.KeyValue{Key: "kit.size", Value: "2"}),
+		} {
+			if !held(err) {
+				t.Errorf("%s without CanLower = %v, want it held", name, err)
+			}
+		}
+		if !profile.GetBool("kit.active") || profile.GetInt("kit.size") != 1 {
+			t.Fatal("a held write saved something")
+		}
+		if err := set("kit.active", "false"); err != nil || profile.GetBool("kit.active") {
+			t.Errorf("turning a toggle off without CanLower = %v, want it saved", err)
+		}
+		if err := unset("kit.active"); err != nil {
+			t.Errorf("unsetting a toggle that is off by default = %v, want it free", err)
+		}
+		if err := put("kit.blocked", "a b"); err != nil {
+			t.Errorf("adding items to the list = %v, want it free", err)
+		}
+		if err := all(&configv1.KeyValue{Key: "kit.blocked", Value: "[c, a, b]"}, &configv1.KeyValue{Key: "kit.folders", Value: "[x]"}); err != nil {
+			t.Errorf("SetAll of free changes = %v, want it saved", err)
+		}
+		if err := set("kit.blocked", "[a, c]"); !held(err) {
+			t.Errorf("taking an item out of the list = %v, want it held", err)
+		}
+		if err := unset("kit.blocked"); !held(err) {
+			t.Errorf("unsetting the list = %v, want it held", err)
+		}
+		if kept := profile.GetStringSlice("kit.blocked"); !slices.Equal(kept, []string{"c", "a", "b"}) {
+			t.Errorf("list = %v, want c, a and b", kept)
+		}
+		if err := set("kit.folders", "[]"); err != nil {
+			t.Errorf("emptying a list with only free changes = %v, want it saved", err)
+		}
+		const said = "kit.listening reaches the whole server, and this connection is held to one profile. Change it from a client connected " +
+			"for every profile."
+		refusedWith(t, set("kit.listening", "false"), connect.CodePermissionDenied, WideRefusal, said)
+		refusedWith(t, put("kit.listening", "off"), connect.CodePermissionDenied, WideRefusal, said)
+		refusedWith(t, set("kit", "{listening: false}"), connect.CodePermissionDenied, WideRefusal, said)
+		refusedWith(t, unset("kit.listening"), connect.CodePermissionDenied, WideRefusal, said)
+		refusedWith(t, unset("kit"), connect.CodePermissionDenied, WideRefusal, said)
+		files, err := s.Files(ctx, &configv1.FilesRequest{Profile: "default"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = s.Write(ctx, &configv1.WriteRequest{Profile: "default", Path: files.GetOwn(), Text: "Kit:\n  Listening: true\n"})
+		refusedWith(t, err, connect.CodePermissionDenied, WideRefusal, said)
+		answer, err := s.Validate(ctx, &configv1.ValidateRequest{Profile: "default", Key: "kit.listening",
+			Input: &configv1.ValidateRequest_Value{Value: "false"}})
+		if err != nil || answer.GetProblem() != said || answer.GetRefusal() != WideRefusal {
+			t.Errorf("Validate = %v, %v, want the refusal Set answers with", answer, err)
+		}
+	})
+	if err := profile.Set("kit.listening", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Set(context.Background(), &configv1.SetRequest{Profile: "default", Key: "kit.listening", Value: "false"}); err != nil {
+		t.Errorf("a caller with the whole server changing the setting = %v, want it saved", err)
+	}
+	answer, err := s.Get(context.Background(), &configv1.GetRequest{Profile: "default", Key: "kit.listening"})
+	if got := answer.GetSetting(); err != nil || got.GetFree() != configv1.Free_FREE_OFF || !got.GetWide() {
+		t.Errorf("Get = %v, %v, want the setting's rules", got, err)
 	}
 }

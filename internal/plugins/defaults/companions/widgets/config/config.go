@@ -16,7 +16,19 @@ const (
 	Symbols     = Ticker + ".symbols"
 	Sources     = Ticker + ".sources"
 	TickerEvery = Ticker + ".refresh"
+	// Pet widget settings: the default pet for /pet, the catalog to install pets from, and how /hatch draws a new pet.
+	Pet          = Key + ".pet"
+	PetName      = Pet + ".name"
+	PetIndex     = Pet + ".index"
+	Hatch        = Pet + ".hatch"
+	HatchService = Hatch + ".service"
+	HatchStyle   = Hatch + ".style"
+	HatchLooks   = Hatch + ".looks"
+	HatchLooking = Hatch + ".looking"
 )
+
+// MostLooks is the maximum number of initial look candidates per hatch.
+const MostLooks = 4
 
 // Units values.
 const (

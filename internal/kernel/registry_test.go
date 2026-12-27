@@ -12,7 +12,18 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1/configv1connect"
 	optionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/packages/v1/packagesv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/agent/v1/agentv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/codexappserver/v1/codexappserverv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/cron/v1/cronv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/loops/v1/loopsv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/nemorelay/v1/nemorelayv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/proxy/v1/proxyv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1/runnerv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1/secretsv1connect"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // sessionOpens are the RPCs a client sends again, unchanged, to the server that takes a settings folder over after the server it went
@@ -165,5 +176,35 @@ func trusted(t *testing.T, spec connect.Spec, md protoreflect.MethodDescriptor) 
 			t.Errorf("%s answers a repeated request by %s, so sending it twice equals sending it once, and it is %s, not IDEMPOTENT.",
 				name, key, level)
 		}
+	}
+}
+
+// TestProceduresThatHoldSomeRequestsAreGuardedRoutes verifies that the composed server gives the approvals guard the procedures that hold
+// some requests to CanLower in their handlers (server.Demanding), although no guard holds those procedures as a whole. Each of them is
+// listed under CanLower, and not under a capability it does not name.
+func TestProceduresThatHoldSomeRequestsAreGuardedRoutes(t *testing.T) {
+	srv := composedServer(t)
+	lowers, approves := srv.Guarding(server.CanLower), srv.Guarding(server.CanApprove)
+	for _, procedure := range []string{
+		configv1connect.ConfigServiceSetProcedure, configv1connect.ConfigServiceSetAllProcedure, configv1connect.ConfigServicePutProcedure,
+		configv1connect.ConfigServiceUnsetProcedure, packagesv1connect.PackageServiceVerifyProcedure,
+		proxyv1connect.SignInProxyServiceStatusProcedure, secretsv1connect.SecretServiceSetupFormProcedure,
+		signinv1connect.SignInServiceCancelProcedure, signinv1connect.SignInServiceRenewProcedure,
+		signinv1connect.SignInServiceSignOutProcedure, runnerv1connect.RunnerServiceControlProcedure,
+		runnerv1connect.RunnerServiceStopJobProcedure, runnerv1connect.RunnerServiceResumeJobProcedure,
+		runnerv1connect.RunnerServiceRemoveJobProcedure, codexappserverv1connect.CodexAppServiceUseProcedure,
+		cronv1connect.CronServiceRunProcedure, cronv1connect.CronServiceNoteProcedure,
+		loopsv1connect.LoopsServiceSetLoopProcedure, loopsv1connect.LoopsServiceSetHeartbeatProcedure,
+		nemorelayv1connect.NemoRelayServiceSwitchProcedure, nemorelayv1connect.NemoRelayServiceSaveProcedure,
+	} {
+		if !slices.Contains(lowers, procedure) {
+			t.Errorf("Guarding(CanLower) lacks %s, so an agent command that calls it is not refused", procedure)
+		}
+		if slices.Contains(approves, procedure) {
+			t.Errorf("Guarding(CanApprove) holds %s, which asks for CanLower", procedure)
+		}
+	}
+	if !slices.Contains(approves, agentv1connect.AgentServiceCommandProcedure) {
+		t.Error("Guarding leaves out the procedure that runs slash commands, although a command's rules can hold the caller to any capability")
 	}
 }

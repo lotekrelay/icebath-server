@@ -12,14 +12,15 @@ import (
 	llamacppconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
 	llamacpppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
+	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	llamacppv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// Verbs is the one verb layer of local models: LocalModelsService and /llamacpp both call it, so a verb checks, does and says the same
-// through either. A refusal is a Connect error whose code says what kind of refusal it is and whose message is the sentence a person
-// reads.
+// Verbs is the one verb layer of local models: LocalModelsService, RunnerService for the server and the jobs, ProviderService for loading
+// and unloading a model, and /llamacpp all call it, so a verb checks, does and says the same through each. A refusal is a Connect
+// error. Its code says what kind of refusal it is, and its message is the sentence shown to the user.
 type Verbs struct {
 	engine *engine.Engine
 }
@@ -204,6 +205,14 @@ func (v *Verbs) Start(cfg *config.Config) engine.Job {
 	return v.engine.Serve(cfg)
 }
 
+// Restart stops the server, when it runs, and starts a job that starts it again.
+func (v *Verbs) Restart(cfg *config.Config) (said string, started engine.Job) {
+	if v.engine.Stop(cfg) {
+		said = "Stopped local model server."
+	}
+	return said, v.engine.Serve(cfg)
+}
+
 // Stop stops the server.
 func (v *Verbs) Stop(cfg *config.Config) string {
 	if !v.engine.Stop(cfg) {
@@ -246,6 +255,34 @@ func (v *Verbs) Pause(id string) (string, error) {
 		return fmt.Sprintf("Pausing job %s. Partial downloads are kept, and /llamacpp resume %s continues it.", id, id), nil
 	}
 	return fmt.Sprintf("Stopping job %s. /llamacpp resume %s starts it again.", id, id), nil
+}
+
+// Holds reports whether action on a job lowers a protection: a resumed job may make a model the default for new sessions.
+func Holds(action runner.TaskAction) bool {
+	return action == runner.ResumesTask
+}
+
+// Remove takes the job id, which does not run, off the list.
+func (v *Verbs) Remove(id string) (string, error) {
+	if id = strings.TrimSpace(id); id == "" {
+		return "", invalid("Specify a job ID from /llamacpp jobs.")
+	}
+	switch err := v.engine.Remove(id); {
+	case errors.Is(err, engine.ErrGone):
+		return "", gone()
+	case err != nil:
+		return "", refuse(err)
+	}
+	return "Removed job " + id + ". Any files it downloaded were kept.", nil
+}
+
+// Job returns the job id.
+func (v *Verbs) Job(id string) (engine.Job, error) {
+	j, ok := v.engine.Job(strings.TrimSpace(id))
+	if !ok {
+		return engine.Job{}, gone()
+	}
+	return j, nil
 }
 
 // Resume starts the paused or failed job id again under the same ID, with cfg.

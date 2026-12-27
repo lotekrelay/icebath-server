@@ -30,6 +30,15 @@ type Region struct {
 	URL string
 }
 
+// Server returns the server URL to save for the region. fallback is the BWS_SERVER_URL from the environment, which bws reads when settings
+// do not have a server. The US cloud is therefore saved with its URL when fallback is set.
+func (r Region) Server(fallback string) string {
+	if r.ID == US && fallback != "" {
+		return USServer
+	}
+	return r.URL
+}
+
 // Regions returns the regions a client offers: the US cloud, the EU cloud and a self-hosted server.
 func Regions() []Region {
 	return []Region{

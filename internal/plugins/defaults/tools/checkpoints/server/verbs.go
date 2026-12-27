@@ -16,7 +16,7 @@ import (
 
 // Usage is how /checkpoints is called.
 const Usage = "[@profile] [status | prune [--dry-run] [--keep-orphans] [--retention-days <days>] [--max-size-mb <MB>] | " +
-	"prune orphans <hash>... | clear [--yes] | clear-legacy [--yes]]"
+	"prune orphans <hash>... | clear [--yes]]"
 
 // guide is what /checkpoints help answers.
 const guide = "**/checkpoints** - the file checkpoints /rollback restores, and the space they take.\n" +
@@ -28,7 +28,6 @@ const guide = "**/checkpoints** - the file checkpoints /rollback restores, and t
 	"  `--keep-orphans`                  Leave out the list of folders that are gone\n" +
 	"  `/checkpoints prune orphans <hash>...`  Also delete the checkpoints of these folders that are gone\n" +
 	"  `/checkpoints clear --yes`        Delete every checkpoint of the profile\n" +
-	"  `/checkpoints clear-legacy --yes` Delete what the older checkpoint format left\n" +
 	"\n" +
 	"A folder looks gone when its project was deleted, and also while its drive, network share or VPN is disconnected, so prune never " +
 	"deletes the checkpoints of a gone folder until you name it."
@@ -75,12 +74,6 @@ func (v *Verbs) Run(ctx context.Context, cfg *config.Config, line string) (strin
 			return "", err
 		}
 		return v.clear(ctx, cfg, given.Has("yes"))
-	case "clear-legacy":
-		given, err := parse(slash.Options{Flags: "yes"})
-		if err != nil {
-			return "", err
-		}
-		return v.clearLegacy(ctx, cfg, given.Has("yes"))
 	}
 	return "", slash.Wrong("checkpoints", Usage, "Unknown /checkpoints command "+strs.Typed(verb)+". Run /checkpoints help for what it does.")
 }
@@ -166,9 +159,6 @@ func (v *Verbs) prune(ctx context.Context, cfg *config.Config, given slash.Given
 			out = append(out, "The store is "+strs.Bytes(over)+" over its limit, so the oldest checkpoints of each project would go too, "+
 				"keeping each project's newest.")
 		}
-		if freed := pruned.GetFreed(); freed > 0 {
-			out = append(out, "Old archives would free "+strs.Bytes(freed)+".")
-		}
 	} else {
 		out = append(out, "Checked "+strs.Count(int(pruned.GetScanned()), "project")+": "+strs.Number(float64(pruned.GetOrphans()))+
 			" gone, "+strs.Number(float64(pruned.GetStale()))+" old, "+strs.Bytes(pruned.GetFreed())+" freed.")
@@ -235,33 +225,4 @@ func (v *Verbs) clear(ctx context.Context, cfg *config.Config, sure bool) (strin
 		return "", failed(err)
 	}
 	return "Deleted every checkpoint and freed " + strs.Bytes(cleared.GetFreed()) + ".", nil
-}
-
-// clearLegacy deletes what the older checkpoint format left when sure is set, and otherwise says what would go and how to go ahead.
-func (v *Verbs) clearLegacy(ctx context.Context, cfg *config.Config, sure bool) (string, error) {
-	status, err := v.service.Status(ctx, &checkpointsv1.StatusRequest{Profile: cfg.Profile()})
-	if err != nil {
-		return "", failed(err)
-	}
-	archives := status.GetArchives()
-	if len(archives) == 0 {
-		return "The older checkpoint format left nothing to delete.", nil
-	}
-	if !sure {
-		var names []string
-		for _, archive := range archives {
-			names = append(names, archive.GetName())
-		}
-		return strs.Capital(strs.Count(len(archives), "archive")) + " of the older checkpoint format would go: " + strs.And(names) + ", " +
-			strs.Bytes(status.GetLegacyBytes()) + ". Run /checkpoints clear-legacy --yes to delete them.", nil
-	}
-	cleared, err := v.service.ClearLegacy(ctx, &checkpointsv1.ClearLegacyRequest{Profile: cfg.Profile()})
-	if err != nil {
-		return "", failed(err)
-	}
-	said := "Deleted " + strs.Count(int(cleared.GetDeleted()), "archive") + " and freed " + strs.Bytes(cleared.GetFreed()) + "."
-	if cleared.GetErrors() > 0 {
-		said += " " + strs.Capital(strs.Count(int(cleared.GetErrors()), "archive")) + " could not be deleted. The icebath log says why."
-	}
-	return said, nil
 }

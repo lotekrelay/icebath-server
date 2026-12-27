@@ -88,6 +88,7 @@ func (m *Monitoring) noted(target Target, items int, refused int64, err error) {
 	}
 	failure := sent.Failure
 	m.mu.Unlock()
+	m.heard.Moved("")
 	switch {
 	case err != nil && failure != was:
 		log.Warn().Str("signal", target.Signal).Str("collector", target.Shown).Str("problem", failure).

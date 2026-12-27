@@ -357,7 +357,7 @@ func (a *Agent) Approve(ctx context.Context, id string, answer approvals.Answer)
 	case chatMember(ctx):
 		return 0, errMemberAnswer
 	case approvals.Canonical(answer.Choice) != approvals.Once:
-		if err := heldBack(ctx); err != nil {
+		if err := heldSender(ctx); err != nil {
 			return 0, err
 		}
 		if err := server.Demand(ctx, server.CanLower, "/approve "+approvals.Canonical(answer.Choice)); err != nil {
@@ -446,7 +446,7 @@ func (a *Agent) Yolo(ctx context.Context, id string) (string, error) {
 	settings := a.settings(r)
 	skip := !a.approvals.Skipping(settings, id)
 	if skip {
-		if err := heldBack(ctx); err != nil {
+		if err := heldSender(ctx); err != nil {
 			return "", err
 		}
 		if err := server.Demand(ctx, server.CanLower, "/yolo"); err != nil {
@@ -465,6 +465,15 @@ const scheduledGuard = "A scheduled run or a relayed message cannot lower this s
 // and scheduled loop wakeups).
 func heldBack(ctx context.Context) error {
 	if why := tools.GuardOf(ctx); why != "" {
+		return errors.New(why)
+	}
+	return nil
+}
+
+// heldSender is heldBack for a command that holds a client with server.Demand next. When nothing proves that the user started a client,
+// heldSender leaves the client to server.Demand, which allows the command once /confirm answers for it (slash.Guard).
+func heldSender(ctx context.Context) error {
+	if why := slash.Guard(ctx); why != "" {
 		return errors.New(why)
 	}
 	return nil
@@ -746,7 +755,7 @@ func (a *Agent) Approvals(ctx context.Context, id, argument string) (string, err
 	settings := a.settings(r)
 	profile := a.config.In(r.profileName())
 	if a.asksLess(a.ownSettings(r), profile, id, ask) {
-		if err := heldBack(ctx); err != nil {
+		if err := heldSender(ctx); err != nil {
 			return "", err
 		}
 		if err := server.Demand(ctx, server.CanLower, "/approvals "+strings.TrimSpace(argument)); err != nil {
@@ -863,8 +872,9 @@ func (a *Agent) noProfile(id, name, current string) error {
 }
 
 // runCommand handles AgentService.Command, supporting sessionless commands, read-only lookup with post-rewrite
-// write-gate re-verification, caller-scoped UI actions, and optional session notices. The service runs it once per request ID.
-func (a *Agent) runCommand(ctx context.Context, request *agentv1.CommandRequest) (*agentv1.CommandResponse, error) {
+// write-gate re-verification, caller-scoped UI actions, and optional session notices. The service runs it once per request ID. outcome
+// takes what the command came to.
+func (a *Agent) runCommand(ctx context.Context, request *agentv1.CommandRequest, outcome *commandOutcome) (*agentv1.CommandResponse, error) {
 	// A typed command carries text into a turn (/btw, /bg, /queue, /steer), so terminal paste debris is stripped as in Send.
 	line := strings.TrimSpace(pasted.Sanitize(request.GetLine()))
 	if line == "" {
@@ -878,13 +888,14 @@ func (a *Agent) runCommand(ctx context.Context, request *agentv1.CommandRequest)
 		return nil, err
 	}
 	if sessionID := strings.TrimSpace(request.GetSessionId()); sessionID != "" {
-		return a.runSessionCommand(ctx, sessionID, line, request)
+		return a.runSessionCommand(ctx, sessionID, line, request, outcome)
 	}
-	return a.runSessionlessCommand(ctx, settings, line, request)
+	return a.runSessionlessCommand(ctx, settings, line, request, outcome)
 }
 
 // runSessionlessCommand runs a slash command without a session when the resolved command declares Sessionless.
-func (a *Agent) runSessionlessCommand(ctx context.Context, settings *config.Config, line string, request *agentv1.CommandRequest) (*agentv1.CommandResponse, error) {
+func (a *Agent) runSessionlessCommand(ctx context.Context, settings *config.Config, line string, request *agentv1.CommandRequest,
+	outcome *commandOutcome) (*agentv1.CommandResponse, error) {
 	if _, ok := lang.Spoken(ctx); !ok && a.speak != nil {
 		ctx = lang.With(ctx, a.speak(settings))
 	}
@@ -944,6 +955,7 @@ func (a *Agent) runSessionlessCommand(ctx context.Context, settings *config.Conf
 	var note string
 	err := commandRestriction(settings, command, call.From(ctx), folder, argument)
 	if err == nil {
+		outcome.lasting = command.Lasting
 		note, err = command.Run(ctx, call)
 	}
 	var uiAction *slashv1.UiAction
@@ -953,7 +965,6 @@ func (a *Agent) runSessionlessCommand(ctx context.Context, settings *config.Conf
 	if err != nil {
 		note = refused(ctx, err)
 	}
-	outcome := &commandOutcome{}
 	outcome.ran(command.Name, argument, note, err != nil)
 	return &agentv1.CommandResponse{
 		Outcome:  outcome.outcome,
@@ -967,7 +978,8 @@ func (a *Agent) runSessionlessCommand(ctx context.Context, settings *config.Conf
 // runSessionCommand runs a slash command bound to sessionID, deferring exclusive write ownership for read-only commands
 // unless a pre_command hook rewrites the command into a mutating one. A command whose output the caller asks to post to the session
 // as a notice writes to the session, so it is gated like any write even when the command itself is read-only.
-func (a *Agent) runSessionCommand(ctx context.Context, sessionID, line string, request *agentv1.CommandRequest) (*agentv1.CommandResponse, error) {
+func (a *Agent) runSessionCommand(ctx context.Context, sessionID, line string, request *agentv1.CommandRequest,
+	outcome *commandOutcome) (*agentv1.CommandResponse, error) {
 	r, err := a.look(ctx, request.GetProfile(), sessionID)
 	if err != nil {
 		return nil, err
@@ -999,8 +1011,8 @@ func (a *Agent) runSessionCommand(ctx context.Context, sessionID, line string, r
 	r.mu.Lock()
 	before = r.seq
 	r.mu.Unlock()
-	outcome := &commandOutcome{}
 	var uiAction *slashv1.UiAction
+	worked, unread := a.sessionDir(ctx, r)
 	r, err = a.wroteRun(ctx, r, writing{
 		text:        line,
 		known:       request.GetKnown(),
@@ -1016,13 +1028,16 @@ func (a *Agent) runSessionCommand(ctx context.Context, sessionID, line string, r
 		return nil, err
 	}
 	var queued, released bool
-	var renewed string
+	var renewed, folder string
 	if !r.reading {
 		r.mu.Lock()
 		queued = r.seq != before
 		r.mu.Unlock()
 		released = a.here(r.sessionID()) != r
 		renewed = r.renewedTo()
+		if works, err := a.sessionDir(ctx, r); err == nil && unread == nil && works != worked {
+			folder = works
+		}
 		a.touch(server.WindowID(ctx), r.sessionID())
 	}
 	return &agentv1.CommandResponse{
@@ -1034,5 +1049,6 @@ func (a *Agent) runSessionCommand(ctx context.Context, sessionID, line string, r
 		Released: released,
 		Renewed:  renewed,
 		UiAction: uiAction,
+		Folder:   folder,
 	}, nil
 }

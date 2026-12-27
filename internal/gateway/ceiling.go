@@ -48,9 +48,9 @@ func replyFileParts(text string, limit int) []string {
 // errUnfiled reports that a reply file upload was not confirmed, so the reply goes out as messages instead.
 var errUnfiled = errors.New("The chat app did not confirm the reply file upload.")
 
-// filed uploads markdown whole as a reply-<id>.md file (numbered files when it is over replyFileLimit), the caption and out's reply
-// quote, role and visibility on the first, and returns the posted message IDs. An error means an upload was not confirmed: the caller
-// then sends the reply as messages and deletes nothing, so no text is lost.
+// filed uploads markdown whole as a reply-<id>.md file (numbered files when it is over replyFileLimit), out's text and reply quote and the
+// caption on the first, and returns the posted message IDs. An error means an upload was not confirmed: the caller then sends the reply
+// as messages and deletes nothing, so no text is lost.
 func (g *Gateway) filed(ctx context.Context, link *Link, conn Connection, chat Chat, markdown string, out Outgoing) ([]string, error) {
 	if strings.TrimSpace(markdown) == "" {
 		return nil, errUnfiled
@@ -77,7 +77,7 @@ func (g *Gateway) filed(ctx context.Context, link *Link, conn Connection, chat C
 		each := Outgoing{Files: []File{{Kind: Document, Name: name, Path: path, Size: int64(len(part)), MIME: "text/markdown"}},
 			Silent: out.Silent, Role: out.Role, Private: out.Private, To: out.To}
 		if i == 0 {
-			each.Text, each.Reply, each.Mentions = link.Platform.render(fileCaption), out.Reply, out.Mentions
+			each.Text, each.Reply, each.Mentions = link.Platform.render(strings.TrimSpace(out.Text+"\n"+fileCaption)), out.Reply, out.Mentions
 		}
 		posted, err := conn.Send(ctx, chat, each)
 		if err != nil {

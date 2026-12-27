@@ -5,18 +5,21 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	securityguidanceconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/guidance"
+	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 )
 
 // TestASenderWhoMayNotLowerAProtectionDoesNotWeakenSecurityGuidance verifies that each /security-guidance change that weakens it
 // (turning it off, turning a pattern off, a response mode that stops less than the current one), in any letter case the command takes,
 // is refused to a sender who may not lower a protection (tools.GuardOf) and leaves the settings unchanged, while a change that keeps or
-// strengthens it is refused to nobody, and a request from an icebath client weakens it.
+// strengthens it is refused to nobody, and a request from an icebath client weakens it, unless its ticket does not carry CanLower.
 func TestASenderWhoMayNotLowerAProtectionDoesNotWeakenSecurityGuidance(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -78,6 +81,19 @@ func TestASenderWhoMayNotLowerAProtectionDoesNotWeakenSecurityGuidance(t *testin
 	if said, err := v.Run(guarded, from, "mode block"); err != nil || settings.GetString(securityguidanceconfig.Mode) != guidance.Block {
 		t.Errorf("/security-guidance mode block under mode first from a sender who may not lower a protection = %q, %v, want it run", said,
 			err)
+	}
+	servertest.Ticketed(t, cfg)("default", server.PurposeNativeHTTP, server.ScopeProfile, func(ctx context.Context) {
+		for _, line := range []string{"off", "rule " + rule + " off", "mode warn"} {
+			if said, err := v.Run(ctx, from, line); err == nil || !strings.Contains(err.Error(), "does not allow") {
+				t.Errorf("/security-guidance %s through a ticket without CanLower = %q, %v, want it refused", line, said, err)
+			}
+		}
+		if said, err := v.Run(ctx, from, "rules"); err != nil {
+			t.Errorf("/security-guidance rules through a ticket without CanLower = %q, %v, want it run", said, err)
+		}
+	})
+	if on, mode, off := state(); !on || mode != guidance.Block || len(off) != 0 {
+		t.Fatalf("a ticket without CanLower left guidance on %v, mode %q, rules off %v", on, mode, off)
 	}
 	for _, line := range []string{"rule " + rule + " off", "mode warn", "off"} {
 		if said, err := v.Run(ctx, from, line); err != nil {

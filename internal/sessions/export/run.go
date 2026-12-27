@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -60,17 +59,13 @@ type Request struct {
 	Raw    bool
 	// Lineage includes ancestor compaction segments for md, qmd, and trajectory exports.
 	Lineage bool
-	// Upload pushes the latest matching trace or trajectory to Hugging Face instead of writing locally.
-	Upload, Public bool
-	Token          string
+	// Upload is where the latest matching trace or trajectory goes instead of a local file, nil to write files.
+	Upload *Upload
 	// Known lists profile secret values to redact from uploads.
 	Known []string
 	// Tools and Config provide tool definitions for trajectory headers.
 	Tools  *tools.Registry
 	Config *config.Config
-	// Endpoint overrides the Hugging Face base URL; Client performs the HTTP requests.
-	Endpoint string
-	Client   *http.Client
 	// DeleteAfter removes the exported session after verifying its md/qmd file; Force overwrites existing files.
 	DeleteAfter, Force bool
 	// Output is a destination path, "-" to hand every file the export makes to Out.Print instead of writing it, or "" to write under
@@ -113,9 +108,9 @@ func Run(ctx context.Context, service Service, r Request, out Out) error {
 	switch {
 	case r.Prompts && r.Format != FormatJSONL && r.Format != FormatMD:
 		return errors.New("Prompt-only export supports only JSONL and Markdown.")
-	case r.Upload && r.Format != FormatTrace && r.Format != FormatTrajectory:
-		return errors.New("Only trace and trajectory exports can be uploaded to Hugging Face.")
-	case r.Upload:
+	case r.Upload != nil && r.Format != FormatTrace && r.Format != FormatTrajectory:
+		return errors.New("Only trace and trajectory exports can be uploaded.")
+	case r.Upload != nil:
 		return e.upload()
 	case r.Format == FormatTrace:
 		return e.trace()
@@ -144,7 +139,7 @@ func (e *run) reason(err error) error {
 var (
 	// traceFile formats per-session trace filenames.
 	traceFile = sessions.Filename{After: ".trace.jsonl"}
-	// uploadFile formats dataset session filenames for Hugging Face uploads.
+	// uploadFile formats the session filenames of uploads.
 	uploadFile = sessions.Filename{After: ".jsonl"}
 )
 
@@ -378,7 +373,7 @@ func (e *run) shared() func(text string) string {
 	return func(text string) string { return redact.Shared(text, e.r.Known...) }
 }
 
-// upload pushes a trace or trajectory for the selected session to Hugging Face.
+// upload sends a trace or trajectory for the selected session to the place r.Upload names.
 func (e *run) upload() error {
 	id, err := e.one()
 	if err != nil {
@@ -390,7 +385,7 @@ func (e *run) upload() error {
 	}
 	name, ok := uploadFile.For(id)
 	if !ok {
-		return fmt.Errorf("Session ID %s would place the file outside the dataset's sessions directory, so nothing was uploaded.", id)
+		return fmt.Errorf("Session ID %s would place the file outside the destination's sessions folder, so nothing was uploaded.", id)
 	}
 	response, err := e.service.Export(e.ctx, &sessionsv1.ExportRequest{Filter: e.ids(id), Lineage: e.r.Lineage && e.r.Format == FormatTrajectory})
 	if err != nil {
@@ -409,10 +404,10 @@ func (e *run) upload() error {
 		e.out.Line("Session "+id+" has no messages to upload.", sessions.ToneSaid)
 		return nil
 	}
-	dataset, summary := TraceDataset, "add session trace "+id
+	summary := "add session trace " + id
 	var data []byte
 	if e.r.Format == FormatTrajectory {
-		dataset, summary = TrajectoryDataset, "add session trajectory "+id
+		summary = "add session trajectory " + id
 		data, err = e.trajectoryLine(t, e.shared())
 	} else {
 		data, err = Trace(t, e.shared())
@@ -423,8 +418,7 @@ func (e *run) upload() error {
 	}
 	ctx, cancel := context.WithTimeout(e.ctx, 10*time.Minute)
 	defer cancel()
-	said, tone, err := Upload(ctx, Sending{Dataset: dataset, Path: "sessions/" + name, Summary: summary, Data: data, Public: e.r.Public,
-		Token: e.r.Token, Endpoint: e.r.Endpoint, Client: e.r.Client, Folder: e.r.Folder})
+	said, tone, err := e.r.Upload.Send(ctx, sessions.Sending{Kind: e.r.Format, Path: "sessions/" + name, Summary: summary, Data: data})
 	if err != nil {
 		return err
 	}

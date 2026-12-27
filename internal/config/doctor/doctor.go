@@ -981,16 +981,33 @@ func variables(_ context.Context, cfg *config.Config) ([]doctor.Finding, error) 
 					return said + ", so " + setting.Title + " now uses its configured value.", nil
 				}
 			default:
-				where := "the process environment"
-				if _, ok := cfg.LookupProcess(variable); !ok {
-					where = "the project .env or the profile .op.env"
-				}
-				finding.Fix = "Update or unset " + variable + " in " + where + "."
+				finding.Fix = "Update or unset " + variable + " in " + beside(cfg, variable) + "."
 			}
 			out = append(out, finding)
 		}
 	}
 	return out, nil
+}
+
+// beside says where variable, which neither a profile's .env nor a secret store sets, comes from: the process environment, a keys file a
+// plugin declares in the profile folder, or the .env beside the program.
+func beside(cfg *config.Config, variable string) string {
+	if _, ok := cfg.LookupProcess(variable); ok {
+		return "the process environment"
+	}
+	dotenv := cfg.Dotenv()
+	for _, file := range cfg.KeysFiles() {
+		// A keys file is read only while the variable it supplies is set nowhere else.
+		if set, _ := cfg.LookupProcess(file.For); set != "" || dotenv[file.For] != "" {
+			continue
+		}
+		if vars, err := config.ReadDotenv(file.Path); err == nil {
+			if _, held := vars[variable]; held {
+				return file.Path
+			}
+		}
+	}
+	return cmp.Or(config.ProjectEnvPath(), "the .env beside icebath")
 }
 
 // ghosted reports a variable in the profile .env that silently overrides a different value the settings file stores for the same

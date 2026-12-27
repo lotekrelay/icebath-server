@@ -131,6 +131,7 @@ func Register(registry *gateway.Registry, hosts *Hosts) {
 		Title:       "Telegram",
 		About:       "Your Telegram bot",
 		VoiceFormat: "ogg",
+		AudioLimit:  sendLimit,
 		Limit:       messageLimit,
 		Measure:     markup.UTF16,
 		Render:      render,
@@ -162,6 +163,7 @@ func Register(registry *gateway.Registry, hosts *Hosts) {
 		},
 		SharedThreads: true,
 	})
+	registry.Register(gateway.Preparation{App: telegramconfig.Name, Build: material})
 }
 
 // bot manages a profile's Telegram Bot API connection.

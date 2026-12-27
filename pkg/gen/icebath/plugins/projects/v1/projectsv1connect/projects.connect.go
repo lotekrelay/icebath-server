@@ -49,8 +49,6 @@ const (
 	ProjectServiceEnterProcedure = "/icebath.plugins.projects.v1.ProjectService/Enter"
 	// ProjectServiceBindProcedure is the procedure name of the ProjectService's Bind RPC.
 	ProjectServiceBindProcedure = "/icebath.plugins.projects.v1.ProjectService/Bind"
-	// ProjectServiceCommandProcedure is the procedure name of the ProjectService's Command RPC.
-	ProjectServiceCommandProcedure = "/icebath.plugins.projects.v1.ProjectService/Command"
 	// ProjectServiceTreeProcedure is the procedure name of the ProjectService's Tree RPC.
 	ProjectServiceTreeProcedure = "/icebath.plugins.projects.v1.ProjectService/Tree"
 	// ProjectServiceSessionsProcedure is the procedure name of the ProjectService's Sessions RPC.
@@ -162,14 +160,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	projectServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_projects_v1_projects_proto.Services().ByName("ProjectService").Methods().ByName("Command"),
-			Procedure:        ProjectServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	projectServiceTreeSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -253,9 +243,6 @@ type ProjectServiceClient interface {
 	Enter(context.Context, *v1.EnterRequest) (*v1.ChangeResponse, error)
 	// Associates or disassociates a task board with a project.
 	Bind(context.Context, *v1.BindRequest) (*v1.ChangeResponse, error)
-	// Executes a /projects slash command and returns its output. A request sent again with the same request_id gets the first answer and
-	// does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Builds the tree of projects, repositories, lanes, and sessions, optionally paging each project's sessions.
 	Tree(context.Context, *v1.TreeRequest) (*v1.TreeResponse, error)
 	// Returns one project's tree node with every lane filled, paged with a cursor when a page size or cursor is given.
@@ -310,9 +297,6 @@ type ProjectServiceHandler interface {
 	Enter(context.Context, *v1.EnterRequest) (*v1.ChangeResponse, error)
 	// Associates or disassociates a task board with a project.
 	Bind(context.Context, *v1.BindRequest) (*v1.ChangeResponse, error)
-	// Executes a /projects slash command and returns its output. A request sent again with the same request_id gets the first answer and
-	// does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Builds the tree of projects, repositories, lanes, and sessions, optionally paging each project's sessions.
 	Tree(context.Context, *v1.TreeRequest) (*v1.TreeResponse, error)
 	// Returns one project's tree node with every lane filled, paged with a cursor when a page size or cursor is given.
@@ -344,7 +328,6 @@ func RegisterProjectServiceHandler(server *connect.Server, svc ProjectServiceHan
 		connect.Method{Spec: projectServiceUseSpec(), Handler: adapter.use},
 		connect.Method{Spec: projectServiceEnterSpec(), Handler: adapter.enter},
 		connect.Method{Spec: projectServiceBindSpec(), Handler: adapter.bind},
-		connect.Method{Spec: projectServiceCommandSpec(), Handler: adapter.command},
 		connect.Method{Spec: projectServiceTreeSpec(), Handler: adapter.tree},
 		connect.Method{Spec: projectServiceSessionsSpec(), Handler: adapter.sessions},
 		connect.Method{Spec: projectServiceLocateSpec(), Handler: adapter.locate},
@@ -403,10 +386,6 @@ func (UnimplementedProjectServiceHandler) Enter(context.Context, *v1.EnterReques
 
 func (UnimplementedProjectServiceHandler) Bind(context.Context, *v1.BindRequest) (*v1.ChangeResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.projects.v1.ProjectService.Bind is not implemented")
-}
-
-func (UnimplementedProjectServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.projects.v1.ProjectService.Command is not implemented")
 }
 
 func (UnimplementedProjectServiceHandler) Tree(context.Context, *v1.TreeRequest) (*v1.TreeResponse, error) {
@@ -528,14 +507,6 @@ func (c *projectServiceClient) Enter(ctx context.Context, req *v1.EnterRequest) 
 func (c *projectServiceClient) Bind(ctx context.Context, req *v1.BindRequest) (*v1.ChangeResponse, error) {
 	var res v1.ChangeResponse
 	if err := c.client.CallUnary(ctx, projectServiceBindSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *projectServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, projectServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -729,18 +700,6 @@ func (h projectServiceHandler) bind(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	res, err := h.svc.Bind(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h projectServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

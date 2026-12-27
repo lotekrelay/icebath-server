@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/appserver"
 	codexappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
@@ -350,8 +352,8 @@ func (c *Codex) reaching(cfg *config.Config, route provider.Route) (reach, error
 	} else if spec, ok := c.providers.RouteSpec(route); ok {
 		native = spec.Mode
 	}
-	if format, refused := Unreachable(native); refused {
-		return reach{}, fmt.Errorf("Codex only supports the OpenAI Responses API, while %s uses %s. "+
+	if format, refused := c.Unreachable(native); refused {
+		return reach{}, fmt.Errorf("Codex only supports the OpenAI Responses API, while %s uses the %s format. "+
 			"Choose another API mode in /providers, or set /settings codex_app.signin to Codex account.", route.Provider, format)
 	}
 	if account := chatGPTAccount(route.APIKey); account != "" {
@@ -366,10 +368,19 @@ func (c *Codex) reaching(cfg *config.Config, route provider.Route) (reach, error
 			route.Provider)
 	}
 	made := map[string]any{"name": cmp.Or(route.Provider, ownProvider), "base_url": strings.TrimRight(route.BaseURL, "/"), "wire_api": "responses"}
-	if len(route.Headers) > 0 {
+	added := http.Header{}
+	for name, value := range route.Headers {
+		added.Set(name, value)
+	}
+	spec, _ := c.providers.RouteSpec(route)
+	// Codex sends the requests itself, so it gets the headers icebath would add. Its thread serves as the affinity key.
+	if err := transport.Extra(added, cfg, spec, route, cfg.View(providerconfig.Key).View(route.Provider), ""); err != nil {
+		return reach{}, err
+	}
+	if len(added) > 0 {
 		headers := map[string]any{}
-		for name, value := range route.Headers {
-			headers[name] = value
+		for name := range added {
+			headers[name] = added.Get(name)
 		}
 		made["http_headers"] = headers
 	}

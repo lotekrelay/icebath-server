@@ -39,15 +39,11 @@ func (c checks) Checks(*config.Config) []doctor.Check {
 // keep returns a repair function that reconciles profile subscriptions immediately.
 func (c checks) keep(cfg *config.Config) func(ctx context.Context) (string, error) {
 	return func(ctx context.Context) (string, error) {
-		upkept, err := c.graph.Keep(ctx, cfg, false)
+		upkept, err := c.graph.Keep(ctx, cfg, "", false)
 		if err != nil {
 			return "", err
 		}
-		said := "Created " + strs.Count(len(upkept.Made), "subscription") + " and renewed " + strs.Count(len(upkept.Renewed), "subscription") + "."
-		if len(upkept.Problems) > 0 {
-			said += " " + strings.Join(upkept.Problems, " ")
-		}
-		return said, nil
+		return upkept.Said(false), nil
 	}
 }
 

@@ -62,11 +62,14 @@ func (a Additions) Values() url.Values {
 	return out
 }
 
+// signedPrefix starts the names of the headers that belong to an AWS request signature.
+const signedPrefix = "x-amz-"
+
 // controlled lists transport-managed HTTP headers that custom headers cannot override.
 var controlled = sync.OnceValue(func() map[string]bool {
 	return map[string]bool{"content-type": true, "content-length": true, "content-encoding": true, "transfer-encoding": true,
 		"accept-encoding": true, "host": true, "connection": true, "keep-alive": true, "upgrade": true, "te": true, "trailer": true, "expect": true,
-		"accept": true, "anthropic-version": true, "x-amz-date": true, "x-amz-security-token": true, "x-amz-content-sha256": true}
+		"accept": true, "anthropic-version": true}
 })
 
 // credentialHeaders lists headers used for request authentication, which custom headers can set only without a provider account key.
@@ -139,7 +142,7 @@ func (h KeyHeader) Set(header http.Header, key string) {
 // Controlled reports whether name is a transport-managed header or a credential header when the request already has an API key.
 func Controlled(name string, keyed bool) bool {
 	lower := strings.ToLower(strings.TrimSpace(name))
-	return controlled()[lower] || keyed && credentialHeaders()[lower]
+	return controlled()[lower] || strings.HasPrefix(lower, signedPrefix) || keyed && credentialHeaders()[lower]
 }
 
 // refusal returns an explanation when an added header is omitted, or empty if the header is allowed.
@@ -150,7 +153,7 @@ func refusal(name, from string, keyed bool) string {
 		return name + " from " + from + " is omitted because icebath sets the API version."
 	case lower == "accept":
 		return name + " from " + from + " is omitted because icebath sets the response format."
-	case strings.HasPrefix(lower, "x-amz-"):
+	case strings.HasPrefix(lower, signedPrefix):
 		return name + " from " + from + " is omitted because it is part of icebath's AWS request signature."
 	case controlled()[lower]:
 		return name + " from " + from + " is omitted because icebath sets it from the request body and connection."
@@ -354,6 +357,24 @@ func (s Spec) additional(settings config.View, base string, keyed, signed, oauth
 		return out, nil
 	}
 	out.Query = query
+	return out, nil
+}
+
+// HeadersIn returns the headers of table, a header setting that applies to every provider, sorted by name. It leaves out the headers
+// icebath controls and refuses a header HTTP cannot carry. From is the setting's name in error messages.
+func HeadersIn(table any, from string, keyed bool) ([]Added, error) {
+	values, _ := table.(map[string]any)
+	var out []Added
+	for _, name := range slices.Sorted(maps.Keys(values)) {
+		if values[name] == nil || Controlled(name, keyed) {
+			continue
+		}
+		trimmed, value := strings.TrimSpace(name), cast.ToString(values[name])
+		if why := malformed(trimmed, value, "the header "+name+" in "+from); why != "" {
+			return nil, fmt.Errorf("%s Fix it in /settings.", why)
+		}
+		out = append(out, Added{Name: trimmed, Value: value, From: from})
+	}
 	return out, nil
 }
 

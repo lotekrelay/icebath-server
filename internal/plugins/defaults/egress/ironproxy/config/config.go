@@ -3,8 +3,12 @@ package config
 import (
 	"net/netip"
 	"slices"
+	"strings"
 	"sync"
 
+	"github.com/spf13/cast"
+
+	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/web"
 )
 
@@ -14,9 +18,9 @@ const (
 	Enabled = Key + ".enabled"
 	// Enforce blocks Docker sandbox startup when the proxy is not ready.
 	Enforce = Key + ".enforce_on_docker"
-	// Source specifies the credential source for injected keys: env or bitwarden.
+	// Source is where the injected keys come from: FromEnv or the name of a secret store.
 	Source = Key + ".credential_source"
-	// Fallback lets startup fall back to environment variables when a key is missing from Bitwarden.
+	// Fallback lets startup fall back to environment variables when a key is missing from the secret store.
 	Fallback    = Key + ".allow_env_fallback"
 	AutoInstall = Key + ".auto_install"
 	TunnelPort  = Key + ".tunnel_port"
@@ -43,10 +47,22 @@ var DefaultDeny = sync.OnceValue(func() []string {
 	return out
 })
 
-// Credential sources supported by the proxy.
+// FromEnv is the credential source that reads the keys from the profile's environment. Every other source is the name of a secret store.
+const FromEnv = "env"
+
+// SourceOf returns the written credential source for cfg's profile, with variables read. A store the profile no longer has stays named, so
+// that its keys are never taken from somewhere else without a word.
+func SourceOf(cfg *config.Config) string {
+	if source := strings.ToLower(strings.TrimSpace(cast.ToString(cfg.Expanded(cfg.Written(Source))))); source != "" {
+		return source
+	}
+	return FromEnv
+}
+
+// Service is the key proxies' runner service, and Unit is the name for a profile's proxy among its units.
 const (
-	FromEnv       = "env"
-	FromBitwarden = "bitwarden"
+	Service = "key-proxy"
+	Unit    = "proxy"
 )
 
 // DefaultTunnelPort is the default proxy tunnel port (plain HTTP uses port+1, management uses port+2).

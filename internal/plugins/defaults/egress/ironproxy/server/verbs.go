@@ -2,12 +2,16 @@ package server
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
+	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath/v2/internal/secrets"
 	egressv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1"
 )
 
-// Verbs runs the key proxy actions /egress offers, through the code EgressService runs for the same RPCs.
+// Verbs runs the key proxy actions for /egress and for the runner service's units, through the same code as EgressService.
 type Verbs struct {
 	service *service
 }
@@ -18,6 +22,35 @@ type Turned struct {
 	Lines []*egressv1.TurnLine
 	// Done is how the turn ended.
 	Done *egressv1.TurnDone
+}
+
+// Started is how a start of the proxy went: the process that runs, or why the start checks did not let it start.
+type Started struct {
+	PID, Port int
+	// Listening is whether the proxy accepts connections already.
+	Listening bool
+	// Refusal is why the start checks refused, and Hint what to do about it.
+	Refusal, Hint string
+	// Notes are what the credential source had to say.
+	Notes []string
+}
+
+// acted words how a start went after done, what was done before it.
+func (s Started) acted(done string) runner.Acted {
+	acted := runner.Acted{Done: done, Refusal: s.Refusal, Hint: s.Hint, Notes: s.Notes}
+	if s.Refusal != "" {
+		acted.Refusal = "The key proxy did not start. " + s.Refusal
+		return acted
+	}
+	state := "listening"
+	if !s.Listening {
+		state = "not listening yet"
+	}
+	if done != "" {
+		acted.Done += " "
+	}
+	acted.Done += fmt.Sprintf("The key proxy is running as process %d on port %d and is %s.", s.PID, s.Port, state)
+	return acted
 }
 
 // Turn turns key hiding on or off for cfg as request asks, running setup, rotation or a source change on the way, and collects what
@@ -45,19 +78,54 @@ func (v *Verbs) Status(ctx context.Context, cfg *config.Config) *egressv1.Status
 	return v.service.status(ctx, cfg)
 }
 
-// Start starts the key proxy of cfg once its start checks pass, answering their refusal and hint otherwise.
-func (v *Verbs) Start(ctx context.Context, cfg *config.Config) (*egressv1.StartResponse, error) {
-	return v.service.start(ctx, cfg)
+// Holds reports whether a control verb lowers a protection: stopping the proxy, for good or for a restart, leaves Docker sandboxes
+// without it while it does not run.
+func Holds(verb string) bool {
+	return verb == runner.VerbDown || verb == runner.VerbRestart
 }
 
-// Stop stops the key proxy of cfg and reports whether one was running.
-func (v *Verbs) Stop(cfg *config.Config) (bool, error) {
-	return v.service.stop(context.Background(), cfg)
+// Start starts the key proxy of cfg once its start checks pass, answering their refusal and hint otherwise.
+func (v *Verbs) Start(ctx context.Context, cfg *config.Config) (runner.Acted, error) {
+	started, err := v.service.start(ctx, cfg)
+	if err != nil {
+		return runner.Acted{}, err
+	}
+	return started.acted(""), nil
+}
+
+// Stop stops the key proxy of cfg and says whether one was running.
+func (v *Verbs) Stop(ctx context.Context, cfg *config.Config) (runner.Acted, error) {
+	stopped, err := v.service.stop(ctx, cfg)
+	switch {
+	case err != nil:
+		return runner.Acted{}, err
+	case stopped:
+		return runner.Acted{Done: "Stopped the key proxy. While " + ironconfig.Enforce + " is on, Docker sandboxes cannot start until it " +
+			"runs again."}, nil
+	}
+	return runner.Acted{Done: "The key proxy is not running."}, nil
 }
 
 // Restart stops the key proxy of cfg and starts it again, so it reads changed API keys.
-func (v *Verbs) Restart(ctx context.Context, cfg *config.Config) (*egressv1.RestartResponse, error) {
-	return v.service.restart(ctx, cfg)
+func (v *Verbs) Restart(ctx context.Context, cfg *config.Config) (runner.Acted, error) {
+	stopped, started, err := v.service.restart(ctx, cfg)
+	if err != nil {
+		return runner.Acted{}, err
+	}
+	done := ""
+	if stopped {
+		done = "Stopped the key proxy."
+	}
+	return started.acted(done), nil
+}
+
+// Stores returns the secret stores the proxy of cfg can take the keys from.
+func (v *Verbs) Stores(cfg *config.Config) []secrets.Spec {
+	var out []secrets.Spec
+	for _, store := range v.service.secrets.Host().Ordered(cfg) {
+		out = append(out, store.Spec())
+	}
+	return out
 }
 
 // Reload asks the running key proxy of cfg to read its rules again without dropping connections.

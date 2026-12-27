@@ -7,8 +7,10 @@ import "icebath/options/v1/options.proto";
 
 // Manages messaging platform access control for a profile: pending pairing codes, approved users, and blocked users.
 service AccessService {
-  // Lists configured messaging apps with access policies, pending pairing codes, approved users, and blocked users.
+  // Lists configured messaging apps with access policies, pending pairing codes, approved users, accounts a messaging app links itself,
+  // and blocked users.
   rpc List(ListRequest) returns (ListResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Approves a pending pairing request by ID on a platform or by verification code across platforms. A request sent again with the same
@@ -28,9 +30,10 @@ service AccessService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Revokes a user's platform access from approved lists and platform-specific configuration lists. A request sent again with the same
-  // request_id gets the first answer and does nothing twice.
+  // Revokes a user's platform access from approved lists and platform-specific configuration lists, and removes the user's account from
+  // every messaging app that links it itself. A request sent again with the same request_id gets the first answer and does nothing twice.
   rpc Revoke(PersonRequest) returns (RevokeResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
   // Permanently blocks a user on a platform, overriding any allowlist entries. A request sent again with the same request_id gets the
@@ -88,6 +91,8 @@ enum Origin {
   ORIGIN_SHARED = 3;
   // Added by the owner directly with Add, by platform user ID and without a pairing code.
   ORIGIN_ADDED = 4;
+  // Linked by a messaging app that keeps its own record of who reaches the agent, which Person.through names.
+  ORIGIN_LINKED = 5;
 }
 
 // Approved or blocked user on a messaging platform.
@@ -98,9 +103,11 @@ message Person {
   string user = 2;
   string name = 3;
   repeated string aliases = 4;
-  // Approval or block timestamp; unset for config-based allowlist entries.
+  // Approval, link or block timestamp. Unset for config-based allowlist entries, and for a link when its app does not report the time.
   google.protobuf.Timestamp at = 5;
   Origin origin = 6;
+  // Name of the messaging app that links the account and carries its messages, for ORIGIN_LINKED. Empty otherwise.
+  string through = 7;
 }
 
 message ListRequest {
@@ -111,11 +118,14 @@ message ListRequest {
 message ListResponse {
   repeated App apps = 1;
   repeated Pairing pending = 2;
-  // Approved users: manually approved entries followed by config allowlist entries.
+  // Approved users: manually approved entries, then accounts messaging apps link, then config allowlist entries.
   repeated Person approved = 3;
   repeated Person blocked = 4;
   // Pairing code TTL in seconds.
   int64 lifetime = 5;
+  // Why icebath could not read the accounts that a messaging app links itself, one sentence for each app. The approved list leaves those
+  // accounts out.
+  repeated string problems = 6;
 }
 
 message ApproveRequest {
@@ -167,6 +177,10 @@ message RevokeResponse {
   repeated string settings = 2;
   // Explanation if the user still retains access via another rule, or empty if fully revoked.
   string still = 3;
+  // Names of the messaging apps that had linked the user's account and removed that link.
+  repeated string links = 4;
+  // Why icebath could not ask a messaging app whether it links the user's account, one sentence for each app. A link may remain there.
+  repeated string problems = 5;
 }
 
 message ClearRequest {

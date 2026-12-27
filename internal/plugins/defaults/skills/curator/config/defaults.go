@@ -4,15 +4,16 @@ import (
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
 )
 
 func Register(cfg *config.Config) {
 	cfg.Register(config.Sections{{
-		Key:   Key,
-		Title: "Curator",
-		About: "Maintain agent-created skills",
-		Group: config.GroupAbilities,
-		Order: 61,
+		Key:    Key,
+		Parent: skillsconfig.Key,
+		Title:  "Curator",
+		About:  "Maintain agent-created skills",
+		Order:  20,
 		Settings: []config.Setting{
 			{Key: Enabled, Title: "Enabled", About: "Automatically maintain skills while you are inactive.", Default: true, Slash: "curator"},
 			{Key: Every, Title: "Interval", About: "Time between automatic runs.", Default: 7 * 24 * time.Hour, Unit: time.Hour,

@@ -1,9 +1,18 @@
 package gateway
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
+	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -12,7 +21,9 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath/v2/internal/packages"
 	discordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/config"
+	discordpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/packages"
 )
 
 // offline creates a test bot with pre-populated guild, channel, and DM state without dialing Discord.
@@ -235,5 +246,188 @@ func TestLinksMarksAndRefusals(t *testing.T) {
 		if got := downNotice().MatchString(text); got != want {
 			t.Errorf("downNotice().MatchString(%q) = %t, want %t", text, got, want)
 		}
+	}
+}
+
+// TestDiscordMaterial verifies the Discord bot's setup material. The invite link has the application the token belongs to. The menu has at
+// most 100 commands with names Discord takes, and gives the reason for every command it leaves out. A profile without a menu does not list
+// any commands. Only the bot's public ID is shown from the token.
+func TestDiscordMaterial(t *testing.T) {
+	const id = "123456789012345678"
+	secret := "hidden." + strings.Repeat("Z", 38)
+	setup := gatewaytest.Material(t, func(registry *gateway.Registry) { Register(registry, nil, nil, nil, nil) }, discordconfig.Register,
+		map[string]any{discordconfig.Token: base64.RawURLEncoding.EncodeToString([]byte(id)) + "." + secret},
+		append(gatewaytest.Commands("no spaces", strings.Repeat("long", 10)), gatewaytest.Numbered(110)...)...)
+	made := setup.Made("discord", nil)
+	if len(made.Files) > 0 || made.Values[optionApplication] != id || !gatewaytest.Said(made, "client_id="+id+"&") {
+		t.Errorf("material = %+v, want an invite link for the bot's application without a file", made)
+	}
+	named := regexp.MustCompile(`^[a-z0-9_-]{1,32}$`)
+	if len(made.Commands) != mostCommands {
+		t.Errorf("the menu has %d commands, want 100", len(made.Commands))
+	}
+	for _, command := range made.Commands {
+		if !named.MatchString(command.Name) || command.About == "" || len(command.About) > commandHelp {
+			t.Errorf("command %+v does not fit in Discord's limits", command)
+		}
+	}
+	for name, left := range map[string]bool{"no spaces": true, strings.Repeat("long", 10): false, "cmd001": false, "cmd110": true} {
+		if why := gatewaytest.LeftOut(made, name); (why != "") != left || left && !strings.Contains(why, "at most 100 commands") {
+			t.Errorf("%s is left out because %q, want it left out %t", name, why, left)
+		}
+	}
+	gatewaytest.Secretless(t, made, secret)
+	if made := setup.Made("discord", map[string]string{optionApplication: "42"}); !gatewaytest.Said(made, "client_id=42&") {
+		t.Errorf("steps = %q, want the invite link for the given application", made.Steps)
+	}
+
+	setup.Set(discordconfig.CommandSync, discordconfig.SyncOff)
+	if made := setup.Made("discord", nil); len(made.Commands)+len(made.LeftOut) > 0 || !gatewaytest.Said(made, "Command sync in /settings discord is off") {
+		t.Errorf("material with command sync off = %+v, want the reason without any commands", made)
+	}
+	setup.Set(discordconfig.Token, "")
+	if made := setup.Made("discord", nil); !gatewaytest.Said(made, "in place of APPLICATION_ID") {
+		t.Errorf("steps without a token = %q, want how to complete the invite link", made.Steps)
+	}
+}
+
+// directory answers the requests a session makes with a status and a JSON body.
+type directory func(path string, query url.Values) (int, string)
+
+func (d directory) RoundTrip(request *http.Request) (*http.Response, error) {
+	status, body := d(strings.TrimPrefix(request.URL.Path, "/api/v9"), request.URL.Query())
+	return &http.Response{StatusCode: status, Status: http.StatusText(status), Header: http.Header{"Content-Type": {"application/json"}},
+		Body: io.NopCloser(strings.NewReader(body)), Request: request}, nil
+}
+
+// TestDiscordMentionee verifies that a member of the server is found by user ID, by a mention in Discord's notation, by username and by
+// server name, and by display name on any member list page, that a role, a stranger's ID and a name two members share find nobody, that a
+// bot which may not read the member list still finds by username, and that a direct chat has the people in it.
+func TestDiscordMentionee(t *testing.T) {
+	const ada = `{"nick":"Countess","roles":["r1"],"user":{"id":"7","username":"ada","global_name":"Ada L"}}`
+	crowd := make([]string, searched)
+	for i := range crowd {
+		id := strconv.Itoa(1000 + i)
+		crowd[i] = `{"user":{"id":"` + id + `","username":"member` + id + `"}}`
+	}
+	listed := true
+	b, _ := offline(t, nil)
+	b.session.Client = &http.Client{Transport: directory(func(path string, query url.Values) (int, string) {
+		switch path {
+		case "/guilds/g/members/7":
+			return http.StatusOK, ada
+		case "/guilds/g/members/50":
+			return http.StatusForbidden, `{"code":50001,"message":"Missing Access"}`
+		case "/guilds/g/members/search":
+			switch strings.ToLower(query.Get("query")) {
+			case "ada", "countess":
+				return http.StatusOK, "[" + ada + "]"
+			case "sam":
+				return http.StatusOK, `[{"nick":"Sam","user":{"id":"8","username":"sam_one"}},{"nick":"Sam","user":{"id":"9","username":"sam_two"}}]`
+			}
+			return http.StatusOK, "[]"
+		case "/guilds/g/members":
+			switch {
+			case !listed:
+				return http.StatusForbidden, `{"code":50001,"message":"Missing Access"}`
+			case query.Get("after") == "":
+				return http.StatusOK, "[" + strings.Join(crowd, ",") + "]"
+			case query.Get("after") == "1999":
+				return http.StatusOK, `[{"user":{"id":"2000","username":"gh","global_name":"Grace"}}]`
+			}
+			return http.StatusOK, "[]"
+		case "/channels/gone":
+			return http.StatusNotFound, `{"code":10003,"message":"Unknown Channel"}`
+		}
+		return http.StatusNotFound, `{"code":10007,"message":"Unknown Member"}`
+	})}
+	server, thread := gateway.Chat{ID: "c", Kind: gateway.Channel, Scope: "g"}, gateway.Chat{ID: "c", Kind: gateway.Channel, Thread: "t"}
+	finds := func(place gateway.Chat, who, id, name string) {
+		t.Helper()
+		if person, err := b.Mentionee(t.Context(), place, who); err != nil || person.ID != id || person.Name != name {
+			t.Errorf("Mentionee(%q) in %s = %+v, %v, want %q called %q", who, place.ID, person, err, id, name)
+		}
+	}
+	for _, who := range []string{"7", "<@7>", " <@!7> ", "@ada", "countess"} {
+		finds(server, who, "7", "Countess")
+		finds(thread, who, "7", "Countess")
+	}
+	finds(server, "Grace", "2000", "Grace")
+	finds(server, "404", "", "")
+	finds(server, "<@&5>", "", "")
+	finds(server, "Sam", "", "")
+	finds(server, "@sam_two", "", "")
+	for place, who := range map[gateway.Chat]string{server: "50", {ID: "gone"}: "ada"} {
+		person, err := b.Mentionee(t.Context(), place, who)
+		if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+			t.Errorf("Mentionee(%q) in %s = %+v, %v, want Discord's refusal", who, place.ID, person, err)
+		}
+	}
+	listed = false
+	finds(server, "@ada", "7", "Countess")
+	finds(server, "Grace", "", "")
+
+	if err := session(b).State.ChannelAdd(&discordgo.Channel{ID: "dm", Type: discordgo.ChannelTypeDM,
+		Recipients: []*discordgo.User{{ID: "7", Username: "ada", GlobalName: "Ada L"}}}); err != nil {
+		t.Fatal(err)
+	}
+	direct := gateway.Chat{ID: "dm", Kind: gateway.Direct}
+	for _, who := range []string{"<@7>", "7", "ada", "ada l"} {
+		finds(direct, who, "7", "Ada L")
+	}
+	finds(direct, "Grace", "", "")
+}
+
+// TestLibdaveIsDeclaredForEveryComputer verifies that the library for Discord voice calls comes from the release of its pinned version with
+// a digest and a size on every system Discord builds it for, that the others say why there is none, that no update moves it off the version
+// icebath knows, and that the installed library stays where the archive has it and becomes executable.
+func TestLibdaveIsDeclaredForEveryComputer(t *testing.T) {
+	var host *packages.Packages
+	gatewaytest.Config(t, func(cfg *config.Config) {
+		discordconfig.Register(cfg)
+		host = packages.New(cfg)
+	}, nil)
+	discordpackages.Register(&host.Registry)
+	p, err := host.Package(discordpackages.Libdave)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Optional || !p.OffPath || p.Internal || p.Section != discordconfig.Key || p.Latest != nil || p.Pin.Version == "" {
+		t.Errorf("libdave = %+v, want an optional pinned library off PATH without newer versions", p)
+	}
+	digest := regexp.MustCompile(`^[0-9a-f]{64}$`)
+	for _, target := range append(slices.Clone(packages.Targets), packages.AndroidTargets...) {
+		built, why := p.Pin.For(target), p.Missing(target)
+		if packages.OnAndroid(target) {
+			if len(built) > 0 || why != "Discord does not publish libdave for Android" {
+				t.Errorf("libdave for %s is %v and missing because %q, want it missing on Android", target, built, why)
+			}
+			continue
+		}
+		if why != "" {
+			if target != "win32-arm64" || len(built) > 0 {
+				t.Errorf("libdave for %s is %v and missing because %q", target, built, why)
+			}
+			continue
+		}
+		if len(built) != 1 || !strings.HasPrefix(built[0].URL, "https://github.com/discord/libdave/releases/download/v"+p.Pin.Version+"/") ||
+			!digest.MatchString(built[0].SHA256) || built[0].Size <= 0 {
+			t.Errorf("libdave for %s is pinned to %+v, want one archive of version %s with its digest and size", target, built, p.Pin.Version)
+		}
+	}
+
+	dir := t.TempDir()
+	library := filepath.Join(dir, "lib", "libdave.so")
+	if err := os.MkdirAll(filepath.Dir(library), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(library, []byte("library"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Stage(&packages.Build{Dir: dir, Target: "linux-x64"}); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(library); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o755 {
+		t.Errorf("installed library = %v, %v, want it kept in lib and executable", info, err)
 	}
 }

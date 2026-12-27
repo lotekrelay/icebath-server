@@ -49,6 +49,8 @@ const (
 	Clamped  = "clamped"
 	Idle     = "idle"
 	Released = "released"
+	// Asked labels models that a user unloaded.
+	Asked = "asked"
 )
 
 // Loader manages LM Studio model preloading, per-model serialization, and idle unloading.
@@ -63,11 +65,14 @@ type Loader struct {
 	held map[string]*instance
 	// Load and unload counters by outcome.
 	loads, unloads map[string]int
+	// User-requested loads, oldest first, and a channel that closes each time a load changes. A new channel then replaces it.
+	jobs    []*job
+	changed chan struct{}
 }
 
 func New(providers *provider.Registry) *Loader {
 	return &Loader{providers: providers, loaded: map[string]time.Time{}, loading: map[string]*sync.Mutex{}, held: map[string]*instance{},
-		loads: map[string]int{}, unloads: map[string]int{}}
+		loads: map[string]int{}, unloads: map[string]int{}, changed: make(chan struct{})}
 }
 
 // settings returns the LM Studio provider instance's configuration view.
@@ -145,7 +150,7 @@ func (l *Loader) Prepare(ctx context.Context, cfg *config.Config, route provider
 	if l.fresh(key) {
 		return route, nil
 	}
-	s := &server{root: root, shown: lmstudiomodels.Root(route.Shown()), key: route.APIKey, form: route.ModelsKeyForm(), env: cfg.Getenv}
+	s := l.server(cfg, route)
 	said := false
 	wait := func(text string) {
 		said = said || text != ""
@@ -382,8 +387,9 @@ func (l *Loader) released(key, why string) {
 	l.unloads[why]++
 }
 
-// Close unloads all managed instances that have an idle timeout configured.
+// Close stops user-requested loads and unloads all managed instances that have an idle timeout configured.
 func (l *Loader) Close() error {
+	l.halt()
 	l.mu.Lock()
 	held := maps.Clone(l.held)
 	l.mu.Unlock()

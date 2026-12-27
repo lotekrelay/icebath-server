@@ -6,6 +6,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/doctor"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/monitoring"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/runner"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/security"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/server"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/status"
@@ -18,7 +19,7 @@ func Register(registries *plugins.Registries) {
 	batches := server.Register(registries.Server, registries.Config, registries.Runner.Host(), registries.Tools, registries.Terminal.Host(),
 		registries.Trajectories)
 	verbs := server.NewVerbs(batches)
-	registerRunner(registries.Runner, batches)
+	runner.Register(registries.Runner, batches)
 	registerProfile(registries.Profile, batches)
 	registerSlash(registries.Slash, verbs)
 	api.Register(registries.API, batches, verbs)

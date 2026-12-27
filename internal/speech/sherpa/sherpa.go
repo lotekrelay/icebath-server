@@ -5,71 +5,45 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
 
+	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/packages"
 	"github.com/lotekrelay/icebath/v2/internal/speech"
 	"github.com/lotekrelay/icebath/v2/internal/speech/native"
+	speechpackages "github.com/lotekrelay/icebath/v2/internal/speech/packages"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
 )
 
-// Version is the pinned sherpa-onnx release version.
-const Version = "1.13.8"
-
-const releaseBase = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v" + Version + "/sherpa-onnx-v" + Version + "-"
-
-// archives maps target platforms to pinned CPU library archives.
-var archives = sync.OnceValue(func() map[string]speech.Asset {
-	return map[string]speech.Asset{
-		"linux/amd64":   {Name: "linux-x64-shared-lib.tar.bz2", Size: 9816899, SHA256: "3892d184be41027e18165e67f549cd4e4cdd8dcd73ac5579e97afd55e14e30b6"},
-		"linux/arm64":   {Name: "linux-aarch64-shared-cpu-lib.tar.bz2", Size: 12595068, SHA256: "fb98b80628a383909bf83626daca2e0d0ffc93bf1f7d222eaaa4282b388f072f"},
-		"linux/riscv64": {Name: "linux-riscv64-shared.tar.bz2", Size: 15092445, SHA256: "56c379bdea52a785bd590ac7d4a70fc6806015375a014b957a0627e3bea628e5"},
-		"darwin/arm64":  {Name: "osx-arm64-shared-lib.tar.bz2", Size: 8773198, SHA256: "ae77050cdae565496059d96f5ab33d77b397a0864282a4e4a26e3b3b3effb948"},
-		"darwin/amd64":  {Name: "osx-x64-shared-lib.tar.bz2", Size: 10014197, SHA256: "0f88371565a06372889c76266e253abd1b415fcc6f98232cabd968933efb0711"},
-		"windows/amd64": {Name: "win-x64-shared-MT-Release-lib.tar.bz2", Size: 8032957, SHA256: "b8eedf41bd6d3779218887b48367bb7a3ece5aaa7667f01f69ee823a12b0a9e7"},
-		"windows/arm64": {Name: "win-arm64-shared-MT-Release-lib.tar.bz2", Size: 7622849, SHA256: "22cd2b2b5e35c1132abc74a91ee77f683645437382617af6a4bd5818b9c509f4"},
-		"android/arm64": {Name: "android-aarch64-termux-shared.tar.bz2", Size: 16451109, SHA256: "ad7bac42adc6295293fe6d36475936afb227cdc757cf293c02a706f6aca4e0a2"},
-	}
-})
-
-// gpuArchives maps target platforms to pinned CUDA 12 library archives.
-var gpuArchives = sync.OnceValue(func() map[string]speech.Asset {
-	return map[string]speech.Asset{
-		"linux/amd64": {Name: "cuda-12.x-cudnn-9.x-onnxruntime1.28.2-linux-x64-gpu.tar.bz2", Size: 393010348,
-			SHA256: "2132af1ae8c84c84f86ac091e4311839287851d2bf5e660332ebce3898a1e0b2"},
-		"windows/amd64": {Name: "cuda-12.x-cudnn-9.x-onnxruntime1.28.2-win-x64-cuda.tar.bz2", Size: 595017373,
-			SHA256: "066c5b54dbafaa1388001a9c9837ac1374dbba6d6678f193ca06aa0d8e94d8c3"},
-	}
-})
-
-func archive(gpu bool) (speech.Asset, bool) {
-	table := archives()
+// named returns the packages host's program for the CPU library, or for the GPU library.
+func named(gpu bool) string {
 	if gpu {
-		table = gpuArchives()
+		return speechpackages.SherpaGPU
 	}
-	asset, ok := table[runtime.GOOS+"/"+runtime.GOARCH]
-	if !ok {
-		return speech.Asset{}, false
+	return speechpackages.SherpaCPU
+}
+
+// download returns the pinned archives of the library for this computer, or none when there is no build for it.
+func download(gpu bool) packages.Archives {
+	p := speechpackages.Sherpa(gpu)
+	if target := packages.CurrentTarget(); p.Missing(target) == "" {
+		return p.Pin.For(target)
 	}
-	asset.URL = releaseBase + asset.Name
-	asset.Name = "sherpa-onnx-v" + Version + "-" + asset.Name
-	return asset, true
+	return nil
 }
 
 // Supported reports whether sherpa-onnx provides a library for this platform.
 func Supported() bool {
-	_, ok := archive(false)
-	return ok && native.Supported
+	return native.Supported && len(download(false)) > 0
 }
 
-// Fetched reports whether a CPU or GPU sherpa-onnx library is already downloaded.
+// Fetched reports whether a CPU or GPU sherpa-onnx library is already installed.
 func Fetched(s *speech.Speech) bool {
 	for _, gpu := range []bool{false, true} {
-		if asset, ok := archive(gpu); ok && s.Fetched(asset) {
+		if got, err := s.Packages().Installed(named(gpu), false); err == nil && got != nil {
 			return true
 		}
 	}
@@ -78,18 +52,26 @@ func Fetched(s *speech.Speech) bool {
 
 // LibrarySize returns the download size in bytes for this platform, or 0 if unsupported.
 func LibrarySize(gpu bool) int64 {
-	asset, _ := archive(gpu)
-	return asset.Size
+	var size int64
+	for _, archive := range download(gpu) {
+		size += archive.Size
+	}
+	return size
 }
 
-// Fetch downloads and extracts the sherpa-onnx library without loading it.
-func Fetch(ctx context.Context, env httpx.Env, s *speech.Speech, gpu bool) error {
-	asset, ok := archive(gpu)
-	if !ok || !native.Supported {
-		return errors.New("Local speech engine has no build for " + runtime.GOOS + "/" + runtime.GOARCH + ".")
+// Fetch asks the packages host to install the sherpa-onnx library without loading it, and returns its path. Choosing a local speech service
+// or wake word engine is the user's request for it, so it does not ask for separate approval.
+func Fetch(ctx context.Context, cfg *config.Config, s *speech.Speech, gpu bool) (string, error) {
+	if len(download(gpu)) == 0 || !native.Supported {
+		if gpu {
+			return "", errors.New("Local speech engine has no GPU build for " + runtime.GOOS + "/" + runtime.GOARCH + ".")
+		}
+		return "", errors.New("Local speech engine has no build for " + runtime.GOOS + "/" + runtime.GOARCH + ".")
 	}
-	_, err := s.Tree(ctx, env, asset)
-	return err
+	if got, err := s.Packages().Installed(named(gpu), false); err == nil && got != nil {
+		return got.Binary, nil
+	}
+	return s.Packages().Provide(ctx, cfg, named(gpu))
 }
 
 func device(gpu bool) string {
@@ -122,7 +104,7 @@ func (e *DeviceError) Error() string {
 
 // Load downloads if needed and loads the process-wide sherpa-onnx module. It returns a *DeviceError when the module already runs
 // on the other device.
-func Load(ctx context.Context, env httpx.Env, s *speech.Speech, gpu bool) (*Module, error) {
+func Load(ctx context.Context, cfg *config.Config, s *speech.Speech, gpu bool) (*Module, error) {
 	loaded.Lock()
 	defer loaded.Unlock()
 	if m := loaded.module; m != nil {
@@ -131,22 +113,11 @@ func Load(ctx context.Context, env httpx.Env, s *speech.Speech, gpu bool) (*Modu
 		}
 		return m, nil
 	}
-	asset, ok := archive(gpu)
-	if !ok || !native.Supported {
-		if gpu {
-			return nil, errors.New("Local speech engine has no GPU build for " + runtime.GOOS + "/" + runtime.GOARCH + ".")
-		}
-		return nil, errors.New("Local speech engine has no build for " + runtime.GOOS + "/" + runtime.GOARCH + ".")
-	}
-	tree, err := s.Tree(ctx, env, asset)
+	path, err := Fetch(ctx, cfg, s, gpu)
 	if err != nil {
 		return nil, err
 	}
-	name := map[string]string{"windows": "sherpa-onnx-c-api.dll", "darwin": "libsherpa-onnx-c-api.dylib"}[runtime.GOOS]
-	if name == "" {
-		name = "libsherpa-onnx-c-api.so"
-	}
-	lib, err := native.Open(filepath.Join(tree, strings.TrimSuffix(asset.Name, ".tar.bz2"), "lib", name), false)
+	lib, err := native.Open(path, false)
 	if err != nil {
 		return nil, fmt.Errorf("Failed to load speech engine library: %w", err)
 	}

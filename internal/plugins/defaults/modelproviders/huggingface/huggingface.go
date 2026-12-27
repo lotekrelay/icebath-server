@@ -12,4 +12,6 @@ func Register(registries *plugins.Registries) {
 	registerCredentials(registries.Credentials)
 	models.Register(registries.Models)
 	registerTokenizers(registries.Tokenizers)
+	// Offer datasets in the token's account as an upload destination for sessions and trajectories.
+	models.RegisterUploads(registries.Sessions)
 }

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
 )
 
 // Register registers monitoring configuration sections and settings.
@@ -13,7 +14,7 @@ func Register(cfg *config.Config, labels func() []config.Option) {
 			Key:    Key,
 			Global: true,
 			Title:  "Monitoring",
-			About:  "OpenTelemetry metrics and events",
+			About:  "Exports metrics, events and traces",
 			Group:  config.GroupApp,
 			Order:  64,
 		},
@@ -23,6 +24,13 @@ func Register(cfg *config.Config, labels func() []config.Option) {
 			Title:  "Collector export",
 			About:  "Export metrics and events to OpenTelemetry",
 			Order:  10,
+			Domain: &config.Domain{
+				Domain:   Key,
+				Service:  monitoringv1connect.MonitoringServiceName,
+				RPCs:     []string{"Overview", "Watch", "Test", "Flush"},
+				Resource: CollectorExport,
+				Label:    "Collector export",
+			},
 			Settings: []config.Setting{
 				{Key: Enabled, Title: "Enabled", About: "Export telemetry to an OpenTelemetry collector.",
 					Help:    "Disabled by default. Exports exclude prompts, messages, and tool content.",
@@ -92,6 +100,13 @@ func Register(cfg *config.Config, labels func() []config.Option) {
 			Title:  "Prometheus",
 			About:  "Expose Prometheus metrics at /metrics",
 			Order:  20,
+			Domain: &config.Domain{
+				Domain:   Key,
+				Service:  monitoringv1connect.MonitoringServiceName,
+				RPCs:     []string{"Overview", "Watch", "Token"},
+				Resource: PrometheusExport,
+				Label:    "Prometheus",
+			},
 			Settings: []config.Setting{
 				{Key: Scrape, Title: "Enabled", About: "Serve Prometheus metrics at /metrics.",
 					Help: "Disabled by default. Metrics reveal agent activity.", Default: false},

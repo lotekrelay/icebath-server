@@ -927,6 +927,13 @@ func kept(own bool, plans ...*Plan) error {
 			configs[i] = &joined
 		}
 	}
+	for i := range live {
+		if others := comingWith(live, i); others != nil {
+			joined := *configs[i]
+			joined.coming = others
+			configs[i] = &joined
+		}
+	}
 	if first.Ignored() {
 		return &IgnoredError{}
 	}
@@ -976,6 +983,21 @@ func kept(own bool, plans ...*Plan) error {
 		return m.undo(err)
 	}
 	return nil
+}
+
+// comingWith returns the values the plans kept together with plans[i] give the same profile, by key, or nil when it is kept alone.
+func comingWith(plans []*Plan, i int) map[string]any {
+	var out map[string]any
+	for j, p := range plans {
+		if j == i || p.config.Profile() != plans[i].config.Profile() {
+			continue
+		}
+		if out == nil {
+			out = map[string]any{}
+		}
+		out[p.key] = p.kept
+	}
+	return out
 }
 
 // refused validates the full plan value and each individual write against registered guards (using pre-rename entry keys for child writes).

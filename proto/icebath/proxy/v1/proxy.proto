@@ -6,29 +6,17 @@ import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
 // The sign-in proxy: a local OpenAI-compatible address, one for each profile that turns it on, which forwards each request another app
-// sends to an upstream provider with the profile's own provider sign-in attached, so the app uses that sign-in with any key. The slash
-// command /signin-proxy runs the same actions. Changing it needs a connection that reaches every profile, never a ticket scoped to one.
+// sends to an upstream provider with the profile's own provider sign-in attached, so the app uses that sign-in with any key. Its
+// settings run it: ConfigService.Set of signin_proxy.enabled turns it on, once the user confirmed the setting's consent text, and off
+// again, and signin_proxy.upstream chooses the upstream forwarded requests carry, or "auto" for the first one with a ready sign-in. Each
+// change reports its result in SetResponse.note. Changing them needs a connection that reaches every profile, never a ticket scoped to
+// one. The slash command /signin-proxy runs the same actions.
 service SignInProxyService {
   // Reports the profile's sign-in proxy: whether it is on and listening, where, the upstream it forwards with, and every upstream it can
   // forward to with the state of the profile's sign-in for it.
   rpc Status(StatusRequest) returns (StatusResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Turns the proxy on, after choosing StartRequest.upstream when it is not empty. The user confirms the provider terms
-  // (StatusResponse.notice) before the proxy turns on: a request with consented false is refused while the proxy is off.
-  rpc Start(StartRequest) returns (ChangeResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Turns the proxy off. It stops listening within a few seconds.
-  rpc Stop(StopRequest) returns (ChangeResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Chooses the upstream forwarded requests carry, or "auto" for the first upstream with a ready sign-in.
-  rpc Choose(ChooseRequest) returns (ChangeResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -41,7 +29,7 @@ message StatusRequest {
 
 // A provider sign-in the proxy can forward requests with.
 message Upstream {
-  // The upstream's name, which signin_proxy.upstream and Choose take.
+  // The upstream's name, which signin_proxy.upstream takes.
   string name = 1;
   // Title and description of the upstream.
   string title = 2;
@@ -94,33 +82,4 @@ message StatusResponse {
   string notice = 13;
   // The status in sentences, in words that hold in any client, each upstream in its own sentence.
   repeated string lines = 14;
-}
-
-message StartRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-  // Upstream to choose first, or empty to keep the chosen one.
-  string upstream = 2;
-  // True when the user confirmed the provider terms notice.
-  bool consented = 3;
-}
-
-message StopRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-}
-
-message ChooseRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-  // Upstream name, or "auto".
-  string upstream = 2;
-}
-
-// What a change did.
-message ChangeResponse {
-  // The outcome in sentences, in words that hold in any client.
-  repeated string lines = 1;
-  // The proxy after the change, without the access key.
-  StatusResponse status = 2;
 }

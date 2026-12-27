@@ -1187,7 +1187,9 @@ type AgentServiceClient interface {
 	Acknowledge(context.Context, *v1.AcknowledgeRequest) (*v1.AcknowledgeResponse, error)
 	// Lists the profile's sessions that still have subagents or background commands running, whether or not a client has them open.
 	Roster(context.Context, *v1.RosterRequest) (*v1.RosterResponse, error)
-	// Runs one registered slash command for a session and returns what it said instead of posting it to the session.
+	// Runs one registered slash command, in a session or with a profile and a folder alone, and returns what it said instead of posting it to
+	// the session. A request sent again with the same request_id gets the first answer and does nothing twice, also from the server that
+	// takes the settings folder over when the command stopped or restarted this one.
 	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Queues a message on a running session the caller may write, for a named sender, without the user typing a prompt. A request sent
 	// again with the same request_id gets the first answer and does nothing twice.
@@ -1538,7 +1540,9 @@ type AgentServiceHandler interface {
 	Acknowledge(context.Context, *v1.AcknowledgeRequest) (*v1.AcknowledgeResponse, error)
 	// Lists the profile's sessions that still have subagents or background commands running, whether or not a client has them open.
 	Roster(context.Context, *v1.RosterRequest) (*v1.RosterResponse, error)
-	// Runs one registered slash command for a session and returns what it said instead of posting it to the session.
+	// Runs one registered slash command, in a session or with a profile and a folder alone, and returns what it said instead of posting it to
+	// the session. A request sent again with the same request_id gets the first answer and does nothing twice, also from the server that
+	// takes the settings folder over when the command stopped or restarted this one.
 	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Queues a message on a running session the caller may write, for a named sender, without the user typing a prompt. A request sent
 	// again with the same request_id gets the first answer and does nothing twice.

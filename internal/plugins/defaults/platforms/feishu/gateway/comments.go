@@ -241,10 +241,31 @@ func (b *bot) replies(ctx context.Context, path string, query url.Values) []comm
 	return out
 }
 
-// replyBody builds the Feishu Drive comment reply payload with XML-escaped text.
-func replyBody(text string) map[string]any {
-	text = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(text)
-	return map[string]any{"content": map[string]any{"elements": []map[string]any{{"type": "text_run", "text_run": map[string]string{"text": text}}}}}
+// replyBody builds the Feishu Drive comment reply payload with XML-escaped text and the people it mentions.
+func replyBody(text string, mentions []gateway.Mention) map[string]any {
+	escaped := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+	var elements []map[string]any
+	for _, span := range gateway.Spans(text, mentions) {
+		if span.Mention != nil && strings.HasPrefix(span.Mention.Person.ID, "ou_") {
+			elements = append(elements, map[string]any{"type": "person", "person": map[string]string{"user_id": span.Mention.Person.ID}})
+			continue
+		}
+		elements = append(elements, map[string]any{"type": "text_run", "text_run": map[string]string{"text": escaped.Replace(span.Text)}})
+	}
+	return map[string]any{"content": map[string]any{"elements": elements}}
+}
+
+// commentBody builds the elements for a new comment on a whole document, including the people that text mentions.
+func commentBody(text string, mentions []gateway.Mention) []map[string]string {
+	var elements []map[string]string
+	for _, span := range gateway.Spans(text, mentions) {
+		if span.Mention != nil && strings.HasPrefix(span.Mention.Person.ID, "ou_") {
+			elements = append(elements, map[string]string{"type": "mention_user", "mention_user": span.Mention.Person.ID})
+			continue
+		}
+		elements = append(elements, map[string]string{"type": "text", "text": span.Text})
+	}
+	return elements
 }
 
 // plain renders outgoing Markdown as plain text and appends button labels as text options.
@@ -286,7 +307,7 @@ func (b *bot) comment(ctx context.Context, chat gateway.Chat, out gateway.Outgoi
 				ID string `json:"reply_id"`
 			}
 			err := b.call(ctx, http.MethodPost, base+"/comments/"+url.PathEscape(chat.Thread)+"/replies", url.Values{"file_type": {file}},
-				replyBody(part), &posted)
+				replyBody(part, out.Mentions), &posted)
 			if err == nil {
 				sent.IDs = append(sent.IDs, replyPrefix+chat.Thread+":"+posted.ID)
 				continue
@@ -300,7 +321,7 @@ func (b *bot) comment(ctx context.Context, chat gateway.Chat, out gateway.Outgoi
 			ID string `json:"comment_id"`
 		}
 		err := b.call(ctx, http.MethodPost, base+"/new_comments", nil, map[string]any{"file_type": file,
-			"reply_elements": []map[string]string{{"type": "text", "text": part}}}, &posted)
+			"reply_elements": commentBody(part, out.Mentions)}, &posted)
 		if err != nil {
 			return sent, settled(err)
 		}
@@ -310,24 +331,24 @@ func (b *bot) comment(ctx context.Context, chat gateway.Chat, out gateway.Outgoi
 }
 
 // recomment updates a bot comment reply, deleting it if the text becomes NO_REPLY and appending overflow parts as new replies.
-func (b *bot) recomment(ctx context.Context, chat gateway.Chat, target, text string) error {
+func (b *bot) recomment(ctx context.Context, chat gateway.Chat, target string, out gateway.Outgoing) error {
 	file, token, _ := document(chat.ID)
 	comment, reply, ok := replyOf(target)
 	if !ok {
 		return gateway.Refuse(errors.New("Posted comments on a whole Feishu document cannot be edited."))
 	}
-	text = plain(gateway.Outgoing{Text: text})
+	text := plain(gateway.Outgoing{Text: out.Text})
 	path := "/open-apis/drive/v1/files/" + url.PathEscape(token) + "/comments/" + url.PathEscape(comment) + "/replies/" + url.PathEscape(reply)
 	if text == "" || strings.Contains(text, noReply) {
 		return settled(b.call(ctx, http.MethodDelete, path, url.Values{"file_type": {file}}, nil, nil))
 	}
 	parts := gateway.Split(text, replyLimit, markup.Same, func(part string) int { return len([]rune(part)) })
-	if err := b.call(ctx, http.MethodPut, path, url.Values{"file_type": {file}}, replyBody(parts[0]), nil); err != nil {
+	if err := b.call(ctx, http.MethodPut, path, url.Values{"file_type": {file}}, replyBody(parts[0], out.Mentions), nil); err != nil {
 		return settled(err)
 	}
 	thread := "/open-apis/drive/v1/files/" + url.PathEscape(token) + "/comments/" + url.PathEscape(comment) + "/replies"
 	for _, part := range parts[1:] {
-		if err := b.call(ctx, http.MethodPost, thread, url.Values{"file_type": {file}}, replyBody(part), nil); err != nil {
+		if err := b.call(ctx, http.MethodPost, thread, url.Values{"file_type": {file}}, replyBody(part, out.Mentions), nil); err != nil {
 			return settled(err)
 		}
 	}

@@ -10,7 +10,6 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/approvals"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/room"
-	roomsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/rooms/v1"
 )
 
 // TestAnsweringARoomApprovalHoldsAClientNotTheHTTPOwner verifies that /rooms approve and /rooms deny hold a ticketed caller to
@@ -55,13 +54,6 @@ func TestAnsweringARoomApprovalHoldsAClientNotTheHTTPOwner(t *testing.T) {
 			if connect.CodeOf(err) != connect.CodePermissionDenied || !strings.Contains(err.Error(), "does not allow") {
 				t.Errorf("/rooms %s from a client ticket without CanApprove = %q, %v, want PermissionDenied", verb, said, err)
 			}
-		}
-		// RoomsService.Command says the refusal in its own words, not with its code in front.
-		told, err := (&service{config: v.config, store: v.store, verbs: v}).Command(ctx, &roomsv1.CommandRequest{Profile: "default",
-			Words: "approve copy @maple"})
-		if err != nil || told.GetOk() || !strings.HasPrefix(told.GetOutput(), "This connection's ticket does not allow") {
-			t.Errorf("RoomsService.Command approve through a client ticket without CanApprove = %v, %v, want the refusal in its own words",
-				told, err)
 		}
 		// The check runs on the request's goroutine, so it reports with Errorf, never Fatalf.
 		if ops, err := v.store.Outbox(ctx, "copy"); err != nil || len(ops) != 0 {

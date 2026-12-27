@@ -14,7 +14,7 @@ func TestDownloadWhenNeededHoldsTheInstallBack(t *testing.T) {
 	if srv == nil || !automatic(srv) {
 		t.Fatalf("server for a Go file = %+v, want auto-installable server", srv)
 	}
-	tool := installer(recipes()[recipeKey(srv.id)].strategy)
+	tool := m.service(cfg).installer(srv)
 	for _, c := range []struct {
 		auto, lazy bool
 		installs   bool

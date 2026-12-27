@@ -899,8 +899,8 @@ func (a *Agent) forkRounds(ctx context.Context, job *forkJob, r, fr *run, settin
 			return ForkError, "", nil
 		}
 		messages = append(prefix, &sessionsv1.Message{Role: sessionsv1.Role_ROLE_USER, Text: job.prompt})
-		// Omit tools when requesting a summary on Responses and Messages transports.
-		summaryTools = route.Mode != provider.ModeCodexResponses && route.Mode != provider.ModeAnthropicMessages
+		// Tool definitions stay out of the summary request on API formats that summarize without them.
+		summaryTools = !a.transports.Format(route).SummaryWithoutTools
 		call = func(ctx context.Context, messages []*sessionsv1.Message, offered []map[string]any) (*sessionsv1.Message, error) {
 			sending := a.healRequest(r, settings, a.routeImages(r, route, messages))
 			request := &provider.Request{Model: asked.Model, Messages: sending, Tools: offered, Temperature: asked.Temperature,

@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"io/fs"
 	"log"
@@ -26,8 +27,8 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/pkg/browser"
-	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 	slashv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/slash/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/httpx"
 	"github.com/lotekrelay/icebath/v2/pkg/safetext"
@@ -61,15 +62,18 @@ const (
 	signInHeaderWait = 10 * time.Second
 	// signInCloseWait bounds how long a listener that stops waits for the requests it is answering.
 	signInCloseWait = time.Second
+	// signInAnswerWait bounds how long a sign-in that ended still waits for the server's page for a return it passed on. It is shorter than
+	// signInCloseWait, so the browser gets that page before the listener closes its connection.
+	signInAnswerWait = signInCloseWait / 2
 )
 
 var (
 	// ErrUnsafeLink is why a link a server sent was not opened: it is not an absolute http or https address.
 	ErrUnsafeLink = errors.New("The link is not an http or https address, so it was not opened.")
-	// ErrSignInCut is why a sign-in ended when the server closed it before its last step. The sign-in may have saved its account all the
-	// same, which the provider's accounts show.
-	ErrSignInCut = errors.New("The server closed the sign-in before it said how the sign-in ended. Look at the provider's accounts, " +
-		"and sign in again if the account is missing.")
+	// ErrSignInCut is why a sign-in ended when the server closed it before its last step. The sign-in may have worked all the same, which
+	// SignInService.List shows.
+	ErrSignInCut = errors.New("The server closed the sign-in before it said how the sign-in ended. Look whether you are signed in, " +
+		"and sign in again if you are not.")
 	// errUnasked is why a sign-in ended that asked a question this program gives the user no way to answer.
 	errUnasked = errors.New("The sign-in asks a question, and this program gives you no way to answer it.")
 )
@@ -93,27 +97,56 @@ const (
 	BrowserAway
 )
 
+// The kinds of what a sign-in signs in to (SignInSubject.Kind). SignInService.List lists what a server signs in to, with other kinds a
+// later server may have.
+const (
+	// SignInProvider is a configured model provider, or one of its accounts.
+	SignInProvider = "provider"
+	// SignInProviderKind is a kind of model provider. The sign-in adds a provider with that kind.
+	SignInProviderKind = "provider_kind"
+	// SignInMCP is an MCP server.
+	SignInMCP = "mcp"
+	// SignInExtension is an OAuth client an extension declares, named "<extension>:<client>".
+	SignInExtension = "extension"
+	// SignInTool is the account a tool uses, such as "spotify".
+	SignInTool = "tool"
+	// SignInProgram is the account for a program the server runs, such as "codex".
+	SignInProgram = "program"
+)
+
+// SignInSubject identifies what a sign-in signs in to.
+type SignInSubject struct {
+	// Kind is the kind of the subject, such as SignInProvider
+	Kind string
+	// Name is the name of the subject within its kind
+	Name string
+	// Account is the account to sign in to again, for a subject that holds several accounts. Empty signs in to the subject itself: a new
+	// account, or again the account that the signed-in identity has
+	Account string
+}
+
 // SignInOptions say what a sign-in signs in to, where the user's browser runs, and how the program takes part. Every callback is for
 // something the user sees or decides. Say, Show and Progress are called one at a time, in the order things happen, and return quickly.
 // Ask, File, Paste and Catch wait for the user or the program, may be called while another of them waits, and must return once their
 // ctx ends, which happens when the sign-in no longer needs what they wait for.
 type SignInOptions struct {
-	// Profile is the profile that keeps the account, the window's profile when empty
+	// Profile is the profile that signs in, the window's profile when empty
 	Profile string
-	// Provider is the configured provider that gets the account. Empty signs in to Spec, and the server adds a provider of that kind
-	Provider string
-	// Spec is the provider kind, empty for the kind of Provider. It differs from that kind only for a way that saves its account to a
-	// provider of another kind (SignInMethod.through)
-	Spec string
-	// Method is the way to sign in, by the name, type or title ProviderService.SignInMethods lists it with. Empty takes the kind's
-	// browser sign-in, or its first way
+	// Subject is what to sign in to
+	Subject SignInSubject
+	// Method is the way to sign in, by the name, type or title SignInService.List lists it with. Empty takes the subject's browser
+	// sign-in, or its first way
 	Method string
-	// Account is an account of Provider to sign in again. Empty saves a new account, or signs in again the one the signed-in identity
-	// has
-	Account string
-	// Title is the title of a new account, empty for the identity it signs in as. SignInMethod.needs_name says when one is needed
+	// Title is the title of a new account. When it is empty, the title is the identity the account signs in as. Method.needs_name says when
+	// a title is needed
 	Title string
-	// Settings are provider settings and options of the way by name, such as base_url for a provider the sign-in adds
+	// Into is the subject that keeps what is signed in, for a method that saves to another subject than Subject (Method.through). Empty
+	// takes the first configured one, or adds one
+	Into string
+	// Draft is the subject's settings to sign in with instead of its saved settings, as a JSON object, for a subject that is not saved yet
+	// (SignIn.drafts). They are not saved
+	Draft string
+	// Settings are settings and options for the flow by name, such as base_url for a model provider the sign-in adds
 	Settings map[string]string
 	// Browser says where the user's web browser runs
 	Browser SignInBrowser
@@ -166,6 +199,21 @@ type SignInQuestion struct {
 	Secret bool
 	// File says the question asks for a file: a file the user picks, or the contents of one, or a path on the server's computer
 	File bool
+	// Choices are the answers to pick from, each with its answer in Value, and are empty when the question takes a typed answer. Other says
+	// a typed answer is taken besides them
+	Choices []SignInChoice
+	Other   bool
+	// Confirm says the question asks the user to do something, such as signing in in a window the server opened, and to say when it is
+	// done. Any answer without an error means it is done
+	Confirm bool
+}
+
+// SignInChoice is one answer to pick for a question.
+type SignInChoice struct {
+	// Value is the answer the choice stands for
+	Value string
+	// Title is what to show, and About a short description
+	Title, About string
 }
 
 // SignInPaste asks for the address the user's browser ended on, which a sign-in takes when the browser's return does not reach it.
@@ -192,7 +240,7 @@ type SignInStage string
 
 // What this client does on its own computer for a sign-in.
 const (
-	// SignInStarted says the server started the sign-in. Flow is its ID, which AnswerSignIn and CancelSignIn take.
+	// SignInStarted says the server started the sign-in. Flow is its ID, which SignInService.Answer and Cancel take.
 	SignInStarted SignInStage = "started"
 	// SignInOpened says Link opened in the user's browser.
 	SignInOpened SignInStage = "opened"
@@ -229,24 +277,27 @@ type SignInProgress struct {
 	Err error
 }
 
-// SignedIn is the account a sign-in saved.
+// SignedIn is what a sign-in came to.
 type SignedIn struct {
-	// Provider is the provider the account was saved to, with the account in it
-	Provider *providerv1.Provider
-	// Account is the account the sign-in saved
-	Account *providerv1.Account
+	// SignIn is what was signed in to, in its state after the sign-in. Its subject identifies the account the sign-in saved, when the
+	// subject holds several accounts
+	SignIn *signinv1.SignIn
 	// Identity is the identity the sign-in signed in as, such as an email address, and empty when it learned none
 	Identity string
-	// Added says the sign-in added Provider, which was not configured before
+	// Added says the sign-in added the subject, which was not configured before
 	Added bool
-	// Again says Account existed before and was signed in again
+	// Again says the subject, or its account, was signed in to before and was signed in to again
 	Again bool
+	// Tools are the tools the subject offers now, for a subject that offers tools, and ToolsError is why they could not be listed although
+	// the sign-in worked
+	Tools      []*signinv1.Tool
+	ToolsError string
 }
 
-// SignInError is a sign-in that ended without saving an account, as the server tells it.
+// SignInError is a sign-in that ended without signing in, with the reason and advice from the server.
 type SignInError struct {
-	// Failure says why the sign-in saved no account
-	Failure providerv1.SignInFailure
+	// Failure says why the sign-in did not sign in
+	Failure signinv1.Failure
 	// Reason is the reason in one sentence
 	Reason string
 	// Advice is what to tell the user about it and what to do next, one line each
@@ -263,7 +314,7 @@ func (e *SignInError) Error() string {
 	case e.Reason != "":
 		return e.Reason
 	}
-	return "The sign-in ended without saving an account."
+	return "The sign-in ended before it finished."
 }
 
 // Unwrap returns why this client stopped the sign-in, such as the cause of its context, and nil when the sign-in ended on its own.
@@ -271,32 +322,28 @@ func (e *SignInError) Unwrap() error {
 	return e.cause
 }
 
-// SignIn signs the user in to a provider and returns the account the sign-in saved. The sign-in runs on the server
-// (ProviderService.StartSignIn), which says what to show and what to ask, and SignIn does the steps that need the user's own computer
-// when the server asks for them, with the callbacks of opts for whatever the user sees or decides: it opens the links the server asks
-// to open, catches the browser's return at a loopback address of this computer and passes it to the server, reads the file the user
-// picks for a question that asks for one, and offers the paste of the address the browser ended on when its return reaches nothing.
-// It does nothing on this computer the server does not ask for, and nothing the server does itself.
+// SignIn signs the user in to whatever opts names: a model provider, an MCP server, an extension's OAuth client, or the account for a tool
+// or a program. It returns what was signed in to, in its state after the sign-in. The sign-in runs on the server (SignInService.Start),
+// which says what to show and what to ask, and SignIn does the steps that need the user's own computer when the server asks for them, with
+// the callbacks of opts for whatever the user sees or decides: it opens the links the server asks to open, catches the browser's return at
+// a loopback address on this computer and passes it to the server, reads the file the user picks for a question that asks for one, and lets
+// the user paste the address the browser ended on when its return reaches nothing. It does nothing on this computer the server does not ask
+// for, and nothing the server does itself.
 //
-// A sign-in that ended without an account returns *SignInError, with the server's reason and what to tell the user. When ctx ends,
+// A sign-in that ended without signing in returns *SignInError, with the server's reason and what to tell the user. When ctx ends,
 // SignIn cancels the sign-in on the server, waits up to CancelWait for the server to say so, and returns ctx's cause, inside a
-// *SignInError once the server said it. A sign-in that had its credential already saves its account all the same, and SignIn then
-// returns that account. A sign-in lives on one server: when a client made with Connect moves to another server, it ends with the
+// *SignInError once the server said it. A sign-in that had its credential already keeps it all the same, and SignIn then returns
+// it as signed in. A sign-in lives on one server: when a client made with Connect moves to another server, it ends with the
 // stream's error (ErrMoved), and the program starts it again. When SignIn returns, nothing it started runs or listens any more.
 func (c *Client) SignIn(ctx context.Context, opts SignInOptions) (*SignedIn, error) {
 	if ctx.Err() != nil {
 		return nil, context.Cause(ctx)
 	}
-	where := opts.Browser
-	if where == BrowserFound {
-		where = c.browserOf(ctx)
-	}
-	s := &signing{service: providerv1connect.NewProviderServiceClient(c.conn), opts: opts, browser: where,
-		profile: cmp.Or(opts.Profile, c.Profile(), c.Reach().Profile), failed: make(chan error, 1)}
-	s.life, s.stop = context.WithCancel(context.WithoutCancel(ctx))
-	request := &providerv1.StartSignInRequest{Profile: s.profile, Provider: opts.Provider, Spec: opts.Spec, Method: opts.Method,
-		Settings: maps.Clone(opts.Settings), Account: opts.Account, Title: opts.Title, TimeoutSeconds: max(opts.Wait, 0).Seconds()}
-	switch where {
+	s := c.signing(ctx, opts)
+	request := &signinv1.StartRequest{Profile: s.profile, Subject: &signinv1.Subject{Kind: opts.Subject.Kind, Name: opts.Subject.Name,
+		Account: opts.Subject.Account}, Method: opts.Method, Settings: maps.Clone(opts.Settings), Title: opts.Title, Into: opts.Into,
+		Draft: opts.Draft, TimeoutSeconds: max(opts.Wait, 0).Seconds()}
+	switch s.browser {
 	case BrowserOnServer:
 		request.Here, request.Relay = true, true
 	case BrowserOnClient:
@@ -308,15 +355,51 @@ func (c *Client) SignIn(ctx context.Context, opts SignInOptions) (*SignedIn, err
 	return s.run(ctx, request)
 }
 
+// FollowSignIn does this client's part of a sign-in other work began, such as the one McpService.Add asks for before it saves a server:
+// it shows and opens the link in step, and catches the browser's return or lets the user paste the address the browser ended on. It uses
+// the same callbacks as SignIn. It does not read opts.Subject or the other options that say what to sign in to. The caller ends ctx when
+// that work says how the sign-in went, and FollowSignIn then returns nil. It leaves the sign-in itself unchanged, and SignInService.Cancel
+// ends it. When a callback fails, FollowSignIn cancels the sign-in on the server and returns that error.
+func (c *Client) FollowSignIn(ctx context.Context, step *signinv1.Step, opts SignInOptions) error {
+	s := c.signing(ctx, opts)
+	defer s.end()
+	s.take(step)
+	select {
+	case err := <-s.failed:
+		s.halt()
+		return err
+	case <-ctx.Done():
+		return nil
+	}
+}
+
+// signing returns a sign-in this client is about to take part in with opts.
+func (c *Client) signing(ctx context.Context, opts SignInOptions) *signing {
+	where := opts.Browser
+	if where == BrowserFound {
+		where = c.browserOf(ctx)
+	}
+	s := &signing{service: signinv1connect.NewSignInServiceClient(c.conn), opts: opts, browser: where,
+		profile: cmp.Or(opts.Profile, c.Profile(), c.Reach().Profile), failed: make(chan error, 1)}
+	s.life, s.stop = context.WithCancel(context.WithoutCancel(ctx))
+	return s
+}
+
 // browserOf finds where the user's browser runs for a sign-in that leaves it to the client (BrowserFound).
 func (c *Client) browserOf(ctx context.Context) SignInBrowser {
 	switch {
-	case credentials.Remote():
+	case RemoteShell():
 		return BrowserAway
 	case c.BrowserElsewhere(ctx):
 		return BrowserOnClient
 	}
 	return BrowserOnServer
+}
+
+// RemoteShell reports whether this process runs in a remote shell without a local browser, such as over SSH or in a cloud workspace.
+// SignIn takes the user's browser as one on another computer then (BrowserAway).
+func RemoteShell() bool {
+	return credentials.Remote()
 }
 
 // OpenAction does what the answer of a slash command that ran on the server asks of this client, when its action is ActionOpen
@@ -345,7 +428,7 @@ func openLink(ctx context.Context, link string, open func(ctx context.Context, l
 
 // signing is one sign-in a client drives: the flow on the server, and what the client runs for it on its own computer.
 type signing struct {
-	service providerv1connect.ProviderServiceClient
+	service signinv1connect.SignInServiceClient
 	opts    SignInOptions
 	browser SignInBrowser
 	profile string
@@ -379,14 +462,14 @@ type signing struct {
 
 // signInRead is one read of a sign-in's stream: a step, or the error that ended the stream.
 type signInRead struct {
-	step *providerv1.SignInStep
+	step *signinv1.Step
 	err  error
 }
 
 // run starts the sign-in with request and drives it to its last step, until ctx ends, or until something this client does for it fails.
-func (s *signing) run(ctx context.Context, request *providerv1.StartSignInRequest) (*SignedIn, error) {
+func (s *signing) run(ctx context.Context, request *signinv1.StartRequest) (*SignedIn, error) {
 	defer s.end()
-	stream, err := s.service.StartSignIn(s.life, request)
+	stream, err := s.service.Start(s.life, request)
 	if err != nil {
 		return nil, err
 	}
@@ -412,10 +495,7 @@ func (s *signing) run(ctx context.Context, request *providerv1.StartSignInReques
 		select {
 		case read = <-reads:
 		case err := <-s.failed:
-			s.quiet()
-			bounded, done := context.WithTimeout(s.life, s.cancelWait())
-			s.cancel(bounded)
-			done()
+			s.halt()
 			return nil, err
 		case <-ctx.Done():
 			return s.cancelled(ctx, reads)
@@ -435,7 +515,7 @@ func (s *signing) run(ctx context.Context, request *providerv1.StartSignInReques
 
 // take does what step asks of this client: it shows what the sign-in says and its link, catches the browser's return at the address it
 // names or offers the paste of the address the browser ended on, opens the link it asks to open, and asks its question.
-func (s *signing) take(step *providerv1.SignInStep) {
+func (s *signing) take(step *signinv1.Step) {
 	if id := step.GetId(); id != "" {
 		s.started(id)
 	}
@@ -583,11 +663,11 @@ func (s *signing) keep(redirect string, leave func()) bool {
 func (s *signing) catch(redirect string) error {
 	back := &signInReturns{s: s, redirect: redirect}
 	if s.opts.Catch == nil {
-		listening, err := s.listen(redirect, back)
+		caught, err := s.listen(redirect, back)
 		if err != nil {
 			return err
 		}
-		if s.keep(redirect, listening.close) {
+		if s.keep(redirect, func() { s.leave(caught) }) {
 			s.progress(SignInProgress{Stage: SignInListening, Redirect: redirect})
 		}
 		return nil
@@ -616,7 +696,7 @@ type signInReturns struct {
 	page     string
 }
 
-// relay passes returned, the address the browser asked for, whole or as its path and query, to the sign-in (AnswerSignIn.relayed), and
+// relay passes returned, the address the browser asked for, whole or as its path and query, to the sign-in (AnswerRequest.relayed), and
 // says what to answer the browser with and whether the sign-in took the return.
 func (r *signInReturns) relay(ctx context.Context, returned string) (SignInReturn, error) {
 	r.mu.Lock()
@@ -624,7 +704,7 @@ func (r *signInReturns) relay(ctx context.Context, returned string) (SignInRetur
 	if r.taken {
 		return SignInReturn{Page: r.page}, nil
 	}
-	answered, err := r.s.service.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: r.s.profile, Id: r.s.id(), Relayed: returned})
+	answered, err := r.s.service.Answer(ctx, &signinv1.AnswerRequest{Profile: r.s.profile, Id: r.s.id(), Relayed: returned})
 	if err != nil {
 		r.s.progress(SignInProgress{Stage: SignInReturned, Redirect: r.redirect, Err: err})
 		return SignInReturn{}, err
@@ -634,39 +714,165 @@ func (r *signInReturns) relay(ctx context.Context, returned string) (SignInRetur
 	return SignInReturn{Page: r.page, Accepted: r.taken}, nil
 }
 
-// handler answers the browser's requests for path, which go to the sign-in, with the page the sign-in gives, and every other request
-// with Not Found.
-func (r *signInReturns) handler(path string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+// take passes returned, the path and query the browser asked for, to the sign-in and returns the page the sign-in answers it with. The return
+// is what ends the sign-in, so the sign-in's last step may arrive before that page. The page then still has signInAnswerWait to arrive.
+func (r *signInReturns) take(_, returned string) (string, error) {
+	ctx, cancel := context.WithCancel(context.WithoutCancel(r.s.life))
+	defer cancel()
+	stop := context.AfterFunc(r.s.life, func() { time.AfterFunc(signInAnswerWait, cancel) })
+	defer stop()
+	took, err := r.relay(ctx, returned)
+	if err != nil {
+		return loopbackPage("This address could not reach the sign-in. Return to your icebath client for details."), err
+	}
+	return took.Page, nil
+}
+
+// LoopbackCatch listens at a loopback address on this computer for the browser's return to a sign-in, for a client connected to a server
+// on another computer. It passes the address the browser asked for back to the sign-in. SignIn and FollowSignIn catch the return with one
+// themselves, unless SignInOptions.Catch does.
+type LoopbackCatch struct {
+	address string
+	bound   []net.Listener
+	servers []*http.Server
+	serving sync.WaitGroup
+	// done is closed once the catch stops listening
+	done chan struct{}
+	once sync.Once
+}
+
+// Address returns the full loopback callback URL where this listener waits for the browser redirect.
+func (c *LoopbackCatch) Address() string {
+	if c == nil {
+		return ""
+	}
+	return c.address
+}
+
+// Close stops the loopback listener. Its port is free once Close returns. A return the browser is still being answered gets up to a second
+// to finish, so call Close after hear returned and not inside it. Close is safe to call more than once.
+func (c *LoopbackCatch) Close() error {
+	if c == nil || c.done == nil {
+		return nil
+	}
+	err := c.halt()
+	c.drain()
+	return err
+}
+
+// halt stops listening at once, and leaves the requests being answered to drain.
+func (c *LoopbackCatch) halt() error {
+	var failed error
+	c.once.Do(func() {
+		close(c.done)
+		for _, bound := range c.bound {
+			// The HTTP server may have closed its listener already, such as after an accept that failed.
+			if err := bound.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+				failed = errors.Join(failed, err)
+			}
+		}
+	})
+	return failed
+}
+
+// drain ends the requests being answered within signInCloseWait, and returns once nothing serves any more.
+func (c *LoopbackCatch) drain() {
+	ctx, cancel := context.WithTimeout(context.Background(), signInCloseWait)
+	defer cancel()
+	for _, server := range c.servers {
+		server.Shutdown(ctx)
+		server.Close()
+	}
+	c.serving.Wait()
+}
+
+// ListenLoopback starts a loopback HTTP listener for the redirect URL, binding a free port when the URL specifies port 0 or omits the
+// port. A URL with a name of this computer, such as localhost, is served at both loopback addresses, and at the IPv4 one alone when the
+// IPv6 one is not available. When the browser returns, hear receives the full callback URL and page formats the confirmation text shown
+// in the browser tab. Both may be nil. A program that uses SignIn does not need it, since SignIn listens the same way.
+func ListenLoopback(redirect string, hear func(returned string) error, page func(err error) string) (*LoopbackCatch, error) {
+	at, err := url.Parse(redirect)
+	if err != nil || !strings.EqualFold(at.Scheme, "http") || at.Hostname() != "" && !httpx.Loopback(at.Hostname()) {
+		return nil, errors.New("The address is not a loopback http address.")
+	}
+	return openCatch(at, cmp.Or(at.Path, "/callback"), nil, func(base, returned string) (string, error) {
+		var err error
+		if hear != nil {
+			err = hear(base + returned)
+		}
+		text := "You may close this tab and return to icebath."
+		if err != nil {
+			text = "Sign-in failed. Return to icebath for details."
+		}
+		if page != nil {
+			text = page(err)
+		}
+		return loopbackPage(text), err
+	})
+}
+
+// loopbackPage returns text as the HTML page a browser that came back is answered with.
+func loopbackPage(text string) string {
+	return "<!doctype html><meta charset=\"utf-8\"><title>icebath</title><p>" + html.EscapeString(text) + "</p>"
+}
+
+// openCatch listens at the host and port in at on this computer, over TLS when secure is set. It binds a free port when at has none or
+// port 0, and for a name such as localhost it listens at both loopback addresses, of which the IPv4 one must be free. A GET of path goes to
+// take as the scheme with the host, and the path with the query the browser asked for. The browser gets the page take returns, with status
+// 502 when take fails. Every other request gets Not Found.
+func openCatch(at *url.URL, path string, secure *tls.Config, take func(base, returned string) (page string, err error)) (*LoopbackCatch,
+	error) {
+	host, port := cmp.Or(at.Hostname(), "127.0.0.1"), cmp.Or(at.Port(), "0")
+	hosts := []string{host}
+	if _, err := netip.ParseAddr(host); err != nil {
+		// A name of this computer reaches both loopback addresses, and the browser may try either one first.
+		hosts = []string{"127.0.0.1", "::1"}
+	}
+	c := &LoopbackCatch{done: make(chan struct{})}
+	for i, address := range hosts {
+		bound, err := net.Listen("tcp", net.JoinHostPort(address, port))
+		if err != nil {
+			if i > 0 {
+				// The second address of a name helps a browser that tries it first, and the first address is enough.
+				continue
+			}
+			return nil, err
+		}
+		port = strconv.Itoa(bound.Addr().(*net.TCPAddr).Port)
+		c.bound = append(c.bound, bound)
+	}
+	base := strings.ToLower(at.Scheme) + "://" + net.JoinHostPort(host, port)
+	c.address = base + path
+	handler := http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
 		if request.Method != http.MethodGet || request.URL.Path != path {
 			http.Error(w, "Not found.", http.StatusNotFound)
 			return
 		}
-		took, err := r.relay(r.s.life, request.URL.RequestURI())
-		if err != nil {
-			http.Error(w, "This address could not reach the sign-in. Return to your icebath client for details.", http.StatusBadGateway)
-			return
-		}
+		page, err := take(base, request.URL.RequestURI())
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		io.WriteString(w, took.Page)
+		if err != nil {
+			w.WriteHeader(http.StatusBadGateway)
+		}
+		io.WriteString(w, page)
 	})
-}
-
-// signInListener listens at a loopback address of this computer for the browser's return to a sign-in.
-type signInListener struct {
-	s       *signing
-	bound   []net.Listener
-	servers []*http.Server
-	// done is closed once the listener stops
-	done chan struct{}
-	once sync.Once
+	for _, bound := range c.bound {
+		served := bound
+		if secure != nil {
+			served = tls.NewListener(bound, secure)
+		}
+		// A browser that refuses the certificate at first leaves failed handshakes, which are nothing to tell the program's logs.
+		server := &http.Server{Handler: handler, ReadHeaderTimeout: signInHeaderWait, ErrorLog: log.New(io.Discard, "", 0)}
+		c.servers = append(c.servers, server)
+		c.serving.Go(func() { server.Serve(served) })
+	}
+	return c, nil
 }
 
 // listen listens at redirect on this computer for the browser's return, which back passes to the sign-in, over TLS when redirect uses
 // https. It listens only at a loopback address, at the port redirect names: for a name of this computer, such as localhost, at both
 // loopback addresses, of which the IPv4 one must be free. It stops listening once it listened ListenWait.
-func (s *signing) listen(redirect string, back *signInReturns) (*signInListener, error) {
+func (s *signing) listen(redirect string, back *signInReturns) (*LoopbackCatch, error) {
 	at, err := url.Parse(redirect)
 	if err != nil {
 		return nil, fmt.Errorf("The address %s the browser comes back to cannot be read.", redirect)
@@ -682,11 +888,6 @@ func (s *signing) listen(redirect string, back *signInReturns) (*signInListener,
 	case err != nil || port <= 0 || port > 65535:
 		return nil, fmt.Errorf("The address %s the browser comes back to has no port.", redirect)
 	}
-	hosts := []string{host}
-	if _, err := netip.ParseAddr(host); err != nil {
-		// A name of this computer reaches both loopback addresses, and the browser may try either one first.
-		hosts = []string{"127.0.0.1", "::1"}
-	}
 	var secure *tls.Config
 	if scheme == "https" {
 		certificate, err := s.certificate()
@@ -696,68 +897,38 @@ func (s *signing) listen(redirect string, back *signInReturns) (*signInListener,
 		}
 		secure = &tls.Config{Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12}
 	}
-	l := &signInListener{s: s, done: make(chan struct{})}
-	handler := back.handler(cmp.Or(at.Path, "/"))
-	for i, address := range hosts {
-		bound, err := net.Listen("tcp", net.JoinHostPort(address, strconv.Itoa(port)))
-		if err != nil {
-			if i > 0 {
-				// The second address of a name helps a browser that tries it first, and the first address is enough.
-				continue
-			}
-			l.close()
-			return nil, fmt.Errorf("This client cannot listen at port %d of this computer, which another program may use: %s.", port,
-				strings.TrimSuffix(err.Error(), "."))
-		}
-		served := bound
-		if secure != nil {
-			served = tls.NewListener(bound, secure)
-		}
-		// A browser that refuses the certificate at first leaves failed handshakes, which are nothing to tell the program's logs.
-		server := &http.Server{Handler: handler, ReadHeaderTimeout: signInHeaderWait, ErrorLog: log.New(io.Discard, "", 0)}
-		l.bound, l.servers = append(l.bound, bound), append(l.servers, server)
-		if !s.spawn(func() { server.Serve(served) }) {
-			l.close()
-			return nil, context.Canceled
-		}
+	caught, err := openCatch(at, cmp.Or(at.Path, "/"), secure, back.take)
+	if err != nil {
+		return nil, fmt.Errorf("This client cannot listen at port %d of this computer, which another program may use: %s.", port,
+			strings.TrimSuffix(err.Error(), "."))
 	}
 	limit := cmp.Or(max(s.opts.ListenWait, 0), max(SignInListenWait, s.opts.Wait))
-	s.spawn(func() {
+	if !s.spawn(func() {
 		timer := time.NewTimer(limit)
 		defer timer.Stop()
 		select {
 		case <-timer.C:
-			s.expired(redirect, l)
-		case <-l.done:
+			s.expired(redirect, caught)
+		case <-caught.done:
 		}
-	})
-	return l, nil
+	}) {
+		caught.Close()
+		return nil, context.Canceled
+	}
+	return caught, nil
 }
 
-// close stops the listener: nothing listens from then on, and the requests it is answering end within signInCloseWait.
-func (l *signInListener) close() {
-	l.once.Do(func() {
-		close(l.done)
-		for _, bound := range l.bound {
-			bound.Close()
-		}
-		shutdown := func() {
-			for _, server := range l.servers {
-				ctx, cancel := context.WithTimeout(context.Background(), signInCloseWait)
-				server.Shutdown(ctx)
-				cancel()
-				server.Close()
-			}
-		}
-		if !l.s.spawn(shutdown) {
-			shutdown()
-		}
-	})
+// leave stops caught: nothing listens from then on, and the requests it is answering end apart from the sign-in.
+func (s *signing) leave(caught *LoopbackCatch) {
+	caught.halt()
+	if !s.spawn(caught.drain) {
+		caught.drain()
+	}
 }
 
-// expired stops the listener l at redirect once it listened ListenWait, and offers the paste when the sign-in still waits there.
-func (s *signing) expired(redirect string, l *signInListener) {
-	l.close()
+// expired stops caught, the listener at redirect, once it listened ListenWait, and offers the paste when the sign-in still waits there.
+func (s *signing) expired(redirect string, caught *LoopbackCatch) {
+	s.leave(caught)
 	s.mu.Lock()
 	waits := s.redirect == redirect && !s.ending
 	s.mu.Unlock()
@@ -807,7 +978,7 @@ func (s *signing) offer(redirect string, needed bool) {
 			if text = strings.TrimSpace(text); text == "" {
 				return
 			}
-			_, err = s.service.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: s.profile, Id: s.id(), Pasted: text})
+			_, err = s.service.Answer(ctx, &signinv1.AnswerRequest{Profile: s.profile, Id: s.id(), Pasted: text})
 			switch code := connect.CodeOf(err); {
 			case err == nil:
 				s.progress(SignInProgress{Stage: SignInPasted, Redirect: redirect})
@@ -827,8 +998,13 @@ func (s *signing) offer(redirect string, needed bool) {
 
 // ask asks the user the question step opens, apart from the sign-in, which takes its next steps while the user answers. The question
 // open before closes, since a question closes when the next one opens.
-func (s *signing) ask(step *providerv1.SignInStep) {
-	question := SignInQuestion{Text: plain(step.GetAsk()), Secret: step.GetSecret(), File: step.GetFile()}
+func (s *signing) ask(step *signinv1.Step) {
+	question := SignInQuestion{Text: plain(step.GetAsk()), Secret: step.GetSecret(), File: step.GetFile(), Other: step.GetOther(),
+		Confirm: step.GetConfirm()}
+	for _, choice := range step.GetChoices() {
+		question.Choices = append(question.Choices, SignInChoice{Value: choice.GetValue(), Title: plain(choice.GetTitle()),
+			About: plain(choice.GetAbout())})
+	}
 	number := step.GetQuestion()
 	ctx, withdraw := context.WithCancel(s.life)
 	s.mu.Lock()
@@ -849,7 +1025,7 @@ func (s *signing) ask(step *providerv1.SignInStep) {
 			s.fail(err)
 			return
 		}
-		_, err = s.service.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: s.profile, Id: s.id(), Text: text, Question: number})
+		_, err = s.service.Answer(ctx, &signinv1.AnswerRequest{Profile: s.profile, Id: s.id(), Text: text, Question: number})
 		// NotFound says the sign-in ended as it was answered, and the last step on its stream says how.
 		if err != nil && ctx.Err() == nil && connect.CodeOf(err) != connect.CodeNotFound {
 			s.fail(err)
@@ -939,16 +1115,25 @@ func (s *signing) cancelWait() time.Duration {
 	return cmp.Or(max(s.opts.CancelWait, 0), SignInCancelWait)
 }
 
-// cancel cancels the sign-in on the server (CancelSignIn) within ctx. A sign-in that sent no step yet ends as its stream closes.
+// cancel cancels the sign-in on the server (SignInService.Cancel) within ctx. A sign-in that has not sent a step ends when its stream
+// closes.
 func (s *signing) cancel(ctx context.Context) {
 	if id := s.id(); id != "" {
-		_, _ = s.service.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: s.profile, Id: id})
+		_, _ = s.service.Cancel(ctx, &signinv1.CancelRequest{Profile: s.profile, Id: id})
 	}
 }
 
+// halt stops what this client runs for the sign-in and cancels it on the server, within CancelWait.
+func (s *signing) halt() {
+	s.quiet()
+	bounded, done := context.WithTimeout(s.life, s.cancelWait())
+	defer done()
+	s.cancel(bounded)
+}
+
 // cancelled ends a sign-in whose ctx ended: it stops what this client runs for it, cancels it on the server and reads its stream on to
-// its last step, within CancelWait. It returns ctx's cause, inside a *SignInError when the server said it cancelled the sign-in, and the
-// account when the sign-in had its credential already and saved its account.
+// its last step, within CancelWait. It returns ctx's cause, inside a *SignInError when the server said it cancelled the sign-in, and what
+// it signed in to when the sign-in had its credential already and kept it.
 func (s *signing) cancelled(ctx context.Context, reads <-chan signInRead) (*SignedIn, error) {
 	cause := context.Cause(ctx)
 	s.quiet()
@@ -973,12 +1158,12 @@ func (s *signing) cancelled(ctx context.Context, reads <-chan signInRead) (*Sign
 	}
 }
 
-// ended returns what the last step of the sign-in says: the account it saved, or a *SignInError that says why it saved none, with
-// cause, why this client stopped the sign-in, underneath.
-func (s *signing) ended(step *providerv1.SignInStep, cause error) (*SignedIn, error) {
-	if account := step.GetAccount(); account != nil {
-		return &SignedIn{Provider: step.GetProvider(), Account: account, Identity: plain(step.GetIdentity()), Added: step.GetAdded(),
-			Again: step.GetAgain()}, nil
+// ended returns what the sign-in's last step says: what it signed in to, or a *SignInError that says why it did not. The error wraps cause,
+// the reason this client stopped the sign-in.
+func (s *signing) ended(step *signinv1.Step, cause error) (*SignedIn, error) {
+	if step.GetSignIn() != nil {
+		return &SignedIn{SignIn: step.GetSignIn(), Identity: plain(step.GetIdentity()), Added: step.GetAdded(), Again: step.GetAgain(),
+			Tools: step.GetTools(), ToolsError: plain(step.GetToolsError())}, nil
 	}
 	failed := &SignInError{Failure: step.GetFailure(), Reason: plain(step.GetError()), cause: cause}
 	for _, line := range step.GetAdvice() {

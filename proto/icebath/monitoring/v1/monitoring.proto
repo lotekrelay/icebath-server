@@ -5,12 +5,20 @@ package icebath.monitoring.v1;
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
+import "icebath/status/v1/status.proto";
 
-// What icebath sends to an OpenTelemetry collector and serves at /metrics, and the token a Prometheus scraper sends.
+// Every way telemetry leaves this server: the export to an OpenTelemetry collector, the /metrics route a Prometheus scraper reads, and
+// the exports plugins bring, with their state, their delivery and their tests, and the token a scraper sends.
 service MonitoringService {
-  // Returns telemetry export and /metrics scrape status, signal delivery stats, queue state, configuration issues, resource attributes,
-  // and anonymous IDs.
+  // Returns every telemetry export from the profile's point of view, with its state, delivery counters, queue and problems. The answer also
+  // lists the resource attributes and anonymous IDs that the server exports.
   rpc Overview(OverviewRequest) returns (OverviewResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Streams the Overview answer for a profile: the answer at once, then the whole answer again each time it differs from the last one
+  // sent, at most once a second, when an export delivers, fails, queues or drops something, starts or stops, or when a setting, a
+  // profile or the address the server listens on changes.
+  rpc Watch(OverviewRequest) returns (stream OverviewResponse) {
     option idempotency_level = IDEMPOTENT;
   }
   // Returns current in-process metrics.
@@ -22,9 +30,16 @@ service MonitoringService {
   rpc Events(EventsRequest) returns (EventsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Sends a test export of each signal now, whether the export is on or off, and reports how each went. A request sent again with the
-  // same request_id gets the first answer and does nothing twice.
+  // Sends a test through one export, or through every export that sends, now, whether the export is on or off, and reports how each
+  // signal went. A request sent again with the same request_id gets the first answer and does nothing twice. An unknown export is
+  // refused with not_found, and an export that is read instead of sent (Export.scrape) with failed_precondition.
   rpc Test(TestRequest) returns (TestResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Sends what one export, or every export that sends, holds queued for a later batch at once, and reports how each went. It refuses the
+  // exports Test refuses.
+  rpc Flush(FlushRequest) returns (FlushResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -37,9 +52,9 @@ service MonitoringService {
   }
 }
 
-// Export configuration and delivery counters for a single telemetry signal.
+// Where an export sends one kind of telemetry, and its delivery counters.
 message Signal {
-  // Signal type: metrics, logs, or traces.
+  // Signal type: metrics, logs, traces, or media.
   string name = 1;
   // Redacted endpoint URL, transport protocol, and compression format.
   string where = 2;
@@ -61,6 +76,85 @@ message Signal {
   int64 lost = 13;
   // Configured request header names (values are never returned).
   repeated string headers = 14;
+  // True if cumulative counters are exported as deltas.
+  bool delta = 15;
+}
+
+// One fact about how an export is set up that only this export has, in words for a person.
+message Fact {
+  // Name of the fact, such as "Content" or "Sample rate".
+  string name = 1;
+  string value = 2;
+}
+
+// How a scraper reads an export that is read instead of sent.
+message Scrape {
+  // URL where a scraper reads /metrics. It lies under server.public_url when that is set. Otherwise it is an address on this computer
+  // that other computers reach for a server on every interface, or loopback on a computer that no other computer reaches, and the
+  // listening address for any other server. It is empty while the server listens on no address.
+  string at = 1;
+  // Who may read it: token, local, or open.
+  string access = 2;
+  // True if the token for scrapers exists. Token returns it, and creates it first when it does not exist.
+  bool token = 3;
+}
+
+// One way telemetry leaves this server: its state, where it goes, what it carries, and how delivery goes.
+message Export {
+  // Word that names the export in requests, such as "collector", "prometheus" or the name of an export a plugin brings.
+  string name = 1;
+  // Name of the export for a person.
+  string title = 2;
+  // Profile that the state describes. Empty when the export covers the whole server.
+  string profile = 3;
+  // Setting key for the toggle that turns the export on and off, which ConfigService.Set writes.
+  string setting = 4;
+  // The toggle is on.
+  bool enabled = 5;
+  // Telemetry leaves: the export is enabled, and nothing it needs is missing and nothing in the environment turns it off.
+  bool on = 6;
+  // Why nothing leaves, empty while on is set.
+  string off = 7;
+  // Short state for a person, such as "Off" or "On, exporting to" followed by the address.
+  string headline = 8;
+  // How the headline reads at a glance.
+  icebath.status.v1.Mark mark = 9;
+  // Which data leaves this computer and where it goes. While the export is off or paused, it describes the data that would leave once the
+  // export is enabled or resumes.
+  string leaves = 10;
+  // The question for a client to ask before it changes setting to the other state: turning the export on while it is disabled, or off
+  // while it is enabled.
+  string confirm = 11;
+  // Status summary for a person, one sentence per line.
+  string said = 12;
+  // Problems with the export's setup, one sentence each.
+  repeated string problems = 13;
+  // Warnings that do not stop the export, one sentence each, such as that the service that sends it is stopped.
+  repeated string warnings = 14;
+  // The background service that sends the export runs. Always set for an export that is read instead of sent.
+  bool running = 15;
+  // The telemetry in the export, one entry for each kind.
+  repeated Signal signals = 16;
+  // How often batches are sent, the request timeout, and how long a failed batch is retried. Unset for an export that is read instead of
+  // sent.
+  google.protobuf.Duration interval = 17;
+  google.protobuf.Duration timeout = 18;
+  google.protobuf.Duration retry = 19;
+  // Items still being recorded, which join the queue when they end.
+  int32 open = 20;
+  // Items queued for the next batch, and the queue's capacity.
+  int32 queued = 21;
+  int32 queue = 22;
+  // Items in batches waiting to be sent again after a failure.
+  int32 retrying = 23;
+  // Batches kept on disk, which are sent after the next start.
+  int32 spooled = 24;
+  // Items dropped since the process started because the queue was full, for an export that counts them apart from Signal.lost.
+  int64 dropped = 25;
+  // Facts about the setup that only this export has.
+  repeated Fact facts = 26;
+  // How a scraper reads the export, set only for an export that is read instead of sent. Test and Flush refuse such an export.
+  Scrape scrape = 27;
 }
 
 // Resource attribute key-value pair attached to exported requests.
@@ -76,40 +170,21 @@ message Id {
   string id = 2;
 }
 
-message OverviewRequest {}
+message OverviewRequest {
+  // Profile to list exports for, beside the server-wide exports. Defaults to the active profile when empty.
+  string profile = 1;
+}
 
 message OverviewResponse {
-  // True if telemetry export is enabled; otherwise off contains the reason.
-  bool on = 1;
-  string off = 2;
-  repeated Signal signals = 3;
-  // Metric export interval, request timeout, and failed-batch retry window.
-  google.protobuf.Duration interval = 4;
-  google.protobuf.Duration timeout = 5;
-  google.protobuf.Duration retry = 6;
-  // True if cumulative counters are exported as deltas.
-  bool delta = 7;
-  // Queued events, maximum queue capacity, and events dropped since process start.
-  int32 queued = 8;
-  int32 queue = 9;
-  int64 dropped = 10;
-  // Export configuration or connectivity issues, one sentence each.
-  repeated string problems = 11;
+  // Every export: the built-in exports first, then the exports from plugins.
+  repeated Export exports = 1;
   // Exported process resource attributes and rejected user-supplied attributes with reasons.
-  repeated Attribute resource = 12;
-  repeated string unsent = 13;
-  // Exported IDs for this installation, process, and each profile.
-  repeated Id ids = 14;
-  // /metrics endpoint status, access policy, the URL where a scraper reads /metrics, and whether an auth token is configured. The URL lies
-  // under server.public_url when that is set. Otherwise it is an address on this computer that other computers reach for a server on
-  // every interface, or loopback on a computer that no other computer reaches, and the listening address for any other server. It is
-  // empty while the server listens on no address.
-  bool scrape = 15;
-  string access = 16;
-  string scrape_at = 17;
-  bool token = 18;
+  repeated Attribute resource = 2;
+  repeated string unsent = 3;
+  // Exported IDs for this installation, process, and each profile the caller reaches.
+  repeated Id ids = 4;
   // Process role: server for the icebath program, or embedded for a program that runs an icebath server in its own process.
-  string kind = 19;
+  string kind = 5;
 }
 
 // Metric point or event attribute showing both its local value and its exported value.
@@ -173,23 +248,54 @@ message EventsResponse {
 
 // Result of a test export for a single signal.
 message Tried {
+  // Signal type, as Signal.name.
   string signal = 1;
   string where = 2;
   string protocol = 3;
   bool went = 4;
   string said = 5;
+  // Nothing was sent, because the signal is disabled or the export lacks something it needs. said gives the reason.
   bool skipped = 6;
   google.protobuf.Duration took = 7;
+  // Name of the tested export (Export.name).
+  string export = 8;
 }
 
 message TestRequest {
   // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
   // first one and does nothing twice. Empty sends every request as a new one.
   string request_id = 1;
+  // Export to test, as Export.name. Empty tests every export that sends.
+  string export = 2;
+  // Profile with the export to test. Defaults to the active profile when empty.
+  string profile = 3;
 }
 
 message TestResponse {
   repeated Tried tried = 1;
+}
+
+message FlushRequest {
+  // Export to flush, as Export.name. Empty flushes every export that sends.
+  string export = 1;
+  // Profile with the export to flush. Defaults to the active profile when empty.
+  string profile = 2;
+}
+
+// Result of flushing one export.
+message Flushed {
+  // Export that was flushed, as Export.name.
+  string export = 1;
+  // Nothing failed: everything queued was sent, or nothing was queued.
+  bool went = 2;
+  // Sentence for a person: how much was sent, or why it was not.
+  string said = 3;
+  // Nothing was tried, because the export is off or its service is stopped. said gives the reason.
+  bool skipped = 4;
+}
+
+message FlushResponse {
+  repeated Flushed flushed = 1;
 }
 
 message TokenRequest {}

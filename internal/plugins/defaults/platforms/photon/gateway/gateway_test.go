@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -618,5 +619,135 @@ func TestPhotonRefusalsAndPatterns(t *testing.T) {
 		if got := phone().MatchString(number); got != want {
 			t.Errorf("phone matches %q = %t, want %t", number, got, want)
 		}
+	}
+}
+
+// got returns what comes over a channel, or fails the test when nothing does in time.
+func got[T any](t *testing.T, from <-chan T, what string) T {
+	t.Helper()
+	select {
+	case value := <-from:
+		return value
+	case <-time.After(20 * time.Second):
+		t.Fatalf("timed out waiting for %s", what)
+		panic("unreachable")
+	}
+}
+
+// TestPhotonSidecarsWaitForAReplacement verifies that pausing for another program does nothing, that a replacement ends a start in progress
+// and waits for it, that a sidecar found before the replacement is not started, and that starts wait until the last of two replacements is
+// over or their connection closes.
+func TestPhotonSidecarsWaitForAReplacement(t *testing.T) {
+	s := &Sidecars{}
+	if s.Pause("another-program") != nil {
+		t.Error("Pause for another program returned something to resume")
+	}
+	ctx := t.Context()
+	round, err := s.await(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	starting, over := s.begin(ctx, round)
+	if starting == nil {
+		t.Fatal("a start was refused while nothing is replaced")
+	}
+	paused := make(chan func(), 1)
+	go func() { paused <- s.Pause(photonconfig.Program) }()
+	got(t, starting.Done(), "the start to be ended")
+	select {
+	case <-paused:
+		t.Error("Pause returned while a sidecar was still starting")
+	default:
+	}
+	over()
+	first := got(t, paused, "Pause")
+	if first == nil {
+		t.Fatal("Pause for the sidecar's program returned nothing to resume")
+	}
+	if again, _ := s.begin(ctx, round); again != nil {
+		t.Error("a program found before the replacement was started")
+	}
+
+	second := s.Pause(photonconfig.Program)
+	first()
+	closing, stop := context.WithCancel(ctx)
+	stop()
+	if _, err := s.await(closing); !errors.Is(err, context.Canceled) {
+		t.Errorf("await for a closed connection during the second replacement = %v, want it ended", err)
+	}
+	waited := make(chan int, 1)
+	go func() {
+		next, _ := s.await(ctx)
+		waited <- next
+	}()
+	second()
+	next := got(t, waited, "the starts to continue")
+	if next == round {
+		t.Error("await returned the round from before the replacements")
+	}
+	fresh, done := s.begin(ctx, next)
+	if fresh == nil || fresh.Err() != nil {
+		t.Fatal("a start after the replacements was refused")
+	}
+	done()
+}
+
+// TestPhotonPauseStopsTheManagedSidecars verifies that replacing the managed program stops the sidecars that run from it. It does not touch
+// a sidecar installed by hand in the profile's own folder, a sidecar with a closed connection, or a connection without a sidecar.
+func TestPhotonPauseStopsTheManagedSidecars(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in sidecar is a shell command")
+	}
+	serving := func(managed bool) *bridge {
+		t.Helper()
+		in, inW, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		command := exec.Command("/bin/sh", "-c", "cat > /dev/null")
+		command.Stdin = in
+		terminal.NewSession(command)
+		err = command.Start()
+		in.Close()
+		if err != nil {
+			inW.Close()
+			t.Fatal(err)
+		}
+		program := &running{managed: managed, tree: terminal.Watch(command), in: inW, done: make(chan struct{})}
+		go func() {
+			program.code, _ = program.tree.Wait(0)
+			close(program.done)
+		}()
+		b := &bridge{program: program}
+		t.Cleanup(func() { b.end(program) })
+		return b
+	}
+	ended := func(b *bridge) bool {
+		select {
+		case <-b.program.done:
+			return true
+		default:
+			return false
+		}
+	}
+	s := &Sidecars{}
+	managed, own, closed := serving(true), serving(false), serving(true)
+	for _, b := range []*bridge{managed, own, closed, {}} {
+		s.add(b)
+	}
+	s.drop(closed)
+	resume := s.Pause(photonconfig.Program)
+	if resume == nil {
+		t.Fatal("Pause returned nothing to resume")
+	}
+	defer resume()
+	if !ended(managed) {
+		t.Error("the managed sidecar still runs while its program is replaced")
+	}
+	if ended(own) {
+		t.Error("the sidecar from the profile's own folder was stopped")
+	}
+	if ended(closed) {
+		t.Error("a sidecar whose connection was forgotten was stopped")
 	}
 }

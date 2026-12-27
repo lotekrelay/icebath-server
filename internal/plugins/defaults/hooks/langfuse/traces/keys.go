@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cast"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/monitoring"
 	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
 )
 
@@ -82,6 +83,10 @@ func Of(cfg *config.Config) Target {
 		Verbose: cfg.GetBool(langfuseconfig.Verbose)}
 	t.Base = strings.TrimRight(cmp.Or(strings.TrimSpace(cfg.GetString(langfuseconfig.BaseURL)), langfuseconfig.DefaultBaseURL), "/")
 	t.Shown = strings.TrimRight(cmp.Or(strings.TrimSpace(cast.ToString(cfg.Written(langfuseconfig.BaseURL))), langfuseconfig.DefaultBaseURL), "/")
+	if strings.Contains(t.Shown, "@") {
+		// An address may carry a user name and password, which nobody is shown.
+		t.Shown = strings.TrimRight(monitoring.Shown(t.Shown), "/")
+	}
 	t.Endpoint = t.Base + tracesPath
 	if path := strings.TrimSpace(cfg.Getenv("LANGFUSE_OTEL_TRACES_EXPORT_PATH")); path != "" {
 		t.Endpoint = t.Base + "/" + strings.TrimLeft(path, "/")

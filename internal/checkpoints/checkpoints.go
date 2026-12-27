@@ -45,8 +45,6 @@ const (
 	ledgerDir  = "ledgers"
 	// Per-project map inside the store from pre-prune checkpoint IDs to their replayed IDs.
 	aliasDir = "aliases"
-	// Prefix for archives of pre-existing entries moved during store initialization.
-	legacyPrefix = "legacy-"
 	// Timestamp marker for the last automatic cleanup.
 	pruneMarker = ".last_prune"
 	// Marker indicating pending garbage collection after a history rewrite.
@@ -308,8 +306,9 @@ func (s *Store) init() (string, error) {
 		if err := os.MkdirAll(s.base, 0o700); err != nil {
 			return "Could not create checkpoint directory: " + err.Error(), nil
 		}
-		if err := s.archiveStrays(); err != nil {
-			return "", err
+		// Marks left from a store that is gone reference objects only it held.
+		if err := removeTree(s.marks()); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			log.Warn().Err(err).Msg("Could not remove stale checkpoint marks")
 		}
 	}
 	if s.made() {
@@ -347,42 +346,6 @@ func (s *Store) init() (string, error) {
 	}
 	log.Debug().Msg("Initialised checkpoint store at " + store)
 	return "", nil
-}
-
-// archiveStrays moves unexpected entries in the base directory into a timestamped archive. Orphaned marks from a removed store are
-// deleted instead because their trees reference missing objects in that store.
-func (s *Store) archiveStrays() error {
-	entries, err := os.ReadDir(s.base)
-	if err != nil {
-		return err
-	}
-	archive := ""
-	for _, entry := range entries {
-		name := entry.Name()
-		if name == storeDir || name == pruneMarker || strings.HasPrefix(name, legacyPrefix) {
-			continue
-		}
-		if name == marksDir {
-			if err := removeTree(filepath.Join(s.base, name)); err != nil {
-				log.Warn().Err(err).Msg("Could not remove stale checkpoint marks")
-			}
-			continue
-		}
-		if archive == "" {
-			archive = filepath.Join(s.base, legacyPrefix+time.Now().Format("20060102-150405"))
-			if err := os.MkdirAll(archive, 0o700); err != nil {
-				log.Warn().Err(err).Msg("Could not create archive directory")
-				return nil
-			}
-		}
-		if err := os.Rename(filepath.Join(s.base, name), filepath.Join(archive, name)); err != nil {
-			log.Warn().Err(err).Msg("Could not archive " + filepath.Join(s.base, name))
-		}
-	}
-	if archive != "" {
-		log.Info().Msg("Archived existing checkpoint files to " + archive + ". Clear them in /checkpoints when not needed.")
-	}
-	return nil
 }
 
 // project stores per-project checkpoint metadata.

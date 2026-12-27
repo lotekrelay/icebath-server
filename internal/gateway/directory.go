@@ -382,28 +382,18 @@ func (g *Gateway) mirrored(ctx context.Context, link *Link, chat Chat, session s
 }
 
 // Post sends markdown to aim from session, handling file attachments and mirroring to other sessions. An attachment that cannot be
-// sent is listed in Posted.Dropped for the caller instead of being described in the chat, and the text still goes out.
-func (g *Gateway) Post(ctx context.Context, profile, session, aim, markdown string) (Posted, error) {
-	return g.posting(ctx, profile, session, aim, markdown, sending{aside: true})
-}
-
-// PostMentioning is Post with explicit participant mentions: each ID in mentions, a participant ID of the form "<user>@<server>",
-// becomes a native mention written "@<user>" on the first message of the post, even when the gateway has never seen that participant.
-func (g *Gateway) PostMentioning(ctx context.Context, profile, session, aim, markdown string, mentions []string) (Posted, error) {
-	how := sending{aside: true}
-	for _, id := range mentions {
-		user, _, _ := strings.Cut(id, "@")
-		if user == "" || slices.ContainsFunc(how.mentions, func(known Mention) bool { return known.Person.ID == id }) {
-			continue
-		}
-		how.mentions = append(how.mentions, Mention{Person: Person{ID: id, Aliases: []string{id}}, Text: "@" + user})
-	}
-	return g.posting(ctx, profile, session, aim, markdown, how)
+// sent is listed in Posted.Dropped for the caller instead of being described in the chat, and the text still goes out. mentions lists
+// people, each by a name, a handle or an ID from the chat app. They are mentioned where markdown already has them after an @, and otherwise
+// on a line above it. Nothing is sent when the chat app has no mentions (ErrNoMentions) or cannot tell who one of them is (*Strangers).
+func (g *Gateway) Post(ctx context.Context, profile, session, aim, markdown string, mentions ...string) (Posted, error) {
+	return g.posting(ctx, profile, session, aim, markdown, sending{aside: true}, mentions...)
 }
 
 // posting sends markdown to aim from session as how says. With how.aside the attachments that were not sent are returned in
-// Posted.Dropped; without it the chat is told about them, and Posted.Dropped lists only the files the chat app refused.
-func (g *Gateway) posting(ctx context.Context, profile, session, aim, markdown string, how sending) (Posted, error) {
+// Posted.Dropped. Without it the chat gets a message about them, and Posted.Dropped lists only the files the chat app refused. The people
+// in mentions are mentioned.
+func (g *Gateway) posting(ctx context.Context, profile, session, aim, markdown string, how sending,
+	mentions ...string) (Posted, error) {
 	cfg := g.settings(profile)
 	link, chat, home, err := g.aimed(ctx, cfg, aim)
 	if err != nil {
@@ -419,6 +409,12 @@ func (g *Gateway) posting(ctx context.Context, profile, session, aim, markdown s
 		return out, err
 	}
 	out.Place.Chat = chat
+	if len(mentions) > 0 {
+		if how.people, err = g.mentionees(ctx, link, chat, mentions); err != nil {
+			return out, err
+		}
+		markdown = g.addressed(ctx, link, chat, markdown, how.people)
+	}
 	fetched, unsent := g.fetchedApart(ctx, cfg, session, markdown)
 	if !how.aside {
 		fetched, unsent = withUnsent(fetched, unsent), nil

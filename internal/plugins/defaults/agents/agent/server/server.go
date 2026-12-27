@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -49,6 +50,8 @@ type service struct {
 	agent *Agent
 	// Answers to the requests that carried a client-made request ID, per procedure
 	keyed receipts
+	// The answers to commands that may stop or restart this server, on disk for the server that takes the settings folder over
+	lasting *server.Ledger
 }
 
 // receipts holds, per procedure that takes a client-made request ID, what the service answered the requests that carried one
@@ -92,6 +95,10 @@ type receipts struct {
 	btw            server.Receipts[*agentv1.BtwResponse]
 	background     server.Receipts[*agentv1.BackgroundResponse]
 }
+
+// CommandAnswers is the file in the settings folder that holds the answers to slash commands that may stop or restart the server
+// (slash.Command.Lasting), with slashes between its names.
+const CommandAnswers = "requests/commands.json"
 
 // once runs do for a request to profile that acts on named and carries the client-made request ID id, as Receipts.Once does: the scope
 // is the profile the request resolves to and named, so a request sent again with the same ID gets the first answer, and waits for it
@@ -217,7 +224,7 @@ func Register(
 	// Tell SessionService what each session this agent runs is doing now, and let a delete take out the queue of an idle one.
 	stores.Register(livingSessions{agent: agent})
 	stores.Register(unblocking{agent: agent})
-	registry.Register(&service{agent: agent})
+	registry.Register(newService(agent))
 	providers.Register(following{agent})
 	skillset.Register(runner{agent})
 	toolset.Register(edits{agent})
@@ -230,6 +237,11 @@ func Register(
 	desktops.Register(screens{agent: agent, desktop: desktops})
 	places.Register(moves{agent: agent})
 	return agent
+}
+
+// newService returns the AgentService of agent.
+func newService(agent *Agent) *service {
+	return &service{agent: agent, lasting: server.NewLedger(filepath.Join(agent.config.Dir(), filepath.FromSlash(CommandAnswers)))}
 }
 
 func (s *service) Mount(services *connect.Server) {
@@ -253,6 +265,11 @@ func (s *service) Guards() map[string]string {
 		agentv1connect.AgentServiceSavePersonalityProcedure:    server.CanLower,
 		agentv1connect.AgentServiceRemovePersonalityProcedure:  server.CanLower,
 	}
+}
+
+// Commanding lists the call that runs slash commands. The rules for the command decide what its caller may do.
+func (s *service) Commanding() []string {
+	return []string{agentv1connect.AgentServiceCommandProcedure}
 }
 
 // scoped verifies that session id belongs to profile, returning ErrNotFound otherwise.

@@ -294,7 +294,14 @@ type TreeRecord struct {
 	// Why the verdict was reached, in a few words.
 	Reason string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
 	// Untracked files the worktree holds, relative to its folder.
-	Untracked     []string `protobuf:"bytes,8,rep,name=untracked,proto3" json:"untracked,omitempty"`
+	Untracked []string `protobuf:"bytes,8,rep,name=untracked,proto3" json:"untracked,omitempty"`
+	// Purpose of the worktree, stated by whoever made it: "session", "subagent", "task" (assigned work), or the feature's own kind. Empty
+	// when nobody stated a purpose.
+	Kind string `protobuf:"bytes,9,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The worktree's owner: the name of the feature that made it, a session's conversation, or a subagent's ID.
+	Owner string `protobuf:"bytes,10,opt,name=owner,proto3" json:"owner,omitempty"`
+	// The owner removes its worktrees itself, so pruning keeps this one.
+	Managed       bool `protobuf:"varint,11,opt,name=managed,proto3" json:"managed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -383,6 +390,27 @@ func (x *TreeRecord) GetUntracked() []string {
 		return x.Untracked
 	}
 	return nil
+}
+
+func (x *TreeRecord) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *TreeRecord) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *TreeRecord) GetManaged() bool {
+	if x != nil {
+		return x.Managed
+	}
+	return false
 }
 
 // A worktree of the repository registered outside .worktrees, which pruning never touches.
@@ -838,7 +866,7 @@ type Decision struct {
 	// Folder of the worktree.
 	Path string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
 	// What the sweep does: "remove", "remove-keep-branch", "archive-remove", "skip-young", "skip-live-lock", "skip-live-process" or
-	// "skip-kanban".
+	// "skip-managed" (its owner looks after it).
 	Action string `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"`
 	// Why, in a few words.
 	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
@@ -2607,7 +2635,7 @@ const file_icebath_plugins_worktrees_v1_worktrees_proto_rawDesc = "" +
 	"\tdirectory\x18\x01 \x01(\tR\tdirectory\"8\n" +
 	"\fListResponse\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x14\n" +
-	"\x05lines\x18\x02 \x03(\tR\x05lines\"\xe1\x01\n" +
+	"\x05lines\x18\x02 \x03(\tR\x05lines\"\xa5\x02\n" +
 	"\n" +
 	"TreeRecord\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
@@ -2617,7 +2645,11 @@ const file_icebath_plugins_worktrees_v1_worktrees_proto_rawDesc = "" +
 	"\asize_mb\x18\x05 \x01(\x05H\x00R\x06sizeMb\x88\x01\x01\x12\x18\n" +
 	"\averdict\x18\x06 \x01(\tR\averdict\x12\x16\n" +
 	"\x06reason\x18\a \x01(\tR\x06reason\x12\x1c\n" +
-	"\tuntracked\x18\b \x03(\tR\tuntrackedB\n" +
+	"\tuntracked\x18\b \x03(\tR\tuntracked\x12\x12\n" +
+	"\x04kind\x18\t \x01(\tR\x04kind\x12\x14\n" +
+	"\x05owner\x18\n" +
+	" \x01(\tR\x05owner\x12\x18\n" +
+	"\amanaged\x18\v \x01(\bR\amanagedB\n" +
 	"\n" +
 	"\b_size_mb\"l\n" +
 	"\fExternalTree\x12\x12\n" +

@@ -11,10 +11,12 @@ import (
 	doctorserver "github.com/lotekrelay/icebath/v2/internal/doctor/server"
 	"github.com/lotekrelay/icebath/v2/internal/extensions"
 	extensionsserver "github.com/lotekrelay/icebath/v2/internal/extensions/server"
+	extensionssignin "github.com/lotekrelay/icebath/v2/internal/extensions/signin"
 	"github.com/lotekrelay/icebath/v2/internal/hooks"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
@@ -37,6 +39,9 @@ func TestExtensionChangesAreKeptToThePersonAtThisComputer(t *testing.T) {
 	checks := doctor.New(cfg)
 	srv := server.New(cfg)
 	verbs := extensionsserver.Register(srv, cfg, host, checks, doctorserver.Register(srv, cfg, checks))
+	signIns := signin.New(cfg)
+	extensionssignin.Register(&signIns.Registry, host)
+	verbs.SigningIn(signIns)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -44,6 +49,7 @@ func TestExtensionChangesAreKeptToThePersonAtThisComputer(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		signIns.Close()
 		host.Close()
 		tm.Close()
 		cfg.Close()

@@ -227,7 +227,8 @@ func Register(cfg *config.Config) {
 // everyApp returns the shared default display section. Values set here apply to any app without its own override,
 // overriding tier defaults (see Shown). Env vars and slash commands are declared on each app section instead.
 func everyApp() config.Section {
-	settings := display(EveryName, Has{})
+	// Some apps show small type, so the shared default offers it, and an app that does not show it keeps its own default instead.
+	settings := display(EveryName, Has{Small: true})
 	for i := range settings {
 		settings[i].Env, settings[i].Slash = nil, ""
 		switch settings[i].Key {
@@ -274,6 +275,9 @@ type Has struct {
 	Display map[string]any
 	// Words enables a custom thinking-status text setting when supported by the app.
 	Words bool
+	// Small marks an app with a small-text form in its markup dialect (markup.Dialect.Small), which adds small type to the reasoning
+	// formats it offers.
+	Small bool
 }
 
 // tiers defines display defaults per tier, inheriting from higher tiers and overriding specific keys.
@@ -407,6 +411,14 @@ func display(name string, has Has) []config.Setting {
 	variable := func(leaf string) []string {
 		return []string{env + "_" + strings.ToUpper(leaf)}
 	}
+	formats := []config.Option{{Value: ReasoningCode, Title: "Code block"}, {Value: ReasoningQuote, Title: "Quote"}}
+	if has.Small {
+		small := config.Option{Value: ReasoningSubtext, Title: "Small type", About: "Smaller text than the answer"}
+		if name == EveryName {
+			small.About = "Smaller text in the apps that can show it"
+		}
+		formats = append(formats, small)
+	}
 	settings := []config.Setting{
 		{Key: Progress(name), Title: "Tool progress", About: "Tool call details shown in chat.",
 			Help: "Where supported, progress updates a single message. Log saves tool_calls.log in the profile's logs folder.", Default: displayed(has, LeafProgress, ProgressAll),
@@ -455,11 +467,7 @@ func display(name string, has Has) []config.Setting {
 			Default: displayed(has, LeafReasoning, false), Env: variable(LeafReasoning), Advanced: true, Apply: config.NextMessage},
 		{Key: Display(name, LeafReasoningStyle), Title: "Reasoning format", About: "Format for reasoning above the answer.",
 			Default: displayed(has, LeafReasoningStyle, ReasoningCode), Env: variable(LeafReasoningStyle), Advanced: true,
-			Options: config.Options(
-				config.Option{Value: ReasoningCode, Title: "Code block"},
-				config.Option{Value: ReasoningQuote, Title: "Quote"},
-				config.Option{Value: ReasoningSubtext, Title: "Small type", About: "Use Discord's -# small-text format"},
-			)},
+			Options: config.Options(formats...)},
 		{Key: Display(name, LeafThinking), Title: "Reasoning progress", About: "Include reasoning in tool progress updates.",
 			Default: displayed(has, LeafThinking, false), Env: variable(LeafThinking), Advanced: true, Apply: config.NextMessage},
 		{Key: Display(name, LeafFriendly), Title: "Plain tool names",

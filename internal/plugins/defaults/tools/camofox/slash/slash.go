@@ -29,11 +29,12 @@ type commands struct {
 	camofox *camofoxtools.Camofox
 }
 
-// Register adds /camofox to registry. camofox is what CamofoxService runs, which /camofox runs too.
+// Register adds /camofox to registry.
 func Register(registry *slash.Registry, camofox *camofoxtools.Camofox) {
 	c := commands{camofox: camofox}
 	registry.Register(slash.Commands{{Name: "camofox", Usage: usage, Help: "Set up the Camofox browser server the agent browses with",
-		LocalOnly: true, Sessionless: true, ReadOnly: true, Run: c.run, UiAction: slash.OpenView("camofox"), Shows: []string{"status"}}})
+		LocalOnly: true, Sessionless: true, ReadOnly: true, Run: c.run, UiAction: slash.OpenView("browser").WithArgument("camofox"),
+		Shows: []string{"status"}}})
 }
 
 // run answers /camofox: the server's state when bare, or what its verb says.
@@ -57,8 +58,8 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	case (verb == "" || verb == "status") && len(args) <= 1:
 		return c.status(ctx, cfg), nil
 	case verb == "setup" && len(args) <= 2:
-		// Setting Camofox up chooses where the agent's browsing goes and what key goes there, which CamofoxService.Setup holds to
-		// CanLower.
+		// Setting Camofox up chooses where the agent's browsing goes and what key goes there. A ConfigService write that sets the address
+		// needs CanLower for the same reason.
 		if err := server.Demand(ctx, server.CanLower, "/camofox setup"); err != nil {
 			return "", err
 		}
@@ -66,7 +67,7 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		if len(args) == 2 {
 			address = args[1]
 		}
-		if err := c.camofox.Setup(cfg, address, ""); err != nil {
+		if err := c.camofox.Setup(cfg, address); err != nil {
 			return "", err
 		}
 		return "Saved the Camofox server address. The agent can use the Camofox tools from its next reply.\n" + c.status(ctx, cfg), nil
@@ -87,7 +88,7 @@ func (c commands) status(ctx context.Context, cfg *config.Config) string {
 		lines = append(lines, "It does not answer. Check that Camofox runs there.")
 	}
 	if st.Identity != "" {
-		lines = append(lines, "Sessions use Camofox users by "+st.Identity+".")
+		lines = append(lines, "Browser user: "+st.Identity+".")
 	}
 	if st.VNC != "" {
 		lines = append(lines, "Watch its browser at "+st.VNC+".")

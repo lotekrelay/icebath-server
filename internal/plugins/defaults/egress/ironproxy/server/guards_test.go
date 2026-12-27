@@ -4,17 +4,17 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1/egressv1connect"
 )
 
 // TestTurningTheKeyProxyOffIsGuardedLikeItsSwitch verifies that turning the key proxy on and off, stopping it and restarting it need the
-// capability writing its switch through ConfigService.Set needs, and that reading its state, starting it and reloading it do not.
+// same capability as writing its switch through ConfigService.Set, and that reading its state, starting it and reloading it do not. For
+// stopping and restarting, RunnerService.Control asks for that capability.
 func TestTurningTheKeyProxyOffIsGuardedLikeItsSwitch(t *testing.T) {
 	want := map[string]string{
-		egressv1connect.EgressServiceTurnProcedure:    server.CanLower,
-		egressv1connect.EgressServiceStopProcedure:    server.CanLower,
-		egressv1connect.EgressServiceRestartProcedure: server.CanLower,
+		egressv1connect.EgressServiceTurnProcedure: server.CanLower,
 	}
 	guarded, ok := any(&service{}).(server.Guarded)
 	if !ok {
@@ -22,5 +22,10 @@ func TestTurningTheKeyProxyOffIsGuardedLikeItsSwitch(t *testing.T) {
 	}
 	if got := guarded.Guards(); !maps.Equal(got, want) {
 		t.Fatalf("Guards() = %v, want %v", got, want)
+	}
+	for verb, held := range map[string]bool{runner.VerbUp: false, runner.VerbDown: true, runner.VerbRestart: true} {
+		if Holds(verb) != held {
+			t.Errorf("Holds(%s) = %v, want %v", verb, !held, held)
+		}
 	}
 }

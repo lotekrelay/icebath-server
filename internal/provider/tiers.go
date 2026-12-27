@@ -113,20 +113,20 @@ func (f Facts) Tiers() []string {
 	return tiers
 }
 
-// TierFields returns request body fields (and extra_headers) to request tier on mode, or nil if unsupported or refused.
-func TierFields(facts Facts, mode APIMode, tier string) map[string]any {
-	if !StaticTier(tier) || facts.TierRefused(mode, tier) {
+// TierFields returns request body fields (and extra_headers) to request tier on a format with traits, or nil if unsupported or refused.
+func TierFields(facts Facts, traits Traits, tier string) map[string]any {
+	if !StaticTier(tier) || facts.TierRefused(traits, tier) {
 		return nil
 	}
-	return tierBody(facts, mode, tier)
+	return tierBody(facts, traits, tier)
 }
 
 // TierRefused reports whether tier or any of its request fields has an active refusal in f.Refused.
-func (f Facts) TierRefused(mode APIMode, tier string) bool {
+func (f Facts) TierRefused(traits Traits, tier string) bool {
 	if _, ok := f.Remedy(TierRefusal(tier)); ok {
 		return true
 	}
-	asked := tierBody(f, mode, tier)
+	asked := tierBody(f, traits, tier)
 	if asked == nil {
 		return false
 	}
@@ -134,8 +134,8 @@ func (f Facts) TierRefused(mode APIMode, tier string) bool {
 	return !reflect.DeepEqual(f.ApplyRefused(remedied), asked)
 }
 
-// tierBody returns request fields for tier from f.Modes or API defaults, ignoring refusals.
-func tierBody(facts Facts, mode APIMode, tier string) map[string]any {
+// tierBody returns request fields for tier from facts.Modes or the API format, ignoring refusals.
+func tierBody(facts Facts, traits Traits, tier string) map[string]any {
 	if listed, ok := facts.TierMode(tier); ok && len(listed.Body) > 0 {
 		body, _ := clone(listed.Body).(map[string]any)
 		if len(listed.Headers) > 0 {
@@ -147,15 +147,7 @@ func tierBody(facts Facts, mode APIMode, tier string) map[string]any {
 		}
 		return body
 	}
-	switch {
-	case mode == ModeACP:
-		return nil
-	case mode == ModeBedrockConverse:
-		return map[string]any{"serviceTier": map[string]any{"type": tier}}
-	case mode == ModeAnthropicMessages && tier == "priority":
-		return map[string]any{"speed": "fast"}
-	}
-	return map[string]any{"service_tier": tier}
+	return traits.tierFields(tier)
 }
 
 // tierKeys lists standard request body keys that select a service tier.
@@ -321,7 +313,7 @@ func (r *Registry) Untiered(ctx context.Context, cfg *config.Config, known Knowe
 	spec := instance.Spec
 	route := Route{Provider: instance.ID, Spec: spec.Name, Model: model, BaseURL: spec.BaseURL, Address: instance.Address, Mode: spec.Mode,
 		Auth: spec.Auth, KeyHeader: spec.KeyHeader, Local: spec.Local, Resolved: &spec}
-	if TierFields(known.Facts(ctx, cfg, route), spec.Mode, tier) != nil {
+	if TierFields(known.Facts(ctx, cfg, route), r.Traits(spec.Mode), tier) != nil {
 		return "", "", false
 	}
 	return model, instance.Label(), true

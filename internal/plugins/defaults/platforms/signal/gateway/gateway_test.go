@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
 	signalconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/signal/config"
+	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
 // fake simulates signal-cli's SSE stream and JSON-RPC endpoint for tests.
@@ -23,6 +25,8 @@ type fake struct {
 	mu     sync.Mutex
 	events []string
 	calls  []map[string]any
+	// Result or error member of the answer to listContacts, in JSON.
+	contacts string
 }
 
 func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -54,6 +58,11 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			io.WriteString(w, `{"jsonrpc":"2.0","id":"1","result":{"timestamp":1700000009000}}`)
+		case "listContacts":
+			f.mu.Lock()
+			contacts := f.contacts
+			f.mu.Unlock()
+			io.WriteString(w, `{"jsonrpc":"2.0","id":"1",`+strs.Filled(contacts, `"result":[]`)+`}`)
 		case "getAttachment":
 			io.WriteString(w, `{"jsonrpc":"2.0","id":"1","result":{"data":"aGk="}}`)
 		default:
@@ -196,5 +205,33 @@ func TestSignalThrottling(t *testing.T) {
 	first, again, other := &account{number: "+15550000001"}, &account{number: "+15550000001"}, &account{number: "+15550000002"}
 	if first.budget() != again.budget() || first.budget() == other.budget() {
 		t.Error("expected one shared upload budget per account number")
+	}
+}
+
+// TestSignalMentionee verifies that a contact is found by the name the account gave them, by their profile's names, by Signal ID and by
+// number however it is written, that anyone is found by phone number, that a name two contacts share finds nobody, and that a contact
+// list signal-cli does not give is an error for a name but not for a number.
+func TestSignalMentionee(t *testing.T) {
+	api := &fake{contacts: `"result":[{"number":"+15551234567","uuid":"u-ada","name":"Countess","profile":{"givenName":"Ada","familyName":"Lovelace"}},` +
+		`{"number":null,"uuid":"u-bob","name":"","profile":{"givenName":"Bob","familyName":"Stone"}},` +
+		`{"number":"+15550000001","uuid":"u-sam1","name":"Sam"},{"number":"+15550000002","uuid":"u-sam2","name":"Sam"}]`}
+	conn, _ := connected(t, api)
+	mentioner, team := conn.(gateway.Mentioner), gateway.Chat{ID: "group:R1JQ", Kind: gateway.Group}
+	for who, want := range map[string][2]string{"@countess": {"+15551234567", "Countess"}, "Ada": {"+15551234567", "Countess"},
+		"ada lovelace": {"+15551234567", "Countess"}, "u-ada": {"+15551234567", "Countess"}, "+15551234567": {"+15551234567", "Countess"},
+		" +1 (555) 123-4567 ": {"+15551234567", "Countess"}, "Bob Stone": {"u-bob", "Bob Stone"}, "+1 999.000.1111": {"+19990001111", "+19990001111"},
+		"Sam": {}, "Cy": {}, "15559990000": {}, "+12": {}} {
+		if person, err := mentioner.Mentionee(t.Context(), team, who); err != nil || person.ID != want[0] || person.Name != want[1] {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q called %q", who, person, err, want[0], want[1])
+		}
+	}
+	api.mu.Lock()
+	api.contacts = `"error":{"code":-1,"message":"Contacts are being synced"}`
+	api.mu.Unlock()
+	if person, err := mentioner.Mentionee(t.Context(), team, "Ada"); err == nil || !strings.Contains(err.Error(), "Contacts are being synced") || person.ID != "" {
+		t.Errorf("Mentionee without a contact list = %+v, %v, want signal-cli's error", person, err)
+	}
+	if person, err := mentioner.Mentionee(t.Context(), team, "+15551234567"); err != nil || person.ID != "+15551234567" {
+		t.Errorf("Mentionee for a number without a contact list = %+v, %v, want the number", person, err)
 	}
 }

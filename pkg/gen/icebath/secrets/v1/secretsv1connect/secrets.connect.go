@@ -40,6 +40,14 @@ const (
 	SecretServiceReorderProcedure = "/icebath.secrets.v1.SecretService/Reorder"
 	// SecretServiceForgetProcedure is the procedure name of the SecretService's Forget RPC.
 	SecretServiceForgetProcedure = "/icebath.secrets.v1.SecretService/Forget"
+	// SecretServiceCheckProcedure is the procedure name of the SecretService's Check RPC.
+	SecretServiceCheckProcedure = "/icebath.secrets.v1.SecretService/Check"
+	// SecretServiceSaveTokenProcedure is the procedure name of the SecretService's SaveToken RPC.
+	SecretServiceSaveTokenProcedure = "/icebath.secrets.v1.SecretService/SaveToken"
+	// SecretServiceSetupFormProcedure is the procedure name of the SecretService's SetupForm RPC.
+	SecretServiceSetupFormProcedure = "/icebath.secrets.v1.SecretService/SetupForm"
+	// SecretServiceSetupProcedure is the procedure name of the SecretService's Setup RPC.
+	SecretServiceSetupProcedure = "/icebath.secrets.v1.SecretService/Setup"
 	// SecretServicePreviewProcedure is the procedure name of the SecretService's Preview RPC.
 	SecretServicePreviewProcedure = "/icebath.secrets.v1.SecretService/Preview"
 )
@@ -109,6 +117,38 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
+	secretServiceCheckSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_secrets_v1_secrets_proto.Services().ByName("SecretService").Methods().ByName("Check"),
+			Procedure:        SecretServiceCheckProcedure,
+			IdempotencyLevel: connect.IdempotencyNoSideEffects,
+		}
+	})
+	secretServiceSaveTokenSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_secrets_v1_secrets_proto.Services().ByName("SecretService").Methods().ByName("SaveToken"),
+			Procedure:        SecretServiceSaveTokenProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
+	secretServiceSetupFormSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_secrets_v1_secrets_proto.Services().ByName("SecretService").Methods().ByName("SetupForm"),
+			Procedure:        SecretServiceSetupFormProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
+	secretServiceSetupSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_secrets_v1_secrets_proto.Services().ByName("SecretService").Methods().ByName("Setup"),
+			Procedure:        SecretServiceSetupProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
 	secretServicePreviewSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -141,6 +181,20 @@ type SecretServiceClient interface {
 	// Removes a store's token from the profile's keys file. A request sent again with the same request_id gets the first answer and does
 	// nothing twice.
 	Forget(context.Context, *v1.ForgetRequest) (*v1.ChangeResponse, error)
+	// Checks that a store's saved token, or its program's sign-in, works, and changes nothing. A store that does not sign in is
+	// refused with FailedPrecondition.
+	Check(context.Context, *v1.CheckRequest) (*v1.CheckResponse, error)
+	// Saves a store's token in the profile's keys file, after the store accepts it when verify is set, and loads the stores again.
+	// Verifying can install the program the store signs in with. A request sent again with the same request_id gets the first answer and
+	// does nothing twice.
+	SaveToken(context.Context, *v1.SaveTokenRequest) (*v1.SaveTokenResponse, error)
+	// Returns the fields a store is set up with, each with its value and, where the store can list them, its choices. It saves nothing.
+	// Listing the choices can install the program the store runs.
+	SetupForm(context.Context, *v1.SetupFormRequest) (*v1.SetupFormResponse, error)
+	// Sets a store up: checks the values by signing in or loading with them, saves them, turns the store on and loads the stores again.
+	// Nothing is saved when the store refuses them. A store that does not need setup is refused with FailedPrecondition, and a value for an
+	// unknown field with InvalidArgument. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Setup(context.Context, *v1.SetupRequest) (*v1.SetupResponse, error)
 	// Loads one store without its cache and says what the load does with each variable, and sets the variables now when apply is set.
 	Preview(context.Context, *v1.PreviewRequest) (*v1.PreviewResponse, error)
 }
@@ -173,6 +227,20 @@ type SecretServiceHandler interface {
 	// Removes a store's token from the profile's keys file. A request sent again with the same request_id gets the first answer and does
 	// nothing twice.
 	Forget(context.Context, *v1.ForgetRequest) (*v1.ChangeResponse, error)
+	// Checks that a store's saved token, or its program's sign-in, works, and changes nothing. A store that does not sign in is
+	// refused with FailedPrecondition.
+	Check(context.Context, *v1.CheckRequest) (*v1.CheckResponse, error)
+	// Saves a store's token in the profile's keys file, after the store accepts it when verify is set, and loads the stores again.
+	// Verifying can install the program the store signs in with. A request sent again with the same request_id gets the first answer and
+	// does nothing twice.
+	SaveToken(context.Context, *v1.SaveTokenRequest) (*v1.SaveTokenResponse, error)
+	// Returns the fields a store is set up with, each with its value and, where the store can list them, its choices. It saves nothing.
+	// Listing the choices can install the program the store runs.
+	SetupForm(context.Context, *v1.SetupFormRequest) (*v1.SetupFormResponse, error)
+	// Sets a store up: checks the values by signing in or loading with them, saves them, turns the store on and loads the stores again.
+	// Nothing is saved when the store refuses them. A store that does not need setup is refused with FailedPrecondition, and a value for an
+	// unknown field with InvalidArgument. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Setup(context.Context, *v1.SetupRequest) (*v1.SetupResponse, error)
 	// Loads one store without its cache and says what the load does with each variable, and sets the variables now when apply is set.
 	Preview(context.Context, *v1.PreviewRequest) (*v1.PreviewResponse, error)
 }
@@ -190,6 +258,10 @@ func RegisterSecretServiceHandler(server *connect.Server, svc SecretServiceHandl
 		connect.Method{Spec: secretServiceRenameSpec(), Handler: adapter.rename},
 		connect.Method{Spec: secretServiceReorderSpec(), Handler: adapter.reorder},
 		connect.Method{Spec: secretServiceForgetSpec(), Handler: adapter.forget},
+		connect.Method{Spec: secretServiceCheckSpec(), Handler: adapter.check},
+		connect.Method{Spec: secretServiceSaveTokenSpec(), Handler: adapter.saveToken},
+		connect.Method{Spec: secretServiceSetupFormSpec(), Handler: adapter.setupForm},
+		connect.Method{Spec: secretServiceSetupSpec(), Handler: adapter.setup},
 		connect.Method{Spec: secretServicePreviewSpec(), Handler: adapter.preview},
 	)
 }
@@ -227,6 +299,22 @@ func (UnimplementedSecretServiceHandler) Reorder(context.Context, *v1.ReorderReq
 
 func (UnimplementedSecretServiceHandler) Forget(context.Context, *v1.ForgetRequest) (*v1.ChangeResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.secrets.v1.SecretService.Forget is not implemented")
+}
+
+func (UnimplementedSecretServiceHandler) Check(context.Context, *v1.CheckRequest) (*v1.CheckResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.secrets.v1.SecretService.Check is not implemented")
+}
+
+func (UnimplementedSecretServiceHandler) SaveToken(context.Context, *v1.SaveTokenRequest) (*v1.SaveTokenResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.secrets.v1.SecretService.SaveToken is not implemented")
+}
+
+func (UnimplementedSecretServiceHandler) SetupForm(context.Context, *v1.SetupFormRequest) (*v1.SetupFormResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.secrets.v1.SecretService.SetupForm is not implemented")
+}
+
+func (UnimplementedSecretServiceHandler) Setup(context.Context, *v1.SetupRequest) (*v1.SetupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.secrets.v1.SecretService.Setup is not implemented")
 }
 
 func (UnimplementedSecretServiceHandler) Preview(context.Context, *v1.PreviewRequest) (*v1.PreviewResponse, error) {
@@ -296,6 +384,38 @@ func (c *secretServiceClient) Reorder(ctx context.Context, req *v1.ReorderReques
 func (c *secretServiceClient) Forget(ctx context.Context, req *v1.ForgetRequest) (*v1.ChangeResponse, error) {
 	var res v1.ChangeResponse
 	if err := c.client.CallUnary(ctx, secretServiceForgetSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *secretServiceClient) Check(ctx context.Context, req *v1.CheckRequest) (*v1.CheckResponse, error) {
+	var res v1.CheckResponse
+	if err := c.client.CallUnary(ctx, secretServiceCheckSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *secretServiceClient) SaveToken(ctx context.Context, req *v1.SaveTokenRequest) (*v1.SaveTokenResponse, error) {
+	var res v1.SaveTokenResponse
+	if err := c.client.CallUnary(ctx, secretServiceSaveTokenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *secretServiceClient) SetupForm(ctx context.Context, req *v1.SetupFormRequest) (*v1.SetupFormResponse, error) {
+	var res v1.SetupFormResponse
+	if err := c.client.CallUnary(ctx, secretServiceSetupFormSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *secretServiceClient) Setup(ctx context.Context, req *v1.SetupRequest) (*v1.SetupResponse, error) {
+	var res v1.SetupResponse
+	if err := c.client.CallUnary(ctx, secretServiceSetupSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -401,6 +521,54 @@ func (h secretServiceHandler) forget(ctx context.Context, _ connect.Spec, stream
 		return err
 	}
 	res, err := h.svc.Forget(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h secretServiceHandler) check(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CheckRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Check(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h secretServiceHandler) saveToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SaveTokenRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SaveToken(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h secretServiceHandler) setupForm(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetupFormRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetupForm(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h secretServiceHandler) setup(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetupRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Setup(ctx, &req)
 	if err != nil {
 		return err
 	}

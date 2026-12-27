@@ -238,11 +238,13 @@ func (c checks) store(ctx context.Context, cfg *config.Config) ([]doctor.Finding
 }
 
 // jobs validates each scheduled job in the profile for failures, held or late runs, missing scripts or folders, invalid time zones, and
-// overdue runs (server.Scheduler.Diagnose).
+// overdue runs (server.Scheduler.Diagnose). Each problem's key ends with its job's ID.
 func (c checks) jobs(ctx context.Context, cfg *config.Config) ([]doctor.Finding, error) {
 	found, checked, err := c.scheduler.Diagnose(lang.Of(ctx), cfg)
 	if err != nil {
-		return nil, nil
+		// The jobs folder check says why, and this one says that the jobs were not checked.
+		return []doctor.Finding{{Status: doctor.Note, Text: "Scheduled jobs were not checked, because they cannot be read",
+			Detail: doctor.Said(err), Key: "unread"}}, nil
 	}
 	var out []doctor.Finding
 	troubled := map[string]bool{}
@@ -255,7 +257,8 @@ func (c checks) jobs(ctx context.Context, cfg *config.Config) ([]doctor.Finding,
 		out = append(out, doctor.Finding{Status: status, Text: issue.Problem, Detail: issue.Detail, Fix: issue.Fix, Key: issue.Key})
 	}
 	if fine := checked - len(troubled); fine > 0 {
-		out = append(out, doctor.Finding{Status: doctor.Good, Text: strs.Agreeing(fine, "scheduled job", "looks", "look") + " fine"})
+		out = append(out, doctor.Finding{Status: doctor.Good, Text: strs.Agreeing(fine, "scheduled job", "looks", "look") + " fine",
+			Detail: "Checked " + strs.Count(checked, "job")})
 	}
 	return out, nil
 }

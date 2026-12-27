@@ -13,27 +13,30 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/account"
 	spotifyconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/config"
+	spotifysignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/signin"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
 // Slash command name for Spotify control
 const Command = "spotify"
 
-// Dispatches /spotify commands for sessions, the UI, and the RPC service
+// Dispatches /spotify commands and the playback controls for the RPC service
 type Verbs struct {
 	config   *config.Config
 	accounts *account.Accounts
+	// Runs the sign-ins the way SignInService does
+	signIns *signin.SignIns
 }
 
 // Caller context for a /spotify command; Limited restricts callers to read-only verbs
 type From struct {
 	Profile string
 	Limited bool
-	// Call is the slash call the words came in, which a sign-in asks to open its link in the caller's client. It is nil for words sent
-	// through SpotifyService.Command, whose answer carries the link in its text.
+	// Call is the slash call the words came in, which a sign-in asks to open its link in the caller's client
 	Call *slash.Call
 }
 
@@ -714,54 +717,50 @@ func (v *Verbs) playlists(c *call) (string, error) {
 
 // Starts a browser sign-in flow or submits a pasted redirect URL to finish an active sign-in
 func (v *Verbs) signin(c *call) (string, error) {
-	// A sign-in saves the account's tokens for the agent's Spotify tool, so it is refused to a sender who may not lower a protection
-	// (tools.GuardOf), and held for a client run through SpotifyService.Command as SignIn and Paste hold it.
-	if why := tools.GuardOf(c.ctx); why != "" {
+	// A sign-in saves the account's tokens for the agent's Spotify tool. A sender who may not lower a protection is refused (slash.Guard),
+	// and a client passes the same check SignInService.Start and Answer make.
+	if why := slash.Guard(c.ctx); why != "" {
 		return "", errors.New("A Spotify sign-in saves your account's tokens for the agent, so it was not started. " + why)
 	}
 	if err := server.Demand(c.ctx, server.CanLower, "/spotify signin"); err != nil {
 		return "", err
 	}
 	if pasted := c.Rest(0); pasted != "" {
-		s, ok := v.accounts.Signing(c.cfg.Profile(), "")
+		flow, ok := v.signIns.Under(c.cfg.Profile(), spotifysignin.Subject)
 		if !ok {
 			return "", errors.New("No Spotify sign-in is waiting for a redirect URL. Start a sign-in with /spotify signin.")
 		}
-		if err := s.Deliver(pasted); err != nil {
+		if _, err := v.signIns.Answer(c.cfg.Profile(), &signinv1.AnswerRequest{Id: flow.ID(), Pasted: pasted}); err != nil {
+			return "", signin.Plain(err)
+		}
+		last, err := flow.Wait(c.ctx)
+		if err != nil {
 			return "", err
 		}
-		select {
-		case <-s.Done():
-		case <-c.ctx.Done():
-			return "", c.ctx.Err()
+		if last.GetFailure() != signinv1.Failure_FAILURE_UNSPECIFIED {
+			return "", errors.New(strings.Join(last.GetAdvice(), " "))
 		}
-		signin, err := s.Result()
-		if err != nil {
-			return "", errors.New(account.Said(err))
-		}
-		return "Signed in to Spotify as " + cmp.Or(signin.Who(), "your account") + ".", nil
+		return "Signed in to Spotify as " + cmp.Or(last.GetIdentity(), "your account") + ".", nil
 	}
-	s, err := v.accounts.SignIn(c.cfg)
+	begun, err := v.signIns.Begin(c.ctx, c.cfg, signin.Request{Subject: spotifysignin.Subject}, nil)
 	if err != nil {
-		return "", errors.New(account.Said(err))
+		return "", err
 	}
+	link, _ := begun.Link()
 	// The page works in any browser: one that cannot reach the redirect gives the URL to paste.
 	if c.from.Call != nil {
-		c.from.Call.OpenLink(c.ctx, s.Link, false)
+		c.from.Call.OpenLink(c.ctx, link, false)
 	}
-	return "Open this link to sign in to Spotify and authorize icebath:\n" + s.Link + "\n\n" +
-		"Spotify will redirect your browser to " + s.Redirect + ". If icebath is on another machine, that page won't load, so " +
-		"copy the full URL from your browser and run /spotify signin followed by it. Timeout: " +
+	return "Open this link to sign in to Spotify and authorize icebath:\n" + link + "\n\n" +
+		"Spotify will redirect your browser to " + c.cfg.GetString(spotifyconfig.Redirect) + ". If icebath is on another machine, that page " +
+		"won't load, so copy the full URL from your browser and run /spotify signin followed by it. Timeout: " +
 		strs.Span(c.cfg.GetDuration(spotifyconfig.SigninTimeout)) + ".", nil
 }
 
 func (v *Verbs) signout(c *call) (string, error) {
-	removed, err := v.accounts.SignOut(c.ctx, c.cfg)
+	done, err := v.signIns.SignOut(c.ctx, c.cfg, spotifysignin.Subject, false)
 	if err != nil {
-		return "", err
+		return "", signin.Plain(err)
 	}
-	if !removed {
-		return "This profile was not signed in to Spotify.", nil
-	}
-	return "Signed out of Spotify. Spotify still allows the Client ID's app until you revoke it at " + spotifyconfig.Apps + ".", nil
+	return done.GetSaid(), nil
 }

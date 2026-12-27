@@ -228,3 +228,81 @@ func TestInjectAndKeylessPreserveGroupMetadataAndSessionIdentity(t *testing.T) {
 		t.Fatalf("InjectSession(%s) for revoked sender returned %v", bo, err)
 	}
 }
+
+// mentioner is a mock connection to a chat app with mentions. It knows people by name and records the mentions in each message.
+type mentioner struct {
+	*wire
+	people []Person
+	asked  []string
+	called []Mention
+}
+
+func (n *mentioner) Send(ctx context.Context, chat Chat, message Outgoing) (Sent, error) {
+	n.called = message.Mentions
+	return n.wire.Send(ctx, chat, message)
+}
+
+func (n *mentioner) Mentionee(_ context.Context, _ Chat, who string) (Person, error) {
+	n.asked = append(n.asked, who)
+	return Matching(n.people, who), nil
+}
+
+// TestPostMentionsPeople verifies that Post mentions the people it is given, by the names the chat or the chat app knows them by, on a
+// separate line unless the message already mentions them, and that it sends nothing when somebody is unknown or the app has no mentions.
+func TestPostMentionsPeople(t *testing.T) {
+	g, link, _, conn, _ := routed(t)
+	ctx := context.Background()
+	// The chat comes from the target. Its kind is not known, because no message came from it.
+	chat := Chat{ID: "g1", Title: "#Lab"}
+	link.mu.Lock()
+	link.conn = conn
+	link.mu.Unlock()
+	if _, err := g.Post(ctx, "default", "", "testapp:g1", "hello", "Ann"); !errors.Is(err, ErrNoMentions) || conn.last() == "g1 hello" {
+		t.Errorf("mention without Mentioner = %v, last %q, want ErrNoMentions and no message", err, conn.last())
+	}
+	apps := &mentioner{wire: conn, people: []Person{{ID: "u7", Name: "Ann Lee", Aliases: []string{"@ann"}}, {ID: "u8", Name: "Bo"},
+		{ID: "u9", Name: "Bo"}}}
+	link.mu.Lock()
+	link.conn = apps
+	link.mu.Unlock()
+	ids := func() string {
+		var out []string
+		for _, mention := range apps.called {
+			out = append(out, mention.Person.ID+"="+mention.Text)
+		}
+		return strings.Join(out, " ")
+	}
+	for _, c := range []struct {
+		message, text, called string
+		who                   []string
+	}{
+		{message: "lunch?", who: []string{"@ANN"}, text: "g1 @Ann Lee\nlunch?", called: "u7=@Ann Lee"},
+		{message: "lunch, @ann?", who: []string{"Ann Lee"}, text: "g1 lunch, @ann?", called: "u7=@ann"},
+		{message: "both", who: []string{"u8", "u9"}, text: "g1 @Bo @u9\nboth", called: "u8=@Bo u9=@u9"},
+	} {
+		if _, err := g.Post(ctx, "default", "", "testapp:g1", c.message, c.who...); err != nil || conn.last() != c.text || ids() != c.called {
+			t.Errorf("Post(%q) mentioning %q sent %q calling %q, %v, want %q calling %q", c.message, c.who, conn.last(), ids(), err, c.text, c.called)
+		}
+	}
+	// A person the chat has seen is known without asking the app.
+	g.met(ctx, link, chat, Person{ID: "u3", Name: "Cy"})
+	apps.asked = nil
+	if _, err := g.Post(ctx, "default", "", "testapp:g1", "hey", "cy"); err != nil || ids() != "u3=@Cy" || len(apps.asked) != 0 {
+		t.Errorf("mentioning a known person called %q, asked %q, %v", ids(), apps.asked, err)
+	}
+	// Nothing is sent when somebody is unknown or shares a name.
+	before := len(conn.posted)
+	_, err := g.Post(ctx, "default", "", "testapp:g1", "hey", "Ann Lee", "Bo", "Nobody")
+	if strangers, ok := errors.AsType[*Strangers](err); !ok || strings.Join(strangers.Names, ",") != "Bo,Nobody" || len(conn.posted) != before {
+		t.Errorf("mention of unknown people = %v, want Bo and Nobody refused and nothing sent", err)
+	}
+}
+
+// TestSpansCutAtWholeMentions verifies that Spans finds the longest mention at each place and leaves one inside a word alone.
+func TestSpansCutAtWholeMentions(t *testing.T) {
+	mentions := []Mention{{Person: Person{ID: "1"}, Text: "@Ann"}, {Person: Person{ID: "2"}, Text: "@Ann Lee"}}
+	got := Mentioned("@Ann Lee, @Ann and @Anna, x@Ann", mentions, func(person Person) string { return "<" + person.ID + ">" })
+	if want := "<2>, <1> and @Anna, x@Ann"; got != want {
+		t.Errorf("Mentioned = %q, want %q", got, want)
+	}
+}

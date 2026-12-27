@@ -154,3 +154,19 @@ func TestTagValues(t *testing.T) {
 		t.Errorf("unescaped(%q) = %q, want %q", want, got, value)
 	}
 }
+
+// TestMentioneeTakesNicknames verifies that IRC mentions any word a server may have as a nickname, with or without a leading @, that a
+// channel, a channel rank, a mask, a server name and words with a space are nobody, and that a mention is written as the bare nickname.
+func TestMentioneeTakesNicknames(t *testing.T) {
+	c := &client{}
+	for who, want := range map[string]string{"ada": "ada", "@Ada": "Ada", " [ada]_ ": "[ada]_", "zoë": "zoë", "a-1#x": "a-1#x", "#chan": "", "+ada": "",
+		"~ada": "", "ada!~a@host": "", "irc.example.org": "", "ada bob": "", ":ada": "", "ada,bob": "", "@": "", "a\x01b": ""} {
+		if person, err := c.Mentionee(t.Context(), gateway.Chat{ID: "#one"}, who); err != nil || person.ID != want || person.Name != want {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q", who, person, err, want)
+		}
+	}
+	ada := []gateway.Mention{{Person: gateway.Person{ID: "ada_", Name: "Ada"}, Text: "@Ada"}}
+	if got := mentioned("@Ada, tell @Adam", ada); got != "ada_, tell @Adam" {
+		t.Errorf("mentioned = %q, want the nickname alone and the longer name left", got)
+	}
+}

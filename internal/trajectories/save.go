@@ -20,7 +20,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/status"
 	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
 	trajectoriesconfig "github.com/lotekrelay/icebath/v2/internal/trajectories/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
@@ -162,8 +161,28 @@ func (t *Trajectories) Size(cfg *config.Config) int64 {
 	return total
 }
 
-// Upload redacts secrets from a profile trajectory file and uploads it to the user's Hugging Face dataset.
-func (t *Trajectories) Upload(ctx context.Context, cfg *config.Config, path string, public bool, token string) (string, bool, error) {
+// Uploading sets the registry with the places for session and trajectory uploads.
+func (t *Trajectories) Uploading(places *sessions.Registry) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.places = places
+}
+
+// Places returns the registry with the places for trajectory uploads. The registry is empty until Uploading sets it.
+func (t *Trajectories) Places() *sessions.Registry {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.places == nil {
+		return &sessions.Registry{}
+	}
+	return t.places
+}
+
+// Upload redacts secrets from a profile trajectory file and uploads it to the destination named destination, or to the only one there is
+// when it is empty, with values by field key. With keep set the values the destination reads from the profile's keys file are saved
+// there first. It reports whether the file was sent.
+func (t *Trajectories) Upload(ctx context.Context, cfg *config.Config, path, destination string, values map[string]string,
+	keep bool) (string, bool, error) {
 	path = filepath.Clean(fsx.ExpandHome(strings.TrimSpace(path)))
 	// Snapshot Kept once so concurrent Turn writes cannot shift file ordering.
 	kept := t.Kept(cfg)
@@ -172,6 +191,10 @@ func (t *Trajectories) Upload(ctx context.Context, cfg *config.Config, path stri
 		return "", false, fmt.Errorf("%s is not a trajectory file for this profile. /trajectory list lists them.", path)
 	}
 	file := kept[i]
+	upload, err := export.UploadTo(cfg, t.Places(), destination, sessions.KindTrajectory, values)
+	if err != nil {
+		return "", false, err
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", false, err
@@ -195,12 +218,15 @@ func (t *Trajectories) Upload(ctx context.Context, cfg *config.Config, path stri
 		out.Write(masked)
 		out.WriteByte('\n')
 	}
+	if keep {
+		if err := upload.Keep(); err != nil {
+			return "", false, err
+		}
+	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
-	said, tone, err := export.Upload(ctx, export.Sending{Dataset: export.TrajectoryDataset, Path: cmp.Or(file.Name, "files/"+filepath.Base(path)),
-		Summary: "add trajectories " + cmp.Or(file.Name, filepath.Base(path)), Data: out.Bytes(), Public: public,
-		Token: cmp.Or(strings.TrimSpace(token), export.Token(cfg.Getenv)), Endpoint: cfg.Getenv("HF_ENDPOINT"), Client: web.Client(cfg, 0, true),
-		Folder: export.Exports(cfg.ProfileDir(cfg.Profile()))})
+	said, tone, err := upload.Send(ctx, sessions.Sending{Kind: sessions.KindTrajectory, Path: cmp.Or(file.Name, "files/"+filepath.Base(path)),
+		Summary: "add trajectories " + cmp.Or(file.Name, filepath.Base(path)), Data: out.Bytes()})
 	if err != nil {
 		return "", false, err
 	}

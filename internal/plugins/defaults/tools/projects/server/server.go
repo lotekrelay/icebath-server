@@ -18,13 +18,14 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/projects"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/worktrees"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	projectsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/projects/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/projects/v1/projectsv1connect"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// Implements the ProjectService RPCs and /projects command handler
+// Implements the ProjectService RPCs
 type service struct {
 	config   *config.Config
 	projects *projects.Projects
@@ -33,6 +34,8 @@ type service struct {
 	folders folders
 	// Session stores read by the project tree
 	stores *sessions.Registry
+	// Tells what the worktrees the project tree shows were made for
+	worktrees *worktrees.Worktrees
 	// Shared tree builds and the per-profile snapshots that keep session pages stable
 	trees *tree.Trees
 	// Answers of the requests that carried a request ID, so a request sent again gets the first answer instead of acting twice
@@ -42,7 +45,6 @@ type service struct {
 // Answers of the requests that carried a request ID, one set for each call that takes one
 type receipts struct {
 	create, addFolder, removeFolder, mainFolder, label, archive, drop, use, enter server.Receipts[*projectsv1.ChangeResponse]
-	command                                                                       server.Receipts[*projectsv1.CommandResponse]
 }
 
 // Returns ctx without its cancellation when the request carries a request ID, so a request whose client went away finishes what it
@@ -105,10 +107,11 @@ func (f *folders) forget() {
 	}
 }
 
-// Registers the ProjectService handler and returns the /projects verb runner
-func Register(registry *server.Registry, cfg *config.Config, host *projects.Projects, stores *sessions.Registry) *Verbs {
+// Registers the ProjectService handler and returns the /projects verb runner. made tells what worktrees were made for
+func Register(registry *server.Registry, cfg *config.Config, host *projects.Projects, stores *sessions.Registry,
+	made *worktrees.Worktrees) *Verbs {
 	verbs := &Verbs{config: cfg, projects: host, sessions: stores}
-	registry.Register(&service{config: cfg, projects: host, verbs: verbs, stores: stores, trees: tree.New()})
+	registry.Register(&service{config: cfg, projects: host, verbs: verbs, stores: stores, worktrees: made, trees: tree.New()})
 	return verbs
 }
 
@@ -490,23 +493,4 @@ func (s *service) Bind(ctx context.Context, request *projectsv1.BindRequest) (*p
 		message = fmt.Sprintf("Moved from %s.", s.verbs.title(before.Project))
 	}
 	return s.changed(ctx, cfg, request.GetArchived(), request.GetSession(), cmp.Or(project.ID, before.Project), message, "")
-}
-
-func (s *service) Command(ctx context.Context, request *projectsv1.CommandRequest) (*projectsv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	id := request.GetRequestId()
-	return s.answered.command.Once(ctx, scoped(cfg.Profile(), request.GetSession()), id, func() (*projectsv1.CommandResponse, error) {
-		ctx := detached(ctx, id)
-		if err := s.known(ctx, cfg, request.GetSession()); err != nil {
-			return nil, err
-		}
-		answer, err := s.verbs.Run(ctx, From{Profile: cfg.Profile(), Session: request.GetSession()}, request.GetWords())
-		if err != nil {
-			return &projectsv1.CommandResponse{Output: reason(err)}, nil
-		}
-		return &projectsv1.CommandResponse{Output: answer.Text, Ok: true, Folder: answer.Folder}, nil
-	})
 }

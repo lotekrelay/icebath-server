@@ -9,11 +9,13 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -23,6 +25,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
 	feishuconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/feishu/config"
 )
@@ -40,6 +43,8 @@ type fake struct {
 	replies  []map[string]any
 	sockets  int
 	noSocket int
+	// Chat member pages by page token. It is nil when the bot is not in the chat.
+	members map[string]string
 }
 
 type call struct {
@@ -97,6 +102,15 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{"code":0,"bot":{"app_name":"Ice","open_id":"ou_bot"}}`)
 	case strings.HasPrefix(path, "/open-apis/contact/v3/users/"):
 		ok(`{"user":{"name":"Ada"}}`)
+	case strings.HasPrefix(path, "/open-apis/im/v1/chats/") && strings.HasSuffix(path, "/members"):
+		f.mu.Lock()
+		page := f.members[r.URL.Query().Get("page_token")]
+		f.mu.Unlock()
+		if page == "" {
+			io.WriteString(w, `{"code":232011,"msg":"Operator can NOT be out of the chat."}`)
+			return
+		}
+		ok(page)
 	case strings.HasPrefix(path, "/open-apis/im/v1/chats/"):
 		ok(`{"name":"Lab"}`)
 	case strings.HasSuffix(path, "/reply"), path == "/open-apis/im/v1/messages" && r.Method == http.MethodPost:
@@ -553,5 +567,112 @@ func TestFeishuTables(t *testing.T) {
 		if refused != c.refused || refused && refusal.Gone != c.gone {
 			t.Errorf("%s = %#v, want refused %t, gone %t", c.description, c.err, c.refused, c.gone)
 		}
+	}
+}
+
+// TestFeishuMaterial verifies the Feishu app's setup material: a permissions file the developer console imports, sorted and without
+// repeats, that asks for every group message and for document comments only when the profile uses them, the events to subscribe to, the
+// request address only for a bot that takes webhooks, and none of the profile's secrets.
+func TestFeishuMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, Register, feishuconfig.Register, map[string]any{feishuconfig.AppID: "cli_1",
+		feishuconfig.AppSecret: "hidden-secret", feishuconfig.VerificationToken: "hidden-token", feishuconfig.Comments: false,
+		feishuconfig.WebhookListen: "127.0.0.1:8650"})
+	granted := func(made gateway.Prepared) []string {
+		t.Helper()
+		if len(made.Files) != 1 || made.Files[0].Name != "feishu-permissions.json" || made.Files[0].Type != "application/json" {
+			t.Fatalf("files = %+v, want the permissions", made.Files)
+		}
+		var file struct {
+			Scopes struct{ Tenant, User []string }
+		}
+		if err := json.Unmarshal(made.Files[0].Data, &file); err != nil || file.Scopes.User == nil {
+			t.Fatalf("permissions = %s, %v, want both lists the console imports", made.Files[0].Data, err)
+		}
+		if tenant := file.Scopes.Tenant; !slices.IsSorted(tenant) || len(slices.Compact(slices.Clone(tenant))) != len(tenant) {
+			t.Errorf("permissions = %q, want them sorted without repeats", tenant)
+		}
+		return file.Scopes.Tenant
+	}
+	made := setup.Made("feishu", nil)
+	if scopes := granted(made); !slices.Contains(scopes, "im:message:send_as_bot") || slices.Contains(scopes, everyMessage) ||
+		slices.Contains(scopes, "wiki:node:read") {
+		t.Errorf("permissions = %q, want what every bot needs alone", scopes)
+	}
+	if len(made.Options) > 0 || !gatewaytest.Said(made, "choose the persistent connection") || !gatewaytest.Said(made, "add "+everyMessage+" too") ||
+		gatewaytest.Said(made, eventComment) {
+		t.Errorf("material = %+v, want the steps for a persistent connection", made)
+	}
+
+	setup.Set(accessconfig.Of(feishuconfig.Key, accessconfig.RequireMention), false)
+	setup.Set(feishuconfig.Comments, true)
+	setup.Set(feishuconfig.Connection, feishuconfig.Webhook)
+	hooked := setup.Made("feishu", map[string]string{gateway.PublicAddress: "https://bot.example.com"})
+	if scopes := granted(hooked); !slices.Contains(scopes, everyMessage) || !slices.Contains(scopes, "wiki:node:read") {
+		t.Errorf("permissions = %q, want every group message and document comments too", scopes)
+	}
+	if !gatewaytest.Said(hooked, "enter https://bot.example.com/feishu/webhook, and save") || !gatewaytest.Said(hooked, eventComment) ||
+		gatewaytest.Said(hooked, "choose the persistent connection") {
+		t.Errorf("steps for webhooks = %q, want the request address and the comment event", hooked.Steps)
+	}
+	for _, made := range []gateway.Prepared{made, hooked} {
+		gatewaytest.Secretless(t, made, "hidden-secret", "hidden-token")
+	}
+}
+
+// TestFeishuMentionee verifies that anyone is found by open ID, that a member of a chat is found by name on any member page, that a name
+// two members share, a direct chat and document comments find nobody by name, and that a chat without the bot is refused.
+func TestFeishuMentionee(t *testing.T) {
+	api := served(t)
+	api.members = map[string]string{"": `{"items":[{"member_id":"ou_ada","name":"Ada"},{"member_id":"ou_sam1","name":"Sam"}],"has_more":true,"page_token":"next"}`,
+		"next": `{"items":[{"member_id":"ou_bob","name":"Bob Stone"},{"member_id":"ou_sam2","name":"Sam"}],"has_more":false,"page_token":"ignored"}`}
+	cfg := gatewaytest.Config(t, register, map[string]any{feishuconfig.AppID: "cli_1", feishuconfig.AppSecret: "SECRET", feishuconfig.Domain: api.url,
+		feishuconfig.Connection: feishuconfig.Webhook, feishuconfig.WebhookListen: "127.0.0.1:0", feishuconfig.VerificationToken: "WORD"})
+	platform := gatewaytest.Platform(t, Register)
+	link, _ := gatewaytest.Link(t, cfg, platform)
+	conn, err := platform.Connect(context.Background(), link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	b := conn.(*bot)
+	lab, comments := "oc_lab", documentPrefix+"docx:TOKEN"
+	for _, c := range []struct{ chat, who, id, name string }{
+		{lab, "ou_stranger", "ou_stranger", "Ada"},
+		{lab, " @ada ", "ou_ada", "Ada"},
+		{lab, "Bob Stone", "ou_bob", "Bob Stone"},
+		{lab, "Sam", "", ""},
+		{lab, "Cy", "", ""},
+		{"ou_ada", "Ada", "", ""},
+		{comments, "Ada", "", ""},
+		{comments, "ou_ada", "ou_ada", "Ada"},
+	} {
+		if person, err := b.Mentionee(t.Context(), gateway.Chat{ID: c.chat}, c.who); err != nil || person.ID != c.id || person.Name != c.name {
+			t.Errorf("Mentionee(%q) in %s = %+v, %v, want %q called %q", c.who, c.chat, person, err, c.id, c.name)
+		}
+	}
+	for _, asked := range api.made(http.MethodGet, "/members") {
+		if asked.path != "/open-apis/im/v1/chats/oc_lab/members" || !strings.Contains(asked.query, "member_id_type=open_id") {
+			t.Errorf("members were asked for at %s?%s, want only the open IDs in the group", asked.path, asked.query)
+		}
+	}
+	api.mu.Lock()
+	api.members = nil
+	api.mu.Unlock()
+	person, err := b.Mentionee(t.Context(), gateway.Chat{ID: lab}, "Ada")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+		t.Errorf("Mentionee in a chat the bot is not in = %+v, %v, want the refusal", person, err)
+	}
+}
+
+// TestFeishuMentionsAreWritten verifies how a post and a card mention people, that a name cannot break out of the tag, and that somebody
+// without an open ID stays as text.
+func TestFeishuMentionsAreWritten(t *testing.T) {
+	calls := []gateway.Mention{{Person: gateway.Person{ID: "ou_ada", Name: "Ada </at><b>&"}, Text: "@Ada"},
+		{Person: gateway.Person{ID: "cli_app", Name: "App"}, Text: "@App"}}
+	if got := mentioned("@Ada and @App", calls); got != `<at user_id="ou_ada">Ada /atb</at> and @App` {
+		t.Errorf("mentioned = %q", got)
+	}
+	if got := cardMentioned("@Ada and @App", calls); got != "<at id=ou_ada></at> and @App" {
+		t.Errorf("cardMentioned = %q", got)
 	}
 }

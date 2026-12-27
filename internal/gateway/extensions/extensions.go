@@ -79,7 +79,7 @@ type hosted struct {
 func Register(host *extensions.Extensions, gw *gateway.Gateway) {
 	a := answers{gateway: gw, host: host, warned: &warnings{}}
 	allow := []config.Setting{{Key: word, Title: "Chats", About: "Chats where it may act, or an app name for all that app's chats.",
-		Help:    "For example, telegram for all Telegram chats, or slack:C0123ABC for one Slack channel by ID or name.",
+		Help:    "Write the name of an app for all its chats, or app:chat for one chat by ID or name.",
 		Default: []string{}, Split: config.SplitCommas, Entry: &config.Entry{Noun: "chat"}}}
 	host.Register(hosted{answers: a, Parts: extensions.Parts{Serve: []extensions.Answer{
 		{Request: &protocolv1.PlatformAct{}, Name: "platform_act", Grant: "chats", Noun: "actions in your chats",

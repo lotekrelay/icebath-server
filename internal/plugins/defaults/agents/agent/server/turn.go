@@ -1048,7 +1048,7 @@ func (a *Agent) turn(ctx context.Context, r *run, q queued) (err error) {
 			for _, call := range kept {
 				known[call.GetId()] = true
 			}
-			vetting, results, reason := a.vet(r, env, reply, history, byName, response.FinishReason, route.Mode, &strike)
+			vetting, results, reason := a.vet(r, env, reply, history, byName, response.FinishReason, a.outputLimit(settings, route), &strike)
 			switch vetting {
 			case again:
 				r.restart()
@@ -1457,9 +1457,9 @@ func (a *Agent) summarize(ctx context.Context, r *run, store sessions.Store, set
 	for range 2 {
 		response, _, err := a.outlast(ctx, r, settings, instance, route, deadline, false, func(instance provider.Instance,
 			route provider.Route) *provider.Request {
-			// Omit tool definitions on Responses/Messages APIs and keep pinned tools on Chat Completions.
+			// Tool definitions stay out of the request on API formats that summarize without them.
 			offer := definitions
-			if route.Mode == provider.ModeCodexResponses || route.Mode == provider.ModeAnthropicMessages {
+			if a.transports.Format(route).SummaryWithoutTools {
 				offer = nil
 			}
 			outgoing := a.healRequest(r, settings, a.routeImages(r, route, append(noted(settings, route, built.messages(settings, route, primary), history), messages...)))

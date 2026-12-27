@@ -2,7 +2,7 @@ package server
 
 import (
 	"context"
-	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -27,26 +27,21 @@ import (
 // switchLimit is the maximum time allowed for enabling or installing the runtime, including source builds.
 const switchLimit = 90 * time.Minute
 
-// logged is the default number of log lines returned by Log.
-const logged = 200
-
 type service struct {
 	config   *config.Config
 	runtimes *runtimes.Runtimes
-	// Answers of Restart requests that carried a request ID
-	restarted server.Receipts[*nemorelayv1.ChangeResponse]
 }
 
 // Register mounts the NeMo Relay RPC service and guards config writes that toggle or reload the runtime.
 func Register(registry *server.Registry, cfg *config.Config, rt *runtimes.Runtimes) {
 	s := &service{config: cfg, runtimes: rt}
 	registry.Register(s)
-	cfg.Guard(nemorelayconfig.Enabled, config.Guard{Write: s.guard})
-	cfg.Guard(nemorelayconfig.Off, config.Guard{Write: s.applied})
+	cfg.Guard(nemorelayconfig.Enabled, config.Guard{Noted: s.switched})
+	cfg.Guard(nemorelayconfig.Off, config.Guard{Noted: s.kept})
 	cfg.Guard(nemorelayconfig.PluginsFile, config.Guard{Write: s.applied})
 }
 
-// applied saves a plugin setting and restarts the profile's runtime in the background, within the runtimes' lifetime.
+// applied saves the plugins file setting and restarts the profile's runtime in the background, within the runtimes' lifetime.
 func (s *service) applied(cfg *config.Config, key string, value any) (bool, error) {
 	if err := cfg.Set(key, value); err != nil {
 		return true, err
@@ -55,39 +50,54 @@ func (s *service) applied(cfg *config.Config, key string, value any) (bool, erro
 	return true, nil
 }
 
+// kept saves the plugins the profile keeps out, says which ones that keeps out or lets run, and restarts the profile's runtime in the
+// background without them or with them.
+func (s *service) kept(cfg *config.Config, _ string, value any) (string, bool, error) {
+	said, err := s.runtimes.Disable(cfg, value)
+	if err != nil {
+		return "", true, err
+	}
+	go s.runtimes.Apply(s.runtimes.Context(), cfg.In(cfg.Profile()))
+	return said, true, nil
+}
+
 func (s *service) Mount(services *connect.Server) {
 	nemorelayv1connect.RegisterNemoRelayServiceHandler(services, s)
 }
 
-// Guards keeps reinstalling the NeMo Relay runtime, which downloads and runs its programs again, to the user. Turning the runtime on,
-// saving the plugins file and letting a plugin run again are held in their handlers (server.Demand), since their opposites take away:
-// plugins are third-party code that reads and changes every prompt, reply and tool call, and ConfigService writes for those settings
-// require CanLower. Status, Watch, Plugins, and Log are read-only.
-func (s *service) Guards() map[string]string {
-	return map[string]string{
-		nemorelayv1connect.NemoRelayServiceReinstallProcedure: server.CanLower,
-	}
-}
-
-// Reads opens to an agent process the procedures that only read the profile's NeMo Relay state and its runtime's log, which the user's
-// account can read anyway. Plugins is left out, since validating starts the runtime.
+// Reads opens to an agent process the procedures that only read the profile's NeMo Relay state. Plugins is left out, since
+// validating starts the runtime.
 func (s *service) Reads() []string {
-	return []string{nemorelayv1connect.NemoRelayServiceStatusProcedure, nemorelayv1connect.NemoRelayServiceWatchProcedure,
-		nemorelayv1connect.NemoRelayServiceLogProcedure}
+	return []string{nemorelayv1connect.NemoRelayServiceStatusProcedure, nemorelayv1connect.NemoRelayServiceWatchProcedure}
 }
 
-// guard handles writes to Enabled by switching the runtime and preserving variable references.
-func (s *service) guard(cfg *config.Config, key string, value any) (bool, error) {
-	on := cast.ToBool(cfg.Expanded(value))
-	ctx, cancel := context.WithTimeout(s.runtimes.Context(), switchLimit)
+// Demands lists Switch and Save, whose handlers hold turning NeMo Relay on and writing the plugins file to CanLower.
+func (s *service) Demands() map[string]string {
+	return map[string]string{
+		nemorelayv1connect.NemoRelayServiceSwitchProcedure: server.CanLower,
+		nemorelayv1connect.NemoRelayServiceSaveProcedure:   server.CanLower,
+	}
+}
+
+// turn turns NeMo Relay on or off for cfg's profile within switchLimit and tells say each step. Switch and a write to Enabled share it, so
+// both do the same work and move the profile's standing through the same phases.
+func (s *service) turn(ctx context.Context, cfg *config.Config, on bool, say func(line string)) error {
+	ctx, cancel := context.WithTimeout(ctx, switchLimit)
 	defer cancel()
-	if err := s.runtimes.Switch(ctx, cfg, on, nil); err != nil {
-		return true, err
+	return s.runtimes.Switch(ctx, cfg, on, say)
+}
+
+// switched handles writes to Enabled by switching the runtime, keeps a variable reference as written, and says what the switch did.
+func (s *service) switched(cfg *config.Config, key string, value any) (string, bool, error) {
+	on := cast.ToBool(cfg.Expanded(value))
+	said := ""
+	if err := s.turn(s.runtimes.Context(), cfg, on, func(line string) { said = line }); err != nil {
+		return "", true, err
 	}
-	if text, ok := value.(string); ok && config.Referencing(text) {
-		return true, cfg.Set(key, text)
+	if text, ok := value.(string); value == nil || ok && config.Referencing(text) {
+		return said, true, cfg.Set(key, value)
 	}
-	return true, nil
+	return said, true, nil
 }
 
 func stamp(at time.Time) *timestamppb.Timestamp {
@@ -114,15 +124,40 @@ var marks = sync.OnceValue(func() map[status.Mark]statusv1.Mark {
 func Plugins(held []bridge.Held, off []string) []*nemorelayv1.Plugin {
 	var out []*nemorelayv1.Plugin
 	for _, plugin := range runtimes.Listed(held, off) {
+		var by []string
+		if slices.Contains(off, plugin.Name) {
+			by = []string{plugin.Name}
+		}
 		out = append(out, &nemorelayv1.Plugin{Name: plugin.Name, Kind: plugin.Kind, Dynamic: plugin.Dynamic, Failure: plugin.Failure,
 			State: plugin.State, On: plugin.State == bridge.HeldLoaded || plugin.State == bridge.HeldRefused, KeptOff: runtimes.KeptOut(plugin, off),
-			Title: runtimes.Titled(plugin), Said: runtimes.HeldSaid(plugin)})
+			Title: runtimes.Titled(plugin), Said: runtimes.HeldSaid(plugin), KeptBy: by})
 	}
 	return out
 }
 
-// standing builds a Standing snapshot for cfg's profile.
-func (s *service) standing(ctx context.Context, cfg *config.Config) *nemorelayv1.Standing {
+// plugins converts the plugins that a runtime resolved for cfg's profile (Plugins). Each comes with every disabled list item that keeps it
+// out, under its name or under another name for the same plugin.
+func (s *service) plugins(cfg *config.Config, held []bridge.Held) []*nemorelayv1.Plugin {
+	off := cfg.GetStringSlice(nemorelayconfig.Off)
+	out := Plugins(held, off)
+	for _, plugin := range out {
+		for _, alias := range s.runtimes.Aliases(cfg.Profile(), plugin.GetName()) {
+			if slices.Contains(off, alias) {
+				plugin.KeptBy = append(plugin.KeptBy, alias)
+			}
+		}
+	}
+	return out
+}
+
+// standing builds a Standing snapshot for cfg's profile. It reads several settings, and Config.Steady reads them all from one state.
+func (s *service) standing(ctx context.Context, cfg *config.Config) (out *nemorelayv1.Standing) {
+	cfg.Steady(func() { out = s.stood(ctx, cfg) })
+	return out
+}
+
+// Builds the Standing once, from the settings as they are while it runs.
+func (s *service) stood(ctx context.Context, cfg *config.Config) *nemorelayv1.Standing {
 	installed, unsupported := s.runtimes.Installed()
 	on := runtimes.On(cfg)
 	snapshot := s.runtimes.Snapshot(cfg.Profile())
@@ -135,11 +170,11 @@ func (s *service) standing(ctx context.Context, cfg *config.Config) *nemorelayv1
 	out := &nemorelayv1.Standing{On: on, Phase: string(standing.Phase), Why: standing.Why, Since: stamp(standing.Since), Pid: int32(standing.PID),
 		Relay: standing.Relay, Python: standing.Python, Installed: standings()[installed], Unsupported: unsupported,
 		PluginsState: standing.Plugins.State, PluginsSaid: runtimes.PluginsSaid(on, standing),
-		Plugins: Plugins(standing.Plugins.Plugins, cfg.GetStringSlice(nemorelayconfig.Off)), ConfigPaths: standing.Plugins.Report.Paths,
+		Plugins: s.plugins(cfg, standing.Plugins.Plugins), ConfigPaths: standing.Plugins.Report.Paths,
 		PluginsFile: runtimes.PluginsFile(cfg), Sessions: int32(standing.Sessions), NextStart: stamp(standing.NextStart),
 		RestartNeeded: standing.Stale, Headline: headline, Mark: marks()[mark], PhaseSaid: runtimes.PhaseSaid(on, standing.Phase),
 		InstalledSaid: runtimes.InstalledSaid(installed), Warning: runtimes.Warning, Confirm: runtimes.Confirm(on),
-		Said: runtimes.Said(cfg, snapshot)}
+		Said: runtimes.Said(cfg, snapshot), Log: strings.TrimSuffix(nemorelayconfig.LogName, ".log")}
 	out.Counts = &nemorelayv1.Counts{Starts: int32(counts.Starts), Exits: int32(counts.Exits), Tools: int32(counts.Tools), Models: int32(counts.Models),
 		Streams: int32(counts.Streams), Refusals: int32(counts.Refusals), Fallbacks: int32(counts.Fallbacks), Lost: int32(counts.Lost)}
 	if standing.Stale {
@@ -158,10 +193,6 @@ func (s *service) standing(ctx context.Context, cfg *config.Config) *nemorelayv1
 		}
 	}
 	return out
-}
-
-func refuse(err error) error {
-	return connect.NewError(connect.CodeFailedPrecondition, err.Error())
 }
 
 func (s *service) Status(ctx context.Context, request *nemorelayv1.ProfileRequest) (*nemorelayv1.StatusResponse, error) {
@@ -206,7 +237,9 @@ func (s *service) Watch(ctx context.Context, request *nemorelayv1.ProfileRequest
 	}
 }
 
-// Switch toggles NeMo Relay for the profile and streams progress events.
+// Switch turns NeMo Relay on or off for the profile and streams each step. The last event carries the outcome, which is the last step on
+// success and the error otherwise, and the standing after the work. Only a caller that may lower a protection can turn NeMo Relay on. Turning
+// it off takes plugins away, so Switch asks for that capability here and the call itself has no guard.
 func (s *service) Switch(ctx context.Context, request *nemorelayv1.SwitchRequest, out nemorelayv1connect.NemoRelayServiceSwitchServerStream) error {
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {
@@ -217,46 +250,14 @@ func (s *service) Switch(ctx context.Context, request *nemorelayv1.SwitchRequest
 			return err
 		}
 	}
-	return s.steps(ctx, cfg, out.Send, func(ctx context.Context, say func(line string)) error {
-		if err := s.runtimes.Switch(ctx, cfg, request.GetOn(), say); err != nil {
-			return err
-		}
-		if !request.GetOn() {
-			say(runtimes.SwitchedOff)
-		}
-		return nil
-	})
-}
-
-func (s *service) Reinstall(ctx context.Context, request *nemorelayv1.ProfileRequest, out nemorelayv1connect.NemoRelayServiceReinstallServerStream) error {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return err
-	}
-	return s.steps(ctx, cfg, out.Send, func(ctx context.Context, say func(line string)) error {
-		if err := s.runtimes.Reinstall(ctx, cfg, say); err != nil {
-			return err
-		}
-		say("Reinstalled the NeMo Relay runtime.")
-		return nil
-	})
-}
-
-// steps streams progress lines during runtime work, ending with the final status. The last event carries the last line said on success,
-// or the error.
-func (s *service) steps(ctx context.Context, cfg *config.Config, send func(*nemorelayv1.SwitchEvent) error,
-	work func(ctx context.Context, say func(line string)) error) error {
-	ctx, cancel := context.WithTimeout(ctx, switchLimit)
-	defer cancel()
 	var sent error
 	said := ""
-	say := func(line string) {
+	err = s.turn(ctx, cfg, request.GetOn(), func(line string) {
 		said = line
 		if sent == nil {
-			sent = send(&nemorelayv1.SwitchEvent{Line: line})
+			sent = out.Send(&nemorelayv1.SwitchEvent{Line: line})
 		}
-	}
-	err := work(ctx, say)
+	})
 	if sent != nil {
 		return sent
 	}
@@ -264,7 +265,7 @@ func (s *service) steps(ctx context.Context, cfg *config.Config, send func(*nemo
 	if err != nil {
 		end.Line = err.Error()
 	}
-	return send(end)
+	return out.Send(end)
 }
 
 // Plugins returns the profile's plugins file contents and validation results.
@@ -281,7 +282,7 @@ func (s *service) Plugins(ctx context.Context, request *nemorelayv1.ProfileReque
 		return out, nil
 	}
 	if !runtimes.On(cfg) {
-		out.Plugins = Plugins(nil, cfg.GetStringSlice(nemorelayconfig.Off))
+		out.Plugins = s.plugins(cfg, nil)
 		out.Message = "NeMo Relay is disabled for this profile, so its runtime did not validate the plugins file. Run /nemorelay on " +
 			"to enable it and validate plugins."
 		return out, nil
@@ -292,21 +293,25 @@ func (s *service) Plugins(ctx context.Context, request *nemorelayv1.ProfileReque
 		out.Message = runtimes.Checked(bridge.Validated{}, false, err)
 		return out, nil
 	}
-	read(out, validated, cfg)
+	s.read(out, validated, cfg)
 	out.Message = runtimes.Checked(validated, false, nil)
 	return out, nil
 }
 
 // read populates validation results and diagnostics on out.
-func read(out *nemorelayv1.PluginsResponse, validated bridge.Validated, cfg *config.Config) {
+func (s *service) read(out *nemorelayv1.PluginsResponse, validated bridge.Validated, cfg *config.Config) {
 	out.Managed = validated.Managed
-	out.Plugins = Plugins(validated.Plugins, cfg.GetStringSlice(nemorelayconfig.Off))
+	out.Plugins = s.plugins(cfg, validated.Plugins)
 	for _, d := range validated.Report.Config.Diagnostics {
 		out.Diagnostics = append(out.Diagnostics, &nemorelayv1.Diagnostic{Level: d.Level, Code: d.Code, Message: d.Message, Component: d.Component,
 			Field: d.Field})
 	}
 }
 
+// Save checks or writes the profile's plugins file. Only a caller that may lower a protection can write it, because plugins are third-party
+// code that reads and changes every prompt, reply and tool call. Checking the file writes nothing, so Save asks for that capability here
+// and the call itself has no guard. Switch asks for it when it turns the runtime on. ConfigService writes also turn the runtime on and let a
+// plugin run again, and their settings declare the opposite directions free. PackageService.Install installs the runtime again.
 func (s *service) Save(ctx context.Context, request *nemorelayv1.SaveRequest) (*nemorelayv1.PluginsResponse, error) {
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {
@@ -321,7 +326,7 @@ func (s *service) Save(ctx context.Context, request *nemorelayv1.SaveRequest) (*
 			out.Message = runtimes.Checked(bridge.Validated{}, false, err)
 			return out, nil
 		}
-		read(out, validated, cfg)
+		s.read(out, validated, cfg)
 		out.Message = runtimes.Checked(validated, false, nil)
 		return out, nil
 	}
@@ -329,7 +334,7 @@ func (s *service) Save(ctx context.Context, request *nemorelayv1.SaveRequest) (*
 		return nil, err
 	}
 	validated, err := s.runtimes.Save(ctx, cfg, text)
-	read(out, validated, cfg)
+	s.read(out, validated, cfg)
 	if err != nil {
 		out.Failure = err.Error()
 		out.Message = runtimes.Checked(validated, false, err)
@@ -337,68 +342,5 @@ func (s *service) Save(ctx context.Context, request *nemorelayv1.SaveRequest) (*
 	}
 	out.Saved = true
 	out.Message = runtimes.Checked(validated, true, nil)
-	return out, nil
-}
-
-func (s *service) Keep(ctx context.Context, request *nemorelayv1.KeepRequest) (*nemorelayv1.ChangeResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	name := strings.TrimSpace(request.GetName())
-	if name == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "Name the plugin as Standing.plugins lists it: its component kind or its "+
-			"dynamic plugin ID.")
-	}
-	var aliases []string
-	if !request.GetOff() {
-		if err := server.Demand(ctx, server.CanLower, "Letting a NeMo Relay plugin run"); err != nil {
-			return nil, err
-		}
-		aliases = s.runtimes.Aliases(cfg.Profile(), name)
-	}
-	if err := runtimes.Keep(cfg, name, request.GetOff(), aliases...); err != nil {
-		return nil, refuse(err)
-	}
-	return &nemorelayv1.ChangeResponse{Message: runtimes.Kept(name, request.GetOff()), Standing: s.standing(ctx, cfg)}, nil
-}
-
-// Restart restarts the profile's runtime and waits until it runs again. Reused request IDs return the prior result without a second
-// restart, and an in-flight restart finishes even if the caller disconnects.
-func (s *service) Restart(ctx context.Context, request *nemorelayv1.RestartRequest) (*nemorelayv1.ChangeResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.restarted.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*nemorelayv1.ChangeResponse, error) {
-		h := s.runtimes.Of(cfg)
-		if h == nil {
-			return nil, refuse(errors.New("NeMo Relay is disabled for this profile. Enable it with /nemorelay on."))
-		}
-		kept := context.WithoutCancel(ctx)
-		if err := h.Restart(kept); err != nil {
-			return nil, refuse(err)
-		}
-		return &nemorelayv1.ChangeResponse{Message: runtimes.Restarted(h.Standing()), Standing: s.standing(kept, cfg)}, nil
-	})
-}
-
-func (s *service) Log(ctx context.Context, request *nemorelayv1.LogRequest) (*nemorelayv1.LogResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	lines := int(request.GetLines())
-	if lines <= 0 {
-		lines = logged
-	}
-	path, text, err := runtimes.Log(cfg, lines)
-	if err != nil {
-		return nil, refuse(err)
-	}
-	out := &nemorelayv1.LogResponse{Path: path, Text: strings.TrimRight(text, "\n")}
-	if out.Text == "" {
-		out.Message = runtimes.Unwritten(path)
-	}
 	return out, nil
 }

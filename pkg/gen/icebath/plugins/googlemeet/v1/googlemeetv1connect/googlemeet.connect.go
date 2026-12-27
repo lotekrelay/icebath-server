@@ -36,14 +36,6 @@ const (
 	MeetServiceTranscriptProcedure = "/icebath.plugins.googlemeet.v1.MeetService/Transcript"
 	// MeetServiceCallsProcedure is the procedure name of the MeetService's Calls RPC.
 	MeetServiceCallsProcedure = "/icebath.plugins.googlemeet.v1.MeetService/Calls"
-	// MeetServiceSignInProcedure is the procedure name of the MeetService's SignIn RPC.
-	MeetServiceSignInProcedure = "/icebath.plugins.googlemeet.v1.MeetService/SignIn"
-	// MeetServiceSignedInProcedure is the procedure name of the MeetService's SignedIn RPC.
-	MeetServiceSignedInProcedure = "/icebath.plugins.googlemeet.v1.MeetService/SignedIn"
-	// MeetServiceSignOutProcedure is the procedure name of the MeetService's SignOut RPC.
-	MeetServiceSignOutProcedure = "/icebath.plugins.googlemeet.v1.MeetService/SignOut"
-	// MeetServiceCommandProcedure is the procedure name of the MeetService's Command RPC.
-	MeetServiceCommandProcedure = "/icebath.plugins.googlemeet.v1.MeetService/Command"
 )
 
 var (
@@ -95,38 +87,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
-	meetServiceSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_googlemeet_v1_googlemeet_proto.Services().ByName("MeetService").Methods().ByName("SignIn"),
-			Procedure:        MeetServiceSignInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	meetServiceSignedInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_googlemeet_v1_googlemeet_proto.Services().ByName("MeetService").Methods().ByName("SignedIn"),
-			Procedure:        MeetServiceSignedInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	meetServiceSignOutSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_googlemeet_v1_googlemeet_proto.Services().ByName("MeetService").Methods().ByName("SignOut"),
-			Procedure:        MeetServiceSignOutProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	meetServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_googlemeet_v1_googlemeet_proto.Services().ByName("MeetService").Methods().ByName("Command"),
-			Procedure:        MeetServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // MeetServiceClient is a client for the icebath.plugins.googlemeet.v1.MeetService service.
@@ -146,18 +106,6 @@ type MeetServiceClient interface {
 	Transcript(context.Context, *v1.TranscriptRequest) (*v1.TranscriptResponse, error)
 	// Lists recorded calls for the profile, newest first.
 	Calls(context.Context, *v1.NodeRequest) (*v1.CallsResponse, error)
-	// Opens the bot browser to the Google sign-in page for manual authentication.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignIn(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error)
-	// Closes the sign-in browser and reports whether Google authentication succeeded.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignedIn(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error)
-	// Clears the bot's Google credentials so subsequent joins run as a guest.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignOut(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error)
-	// Executes a local /meet slash command and returns its output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewMeetServiceClient constructs a client for the icebath.plugins.googlemeet.v1.MeetService
@@ -183,18 +131,6 @@ type MeetServiceHandler interface {
 	Transcript(context.Context, *v1.TranscriptRequest) (*v1.TranscriptResponse, error)
 	// Lists recorded calls for the profile, newest first.
 	Calls(context.Context, *v1.NodeRequest) (*v1.CallsResponse, error)
-	// Opens the bot browser to the Google sign-in page for manual authentication.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignIn(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error)
-	// Closes the sign-in browser and reports whether Google authentication succeeded.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignedIn(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error)
-	// Clears the bot's Google credentials so subsequent joins run as a guest.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignOut(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error)
-	// Executes a local /meet slash command and returns its output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterMeetServiceHandler registers svc as the icebath.plugins.googlemeet.v1.MeetService
@@ -208,10 +144,6 @@ func RegisterMeetServiceHandler(server *connect.Server, svc MeetServiceHandler) 
 		connect.Method{Spec: meetServiceSaySpec(), Handler: adapter.say},
 		connect.Method{Spec: meetServiceTranscriptSpec(), Handler: adapter.transcript},
 		connect.Method{Spec: meetServiceCallsSpec(), Handler: adapter.calls},
-		connect.Method{Spec: meetServiceSignInSpec(), Handler: adapter.signIn},
-		connect.Method{Spec: meetServiceSignedInSpec(), Handler: adapter.signedIn},
-		connect.Method{Spec: meetServiceSignOutSpec(), Handler: adapter.signOut},
-		connect.Method{Spec: meetServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -240,22 +172,6 @@ func (UnimplementedMeetServiceHandler) Transcript(context.Context, *v1.Transcrip
 
 func (UnimplementedMeetServiceHandler) Calls(context.Context, *v1.NodeRequest) (*v1.CallsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.googlemeet.v1.MeetService.Calls is not implemented")
-}
-
-func (UnimplementedMeetServiceHandler) SignIn(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.googlemeet.v1.MeetService.SignIn is not implemented")
-}
-
-func (UnimplementedMeetServiceHandler) SignedIn(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.googlemeet.v1.MeetService.SignedIn is not implemented")
-}
-
-func (UnimplementedMeetServiceHandler) SignOut(context.Context, *v1.ProfileRequest) (*v1.SignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.googlemeet.v1.MeetService.SignOut is not implemented")
-}
-
-func (UnimplementedMeetServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.googlemeet.v1.MeetService.Command is not implemented")
 }
 
 type meetServiceClient struct {
@@ -305,38 +221,6 @@ func (c *meetServiceClient) Transcript(ctx context.Context, req *v1.TranscriptRe
 func (c *meetServiceClient) Calls(ctx context.Context, req *v1.NodeRequest) (*v1.CallsResponse, error) {
 	var res v1.CallsResponse
 	if err := c.client.CallUnary(ctx, meetServiceCallsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *meetServiceClient) SignIn(ctx context.Context, req *v1.ProfileRequest) (*v1.SignInResponse, error) {
-	var res v1.SignInResponse
-	if err := c.client.CallUnary(ctx, meetServiceSignInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *meetServiceClient) SignedIn(ctx context.Context, req *v1.ProfileRequest) (*v1.SignInResponse, error) {
-	var res v1.SignInResponse
-	if err := c.client.CallUnary(ctx, meetServiceSignedInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *meetServiceClient) SignOut(ctx context.Context, req *v1.ProfileRequest) (*v1.SignInResponse, error) {
-	var res v1.SignInResponse
-	if err := c.client.CallUnary(ctx, meetServiceSignOutSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *meetServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, meetServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -410,54 +294,6 @@ func (h meetServiceHandler) calls(ctx context.Context, _ connect.Spec, stream co
 		return err
 	}
 	res, err := h.svc.Calls(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h meetServiceHandler) signIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ProfileRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h meetServiceHandler) signedIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ProfileRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignedIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h meetServiceHandler) signOut(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ProfileRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignOut(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h meetServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

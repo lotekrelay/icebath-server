@@ -6,10 +6,13 @@ import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
 // The companion pets this server stores and hatches: the installed pets, shared by every profile, with their sprite sheets and the
-// layout facts a client needs to cut frames from them, the catalog they come from, and hatching new pets from a description. Which pet
-// a client shows, and how, is the client's own. A pet change (topic "pet" of the agent's Changes stream) is raised when a pet is
-// installed, renamed, removed or downloaded again, and when a sprite sheet changes on disk, naming the pets that moved. A hatch change
-// (topic "hatches") is raised when a hatch is created, moves to another state, or is removed.
+// layout facts a client needs to cut frames from them, the catalog they come from, and hatching new pets from a description. The
+// built-in widget "pet" (WidgetService, extension "icebath") shows an installed pet one frame per tick, playing the animation that fits
+// what the profile's agent is doing, so a client that shows widgets needs nothing from this service to show a pet. A client that draws
+// a pet itself reads the sheet with Sheet, and which pet it shows, and how, is then its own. A pet change (topic "pet" of the agent's
+// Changes stream) is raised when a pet is installed, renamed, removed or downloaded again, and when a sprite sheet changes on disk,
+// naming the pets that moved. A hatch change (topic "hatches") is raised when a hatch is created, moves to another state, or is
+// removed.
 service PetService {
   // Lists the installed pets and the pet folders that could not be loaded.
   rpc List(ListRequest) returns (ListResponse) {

@@ -26,12 +26,6 @@ const (
 const (
 	// SignInProxyServiceStatusProcedure is the procedure name of the SignInProxyService's Status RPC.
 	SignInProxyServiceStatusProcedure = "/icebath.proxy.v1.SignInProxyService/Status"
-	// SignInProxyServiceStartProcedure is the procedure name of the SignInProxyService's Start RPC.
-	SignInProxyServiceStartProcedure = "/icebath.proxy.v1.SignInProxyService/Start"
-	// SignInProxyServiceStopProcedure is the procedure name of the SignInProxyService's Stop RPC.
-	SignInProxyServiceStopProcedure = "/icebath.proxy.v1.SignInProxyService/Stop"
-	// SignInProxyServiceChooseProcedure is the procedure name of the SignInProxyService's Choose RPC.
-	SignInProxyServiceChooseProcedure = "/icebath.proxy.v1.SignInProxyService/Choose"
 )
 
 var (
@@ -43,30 +37,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
-	signInProxyServiceStartSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_proxy_v1_proxy_proto.Services().ByName("SignInProxyService").Methods().ByName("Start"),
-			Procedure:        SignInProxyServiceStartProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	signInProxyServiceStopSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_proxy_v1_proxy_proto.Services().ByName("SignInProxyService").Methods().ByName("Stop"),
-			Procedure:        SignInProxyServiceStopProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	signInProxyServiceChooseSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_proxy_v1_proxy_proto.Services().ByName("SignInProxyService").Methods().ByName("Choose"),
-			Procedure:        SignInProxyServiceChooseProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // SignInProxyServiceClient is a client for the icebath.proxy.v1.SignInProxyService service.
@@ -74,13 +44,6 @@ type SignInProxyServiceClient interface {
 	// Reports the profile's sign-in proxy: whether it is on and listening, where, the upstream it forwards with, and every upstream it can
 	// forward to with the state of the profile's sign-in for it.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Turns the proxy on, after choosing StartRequest.upstream when it is not empty. The user confirms the provider terms
-	// (StatusResponse.notice) before the proxy turns on: a request with consented false is refused while the proxy is off.
-	Start(context.Context, *v1.StartRequest) (*v1.ChangeResponse, error)
-	// Turns the proxy off. It stops listening within a few seconds.
-	Stop(context.Context, *v1.StopRequest) (*v1.ChangeResponse, error)
-	// Chooses the upstream forwarded requests carry, or "auto" for the first upstream with a ready sign-in.
-	Choose(context.Context, *v1.ChooseRequest) (*v1.ChangeResponse, error)
 }
 
 // NewSignInProxyServiceClient constructs a client for the icebath.proxy.v1.SignInProxyService
@@ -95,13 +58,6 @@ type SignInProxyServiceHandler interface {
 	// Reports the profile's sign-in proxy: whether it is on and listening, where, the upstream it forwards with, and every upstream it can
 	// forward to with the state of the profile's sign-in for it.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Turns the proxy on, after choosing StartRequest.upstream when it is not empty. The user confirms the provider terms
-	// (StatusResponse.notice) before the proxy turns on: a request with consented false is refused while the proxy is off.
-	Start(context.Context, *v1.StartRequest) (*v1.ChangeResponse, error)
-	// Turns the proxy off. It stops listening within a few seconds.
-	Stop(context.Context, *v1.StopRequest) (*v1.ChangeResponse, error)
-	// Chooses the upstream forwarded requests carry, or "auto" for the first upstream with a ready sign-in.
-	Choose(context.Context, *v1.ChooseRequest) (*v1.ChangeResponse, error)
 }
 
 // RegisterSignInProxyServiceHandler registers svc as the icebath.proxy.v1.SignInProxyService
@@ -110,9 +66,6 @@ func RegisterSignInProxyServiceHandler(server *connect.Server, svc SignInProxySe
 	adapter := signInProxyServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: signInProxyServiceStatusSpec(), Handler: adapter.status},
-		connect.Method{Spec: signInProxyServiceStartSpec(), Handler: adapter.start},
-		connect.Method{Spec: signInProxyServiceStopSpec(), Handler: adapter.stop},
-		connect.Method{Spec: signInProxyServiceChooseSpec(), Handler: adapter.choose},
 	)
 }
 
@@ -121,18 +74,6 @@ type UnimplementedSignInProxyServiceHandler struct{}
 
 func (UnimplementedSignInProxyServiceHandler) Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.proxy.v1.SignInProxyService.Status is not implemented")
-}
-
-func (UnimplementedSignInProxyServiceHandler) Start(context.Context, *v1.StartRequest) (*v1.ChangeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.proxy.v1.SignInProxyService.Start is not implemented")
-}
-
-func (UnimplementedSignInProxyServiceHandler) Stop(context.Context, *v1.StopRequest) (*v1.ChangeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.proxy.v1.SignInProxyService.Stop is not implemented")
-}
-
-func (UnimplementedSignInProxyServiceHandler) Choose(context.Context, *v1.ChooseRequest) (*v1.ChangeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.proxy.v1.SignInProxyService.Choose is not implemented")
 }
 
 type signInProxyServiceClient struct {
@@ -147,30 +88,6 @@ func (c *signInProxyServiceClient) Status(ctx context.Context, req *v1.StatusReq
 	return &res, nil
 }
 
-func (c *signInProxyServiceClient) Start(ctx context.Context, req *v1.StartRequest) (*v1.ChangeResponse, error) {
-	var res v1.ChangeResponse
-	if err := c.client.CallUnary(ctx, signInProxyServiceStartSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *signInProxyServiceClient) Stop(ctx context.Context, req *v1.StopRequest) (*v1.ChangeResponse, error) {
-	var res v1.ChangeResponse
-	if err := c.client.CallUnary(ctx, signInProxyServiceStopSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *signInProxyServiceClient) Choose(ctx context.Context, req *v1.ChooseRequest) (*v1.ChangeResponse, error) {
-	var res v1.ChangeResponse
-	if err := c.client.CallUnary(ctx, signInProxyServiceChooseSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
 type signInProxyServiceHandler struct{ svc SignInProxyServiceHandler }
 
 func (h signInProxyServiceHandler) status(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -179,42 +96,6 @@ func (h signInProxyServiceHandler) status(ctx context.Context, _ connect.Spec, s
 		return err
 	}
 	res, err := h.svc.Status(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h signInProxyServiceHandler) start(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.StartRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Start(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h signInProxyServiceHandler) stop(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.StopRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Stop(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h signInProxyServiceHandler) choose(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ChooseRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Choose(ctx, &req)
 	if err != nil {
 		return err
 	}

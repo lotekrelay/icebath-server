@@ -36,9 +36,6 @@ const (
 	CheckpointServicePruneProcedure = "/icebath.plugins.checkpoints.v1.CheckpointService/Prune"
 	// CheckpointServiceClearProcedure is the procedure name of the CheckpointService's Clear RPC.
 	CheckpointServiceClearProcedure = "/icebath.plugins.checkpoints.v1.CheckpointService/Clear"
-	// CheckpointServiceClearLegacyProcedure is the procedure name of the CheckpointService's
-	// ClearLegacy RPC.
-	CheckpointServiceClearLegacyProcedure = "/icebath.plugins.checkpoints.v1.CheckpointService/ClearLegacy"
 )
 
 var (
@@ -90,14 +87,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	checkpointServiceClearLegacySpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_checkpoints_v1_checkpoints_proto.Services().ByName("CheckpointService").Methods().ByName("ClearLegacy"),
-			Procedure:        CheckpointServiceClearLegacyProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // CheckpointServiceClient is a client for the icebath.plugins.checkpoints.v1.CheckpointService
@@ -121,9 +110,6 @@ type CheckpointServiceClient interface {
 	Prune(context.Context, *v1.PruneRequest) (*v1.PruneResponse, error)
 	// Deletes all checkpoints for a profile. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Clear(context.Context, *v1.ClearRequest) (*v1.ClearResponse, error)
-	// Deletes legacy checkpoint archives created before the current store format. A request sent again with the same request_id gets the
-	// first answer and does nothing twice.
-	ClearLegacy(context.Context, *v1.ClearLegacyRequest) (*v1.ClearLegacyResponse, error)
 }
 
 // NewCheckpointServiceClient constructs a client for the
@@ -154,9 +140,6 @@ type CheckpointServiceHandler interface {
 	Prune(context.Context, *v1.PruneRequest) (*v1.PruneResponse, error)
 	// Deletes all checkpoints for a profile. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Clear(context.Context, *v1.ClearRequest) (*v1.ClearResponse, error)
-	// Deletes legacy checkpoint archives created before the current store format. A request sent again with the same request_id gets the
-	// first answer and does nothing twice.
-	ClearLegacy(context.Context, *v1.ClearLegacyRequest) (*v1.ClearLegacyResponse, error)
 }
 
 // RegisterCheckpointServiceHandler registers svc as the
@@ -170,7 +153,6 @@ func RegisterCheckpointServiceHandler(server *connect.Server, svc CheckpointServ
 		connect.Method{Spec: checkpointServiceStatusSpec(), Handler: adapter.status},
 		connect.Method{Spec: checkpointServicePruneSpec(), Handler: adapter.prune},
 		connect.Method{Spec: checkpointServiceClearSpec(), Handler: adapter.clear},
-		connect.Method{Spec: checkpointServiceClearLegacySpec(), Handler: adapter.clearLegacy},
 	)
 }
 
@@ -199,10 +181,6 @@ func (UnimplementedCheckpointServiceHandler) Prune(context.Context, *v1.PruneReq
 
 func (UnimplementedCheckpointServiceHandler) Clear(context.Context, *v1.ClearRequest) (*v1.ClearResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.checkpoints.v1.CheckpointService.Clear is not implemented")
-}
-
-func (UnimplementedCheckpointServiceHandler) ClearLegacy(context.Context, *v1.ClearLegacyRequest) (*v1.ClearLegacyResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.checkpoints.v1.CheckpointService.ClearLegacy is not implemented")
 }
 
 type checkpointServiceClient struct {
@@ -252,14 +230,6 @@ func (c *checkpointServiceClient) Prune(ctx context.Context, req *v1.PruneReques
 func (c *checkpointServiceClient) Clear(ctx context.Context, req *v1.ClearRequest) (*v1.ClearResponse, error) {
 	var res v1.ClearResponse
 	if err := c.client.CallUnary(ctx, checkpointServiceClearSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *checkpointServiceClient) ClearLegacy(ctx context.Context, req *v1.ClearLegacyRequest) (*v1.ClearLegacyResponse, error) {
-	var res v1.ClearLegacyResponse
-	if err := c.client.CallUnary(ctx, checkpointServiceClearLegacySpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -333,18 +303,6 @@ func (h checkpointServiceHandler) clear(ctx context.Context, _ connect.Spec, str
 		return err
 	}
 	res, err := h.svc.Clear(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h checkpointServiceHandler) clearLegacy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ClearLegacyRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ClearLegacy(ctx, &req)
 	if err != nil {
 		return err
 	}

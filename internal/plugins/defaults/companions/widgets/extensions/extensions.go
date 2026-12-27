@@ -14,6 +14,8 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/extensions"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/feeds"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/mood"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/service"
 	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
 )
@@ -22,13 +24,14 @@ import (
 // data is older than the cache lifetime its refresh setting gives.
 const tick = 30 * time.Second
 
-// widgets serves the built-in weather and ticker widgets through the extensions contract.
+// widgets serves the built-in weather, ticker and pet widgets through the extensions contract.
 type widgets struct {
 	fetcher *service.Service
+	pet     *companion
 }
 
-func Register(registry *extensions.Registry, fetcher *service.Service) {
-	registry.Register(widgets{fetcher: fetcher})
+func Register(registry *extensions.Registry, fetcher *service.Service, pets *store.Store, moods *mood.Moods) {
+	registry.Register(widgets{fetcher: fetcher, pet: newCompanion(pets, moods)})
 }
 
 func (widgets) Runtimes() []extensions.Runtime { return nil }
@@ -42,6 +45,7 @@ func (w widgets) Builtins(*config.Config) []extensions.Builtin {
 		{Spec: &protocolv1.Widget{Id: service.TickerID, Help: "Symbol prices over the day, from the chosen ticker sources", Usage: "[symbol...]",
 			Mode: protocolv1.Mode_MODE_AMBIENT, Refresh: durationpb.New(tick), Tick: true},
 			Serve: w.serve(service.TickerID)},
+		w.pet.builtin(),
 	}
 }
 
@@ -60,8 +64,8 @@ type symbolRow struct {
 	Why    string       `json:"why,omitempty"`
 }
 
-// serve handles WidgetOpen, WidgetTick and WidgetRender requests for a built-in widget. Neither widget takes keys, so the server never
-// sends one a WidgetInput.
+// serve handles WidgetOpen, WidgetTick and WidgetRender requests for the weather or the ticker widget. Neither takes keys, so the
+// server never sends one a WidgetInput.
 func (w widgets) serve(id string) func(ctx context.Context, cfg *config.Config, request proto.Message) (proto.Message, error) {
 	return func(ctx context.Context, cfg *config.Config, request proto.Message) (proto.Message, error) {
 		switch asked := request.(type) {

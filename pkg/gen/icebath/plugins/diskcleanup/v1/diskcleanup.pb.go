@@ -1105,126 +1105,6 @@ func (x *DeleteRequest) GetRequestId() string {
 	return ""
 }
 
-// A /disk-cleanup line to run.
-type CommandRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, defaults to the active profile when empty. A line that starts with "@profile" acts on that profile instead.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// The words after /disk-cleanup, such as "track ~/scratch/out.json temp".
-	Line string `protobuf:"bytes,2,opt,name=line,proto3" json:"line,omitempty"`
-	// The folder to resolve relative paths in the line against, which also counts as a session folder for /disk-cleanup track.
-	Cwd string `protobuf:"bytes,3,opt,name=cwd,proto3" json:"cwd,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetLine() string {
-	if x != nil {
-		return x.Line
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetCwd() string {
-	if x != nil {
-		return x.Cwd
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// Answer to a /disk-cleanup line.
-type CommandResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The text the command answers with.
-	Said          string `protobuf:"bytes,1,opt,name=said,proto3" json:"said,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *CommandResponse) GetSaid() string {
-	if x != nil {
-		return x.Said
-	}
-	return ""
-}
-
 var File_icebath_plugins_diskcleanup_v1_diskcleanup_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDesc = "" +
@@ -1321,23 +1201,14 @@ const file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDesc = "" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x10\n" +
 	"\x03cwd\x18\x03 \x01(\tR\x03cwd\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"o\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04line\x18\x02 \x01(\tR\x04line\x12\x10\n" +
-	"\x03cwd\x18\x03 \x01(\tR\x03cwd\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"%\n" +
-	"\x0fCommandResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said2\x9f\x06\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId2\xaa\x05\n" +
 	"\x12DiskCleanupService\x12l\n" +
 	"\x06Status\x12-.icebath.plugins.diskcleanup.v1.StatusRequest\x1a..icebath.plugins.diskcleanup.v1.StatusResponse\"\x03\x90\x02\x01\x12m\n" +
 	"\x05Watch\x12-.icebath.plugins.diskcleanup.v1.StatusRequest\x1a..icebath.plugins.diskcleanup.v1.StatusResponse\"\x03\x90\x02\x010\x01\x12g\n" +
 	"\x03Run\x12*.icebath.plugins.diskcleanup.v1.RunRequest\x1a+.icebath.plugins.diskcleanup.v1.RunResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12m\n" +
 	"\x05Track\x12,.icebath.plugins.diskcleanup.v1.TrackRequest\x1a-.icebath.plugins.diskcleanup.v1.TrackResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12p\n" +
 	"\x06Forget\x12-.icebath.plugins.diskcleanup.v1.ForgetRequest\x1a..icebath.plugins.diskcleanup.v1.ForgetResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12m\n" +
-	"\x06Delete\x12-.icebath.plugins.diskcleanup.v1.DeleteRequest\x1a+.icebath.plugins.diskcleanup.v1.RunResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12s\n" +
-	"\aCommand\x12..icebath.plugins.diskcleanup.v1.CommandRequest\x1a/.icebath.plugins.diskcleanup.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xa8\x02\n" +
+	"\x06Delete\x12-.icebath.plugins.diskcleanup.v1.DeleteRequest\x1a+.icebath.plugins.diskcleanup.v1.RunResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xa8\x02\n" +
 	"\"com.icebath.plugins.diskcleanup.v1B\x10DiskcleanupProtoP\x01ZUgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/diskcleanup/v1;diskcleanupv1\xa2\x02\x03IPD\xaa\x02\x1eIcebath.Plugins.Diskcleanup.V1\xca\x02\x1eIcebath\\Plugins\\Diskcleanup\\V1\xe2\x02*Icebath\\Plugins\\Diskcleanup\\V1\\GPBMetadata\xea\x02!Icebath::Plugins::Diskcleanup::V1b\x06proto3"
 
 var (
@@ -1352,7 +1223,7 @@ func file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDescGZIP() []byte 
 	return file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDescData
 }
 
-var file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_goTypes = []any{
 	(*StatusRequest)(nil),         // 0: icebath.plugins.diskcleanup.v1.StatusRequest
 	(*Total)(nil),                 // 1: icebath.plugins.diskcleanup.v1.Total
@@ -1366,17 +1237,15 @@ var file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_goTypes = []any{
 	(*ForgetRequest)(nil),         // 9: icebath.plugins.diskcleanup.v1.ForgetRequest
 	(*ForgetResponse)(nil),        // 10: icebath.plugins.diskcleanup.v1.ForgetResponse
 	(*DeleteRequest)(nil),         // 11: icebath.plugins.diskcleanup.v1.DeleteRequest
-	(*CommandRequest)(nil),        // 12: icebath.plugins.diskcleanup.v1.CommandRequest
-	(*CommandResponse)(nil),       // 13: icebath.plugins.diskcleanup.v1.CommandResponse
-	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
+	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
 }
 var file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_depIdxs = []int32{
-	14, // 0: icebath.plugins.diskcleanup.v1.Item.tracked:type_name -> google.protobuf.Timestamp
-	14, // 1: icebath.plugins.diskcleanup.v1.Run.at:type_name -> google.protobuf.Timestamp
+	12, // 0: icebath.plugins.diskcleanup.v1.Item.tracked:type_name -> google.protobuf.Timestamp
+	12, // 1: icebath.plugins.diskcleanup.v1.Run.at:type_name -> google.protobuf.Timestamp
 	1,  // 2: icebath.plugins.diskcleanup.v1.StatusResponse.categories:type_name -> icebath.plugins.diskcleanup.v1.Total
 	2,  // 3: icebath.plugins.diskcleanup.v1.StatusResponse.items:type_name -> icebath.plugins.diskcleanup.v1.Item
 	3,  // 4: icebath.plugins.diskcleanup.v1.StatusResponse.last:type_name -> icebath.plugins.diskcleanup.v1.Run
-	14, // 5: icebath.plugins.diskcleanup.v1.StatusResponse.next:type_name -> google.protobuf.Timestamp
+	12, // 5: icebath.plugins.diskcleanup.v1.StatusResponse.next:type_name -> google.protobuf.Timestamp
 	3,  // 6: icebath.plugins.diskcleanup.v1.RunResponse.run:type_name -> icebath.plugins.diskcleanup.v1.Run
 	0,  // 7: icebath.plugins.diskcleanup.v1.DiskCleanupService.Status:input_type -> icebath.plugins.diskcleanup.v1.StatusRequest
 	0,  // 8: icebath.plugins.diskcleanup.v1.DiskCleanupService.Watch:input_type -> icebath.plugins.diskcleanup.v1.StatusRequest
@@ -1384,16 +1253,14 @@ var file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_depIdxs = []int32{
 	7,  // 10: icebath.plugins.diskcleanup.v1.DiskCleanupService.Track:input_type -> icebath.plugins.diskcleanup.v1.TrackRequest
 	9,  // 11: icebath.plugins.diskcleanup.v1.DiskCleanupService.Forget:input_type -> icebath.plugins.diskcleanup.v1.ForgetRequest
 	11, // 12: icebath.plugins.diskcleanup.v1.DiskCleanupService.Delete:input_type -> icebath.plugins.diskcleanup.v1.DeleteRequest
-	12, // 13: icebath.plugins.diskcleanup.v1.DiskCleanupService.Command:input_type -> icebath.plugins.diskcleanup.v1.CommandRequest
-	4,  // 14: icebath.plugins.diskcleanup.v1.DiskCleanupService.Status:output_type -> icebath.plugins.diskcleanup.v1.StatusResponse
-	4,  // 15: icebath.plugins.diskcleanup.v1.DiskCleanupService.Watch:output_type -> icebath.plugins.diskcleanup.v1.StatusResponse
-	6,  // 16: icebath.plugins.diskcleanup.v1.DiskCleanupService.Run:output_type -> icebath.plugins.diskcleanup.v1.RunResponse
-	8,  // 17: icebath.plugins.diskcleanup.v1.DiskCleanupService.Track:output_type -> icebath.plugins.diskcleanup.v1.TrackResponse
-	10, // 18: icebath.plugins.diskcleanup.v1.DiskCleanupService.Forget:output_type -> icebath.plugins.diskcleanup.v1.ForgetResponse
-	6,  // 19: icebath.plugins.diskcleanup.v1.DiskCleanupService.Delete:output_type -> icebath.plugins.diskcleanup.v1.RunResponse
-	13, // 20: icebath.plugins.diskcleanup.v1.DiskCleanupService.Command:output_type -> icebath.plugins.diskcleanup.v1.CommandResponse
-	14, // [14:21] is the sub-list for method output_type
-	7,  // [7:14] is the sub-list for method input_type
+	4,  // 13: icebath.plugins.diskcleanup.v1.DiskCleanupService.Status:output_type -> icebath.plugins.diskcleanup.v1.StatusResponse
+	4,  // 14: icebath.plugins.diskcleanup.v1.DiskCleanupService.Watch:output_type -> icebath.plugins.diskcleanup.v1.StatusResponse
+	6,  // 15: icebath.plugins.diskcleanup.v1.DiskCleanupService.Run:output_type -> icebath.plugins.diskcleanup.v1.RunResponse
+	8,  // 16: icebath.plugins.diskcleanup.v1.DiskCleanupService.Track:output_type -> icebath.plugins.diskcleanup.v1.TrackResponse
+	10, // 17: icebath.plugins.diskcleanup.v1.DiskCleanupService.Forget:output_type -> icebath.plugins.diskcleanup.v1.ForgetResponse
+	6,  // 18: icebath.plugins.diskcleanup.v1.DiskCleanupService.Delete:output_type -> icebath.plugins.diskcleanup.v1.RunResponse
+	13, // [13:19] is the sub-list for method output_type
+	7,  // [7:13] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -1410,7 +1277,7 @@ func file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDesc), len(file_icebath_plugins_diskcleanup_v1_diskcleanup_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

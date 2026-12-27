@@ -15,7 +15,7 @@ func Register(registries *plugins.Registries) {
 	provider.Register(registries.Provider, l)
 	registerCredentials(registries.Credentials)
 	models.Register(registries.Models)
-	registerRunner(registries.Runner, l)
+	registerRunner(registries.Runner, l, registries.Provider, registries.Credentials)
 	doctor.Register(registries.Doctor, registries.Provider, registries.Credentials)
 	status.Register(registries.Status, registries.Provider, registries.Credentials, l)
 	registerMonitoring(registries.Monitoring, l)

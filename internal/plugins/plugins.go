@@ -40,6 +40,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/setup"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/speech"
@@ -168,6 +169,8 @@ type Registries struct {
 	Setup *setup.Registry
 	// Provider sign-ins the local sign-in proxy forwards requests with.
 	Proxy *proxy.Registry
+	// Everything users sign in to, such as MCP servers and tool accounts, and the host that runs the sign-ins.
+	SignIn *signin.Registry
 }
 
 func New(
@@ -224,6 +227,7 @@ func New(
 	rd *redact.Redaction,
 	st *setup.Setup,
 	px *proxy.Proxy,
+	si *signin.SignIns,
 ) *Registries {
 	return &Registries{
 		Config:       cfg,
@@ -281,5 +285,6 @@ func New(
 		Redaction:    &rd.Registry,
 		Setup:        &st.Registry,
 		Proxy:        &px.Registry,
+		SignIn:       &si.Registry,
 	}
 }

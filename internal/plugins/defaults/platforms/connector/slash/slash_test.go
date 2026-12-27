@@ -72,7 +72,7 @@ func TestLinkFromAChatIsHeldToTheSendersStanding(t *testing.T) {
 	// The profile fronts no chat app and has no connector, so a link that gets as far as choosing the chat app to make a code for stops
 	// there, and an unlink that gets as far as the connector is told none is set up.
 	const madeCode, unlinked = "fronts no chat apps", "No connector is set up"
-	verbs := connectorserver.Register(&server.Registry{}, cfg, connectorgateway.Register(&gateway.Registry{}))
+	verbs := connectorserver.Register(&server.Registry{}, cfg, connectorgateway.Register(&gateway.Registry{}, nil))
 	c := commands{verbs: verbs, sessions: &host.Registry}
 	run := func(ctx context.Context, call *slash.Call, argument string) error {
 		call.Argument = argument

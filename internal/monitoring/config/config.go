@@ -45,6 +45,12 @@ const (
 	Access = ScrapeKey + ".access"
 )
 
+// Names of the exports icebath brings itself, beside the ones plugins bring.
+const (
+	CollectorExport  = "collector"
+	PrometheusExport = "prometheus"
+)
+
 // Supported OpenTelemetry export protocols.
 const (
 	HTTP = "http/protobuf"

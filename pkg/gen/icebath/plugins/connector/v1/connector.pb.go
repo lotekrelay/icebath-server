@@ -667,228 +667,6 @@ func (x *LinkStateResponse) GetReason() string {
 	return ""
 }
 
-type UnlinkRequest struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Profile  string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Platform string                 `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
-	// Chat app user ID of the account to unlink.
-	UserId string `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UnlinkRequest) Reset() {
-	*x = UnlinkRequest{}
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UnlinkRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UnlinkRequest) ProtoMessage() {}
-
-func (x *UnlinkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UnlinkRequest.ProtoReflect.Descriptor instead.
-func (*UnlinkRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_connector_v1_connector_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *UnlinkRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *UnlinkRequest) GetPlatform() string {
-	if x != nil {
-		return x.Platform
-	}
-	return ""
-}
-
-func (x *UnlinkRequest) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *UnlinkRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type UnlinkResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Unlinked      bool                   `protobuf:"varint,1,opt,name=unlinked,proto3" json:"unlinked,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UnlinkResponse) Reset() {
-	*x = UnlinkResponse{}
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UnlinkResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UnlinkResponse) ProtoMessage() {}
-
-func (x *UnlinkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UnlinkResponse.ProtoReflect.Descriptor instead.
-func (*UnlinkResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_connector_v1_connector_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *UnlinkResponse) GetUnlinked() bool {
-	if x != nil {
-		return x.Unlinked
-	}
-	return false
-}
-
-type CommandRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Profile string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Command arguments after /connector.
-	Line string `protobuf:"bytes,2,opt,name=line,proto3" json:"line,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_connector_v1_connector_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetLine() string {
-	if x != nil {
-		return x.Line
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type CommandResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Said          string                 `protobuf:"bytes,1,opt,name=said,proto3" json:"said,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_connector_v1_connector_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_connector_v1_connector_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *CommandResponse) GetSaid() string {
-	if x != nil {
-		return x.Said
-	}
-	return ""
-}
-
 var File_icebath_plugins_connector_v1_connector_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_connector_v1_connector_proto_rawDesc = "" +
@@ -948,28 +726,11 @@ const file_icebath_plugins_connector_v1_connector_proto_rawDesc = "" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"A\n" +
 	"\x11LinkStateResponse\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"}\n" +
-	"\rUnlinkRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1a\n" +
-	"\bplatform\x18\x02 \x01(\tR\bplatform\x12\x17\n" +
-	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\",\n" +
-	"\x0eUnlinkResponse\x12\x1a\n" +
-	"\bunlinked\x18\x01 \x01(\bR\bunlinked\"]\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04line\x18\x02 \x01(\tR\x04line\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"%\n" +
-	"\x0fCommandResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said2\xd3\x04\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason2\xf4\x02\n" +
 	"\x10ConnectorService\x12l\n" +
 	"\x06Status\x12+.icebath.plugins.connector.v1.StatusRequest\x1a,.icebath.plugins.connector.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12{\n" +
 	"\vRequestLink\x120.icebath.plugins.connector.v1.RequestLinkRequest\x1a1.icebath.plugins.connector.v1.RequestLinkResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12u\n" +
-	"\tLinkState\x12..icebath.plugins.connector.v1.LinkStateRequest\x1a/.icebath.plugins.connector.v1.LinkStateResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12l\n" +
-	"\x06Unlink\x12+.icebath.plugins.connector.v1.UnlinkRequest\x1a,.icebath.plugins.connector.v1.UnlinkResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12o\n" +
-	"\aCommand\x12,.icebath.plugins.connector.v1.CommandRequest\x1a-.icebath.plugins.connector.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x98\x02\n" +
+	"\tLinkState\x12..icebath.plugins.connector.v1.LinkStateRequest\x1a/.icebath.plugins.connector.v1.LinkStateResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x98\x02\n" +
 	" com.icebath.plugins.connector.v1B\x0eConnectorProtoP\x01ZQgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/connector/v1;connectorv1\xa2\x02\x03IPC\xaa\x02\x1cIcebath.Plugins.Connector.V1\xca\x02\x1cIcebath\\Plugins\\Connector\\V1\xe2\x02(Icebath\\Plugins\\Connector\\V1\\GPBMetadata\xea\x02\x1fIcebath::Plugins::Connector::V1b\x06proto3"
 
 var (
@@ -984,7 +745,7 @@ func file_icebath_plugins_connector_v1_connector_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_connector_v1_connector_proto_rawDescData
 }
 
-var file_icebath_plugins_connector_v1_connector_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_icebath_plugins_connector_v1_connector_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_icebath_plugins_connector_v1_connector_proto_goTypes = []any{
 	(*StatusRequest)(nil),         // 0: icebath.plugins.connector.v1.StatusRequest
 	(*Account)(nil),               // 1: icebath.plugins.connector.v1.Account
@@ -994,32 +755,24 @@ var file_icebath_plugins_connector_v1_connector_proto_goTypes = []any{
 	(*RequestLinkResponse)(nil),   // 5: icebath.plugins.connector.v1.RequestLinkResponse
 	(*LinkStateRequest)(nil),      // 6: icebath.plugins.connector.v1.LinkStateRequest
 	(*LinkStateResponse)(nil),     // 7: icebath.plugins.connector.v1.LinkStateResponse
-	(*UnlinkRequest)(nil),         // 8: icebath.plugins.connector.v1.UnlinkRequest
-	(*UnlinkResponse)(nil),        // 9: icebath.plugins.connector.v1.UnlinkResponse
-	(*CommandRequest)(nil),        // 10: icebath.plugins.connector.v1.CommandRequest
-	(*CommandResponse)(nil),       // 11: icebath.plugins.connector.v1.CommandResponse
-	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
+	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
 }
 var file_icebath_plugins_connector_v1_connector_proto_depIdxs = []int32{
-	12, // 0: icebath.plugins.connector.v1.Account.linked_at:type_name -> google.protobuf.Timestamp
-	1,  // 1: icebath.plugins.connector.v1.App.accounts:type_name -> icebath.plugins.connector.v1.Account
-	2,  // 2: icebath.plugins.connector.v1.StatusResponse.apps:type_name -> icebath.plugins.connector.v1.App
-	12, // 3: icebath.plugins.connector.v1.RequestLinkResponse.expires_at:type_name -> google.protobuf.Timestamp
-	0,  // 4: icebath.plugins.connector.v1.ConnectorService.Status:input_type -> icebath.plugins.connector.v1.StatusRequest
-	4,  // 5: icebath.plugins.connector.v1.ConnectorService.RequestLink:input_type -> icebath.plugins.connector.v1.RequestLinkRequest
-	6,  // 6: icebath.plugins.connector.v1.ConnectorService.LinkState:input_type -> icebath.plugins.connector.v1.LinkStateRequest
-	8,  // 7: icebath.plugins.connector.v1.ConnectorService.Unlink:input_type -> icebath.plugins.connector.v1.UnlinkRequest
-	10, // 8: icebath.plugins.connector.v1.ConnectorService.Command:input_type -> icebath.plugins.connector.v1.CommandRequest
-	3,  // 9: icebath.plugins.connector.v1.ConnectorService.Status:output_type -> icebath.plugins.connector.v1.StatusResponse
-	5,  // 10: icebath.plugins.connector.v1.ConnectorService.RequestLink:output_type -> icebath.plugins.connector.v1.RequestLinkResponse
-	7,  // 11: icebath.plugins.connector.v1.ConnectorService.LinkState:output_type -> icebath.plugins.connector.v1.LinkStateResponse
-	9,  // 12: icebath.plugins.connector.v1.ConnectorService.Unlink:output_type -> icebath.plugins.connector.v1.UnlinkResponse
-	11, // 13: icebath.plugins.connector.v1.ConnectorService.Command:output_type -> icebath.plugins.connector.v1.CommandResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	8, // 0: icebath.plugins.connector.v1.Account.linked_at:type_name -> google.protobuf.Timestamp
+	1, // 1: icebath.plugins.connector.v1.App.accounts:type_name -> icebath.plugins.connector.v1.Account
+	2, // 2: icebath.plugins.connector.v1.StatusResponse.apps:type_name -> icebath.plugins.connector.v1.App
+	8, // 3: icebath.plugins.connector.v1.RequestLinkResponse.expires_at:type_name -> google.protobuf.Timestamp
+	0, // 4: icebath.plugins.connector.v1.ConnectorService.Status:input_type -> icebath.plugins.connector.v1.StatusRequest
+	4, // 5: icebath.plugins.connector.v1.ConnectorService.RequestLink:input_type -> icebath.plugins.connector.v1.RequestLinkRequest
+	6, // 6: icebath.plugins.connector.v1.ConnectorService.LinkState:input_type -> icebath.plugins.connector.v1.LinkStateRequest
+	3, // 7: icebath.plugins.connector.v1.ConnectorService.Status:output_type -> icebath.plugins.connector.v1.StatusResponse
+	5, // 8: icebath.plugins.connector.v1.ConnectorService.RequestLink:output_type -> icebath.plugins.connector.v1.RequestLinkResponse
+	7, // 9: icebath.plugins.connector.v1.ConnectorService.LinkState:output_type -> icebath.plugins.connector.v1.LinkStateResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_connector_v1_connector_proto_init() }
@@ -1033,7 +786,7 @@ func file_icebath_plugins_connector_v1_connector_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_connector_v1_connector_proto_rawDesc), len(file_icebath_plugins_connector_v1_connector_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

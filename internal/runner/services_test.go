@@ -2,6 +2,7 @@ package runner_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -12,9 +13,12 @@ import (
 	"testing/synctest"
 	"time"
 
+	"connectrpc.com/connect/v2"
+
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 )
 
 // starter is a configurable mock Starter that records start timestamps and appends events to said.
@@ -871,4 +875,146 @@ func TestScopedClaimsServicesAndWaits(t *testing.T) {
 			closed(t, one)
 		})
 	})
+}
+
+// engined is a service that keeps one engine for each profile, which only starts, and tells ran the verbs it runs.
+type engined struct {
+	*starter
+	ran chan string
+}
+
+func (*engined) Units(_ context.Context, cfg *config.Config) []runner.Unit {
+	return []runner.Unit{{Name: "engine", Title: "Engine", Profile: cfg.Profile(), State: runner.UnitStopped, Verbs: []string{runner.VerbUp}}}
+}
+
+func (*engined) HoldsUnit(_, verb string) bool { return verb == runner.VerbDown }
+
+func (e *engined) ControlUnit(_ context.Context, cfg *config.Config, unit, verb string) (runner.Acted, error) {
+	e.ran <- verb + " " + unit + " of " + cfg.Profile()
+	return runner.Acted{Done: "Started."}, nil
+}
+
+func (*engined) FollowUnits(ctx context.Context, _ func()) { <-ctx.Done() }
+
+// TestAUnitOfAnotherProcessIsControlledThere verifies that the units of another icebath process are listed with that process, that a verb
+// for one is handed to that process instead of run here, that a process, a service, a unit, a profile or a verb that process does not have
+// is refused before anything is asked, and that the process asked runs the verb for the profile named.
+func TestAUnitOfAnotherProcessIsControlledThere(t *testing.T) {
+	dir := folder(t)
+	cfg := config.New(dir)
+	defer cfg.Close()
+	rn := runner.New(cfg, nil, &sessions.Registry{}, nil)
+	defer rn.Close()
+	kept := &engined{starter: &starter{name: "engines", plan: works}, ran: make(chan string, 4)}
+	rn.Register(kept)
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+
+	// The page of another process counts as long as that process holds its lock.
+	live, pid := filepath.Join(dir, "services", "live"), os.Getpid()+1
+	if err := os.MkdirAll(live, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	page, err := json.Marshal(map[string]any{"pid": pid, "since": time.Now(), "services": []runner.Standing{{
+		Service: runner.Service{Name: "engines", Title: "Engines"}, Wanted: true, Up: true, Units: []runner.Unit{
+			{Name: "engine", Title: "Engine", Profile: "default", State: runner.UnitStopped, Verbs: []string{runner.VerbUp}},
+			{Name: "engine", Title: "Engine", Profile: "work", State: runner.UnitRunning, PID: 77, Verbs: []string{runner.VerbDown}},
+			{Name: "shared", Title: "Shared engine", State: runner.UnitRunning, Verbs: []string{runner.VerbRestart}}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	release, free, err := fsx.TryLock(filepath.Join(live, "peer.lock"))
+	if err != nil || !free {
+		t.Fatalf("locking the page of the other process: %t, %v", free, err)
+	}
+	defer release()
+	if err := os.WriteFile(filepath.Join(live, "peer.json"), page, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(rn.Services(), func(s runner.Standing) bool { return s.Elsewhere })
+	if at < 0 {
+		t.Fatalf("services = %+v, want the one of the other process listed", rn.Services())
+	}
+	if peer := rn.Services()[at]; peer.PID != pid || len(peer.Units) != 3 || peer.Units[1].PID != 77 || peer.Units[1].State != runner.UnitRunning {
+		t.Fatalf("service of the other process = %+v, want its three units", peer)
+	}
+
+	asks := func() []string {
+		t.Helper()
+		found, err := filepath.Glob(filepath.Join(dir, "services", "peer.*.ask"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+	for _, c := range []struct {
+		profile, service, unit, verb string
+		pid                          int
+		code                         connect.Code
+		want                         string
+	}{
+		{"default", "engines", "engine", runner.VerbUp, pid + 1, connect.CodeFailedPrecondition, "No running icebath process with PID"},
+		{"default", "motors", "engine", runner.VerbUp, pid, connect.CodeNotFound, "motors"},
+		{"default", "engines", "gearbox", runner.VerbUp, pid, connect.CodeNotFound, "has no unit named gearbox for profile default"},
+		{"spare", "engines", "engine", runner.VerbUp, pid, connect.CodeNotFound, "has no unit named engine for profile spare"},
+		{"default", "engines", "engine", runner.VerbDown, pid, connect.CodeFailedPrecondition, "does not take down in its current state"},
+		{"default", "engines", "engine", "kick", pid, connect.CodeInvalidArgument, "Valid service actions are"},
+	} {
+		acted, err := rn.ControlUnit(t.Context(), cfg.In(c.profile), c.service, c.unit, c.verb, c.pid)
+		if connect.CodeOf(err) != c.code || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s %s of %s for %s in process %d = %+v, %v, want %v with %q", c.verb, c.unit, c.service, c.profile, c.pid, acted, err, c.code,
+				c.want)
+		}
+	}
+	if left := asks(); len(left) > 0 {
+		t.Fatalf("a refused verb was handed to the other process: %q", left)
+	}
+	// A unit every profile shares is reached from any profile.
+	if acted, err := rn.ControlUnit(t.Context(), cfg.In("work"), "engines", "shared", runner.VerbRestart, pid); err != nil ||
+		!strings.Contains(acted.Done, "restart Shared engine") || len(asks()) != 1 {
+		t.Errorf("restart of a shared unit = %+v, %v, want it asked for", acted, err)
+	}
+	for _, ask := range asks() {
+		if err := os.Remove(ask); err != nil {
+			t.Fatal(err)
+		}
+	}
+	acted, err := rn.ControlUnit(t.Context(), cfg, " Engines ", "Engine", "UP", pid)
+	if err != nil || !strings.HasPrefix(acted.Done, "Asked process ") || !strings.Contains(acted.Done, "to start Engine.") || acted.Unit != nil {
+		t.Fatalf("up of the other process's engine = %+v, %v, want it asked for", acted, err)
+	}
+	waiting := asks()
+	if len(waiting) != 1 || len(kept.ran) > 0 {
+		t.Fatalf("requests to the other process = %q with %d verbs run here, want one request and none run", waiting, len(kept.ran))
+	}
+	request, err := os.ReadFile(waiting[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The process asked is a runner of its own, which finds the request under the ID it holds the lock of.
+	there := folder(t)
+	asked := &engined{starter: &starter{name: "engines", plan: works}, ran: make(chan string, 4)}
+	other := started(t, there, asked)
+	defer other.Close()
+	held, err := filepath.Glob(filepath.Join(there, "services", "live", "*.lock"))
+	if err != nil || len(held) != 1 {
+		t.Fatalf("locks of the process asked = %q, %v, want one", held, err)
+	}
+	if err := fsx.Write(filepath.Join(there, "services", strings.TrimSuffix(filepath.Base(held[0]), ".lock")+".wish.ask"), request,
+		0o600); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case ran := <-asked.ran:
+		if ran != "up engine of default" {
+			t.Errorf("the process asked ran %q, want the engine of the default profile started", ran)
+		}
+	case <-time.After(time.Minute):
+		t.Error("the process asked never ran the verb")
+	}
 }

@@ -146,13 +146,6 @@ func TestPeerRequestsAnswerARepeatOnce(t *testing.T) {
 		return stopped
 	})
 
-	counted(t, "Command", func(id string) (*peersv1.CommandResponse, error) {
-		return s.Command(ctx, &peersv1.CommandRequest{Profile: "default", Words: "run spark Summarize the logs.", RequestId: id})
-	}, func() int {
-		started, _, _ := peer.counts()
-		return started
-	})
-
 	named := func(name string) bool {
 		listed, err := store.List(own)
 		if err != nil {

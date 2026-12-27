@@ -47,9 +47,6 @@ const (
 	// ProviderStart uses the provider-declared start share instead of Threshold when available.
 	ProviderStart       = CompressionKey + ".provider_start"
 	ProviderStartNotice = CompressionKey + ".provider_start_notice"
-
-	CodexNative           = CompressionKey + ".codex_responses_native"
-	CodexCompactThreshold = CompressionKey + ".codex_responses_compact_threshold"
 )
 
 // Memory trimming setting keys.

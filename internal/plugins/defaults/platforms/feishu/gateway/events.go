@@ -76,6 +76,17 @@ type received struct {
 	} `json:"message"`
 }
 
+// Feishu event types that the bot receives.
+const (
+	eventMessage  = "im.message.receive_v1"
+	eventRecalled = "im.message.recalled_v1"
+	eventPressed  = "card.action.trigger"
+	eventReacted  = "im.message.reaction.created_v1"
+	eventCleared  = "im.message.reaction.deleted_v1"
+	eventComment  = "drive.notice.comment_add_v1"
+	eventMeeting  = "vc.bot.meeting_invited_v1"
+)
+
 // event dispatches an incoming Feishu event and returns an optional synchronous response JSON payload.
 func (b *bot) event(raw []byte) []byte {
 	var e envelope
@@ -83,22 +94,22 @@ func (b *bot) event(raw []byte) []byte {
 		return nil
 	}
 	switch e.Header.Type {
-	case "im.message.receive_v1":
+	case eventMessage:
 		b.message(e)
-	case "im.message.recalled_v1":
+	case eventRecalled:
 		b.recalled(e)
-	case "card.action.trigger":
+	case eventPressed:
 		return b.pressed(e)
-	case "im.message.reaction.created_v1":
+	case eventReacted:
 		go b.reacted(e, false)
-	case "im.message.reaction.deleted_v1":
+	case eventCleared:
 		go b.reacted(e, true)
-	case "drive.notice.comment_add_v1":
+	case eventComment:
 		if b.link.Config.GetBool(feishuconfig.Comments) {
 			// Fetch document comment thread in the background so the WebSocket loop does not block.
 			go b.commented(e)
 		}
-	case "vc.bot.meeting_invited_v1":
+	case eventMeeting:
 		if b.link.Config.GetBool(feishuconfig.Meetings) {
 			b.invited(e, raw)
 		}

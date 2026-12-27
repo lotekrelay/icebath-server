@@ -1,14 +1,20 @@
 package transport
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
+	"reflect"
 	"testing"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/models"
+	codexconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexresponses/config"
 	promptconfig "github.com/lotekrelay/icebath/v2/internal/prompt/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
+	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
 )
 
 // Verify that a request with no instructions gets icebath's persona, except on a route that goes without the identity part of the
@@ -182,6 +188,123 @@ func TestShapedFailuresAreRequestRefusals(t *testing.T) {
 		http.StatusUnauthorized: false, http.StatusForbidden: false, http.StatusTooManyRequests: false, http.StatusInternalServerError: false} {
 		if got := shaped(&provider.APIError{StatusCode: status}); got != want {
 			t.Errorf("shaped(%d) = %v, want %v", status, got, want)
+		}
+	}
+}
+
+// compacting returns the transport and the settings of a fresh folder with the transport's own settings registered.
+func compacting(t *testing.T) (*registrant, *config.Config) {
+	t.Helper()
+	cfg := config.New(t.TempDir())
+	t.Cleanup(func() { cfg.Close() })
+	providers := provider.New(cfg)
+	// The transport's section sits under the core section of the transports.
+	transportconfig.Register(cfg)
+	codexconfig.Register(cfg)
+	catalog := models.New(cfg, &providers.Registry)
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	return &registrant{config: cfg, providers: &providers.Registry, models: catalog}, cfg
+}
+
+// Verify that the provider is asked to summarize shortly before icebath would, or at the size the model or its window gives when icebath's
+// own trigger is unknown, that a size set in the settings counts only below icebath's trigger, that no threshold falls under the least
+// one, and that nothing is asked while no size is known.
+func TestTheProviderSummarizesBeforeIcebathDoes(t *testing.T) {
+	r, cfg := compacting(t)
+	if err := cfg.Set(codexconfig.Compaction, true); err != nil {
+		t.Fatal(err)
+	}
+	route := provider.Route{Provider: "acme", Spec: "acme", Model: "model-a", BaseURL: "https://acme.test/v1", Resolved: &provider.Spec{Name: "acme"}}
+	for _, c := range []struct {
+		what                               string
+		set, trigger, window, listed, want int
+	}{
+		{"icebath's trigger", 0, 100000, 200000, 150000, 91808},
+		{"a small trigger", 0, 4000, 8000, 0, 3200},
+		{"a tiny trigger", 0, 1000, 2000, 0, 1024},
+		{"the size the model lists", 0, 0, 200000, 150000, 150000},
+		{"the window alone", 0, 0, 200000, 0, 191808},
+		{"a set size below the trigger", 50000, 100000, 200000, 150000, 50000},
+		{"a set size above the trigger", 95000, 100000, 200000, 150000, 91808},
+		{"a set size with no trigger", 95000, 0, 0, 0, 95000},
+		{"a tiny set size", 10, 100000, 200000, 0, 1024},
+		{"nothing known", 0, 0, 0, 0, 0},
+	} {
+		if err := cfg.Set(codexconfig.CompactThreshold, c.set); err != nil {
+			t.Fatal(err)
+		}
+		facts := provider.Facts{ID: "model-a", Compacts: provider.Yes, CompactAt: c.listed}
+		var want map[string]any
+		if c.want > 0 {
+			want = map[string]any{"context_management": []map[string]any{{"type": "compaction", "compact_threshold": c.want}}}
+		}
+		if got := r.Compacts(cfg, route, facts, c.trigger, c.window); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: Compacts = %v, want %v", c.what, got, want)
+		}
+	}
+}
+
+// Verify that the provider is not asked to summarize while the setting is off, which it is by default, for a model that does not compact
+// or is not known to, after the provider refused the field, or at a service that does not take it.
+func TestTheProviderIsAskedToSummarizeOnlyWhereItMay(t *testing.T) {
+	r, cfg := compacting(t)
+	route := provider.Route{Provider: "acme", Spec: "acme", Model: "model-a", BaseURL: "https://acme.test/v1", Resolved: &provider.Spec{Name: "acme"}}
+	facts := provider.Facts{ID: "model-a", Compacts: provider.Yes}
+	asks := func(route provider.Route, facts provider.Facts) bool {
+		return r.Compacts(cfg, route, facts, 100000, 200000) != nil
+	}
+	if asks(route, facts) {
+		t.Error("the provider is asked to summarize before the setting is on")
+	}
+	if err := cfg.Set(codexconfig.Compaction, true); err != nil {
+		t.Fatal(err)
+	}
+	if !asks(route, facts) {
+		t.Fatal("the provider is not asked to summarize though the setting is on")
+	}
+	refusing := provider.Facts{ID: "model-a", Compacts: provider.Yes}
+	refusing.Refuse(fieldCompaction, provider.RemedyDrop)
+	elsewhere := route
+	elsewhere.Resolved = &provider.Spec{Name: "acme", ResponsesNoNativeCompaction: true}
+	for what, asked := range map[string]bool{
+		"a model that does not compact":     asks(route, provider.Facts{ID: "model-a", Compacts: provider.No}),
+		"a model nothing is known of":       asks(route, provider.Facts{ID: "model-a"}),
+		"a provider that refused the field": asks(route, refusing),
+		"a service without the field":       asks(elsewhere, facts),
+	} {
+		if asked {
+			t.Errorf("%s is asked to summarize", what)
+		}
+	}
+}
+
+// Verify that a bad request which refuses the compaction field or its threshold by name is told apart from a failure that only mentions
+// them, a refusal of another field, another status and an error that is not the provider's.
+func TestTheRefusalOfCompactionIsToldApart(t *testing.T) {
+	r := &registrant{}
+	failed := func(status int, message string) error {
+		return &provider.APIError{StatusCode: status, Message: message}
+	}
+	for _, c := range []struct {
+		err  error
+		want bool
+	}{
+		{failed(400, "Unknown parameter: 'context_management'."), true},
+		{failed(400, "Unsupported value for Context_Management.compact_threshold"), true},
+		{failed(0, "compact_threshold is not allowed for this model"), true},
+		{fmt.Errorf("sending the request: %w", failed(400, "context_management: extra field")), true},
+		{failed(400, "context_management summarized 12 items"), false},
+		{failed(400, "Unknown parameter: 'reasoning'."), false},
+		{failed(500, "Unknown parameter: 'context_management'."), false},
+		{failed(429, "context_management is not supported right now"), false},
+		{errors.New("unknown context_management"), false},
+		{nil, false},
+	} {
+		field, refused := r.Refused(c.err)
+		if refused != c.want || (field == fieldCompaction) != c.want {
+			t.Errorf("Refused(%v) = %q, %v, want %v", c.err, field, refused, c.want)
 		}
 	}
 }

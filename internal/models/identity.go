@@ -47,7 +47,7 @@ func (m *Models) identity(cfg *config.Config, route provider.Route) string {
 
 // program collects identifying inputs for a route that launches a subprocess, returning false if none applies.
 func (m *Models) program(cfg *config.Config, route provider.Route) ([]string, bool) {
-	if route.Mode != provider.ModeACP && route.Command == "" && m.Spec(route).ProcessCommand == "" {
+	if route.Command == "" && m.Spec(route).ProcessCommand == "" && !m.providers.Traits(route.Mode).Agent {
 		return nil, false
 	}
 	instance := m.launcher(cfg, route)

@@ -2,14 +2,21 @@ package server
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/lotekrelay/icebath/v2/internal/client"
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	hooksconfig "github.com/lotekrelay/icebath/v2/internal/hooks/config"
 	launchconfig "github.com/lotekrelay/icebath/v2/internal/launch/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
@@ -26,6 +33,14 @@ import (
 // host, and returns its in-process client, its settings and its runtimes.
 func relayed(t *testing.T) (nemorelayv1connect.NemoRelayServiceClient, *config.Config, *runtimes.Runtimes) {
 	t.Helper()
+	srv, cfg, rt := composed(t)
+	return nemorelayv1connect.NewNemoRelayServiceClient(client.InProcess(srv.Services, client.NewIdentity("default"))), cfg, rt
+}
+
+// composed returns a server with the NeMo Relay service registered, and the service's settings and runtimes, for a test that registers more
+// services in the same server.
+func composed(t *testing.T) (*server.Server, *config.Config, *runtimes.Runtimes) {
+	t.Helper()
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
 	t.Setenv("USERPROFILE", dir)
@@ -36,6 +51,7 @@ func relayed(t *testing.T) (nemorelayv1connect.NemoRelayServiceClient, *config.C
 		os.Unsetenv(name)
 	}
 	cfg := config.New(dir)
+	hooksconfig.Register(cfg)
 	nemorelayconfig.Register(cfg)
 	launchconfig.Register(cfg)
 	srv := server.New(cfg)
@@ -48,8 +64,8 @@ func relayed(t *testing.T) (nemorelayv1connect.NemoRelayServiceClient, *config.C
 	}
 	rt := runtimes.New(cfg, &packages.Registry{}, &terminal.Registry{})
 	t.Cleanup(func() { rt.Close(context.Background()) })
-	srv.Register(&service{config: cfg, runtimes: rt})
-	return nemorelayv1connect.NewNemoRelayServiceClient(client.InProcess(srv.Services, client.NewIdentity("default"))), cfg, rt
+	Register(&srv.Registry, cfg, rt)
+	return srv, cfg, rt
 }
 
 // TestWatchSendsOneStandingPerChange verifies that NemoRelayService.Watch sends the standing at once, then exactly one standing for each
@@ -109,27 +125,32 @@ func TestWatchSendsOneStandingPerChange(t *testing.T) {
 		t.Fatalf("standing after the runtime stopped = %v, want the reason it stopped", stopped)
 	}
 
-	kept, err := relay.Keep(ctx, &nemorelayv1.KeepRequest{Profile: "default", Name: "acme-redactor", Off: true})
-	if err != nil {
-		t.Fatalf("Keep off error = %v", err)
+	// change writes the disabled list through the setting's guard, like ConfigService.Set, and returns what the guard says.
+	change := func(names ...any) string {
+		t.Helper()
+		said := ""
+		if err := cfg.In("default").Noting(func(note string) { said = note }).Change(nemorelayconfig.Off, names); err != nil {
+			t.Fatalf("changing the disabled plugins to %v = %v", names, err)
+		}
+		return said
 	}
-	if kept.GetMessage() == "" || !keeps(kept.GetStanding(), "acme-redactor") {
-		t.Fatalf("Keep off = %v, want a message and the dynamic plugin listed as disabled", kept)
+	if said := change("acme-redactor"); said != runtimes.Kept("acme-redactor", true) {
+		t.Fatalf("disabling a plugin says %q, want that it is disabled", said)
 	}
 	if listed := cfg.In("default").GetStringSlice(nemorelayconfig.Off); !slices.Equal(listed, []string{"acme-redactor"}) {
-		t.Fatalf("disabled plugins after Keep off = %v, want the dynamic plugin ID", listed)
+		t.Fatalf("disabled plugins = %v, want the dynamic plugin ID", listed)
 	}
 	out := next("a dynamic plugin was kept out")
 	if !keeps(out, "acme-redactor") {
-		t.Fatalf("standing after Keep off = %v, want the dynamic plugin listed as disabled", out)
+		t.Fatalf("standing after a plugin was kept out = %v, want the dynamic plugin listed as disabled", out)
 	}
 
-	if _, err := relay.Keep(ctx, &nemorelayv1.KeepRequest{Profile: "default", Name: "acme-redactor"}); err != nil {
-		t.Fatalf("Keep run error = %v", err)
+	if said := change([]any{}...); said != runtimes.Kept("acme-redactor", false) {
+		t.Fatalf("letting a plugin run says %q, want that it is enabled", said)
 	}
 	back := next("the dynamic plugin was let run again")
 	if len(back.GetPlugins()) != 0 {
-		t.Fatalf("standing after Keep run = %v, want no plugin listed", back)
+		t.Fatalf("standing after the plugin was let run = %v, want an empty plugin list", back)
 	}
 
 	select {
@@ -143,10 +164,121 @@ func TestWatchSendsOneStandingPerChange(t *testing.T) {
 func keeps(standing *nemorelayv1.Standing, name string) bool {
 	for _, plugin := range standing.GetPlugins() {
 		if plugin.GetName() == name {
-			return plugin.GetKeptOff() && plugin.GetState() == bridge.HeldKeptOff && plugin.GetSaid() != ""
+			return plugin.GetKeptOff() && plugin.GetState() == bridge.HeldKeptOff && plugin.GetSaid() != "" &&
+				slices.Equal(plugin.GetKeptBy(), []string{name})
 		}
 	}
 	return false
+}
+
+// switched turns NeMo Relay on or off through NemoRelayService.Switch and returns every event of the stream.
+func switched(t *testing.T, relay nemorelayv1connect.NemoRelayServiceClient, on bool) []*nemorelayv1.SwitchEvent {
+	t.Helper()
+	stream, err := relay.Switch(t.Context(), &nemorelayv1.SwitchRequest{Profile: "default", On: on})
+	if err != nil {
+		t.Fatalf("Switch(on = %v) error = %v", on, err)
+	}
+	defer stream.Close()
+	var events []*nemorelayv1.SwitchEvent
+	for {
+		event, err := stream.Receive()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatalf("Switch(on = %v) ended with %v after %v", on, err, events)
+		}
+		events = append(events, event)
+	}
+	if len(events) == 0 || !events[len(events)-1].GetDone() || events[len(events)-1].GetStanding() == nil {
+		t.Fatalf("Switch(on = %v) sent %v, want a last event with done and the standing", on, events)
+	}
+	for _, event := range events[:len(events)-1] {
+		if event.GetDone() || event.GetLine() == "" || event.GetStanding() != nil {
+			t.Fatalf("Switch(on = %v) sent the step %v, want a line alone", on, event)
+		}
+	}
+	return events
+}
+
+// TestSwitchStreamsEachStepAndTheOutcome verifies that NemoRelayService.Switch sends each step as a line of its own, and ends with the last
+// step on success or what went wrong, each time with the standing. Turning NeMo Relay on fails after its first step, because the test's
+// runtimes have no package manager, and leaves it off.
+func TestSwitchStreamsEachStepAndTheOutcome(t *testing.T) {
+	relay, cfg, _ := relayed(t)
+	on := switched(t, relay, true)
+	end := on[len(on)-1]
+	if len(on) != 2 || on[0].GetLine() != runtimes.Warning || end.GetOk() || !strings.Contains(end.GetLine(), "package manager") {
+		t.Fatalf("turning NeMo Relay on sent %v, want the warning and then why the installation failed", on)
+	}
+	if standing := end.GetStanding(); standing.GetOn() || standing.GetPhase() != string(runtimes.Stopped) ||
+		cfg.In("default").GetBool(nemorelayconfig.Enabled) {
+		t.Fatalf("standing after a failed installation = %v, want NeMo Relay off and stopped", standing)
+	}
+	if err := cfg.In("default").Set(nemorelayconfig.Enabled, true); err != nil {
+		t.Fatal(err)
+	}
+	off := switched(t, relay, false)
+	end = off[len(off)-1]
+	if len(off) != 2 || off[0].GetLine() != runtimes.SwitchedOff || !end.GetOk() || end.GetLine() != runtimes.SwitchedOff {
+		t.Fatalf("turning NeMo Relay off sent %v, want that it is off as the step and the outcome", off)
+	}
+	if end.GetStanding().GetOn() || cfg.In("default").GetBool(nemorelayconfig.Enabled) {
+		t.Fatalf("standing after turning NeMo Relay off = %v, want it off", end.GetStanding())
+	}
+}
+
+// TestASettingsWriteAndSwitchLeaveTheSameStanding verifies that a write to nemo_relay.enabled through its guard, like ConfigService.Set,
+// moves the standing as often as Switch, says the same outcome and leaves the same standing, for an installation that fails and for turning
+// NeMo Relay off.
+func TestASettingsWriteAndSwitchLeaveTheSameStanding(t *testing.T) {
+	relay, cfg, rt := relayed(t)
+	profile := cfg.In("default")
+	// moves runs do and returns how often the runtime's standing moved.
+	moves := func(do func()) int32 {
+		var moved atomic.Int32
+		defer rt.Listen(func(string) { moved.Add(1) })()
+		do()
+		return moved.Load()
+	}
+	for _, on := range []bool{true, false} {
+		before := func() {
+			t.Helper()
+			if err := profile.Set(nemorelayconfig.Enabled, !on); err != nil {
+				t.Fatal(err)
+			}
+			rt.Host("default").Stop(t.Context(), "Stopped by the test.")
+		}
+		before()
+		var end *nemorelayv1.SwitchEvent
+		streamed := moves(func() {
+			events := switched(t, relay, on)
+			end = events[len(events)-1]
+		})
+		before()
+		said := ""
+		var failed error
+		written := moves(func() { failed = profile.Noting(func(note string) { said = note }).Change(nemorelayconfig.Enabled, on) })
+		if failed != nil {
+			said = failed.Error()
+		}
+		if end.GetOk() != (failed == nil) || said != end.GetLine() {
+			t.Errorf("writing nemo_relay.enabled = %v says %q (%v), want the outcome of Switch, %v", on, said, failed, end)
+		}
+		if streamed != written {
+			t.Errorf("writing nemo_relay.enabled = %v moved the standing %v times, want %v as Switch does", on, written, streamed)
+		}
+		answer, err := relay.Status(t.Context(), &nemorelayv1.ProfileRequest{Profile: "default"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Only the time of the last phase differs between the two.
+		left, want := answer.GetStanding(), end.GetStanding()
+		left.Since, want.Since = nil, nil
+		if !proto.Equal(left, want) {
+			t.Errorf("standing after writing nemo_relay.enabled = %v is %v, want the one Switch leaves, %v", on, left, want)
+		}
+	}
 }
 
 // TestPluginsMatchTheDisabledListByName verifies that a dynamic plugin counts as disabled when the profile's disabled list names its ID,

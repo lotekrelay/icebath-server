@@ -30,7 +30,6 @@ type service struct {
 	discarded server.Receipts[*roomsv1.DiscardResponse]
 	approved  server.Receipts[*roomsv1.ApproveResponse]
 	promoted  server.Receipts[*roomsv1.PromoteResponse]
-	commanded server.Receipts[*roomsv1.CommandResponse]
 	// Answers of the Unshare requests that carried a request ID, so a request sent again gets the first answer instead of finding the
 	// share gone once the peer synced
 	unshared server.Receipts[*roomsv1.UnshareResponse]
@@ -425,27 +424,5 @@ func (s *service) Approve(ctx context.Context, request *roomsv1.ApproveRequest) 
 			return nil, failure(err)
 		}
 		return &roomsv1.ApproveResponse{Approval: toApproval(ask)}, nil
-	})
-}
-
-// Command executes /rooms slash arguments and returns formatted output, embedding refusal messages instead of failing the RPC. A command
-// runs once per request ID and to its end even when the caller stops waiting, so a request sent again gets the first output.
-func (s *service) Command(ctx context.Context, request *roomsv1.CommandRequest) (*roomsv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	asked := whose(cfg.Profile(), request.GetSession())
-	return s.commanded.Once(ctx, asked, request.GetRequestId(), func() (*roomsv1.CommandResponse, error) {
-		said, ok, err := s.verbs.Run(context.WithoutCancel(ctx), From{Profile: cfg.Profile(), Session: request.GetSession()},
-			request.GetWords())
-		if refusal, refused := errors.AsType[*connect.Error](err); refused {
-			// A refusal of the caller's standing (server.Demand) says its words without its code.
-			return &roomsv1.CommandResponse{Output: refusal.Message()}, nil
-		}
-		if err != nil {
-			return &roomsv1.CommandResponse{Output: worded(err)}, nil
-		}
-		return &roomsv1.CommandResponse{Ok: ok, Output: said}, nil
 	})
 }

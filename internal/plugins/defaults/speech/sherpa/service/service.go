@@ -59,8 +59,13 @@ func installed(sp *speech.Speech, settings map[string]string) bool {
 // fetch downloads the sherpa-onnx native library and configured keyword model archive.
 func fetch(ctx context.Context, wake *speech.Wake, say func(string)) error {
 	if !sherpa.Fetched(wake.Speech) {
-		say("Downloading local speech engine (" + strs.Size(float64(sherpa.LibrarySize(cuda(wake)))) + ")...")
-		if err := sherpa.Fetch(ctx, wake.Getenv, wake.Speech, cuda(wake)); err != nil {
+		cfg, err := wake.Speech.Profile(wake.Profile)
+		if err != nil {
+			return err
+		}
+		gpu := cfg.GetBool(speechconfig.GPU)
+		say("Downloading local speech engine (" + strs.Size(float64(sherpa.LibrarySize(gpu))) + ")...")
+		if _, err := sherpa.Fetch(ctx, cfg, wake.Speech, gpu); err != nil {
 			return err
 		}
 	}
@@ -69,14 +74,6 @@ func fetch(ctx context.Context, wake *speech.Wake, say func(string)) error {
 	}
 	_, _, err := pick(ctx, wake, say)
 	return err
-}
-
-// cuda reports whether the profile runs the shared local speech engine on the GPU.
-func cuda(wake *speech.Wake) bool {
-	if cfg, err := wake.Speech.Profile(wake.Profile); err == nil {
-		return cfg.GetBool(speechconfig.GPU)
-	}
-	return false
 }
 
 // job creates a speech.Job scoped to the wake profile for model list caching.
@@ -395,11 +392,14 @@ func writeKeywords(dir, scratch string, words *vocabulary, phrases []speech.Phra
 // open initializes a sherpa-onnx keyword spotter with tokenized wake phrases and configured sensitivity.
 func open(ctx context.Context, wake *speech.Wake) (speech.Hotword, error) {
 	// Load sherpa-onnx for the configured GPU setting, falling back to the already-loaded variant if another plugin initialized it.
-	gpu := cuda(wake)
-	module, err := sherpa.Load(ctx, wake.Getenv, wake.Speech, gpu)
+	cfg, err := wake.Speech.Profile(wake.Profile)
+	if err != nil {
+		return nil, err
+	}
+	module, err := sherpa.Load(ctx, cfg, wake.Speech, cfg.GetBool(speechconfig.GPU))
 	if other, ok := errors.AsType[*sherpa.DeviceError](err); ok {
 		log.Info().Bool("gpu", other.Loaded).Msg("[Sherpa] Local speech engine is already loaded on another device, reusing it")
-		module, err = sherpa.Load(ctx, wake.Getenv, wake.Speech, other.Loaded)
+		module, err = sherpa.Load(ctx, cfg, wake.Speech, other.Loaded)
 	}
 	if err != nil {
 		return nil, err

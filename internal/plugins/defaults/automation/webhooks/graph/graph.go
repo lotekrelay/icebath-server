@@ -42,7 +42,7 @@ func (k kind) Kinds() []server.Kind {
 	return []server.Kind{{Name: Name, Title: "Microsoft Graph", Posted: false,
 		About:   "Change notifications for mail, calendars, chats, files, and other Microsoft 365 resources",
 		Changes: slices.Clone(graph.Changes), Check: k.check, Address: k.address, Changed: k.changed, Prompt: prompt, Detail: k.detail,
-		Watched: watched, Renew: k.renew}}
+		Watched: watched, Renewal: k}}
 }
 
 // watched returns the folder of cfg's Microsoft Graph subscriptions, whose changes move the details of its Graph webhooks.
@@ -50,9 +50,10 @@ func watched(cfg *config.Config) []string {
 	return []string{msgraph.Folder(cfg)}
 }
 
-// ownerOf and prefixOf build Microsoft Graph subscription owner keys for webhook name.
+// holderOf returns the holder for a webhook's subscriptions (msgraph.Want.Holder), and ownerOf and prefixOf build their owner keys.
+func holderOf(name string) string          { return feature + ":" + name }
 func ownerOf(name, resource string) string { return prefixOf(name) + resource }
-func prefixOf(name string) string          { return feature + ":" + name + ":" }
+func prefixOf(name string) string          { return holderOf(name) + ":" }
 
 // nameOf extracts the webhook name from a subscription owner key, or "" if unrelated.
 func nameOf(owner string) string {
@@ -148,18 +149,26 @@ func (k kind) detail(cfg *config.Config, hook *server.Hook) []string {
 	return lines
 }
 
-// renew runs Microsoft Graph subscription maintenance and summarizes the outcome.
-func (k kind) renew(ctx context.Context, cfg *config.Config, hook *server.Hook) (string, error) {
-	upkept, err := k.graphs.Host().Keep(ctx, cfg, false)
+// Owners implements server.Renewal. The Graph webhooks and every other feature that wants subscriptions share one keeper.
+func (k kind) Owners(cfg *config.Config) []server.Owner {
+	var out []server.Owner
+	for _, holder := range k.graphs.Host().Holders(cfg) {
+		out = append(out, server.Owner{Key: holder.Key, Title: holder.Title})
+	}
+	return out
+}
+
+// OwnerOf implements server.Renewal.
+func (kind) OwnerOf(hook *server.Hook) string { return holderOf(hook.Name) }
+
+// Renew implements server.Renewal through Microsoft Graph subscription maintenance.
+func (k kind) Renew(ctx context.Context, cfg *config.Config, owner string) (server.Renewed, error) {
+	upkept, err := k.graphs.Host().Keep(ctx, cfg, owner, false)
 	if err != nil {
-		return "", err
+		return server.Renewed{}, err
 	}
-	msg := "Created " + strs.Count(len(upkept.Made), "subscription") + " and renewed " + strs.Count(len(upkept.Renewed), "subscription") + "."
-	refusals, _ := k.graphs.Host().Refusals(cfg, prefixOf(hook.Name))
-	for _, refusal := range refusals {
-		msg += " Microsoft rejected " + refusal.Resource + ": " + strs.Full(refusal.Problem)
-	}
-	return msg, nil
+	return server.Renewed{Renewed: upkept.Renewed, Made: upkept.Made, Removed: upkept.Removed, Lost: upkept.Lost, Problems: upkept.Problems,
+		Said: upkept.Said(false)}, nil
 }
 
 // Wants returns desired Microsoft Graph subscriptions for all enabled, valid Graph webhooks in cfg.
@@ -174,8 +183,8 @@ func (k kind) Wants(cfg *config.Config) []msgraph.Want {
 			continue
 		}
 		for _, resource := range hook.Resources {
-			wants = append(wants, msgraph.Want{Owner: ownerOf(hook.Name, resource), Title: "Webhook " + hook.Name, Resource: resource,
-				Changes: hook.Changes, Data: hook.Data})
+			wants = append(wants, msgraph.Want{Holder: holderOf(hook.Name), Owner: ownerOf(hook.Name, resource),
+				Title: "Webhook " + hook.Name, Resource: resource, Changes: hook.Changes, Data: hook.Data})
 		}
 	}
 	return wants

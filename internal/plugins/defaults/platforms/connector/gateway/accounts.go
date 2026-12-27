@@ -2,13 +2,16 @@ package gateway
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sort"
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath/v2/internal/hooks"
 	connectorconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/wire"
 )
@@ -156,13 +159,65 @@ func (a *Apps) LinkState(ctx context.Context, cfg *config.Config, code string) (
 	return links.LinkState(ctx, code)
 }
 
-// Unlink removes a linked chat account from this agent.
+// Keeper implements access.Linker: the connector admits the accounts linked through it.
+func (a *Apps) Keeper() string { return connectorconfig.Name }
+
+// Linked implements access.Linker.
+func (a *Apps) Linked(ctx context.Context, cfg *config.Config) ([]access.Person, error) {
+	s := read(cfg)
+	if s.dial == "" || !cfg.GetBool(gatewayconfig.Enabled(connectorconfig.Name)) {
+		return nil, nil
+	}
+	fronted := s.fronted()
+	if len(fronted) == 0 {
+		return nil, nil
+	}
+	links, _, err := a.links(cfg)
+	if err != nil {
+		return nil, faulted(err)
+	}
+	accounts, err := links.Accounts(ctx, fronted)
+	if err != nil {
+		return nil, faulted(err)
+	}
+	var out []access.Person
+	for platform, linked := range accounts {
+		for _, account := range linked {
+			out = append(out, access.Person{Platform: platform, User: account.ID, Name: account.Name, At: account.Linked})
+		}
+	}
+	return out, nil
+}
+
+// Unlink implements access.Linker. It removes a linked chat account from this agent.
 func (a *Apps) Unlink(ctx context.Context, cfg *config.Config, platform, user string) error {
 	links, _, err := a.links(cfg)
 	if err != nil {
-		return err
+		return faulted(err)
 	}
-	return links.Unlink(ctx, platform, user)
+	if err := links.Unlink(ctx, platform, user); err != nil {
+		return faulted(err)
+	}
+	a.changes.Raise(hooks.Change{Topic: hooks.ChangedPairing, Profile: cfg.Profile()})
+	return nil
+}
+
+// faulted turns an account link error into the refusal the access host maps for a client.
+func faulted(err error) error {
+	refusal := &access.LinkError{Fault: access.LinkAway, Why: err.Error()}
+	var failed *wire.LinkError
+	if errors.As(err, &failed) {
+		switch failed.Code {
+		case wire.LinkUnprovisioned, wire.LinkUnavailable, wire.LinkUnreachable:
+		case wire.LinkUnauthorized:
+			refusal.Fault = access.LinkForbidden
+		case wire.LinkNotFronted:
+			refusal.Fault = access.LinkUnknown
+		default:
+			refusal.Fault = access.LinkUnready
+		}
+	}
+	return refusal
 }
 
 // Fronted returns the chat apps cfg's connector carries, sorted.

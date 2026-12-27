@@ -64,6 +64,14 @@ func (s *service) Guards() map[string]string {
 	}
 }
 
+// Demands lists Run and Note, whose handlers hold steering a job that changes files without asking to CanLower.
+func (s *service) Demands() map[string]string {
+	return map[string]string{
+		cronv1connect.CronServiceRunProcedure:  server.CanLower,
+		cronv1connect.CronServiceNoteProcedure: server.CanLower,
+	}
+}
+
 func invalid(err error) error {
 	if err == nil {
 		return nil
@@ -669,26 +677,6 @@ func (s *service) Status(ctx context.Context, request *cronv1.StatusRequest) (*c
 	}
 	if standing.Next != nil {
 		response.Next = s.record(lang.Of(ctx), cfg, standing.Next)
-	}
-	return response, nil
-}
-
-func (s *service) Doctor(ctx context.Context, request *cronv1.DoctorRequest) (*cronv1.DoctorResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	found, checked, err := s.scheduler.Diagnose(lang.Of(ctx), cfg)
-	if err != nil {
-		return nil, err
-	}
-	response := &cronv1.DoctorResponse{Checked: int32(checked)}
-	for _, i := range found {
-		problem := i.Problem
-		if i.Detail != "" {
-			problem += ": " + i.Detail
-		}
-		response.Issues = append(response.Issues, &cronv1.Issue{Job: i.Job, JobName: i.Name, Problem: problem, Fix: i.Fix, Severe: i.Severe})
 	}
 	return response, nil
 }

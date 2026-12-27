@@ -285,6 +285,7 @@ func (h *Extensions) document(ctx context.Context, cfg *config.Config, fresh boo
 	if address == "" {
 		return document{}, nil
 	}
+	since := h.stopped(cfg.Profile())
 	sum := sha256.Sum256([]byte(address))
 	path := filepath.Join(cacheFolder(cfg, "catalogs"), hex.EncodeToString(sum[:8])+".json")
 	kept, info, _ := h.catalogs.read(path, func(data []byte) document {
@@ -328,7 +329,8 @@ func (h *Extensions) document(ctx context.Context, cfg *config.Config, fresh boo
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return kept, fmt.Errorf("failed to parse extension catalog at %s: %w", named, err)
 	}
-	if err := fsx.Write(path, data, 0o644); err != nil {
+	// The catalog is kept in the profile's folder only while the profile is still where it was when the request left.
+	if _, err := h.keeps(cfg.Profile(), since, func() error { return fsx.Write(path, data, 0o644) }); err != nil {
 		log.Warn().Str("profile", cfg.Profile()).Err(err).Msg("Failed to cache extension catalog")
 	}
 	return doc, nil

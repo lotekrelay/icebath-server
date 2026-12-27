@@ -24,7 +24,6 @@ import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/packages/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/peers/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/agent/v1"
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/bitwarden/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/bots/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/checkpoints/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/codexappserver/v1"
@@ -36,7 +35,6 @@ import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/nemorelay/v1"
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/onepassword/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/pet/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/rooms/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/skills/v1"
@@ -44,9 +42,11 @@ import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/worktrees/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/profile/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
+	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/security/v1"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/setup/v1"
+	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/speech/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/status/v1"
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1"
@@ -218,7 +218,7 @@ func TestTheLongCallsAreWellFormed(t *testing.T) {
 	long := []string{
 		"icebath.extensions.v1.ExtensionService.Install",
 		"icebath.backup.v1.BackupService.Snapshot",
-		"icebath.update.v1.UpdateService.Command",
+		"icebath.update.v1.UpdateService.Settle",
 		"icebath.plugins.llamacpp.v1.LocalModelsService.Refresh",
 		"icebath.profile.v1.ProfileService.Import",
 		"icebath.sessions.v1.SessionService.Export",
@@ -228,7 +228,7 @@ func TestTheLongCallsAreWellFormed(t *testing.T) {
 		"icebath.extensions.v1.ExtensionService.UpdateAll",
 		"icebath.extensions.v1.ExtensionService.ShowPack",
 		"icebath.extensions.v1.ExtensionService.RemovePack",
-		"icebath.extensions.v1.ExtensionService.RefreshSignIn",
+		"icebath.signin.v1.SignInService.Renew",
 		"icebath.setup.v1.SetupService.ApplyBlank",
 		"icebath.setup.v1.SetupService.Reset",
 		"icebath.status.v1.StatusService.Report",
@@ -297,7 +297,7 @@ func TestCallsAreSaidInWords(t *testing.T) {
 		"/icebath.sessions.v1.SessionService/List":                 "Session list",
 		"/icebath.plugins.llamacpp.v1.LocalModelsService/Download": "Local models download",
 		"/icebath.extensions.v1.ExtensionService/CheckUpdates":     "Extension check updates",
-		"/icebath.plugins.onepassword.v1.OnePasswordService/Setup": "One password setup",
+		"/icebath.secrets.v1.SecretService/SaveToken":              "Secret save token",
 		"/icebath.plugins.mcp.v1.McpService/CallTool":              "Mcp call tool",
 		"nonsense": "nonsense",
 	} {

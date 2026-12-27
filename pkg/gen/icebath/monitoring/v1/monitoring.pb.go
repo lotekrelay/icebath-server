@@ -8,6 +8,7 @@ package monitoringv1
 
 import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/status/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"
@@ -24,10 +25,10 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Export configuration and delivery counters for a single telemetry signal.
+// Where an export sends one kind of telemetry, and its delivery counters.
 type Signal struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Signal type: metrics, logs, or traces.
+	// Signal type: metrics, logs, traces, or media.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Redacted endpoint URL, transport protocol, and compression format.
 	Where       string `protobuf:"bytes,2,opt,name=where,proto3" json:"where,omitempty"`
@@ -48,7 +49,9 @@ type Signal struct {
 	Refused  int64 `protobuf:"varint,12,opt,name=refused,proto3" json:"refused,omitempty"`
 	Lost     int64 `protobuf:"varint,13,opt,name=lost,proto3" json:"lost,omitempty"`
 	// Configured request header names (values are never returned).
-	Headers       []string `protobuf:"bytes,14,rep,name=headers,proto3" json:"headers,omitempty"`
+	Headers []string `protobuf:"bytes,14,rep,name=headers,proto3" json:"headers,omitempty"`
+	// True if cumulative counters are exported as deltas.
+	Delta         bool `protobuf:"varint,15,opt,name=delta,proto3" json:"delta,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -181,6 +184,413 @@ func (x *Signal) GetHeaders() []string {
 	return nil
 }
 
+func (x *Signal) GetDelta() bool {
+	if x != nil {
+		return x.Delta
+	}
+	return false
+}
+
+// One fact about how an export is set up that only this export has, in words for a person.
+type Fact struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Name of the fact, such as "Content" or "Sample rate".
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Value         string `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Fact) Reset() {
+	*x = Fact{}
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Fact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Fact) ProtoMessage() {}
+
+func (x *Fact) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Fact.ProtoReflect.Descriptor instead.
+func (*Fact) Descriptor() ([]byte, []int) {
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Fact) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Fact) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+// How a scraper reads an export that is read instead of sent.
+type Scrape struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// URL where a scraper reads /metrics. It lies under server.public_url when that is set. Otherwise it is an address on this computer
+	// that other computers reach for a server on every interface, or loopback on a computer that no other computer reaches, and the
+	// listening address for any other server. It is empty while the server listens on no address.
+	At string `protobuf:"bytes,1,opt,name=at,proto3" json:"at,omitempty"`
+	// Who may read it: token, local, or open.
+	Access string `protobuf:"bytes,2,opt,name=access,proto3" json:"access,omitempty"`
+	// True if the token for scrapers exists. Token returns it, and creates it first when it does not exist.
+	Token         bool `protobuf:"varint,3,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Scrape) Reset() {
+	*x = Scrape{}
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Scrape) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Scrape) ProtoMessage() {}
+
+func (x *Scrape) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Scrape.ProtoReflect.Descriptor instead.
+func (*Scrape) Descriptor() ([]byte, []int) {
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Scrape) GetAt() string {
+	if x != nil {
+		return x.At
+	}
+	return ""
+}
+
+func (x *Scrape) GetAccess() string {
+	if x != nil {
+		return x.Access
+	}
+	return ""
+}
+
+func (x *Scrape) GetToken() bool {
+	if x != nil {
+		return x.Token
+	}
+	return false
+}
+
+// One way telemetry leaves this server: its state, where it goes, what it carries, and how delivery goes.
+type Export struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Word that names the export in requests, such as "collector", "prometheus" or the name of an export a plugin brings.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Name of the export for a person.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// Profile that the state describes. Empty when the export covers the whole server.
+	Profile string `protobuf:"bytes,3,opt,name=profile,proto3" json:"profile,omitempty"`
+	// Setting key for the toggle that turns the export on and off, which ConfigService.Set writes.
+	Setting string `protobuf:"bytes,4,opt,name=setting,proto3" json:"setting,omitempty"`
+	// The toggle is on.
+	Enabled bool `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Telemetry leaves: the export is enabled, and nothing it needs is missing and nothing in the environment turns it off.
+	On bool `protobuf:"varint,6,opt,name=on,proto3" json:"on,omitempty"`
+	// Why nothing leaves, empty while on is set.
+	Off string `protobuf:"bytes,7,opt,name=off,proto3" json:"off,omitempty"`
+	// Short state for a person, such as "Off" or "On, exporting to" followed by the address.
+	Headline string `protobuf:"bytes,8,opt,name=headline,proto3" json:"headline,omitempty"`
+	// How the headline reads at a glance.
+	Mark v1.Mark `protobuf:"varint,9,opt,name=mark,proto3,enum=icebath.status.v1.Mark" json:"mark,omitempty"`
+	// Which data leaves this computer and where it goes. While the export is off or paused, it describes the data that would leave once the
+	// export is enabled or resumes.
+	Leaves string `protobuf:"bytes,10,opt,name=leaves,proto3" json:"leaves,omitempty"`
+	// The question for a client to ask before it changes setting to the other state: turning the export on while it is disabled, or off
+	// while it is enabled.
+	Confirm string `protobuf:"bytes,11,opt,name=confirm,proto3" json:"confirm,omitempty"`
+	// Status summary for a person, one sentence per line.
+	Said string `protobuf:"bytes,12,opt,name=said,proto3" json:"said,omitempty"`
+	// Problems with the export's setup, one sentence each.
+	Problems []string `protobuf:"bytes,13,rep,name=problems,proto3" json:"problems,omitempty"`
+	// Warnings that do not stop the export, one sentence each, such as that the service that sends it is stopped.
+	Warnings []string `protobuf:"bytes,14,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// The background service that sends the export runs. Always set for an export that is read instead of sent.
+	Running bool `protobuf:"varint,15,opt,name=running,proto3" json:"running,omitempty"`
+	// The telemetry in the export, one entry for each kind.
+	Signals []*Signal `protobuf:"bytes,16,rep,name=signals,proto3" json:"signals,omitempty"`
+	// How often batches are sent, the request timeout, and how long a failed batch is retried. Unset for an export that is read instead of
+	// sent.
+	Interval *durationpb.Duration `protobuf:"bytes,17,opt,name=interval,proto3" json:"interval,omitempty"`
+	Timeout  *durationpb.Duration `protobuf:"bytes,18,opt,name=timeout,proto3" json:"timeout,omitempty"`
+	Retry    *durationpb.Duration `protobuf:"bytes,19,opt,name=retry,proto3" json:"retry,omitempty"`
+	// Items still being recorded, which join the queue when they end.
+	Open int32 `protobuf:"varint,20,opt,name=open,proto3" json:"open,omitempty"`
+	// Items queued for the next batch, and the queue's capacity.
+	Queued int32 `protobuf:"varint,21,opt,name=queued,proto3" json:"queued,omitempty"`
+	Queue  int32 `protobuf:"varint,22,opt,name=queue,proto3" json:"queue,omitempty"`
+	// Items in batches waiting to be sent again after a failure.
+	Retrying int32 `protobuf:"varint,23,opt,name=retrying,proto3" json:"retrying,omitempty"`
+	// Batches kept on disk, which are sent after the next start.
+	Spooled int32 `protobuf:"varint,24,opt,name=spooled,proto3" json:"spooled,omitempty"`
+	// Items dropped since the process started because the queue was full, for an export that counts them apart from Signal.lost.
+	Dropped int64 `protobuf:"varint,25,opt,name=dropped,proto3" json:"dropped,omitempty"`
+	// Facts about the setup that only this export has.
+	Facts []*Fact `protobuf:"bytes,26,rep,name=facts,proto3" json:"facts,omitempty"`
+	// How a scraper reads the export, set only for an export that is read instead of sent. Test and Flush refuse such an export.
+	Scrape        *Scrape `protobuf:"bytes,27,opt,name=scrape,proto3" json:"scrape,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Export) Reset() {
+	*x = Export{}
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Export) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Export) ProtoMessage() {}
+
+func (x *Export) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Export.ProtoReflect.Descriptor instead.
+func (*Export) Descriptor() ([]byte, []int) {
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Export) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Export) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Export) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *Export) GetSetting() string {
+	if x != nil {
+		return x.Setting
+	}
+	return ""
+}
+
+func (x *Export) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *Export) GetOn() bool {
+	if x != nil {
+		return x.On
+	}
+	return false
+}
+
+func (x *Export) GetOff() string {
+	if x != nil {
+		return x.Off
+	}
+	return ""
+}
+
+func (x *Export) GetHeadline() string {
+	if x != nil {
+		return x.Headline
+	}
+	return ""
+}
+
+func (x *Export) GetMark() v1.Mark {
+	if x != nil {
+		return x.Mark
+	}
+	return v1.Mark(0)
+}
+
+func (x *Export) GetLeaves() string {
+	if x != nil {
+		return x.Leaves
+	}
+	return ""
+}
+
+func (x *Export) GetConfirm() string {
+	if x != nil {
+		return x.Confirm
+	}
+	return ""
+}
+
+func (x *Export) GetSaid() string {
+	if x != nil {
+		return x.Said
+	}
+	return ""
+}
+
+func (x *Export) GetProblems() []string {
+	if x != nil {
+		return x.Problems
+	}
+	return nil
+}
+
+func (x *Export) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+func (x *Export) GetRunning() bool {
+	if x != nil {
+		return x.Running
+	}
+	return false
+}
+
+func (x *Export) GetSignals() []*Signal {
+	if x != nil {
+		return x.Signals
+	}
+	return nil
+}
+
+func (x *Export) GetInterval() *durationpb.Duration {
+	if x != nil {
+		return x.Interval
+	}
+	return nil
+}
+
+func (x *Export) GetTimeout() *durationpb.Duration {
+	if x != nil {
+		return x.Timeout
+	}
+	return nil
+}
+
+func (x *Export) GetRetry() *durationpb.Duration {
+	if x != nil {
+		return x.Retry
+	}
+	return nil
+}
+
+func (x *Export) GetOpen() int32 {
+	if x != nil {
+		return x.Open
+	}
+	return 0
+}
+
+func (x *Export) GetQueued() int32 {
+	if x != nil {
+		return x.Queued
+	}
+	return 0
+}
+
+func (x *Export) GetQueue() int32 {
+	if x != nil {
+		return x.Queue
+	}
+	return 0
+}
+
+func (x *Export) GetRetrying() int32 {
+	if x != nil {
+		return x.Retrying
+	}
+	return 0
+}
+
+func (x *Export) GetSpooled() int32 {
+	if x != nil {
+		return x.Spooled
+	}
+	return 0
+}
+
+func (x *Export) GetDropped() int64 {
+	if x != nil {
+		return x.Dropped
+	}
+	return 0
+}
+
+func (x *Export) GetFacts() []*Fact {
+	if x != nil {
+		return x.Facts
+	}
+	return nil
+}
+
+func (x *Export) GetScrape() *Scrape {
+	if x != nil {
+		return x.Scrape
+	}
+	return nil
+}
+
 // Resource attribute key-value pair attached to exported requests.
 type Attribute struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -192,7 +602,7 @@ type Attribute struct {
 
 func (x *Attribute) Reset() {
 	*x = Attribute{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[1]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -204,7 +614,7 @@ func (x *Attribute) String() string {
 func (*Attribute) ProtoMessage() {}
 
 func (x *Attribute) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[1]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -217,7 +627,7 @@ func (x *Attribute) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Attribute.ProtoReflect.Descriptor instead.
 func (*Attribute) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{1}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Attribute) GetKey() string {
@@ -246,7 +656,7 @@ type Id struct {
 
 func (x *Id) Reset() {
 	*x = Id{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[2]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -258,7 +668,7 @@ func (x *Id) String() string {
 func (*Id) ProtoMessage() {}
 
 func (x *Id) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[2]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,7 +681,7 @@ func (x *Id) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Id.ProtoReflect.Descriptor instead.
 func (*Id) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{2}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Id) GetWhat() string {
@@ -289,14 +699,16 @@ func (x *Id) GetId() string {
 }
 
 type OverviewRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Profile to list exports for, beside the server-wide exports. Defaults to the active profile when empty.
+	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *OverviewRequest) Reset() {
 	*x = OverviewRequest{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[3]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -308,7 +720,7 @@ func (x *OverviewRequest) String() string {
 func (*OverviewRequest) ProtoMessage() {}
 
 func (x *OverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[3]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -321,49 +733,34 @@ func (x *OverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewRequest.ProtoReflect.Descriptor instead.
 func (*OverviewRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{3}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *OverviewRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
 }
 
 type OverviewResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if telemetry export is enabled; otherwise off contains the reason.
-	On      bool      `protobuf:"varint,1,opt,name=on,proto3" json:"on,omitempty"`
-	Off     string    `protobuf:"bytes,2,opt,name=off,proto3" json:"off,omitempty"`
-	Signals []*Signal `protobuf:"bytes,3,rep,name=signals,proto3" json:"signals,omitempty"`
-	// Metric export interval, request timeout, and failed-batch retry window.
-	Interval *durationpb.Duration `protobuf:"bytes,4,opt,name=interval,proto3" json:"interval,omitempty"`
-	Timeout  *durationpb.Duration `protobuf:"bytes,5,opt,name=timeout,proto3" json:"timeout,omitempty"`
-	Retry    *durationpb.Duration `protobuf:"bytes,6,opt,name=retry,proto3" json:"retry,omitempty"`
-	// True if cumulative counters are exported as deltas.
-	Delta bool `protobuf:"varint,7,opt,name=delta,proto3" json:"delta,omitempty"`
-	// Queued events, maximum queue capacity, and events dropped since process start.
-	Queued  int32 `protobuf:"varint,8,opt,name=queued,proto3" json:"queued,omitempty"`
-	Queue   int32 `protobuf:"varint,9,opt,name=queue,proto3" json:"queue,omitempty"`
-	Dropped int64 `protobuf:"varint,10,opt,name=dropped,proto3" json:"dropped,omitempty"`
-	// Export configuration or connectivity issues, one sentence each.
-	Problems []string `protobuf:"bytes,11,rep,name=problems,proto3" json:"problems,omitempty"`
+	// Every export: the built-in exports first, then the exports from plugins.
+	Exports []*Export `protobuf:"bytes,1,rep,name=exports,proto3" json:"exports,omitempty"`
 	// Exported process resource attributes and rejected user-supplied attributes with reasons.
-	Resource []*Attribute `protobuf:"bytes,12,rep,name=resource,proto3" json:"resource,omitempty"`
-	Unsent   []string     `protobuf:"bytes,13,rep,name=unsent,proto3" json:"unsent,omitempty"`
-	// Exported IDs for this installation, process, and each profile.
-	Ids []*Id `protobuf:"bytes,14,rep,name=ids,proto3" json:"ids,omitempty"`
-	// /metrics endpoint status, access policy, the URL where a scraper reads /metrics, and whether an auth token is configured. The URL lies
-	// under server.public_url when that is set. Otherwise it is an address on this computer that other computers reach for a server on
-	// every interface, or loopback on a computer that no other computer reaches, and the listening address for any other server. It is
-	// empty while the server listens on no address.
-	Scrape   bool   `protobuf:"varint,15,opt,name=scrape,proto3" json:"scrape,omitempty"`
-	Access   string `protobuf:"bytes,16,opt,name=access,proto3" json:"access,omitempty"`
-	ScrapeAt string `protobuf:"bytes,17,opt,name=scrape_at,json=scrapeAt,proto3" json:"scrape_at,omitempty"`
-	Token    bool   `protobuf:"varint,18,opt,name=token,proto3" json:"token,omitempty"`
+	Resource []*Attribute `protobuf:"bytes,2,rep,name=resource,proto3" json:"resource,omitempty"`
+	Unsent   []string     `protobuf:"bytes,3,rep,name=unsent,proto3" json:"unsent,omitempty"`
+	// Exported IDs for this installation, process, and each profile the caller reaches.
+	Ids []*Id `protobuf:"bytes,4,rep,name=ids,proto3" json:"ids,omitempty"`
 	// Process role: server for the icebath program, or embedded for a program that runs an icebath server in its own process.
-	Kind          string `protobuf:"bytes,19,opt,name=kind,proto3" json:"kind,omitempty"`
+	Kind          string `protobuf:"bytes,5,opt,name=kind,proto3" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *OverviewResponse) Reset() {
 	*x = OverviewResponse{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[4]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -375,7 +772,7 @@ func (x *OverviewResponse) String() string {
 func (*OverviewResponse) ProtoMessage() {}
 
 func (x *OverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[4]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -388,82 +785,12 @@ func (x *OverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewResponse.ProtoReflect.Descriptor instead.
 func (*OverviewResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{4}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *OverviewResponse) GetOn() bool {
+func (x *OverviewResponse) GetExports() []*Export {
 	if x != nil {
-		return x.On
-	}
-	return false
-}
-
-func (x *OverviewResponse) GetOff() string {
-	if x != nil {
-		return x.Off
-	}
-	return ""
-}
-
-func (x *OverviewResponse) GetSignals() []*Signal {
-	if x != nil {
-		return x.Signals
-	}
-	return nil
-}
-
-func (x *OverviewResponse) GetInterval() *durationpb.Duration {
-	if x != nil {
-		return x.Interval
-	}
-	return nil
-}
-
-func (x *OverviewResponse) GetTimeout() *durationpb.Duration {
-	if x != nil {
-		return x.Timeout
-	}
-	return nil
-}
-
-func (x *OverviewResponse) GetRetry() *durationpb.Duration {
-	if x != nil {
-		return x.Retry
-	}
-	return nil
-}
-
-func (x *OverviewResponse) GetDelta() bool {
-	if x != nil {
-		return x.Delta
-	}
-	return false
-}
-
-func (x *OverviewResponse) GetQueued() int32 {
-	if x != nil {
-		return x.Queued
-	}
-	return 0
-}
-
-func (x *OverviewResponse) GetQueue() int32 {
-	if x != nil {
-		return x.Queue
-	}
-	return 0
-}
-
-func (x *OverviewResponse) GetDropped() int64 {
-	if x != nil {
-		return x.Dropped
-	}
-	return 0
-}
-
-func (x *OverviewResponse) GetProblems() []string {
-	if x != nil {
-		return x.Problems
+		return x.Exports
 	}
 	return nil
 }
@@ -489,34 +816,6 @@ func (x *OverviewResponse) GetIds() []*Id {
 	return nil
 }
 
-func (x *OverviewResponse) GetScrape() bool {
-	if x != nil {
-		return x.Scrape
-	}
-	return false
-}
-
-func (x *OverviewResponse) GetAccess() string {
-	if x != nil {
-		return x.Access
-	}
-	return ""
-}
-
-func (x *OverviewResponse) GetScrapeAt() string {
-	if x != nil {
-		return x.ScrapeAt
-	}
-	return ""
-}
-
-func (x *OverviewResponse) GetToken() bool {
-	if x != nil {
-		return x.Token
-	}
-	return false
-}
-
 func (x *OverviewResponse) GetKind() string {
 	if x != nil {
 		return x.Kind
@@ -536,7 +835,7 @@ type Label struct {
 
 func (x *Label) Reset() {
 	*x = Label{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[5]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -548,7 +847,7 @@ func (x *Label) String() string {
 func (*Label) ProtoMessage() {}
 
 func (x *Label) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[5]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -561,7 +860,7 @@ func (x *Label) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Label.ProtoReflect.Descriptor instead.
 func (*Label) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{5}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Label) GetName() string {
@@ -600,7 +899,7 @@ type Point struct {
 
 func (x *Point) Reset() {
 	*x = Point{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[6]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -612,7 +911,7 @@ func (x *Point) String() string {
 func (*Point) ProtoMessage() {}
 
 func (x *Point) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[6]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -625,7 +924,7 @@ func (x *Point) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Point.ProtoReflect.Descriptor instead.
 func (*Point) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{6}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Point) GetLabels() []*Label {
@@ -678,7 +977,7 @@ type Measure struct {
 
 func (x *Measure) Reset() {
 	*x = Measure{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[7]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -690,7 +989,7 @@ func (x *Measure) String() string {
 func (*Measure) ProtoMessage() {}
 
 func (x *Measure) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[7]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -703,7 +1002,7 @@ func (x *Measure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Measure.ProtoReflect.Descriptor instead.
 func (*Measure) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{7}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Measure) GetName() string {
@@ -751,7 +1050,7 @@ type MeasuresRequest struct {
 
 func (x *MeasuresRequest) Reset() {
 	*x = MeasuresRequest{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[8]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -763,7 +1062,7 @@ func (x *MeasuresRequest) String() string {
 func (*MeasuresRequest) ProtoMessage() {}
 
 func (x *MeasuresRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[8]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -776,7 +1075,7 @@ func (x *MeasuresRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeasuresRequest.ProtoReflect.Descriptor instead.
 func (*MeasuresRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{8}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *MeasuresRequest) GetWord() string {
@@ -795,7 +1094,7 @@ type MeasuresResponse struct {
 
 func (x *MeasuresResponse) Reset() {
 	*x = MeasuresResponse{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[9]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -807,7 +1106,7 @@ func (x *MeasuresResponse) String() string {
 func (*MeasuresResponse) ProtoMessage() {}
 
 func (x *MeasuresResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[9]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -820,7 +1119,7 @@ func (x *MeasuresResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeasuresResponse.ProtoReflect.Descriptor instead.
 func (*MeasuresResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{9}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MeasuresResponse) GetMeasures() []*Measure {
@@ -841,7 +1140,7 @@ type Value struct {
 
 func (x *Value) Reset() {
 	*x = Value{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[10]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -853,7 +1152,7 @@ func (x *Value) String() string {
 func (*Value) ProtoMessage() {}
 
 func (x *Value) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[10]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -866,7 +1165,7 @@ func (x *Value) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Value.ProtoReflect.Descriptor instead.
 func (*Value) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{10}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Value) GetName() string {
@@ -899,7 +1198,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[11]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -911,7 +1210,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[11]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -924,7 +1223,7 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{11}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Event) GetName() string {
@@ -977,7 +1276,7 @@ type EventsRequest struct {
 
 func (x *EventsRequest) Reset() {
 	*x = EventsRequest{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[12]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -989,7 +1288,7 @@ func (x *EventsRequest) String() string {
 func (*EventsRequest) ProtoMessage() {}
 
 func (x *EventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[12]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1002,7 +1301,7 @@ func (x *EventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventsRequest.ProtoReflect.Descriptor instead.
 func (*EventsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{12}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{15}
 }
 
 type EventsResponse struct {
@@ -1014,7 +1313,7 @@ type EventsResponse struct {
 
 func (x *EventsResponse) Reset() {
 	*x = EventsResponse{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[13]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +1325,7 @@ func (x *EventsResponse) String() string {
 func (*EventsResponse) ProtoMessage() {}
 
 func (x *EventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[13]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1039,7 +1338,7 @@ func (x *EventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventsResponse.ProtoReflect.Descriptor instead.
 func (*EventsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{13}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *EventsResponse) GetEvents() []*Event {
@@ -1051,21 +1350,25 @@ func (x *EventsResponse) GetEvents() []*Event {
 
 // Result of a test export for a single signal.
 type Tried struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Signal        string                 `protobuf:"bytes,1,opt,name=signal,proto3" json:"signal,omitempty"`
-	Where         string                 `protobuf:"bytes,2,opt,name=where,proto3" json:"where,omitempty"`
-	Protocol      string                 `protobuf:"bytes,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
-	Went          bool                   `protobuf:"varint,4,opt,name=went,proto3" json:"went,omitempty"`
-	Said          string                 `protobuf:"bytes,5,opt,name=said,proto3" json:"said,omitempty"`
-	Skipped       bool                   `protobuf:"varint,6,opt,name=skipped,proto3" json:"skipped,omitempty"`
-	Took          *durationpb.Duration   `protobuf:"bytes,7,opt,name=took,proto3" json:"took,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Signal type, as Signal.name.
+	Signal   string `protobuf:"bytes,1,opt,name=signal,proto3" json:"signal,omitempty"`
+	Where    string `protobuf:"bytes,2,opt,name=where,proto3" json:"where,omitempty"`
+	Protocol string `protobuf:"bytes,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	Went     bool   `protobuf:"varint,4,opt,name=went,proto3" json:"went,omitempty"`
+	Said     string `protobuf:"bytes,5,opt,name=said,proto3" json:"said,omitempty"`
+	// Nothing was sent, because the signal is disabled or the export lacks something it needs. said gives the reason.
+	Skipped bool                 `protobuf:"varint,6,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	Took    *durationpb.Duration `protobuf:"bytes,7,opt,name=took,proto3" json:"took,omitempty"`
+	// Name of the tested export (Export.name).
+	Export        string `protobuf:"bytes,8,opt,name=export,proto3" json:"export,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Tried) Reset() {
 	*x = Tried{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[14]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1077,7 +1380,7 @@ func (x *Tried) String() string {
 func (*Tried) ProtoMessage() {}
 
 func (x *Tried) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[14]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1090,7 +1393,7 @@ func (x *Tried) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tried.ProtoReflect.Descriptor instead.
 func (*Tried) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{14}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Tried) GetSignal() string {
@@ -1142,18 +1445,29 @@ func (x *Tried) GetTook() *durationpb.Duration {
 	return nil
 }
 
+func (x *Tried) GetExport() string {
+	if x != nil {
+		return x.Export
+	}
+	return ""
+}
+
 type TestRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
 	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId string `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// Export to test, as Export.name. Empty tests every export that sends.
+	Export string `protobuf:"bytes,2,opt,name=export,proto3" json:"export,omitempty"`
+	// Profile with the export to test. Defaults to the active profile when empty.
+	Profile       string `protobuf:"bytes,3,opt,name=profile,proto3" json:"profile,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TestRequest) Reset() {
 	*x = TestRequest{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[15]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1165,7 +1479,7 @@ func (x *TestRequest) String() string {
 func (*TestRequest) ProtoMessage() {}
 
 func (x *TestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[15]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1178,12 +1492,26 @@ func (x *TestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestRequest.ProtoReflect.Descriptor instead.
 func (*TestRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{15}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *TestRequest) GetRequestId() string {
 	if x != nil {
 		return x.RequestId
+	}
+	return ""
+}
+
+func (x *TestRequest) GetExport() string {
+	if x != nil {
+		return x.Export
+	}
+	return ""
+}
+
+func (x *TestRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
 	}
 	return ""
 }
@@ -1197,7 +1525,7 @@ type TestResponse struct {
 
 func (x *TestResponse) Reset() {
 	*x = TestResponse{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[16]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1209,7 +1537,7 @@ func (x *TestResponse) String() string {
 func (*TestResponse) ProtoMessage() {}
 
 func (x *TestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[16]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1222,12 +1550,183 @@ func (x *TestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestResponse.ProtoReflect.Descriptor instead.
 func (*TestResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{16}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *TestResponse) GetTried() []*Tried {
 	if x != nil {
 		return x.Tried
+	}
+	return nil
+}
+
+type FlushRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Export to flush, as Export.name. Empty flushes every export that sends.
+	Export string `protobuf:"bytes,1,opt,name=export,proto3" json:"export,omitempty"`
+	// Profile with the export to flush. Defaults to the active profile when empty.
+	Profile       string `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlushRequest) Reset() {
+	*x = FlushRequest{}
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlushRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlushRequest) ProtoMessage() {}
+
+func (x *FlushRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlushRequest.ProtoReflect.Descriptor instead.
+func (*FlushRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *FlushRequest) GetExport() string {
+	if x != nil {
+		return x.Export
+	}
+	return ""
+}
+
+func (x *FlushRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+// Result of flushing one export.
+type Flushed struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Export that was flushed, as Export.name.
+	Export string `protobuf:"bytes,1,opt,name=export,proto3" json:"export,omitempty"`
+	// Nothing failed: everything queued was sent, or nothing was queued.
+	Went bool `protobuf:"varint,2,opt,name=went,proto3" json:"went,omitempty"`
+	// Sentence for a person: how much was sent, or why it was not.
+	Said string `protobuf:"bytes,3,opt,name=said,proto3" json:"said,omitempty"`
+	// Nothing was tried, because the export is off or its service is stopped. said gives the reason.
+	Skipped       bool `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Flushed) Reset() {
+	*x = Flushed{}
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Flushed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Flushed) ProtoMessage() {}
+
+func (x *Flushed) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Flushed.ProtoReflect.Descriptor instead.
+func (*Flushed) Descriptor() ([]byte, []int) {
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *Flushed) GetExport() string {
+	if x != nil {
+		return x.Export
+	}
+	return ""
+}
+
+func (x *Flushed) GetWent() bool {
+	if x != nil {
+		return x.Went
+	}
+	return false
+}
+
+func (x *Flushed) GetSaid() string {
+	if x != nil {
+		return x.Said
+	}
+	return ""
+}
+
+func (x *Flushed) GetSkipped() bool {
+	if x != nil {
+		return x.Skipped
+	}
+	return false
+}
+
+type FlushResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Flushed       []*Flushed             `protobuf:"bytes,1,rep,name=flushed,proto3" json:"flushed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlushResponse) Reset() {
+	*x = FlushResponse{}
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlushResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlushResponse) ProtoMessage() {}
+
+func (x *FlushResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlushResponse.ProtoReflect.Descriptor instead.
+func (*FlushResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *FlushResponse) GetFlushed() []*Flushed {
+	if x != nil {
+		return x.Flushed
 	}
 	return nil
 }
@@ -1240,7 +1739,7 @@ type TokenRequest struct {
 
 func (x *TokenRequest) Reset() {
 	*x = TokenRequest{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[17]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1751,7 @@ func (x *TokenRequest) String() string {
 func (*TokenRequest) ProtoMessage() {}
 
 func (x *TokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[17]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1764,7 @@ func (x *TokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenRequest.ProtoReflect.Descriptor instead.
 func (*TokenRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{17}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{23}
 }
 
 type TokenResponse struct {
@@ -1280,7 +1779,7 @@ type TokenResponse struct {
 
 func (x *TokenResponse) Reset() {
 	*x = TokenResponse{}
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[18]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1292,7 +1791,7 @@ func (x *TokenResponse) String() string {
 func (*TokenResponse) ProtoMessage() {}
 
 func (x *TokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[18]
+	mi := &file_icebath_monitoring_v1_monitoring_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1305,7 +1804,7 @@ func (x *TokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenResponse.ProtoReflect.Descriptor instead.
 func (*TokenResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{18}
+	return file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TokenResponse) GetToken() string {
@@ -1326,7 +1825,7 @@ var File_icebath_monitoring_v1_monitoring_proto protoreflect.FileDescriptor
 
 const file_icebath_monitoring_v1_monitoring_proto_rawDesc = "" +
 	"\n" +
-	"&icebath/monitoring/v1/monitoring.proto\x12\x15icebath.monitoring.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\"\x96\x03\n" +
+	"&icebath/monitoring/v1/monitoring.proto\x12\x15icebath.monitoring.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\x1a\x1eicebath/status/v1/status.proto\"\xac\x03\n" +
 	"\x06Signal\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05where\x18\x02 \x01(\tR\x05where\x12\x1a\n" +
@@ -1342,35 +1841,58 @@ const file_icebath_monitoring_v1_monitoring_proto_rawDesc = "" +
 	"\x05taken\x18\v \x01(\x03R\x05taken\x12\x18\n" +
 	"\arefused\x18\f \x01(\x03R\arefused\x12\x12\n" +
 	"\x04lost\x18\r \x01(\x03R\x04lost\x12\x18\n" +
-	"\aheaders\x18\x0e \x03(\tR\aheaders\"3\n" +
+	"\aheaders\x18\x0e \x03(\tR\aheaders\x12\x14\n" +
+	"\x05delta\x18\x0f \x01(\bR\x05delta\"0\n" +
+	"\x04Fact\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"F\n" +
+	"\x06Scrape\x12\x0e\n" +
+	"\x02at\x18\x01 \x01(\tR\x02at\x12\x16\n" +
+	"\x06access\x18\x02 \x01(\tR\x06access\x12\x14\n" +
+	"\x05token\x18\x03 \x01(\bR\x05token\"\xd5\x06\n" +
+	"\x06Export\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
+	"\aprofile\x18\x03 \x01(\tR\aprofile\x12\x18\n" +
+	"\asetting\x18\x04 \x01(\tR\asetting\x12\x18\n" +
+	"\aenabled\x18\x05 \x01(\bR\aenabled\x12\x0e\n" +
+	"\x02on\x18\x06 \x01(\bR\x02on\x12\x10\n" +
+	"\x03off\x18\a \x01(\tR\x03off\x12\x1a\n" +
+	"\bheadline\x18\b \x01(\tR\bheadline\x12+\n" +
+	"\x04mark\x18\t \x01(\x0e2\x17.icebath.status.v1.MarkR\x04mark\x12\x16\n" +
+	"\x06leaves\x18\n" +
+	" \x01(\tR\x06leaves\x12\x18\n" +
+	"\aconfirm\x18\v \x01(\tR\aconfirm\x12\x12\n" +
+	"\x04said\x18\f \x01(\tR\x04said\x12\x1a\n" +
+	"\bproblems\x18\r \x03(\tR\bproblems\x12\x1a\n" +
+	"\bwarnings\x18\x0e \x03(\tR\bwarnings\x12\x18\n" +
+	"\arunning\x18\x0f \x01(\bR\arunning\x127\n" +
+	"\asignals\x18\x10 \x03(\v2\x1d.icebath.monitoring.v1.SignalR\asignals\x125\n" +
+	"\binterval\x18\x11 \x01(\v2\x19.google.protobuf.DurationR\binterval\x123\n" +
+	"\atimeout\x18\x12 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12/\n" +
+	"\x05retry\x18\x13 \x01(\v2\x19.google.protobuf.DurationR\x05retry\x12\x12\n" +
+	"\x04open\x18\x14 \x01(\x05R\x04open\x12\x16\n" +
+	"\x06queued\x18\x15 \x01(\x05R\x06queued\x12\x14\n" +
+	"\x05queue\x18\x16 \x01(\x05R\x05queue\x12\x1a\n" +
+	"\bretrying\x18\x17 \x01(\x05R\bretrying\x12\x18\n" +
+	"\aspooled\x18\x18 \x01(\x05R\aspooled\x12\x18\n" +
+	"\adropped\x18\x19 \x01(\x03R\adropped\x121\n" +
+	"\x05facts\x18\x1a \x03(\v2\x1b.icebath.monitoring.v1.FactR\x05facts\x125\n" +
+	"\x06scrape\x18\x1b \x01(\v2\x1d.icebath.monitoring.v1.ScrapeR\x06scrape\"3\n" +
 	"\tAttribute\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"(\n" +
 	"\x02Id\x12\x12\n" +
 	"\x04what\x18\x01 \x01(\tR\x04what\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\"\x11\n" +
-	"\x0fOverviewRequest\"\xfe\x04\n" +
-	"\x10OverviewResponse\x12\x0e\n" +
-	"\x02on\x18\x01 \x01(\bR\x02on\x12\x10\n" +
-	"\x03off\x18\x02 \x01(\tR\x03off\x127\n" +
-	"\asignals\x18\x03 \x03(\v2\x1d.icebath.monitoring.v1.SignalR\asignals\x125\n" +
-	"\binterval\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\binterval\x123\n" +
-	"\atimeout\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12/\n" +
-	"\x05retry\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\x05retry\x12\x14\n" +
-	"\x05delta\x18\a \x01(\bR\x05delta\x12\x16\n" +
-	"\x06queued\x18\b \x01(\x05R\x06queued\x12\x14\n" +
-	"\x05queue\x18\t \x01(\x05R\x05queue\x12\x18\n" +
-	"\adropped\x18\n" +
-	" \x01(\x03R\adropped\x12\x1a\n" +
-	"\bproblems\x18\v \x03(\tR\bproblems\x12<\n" +
-	"\bresource\x18\f \x03(\v2 .icebath.monitoring.v1.AttributeR\bresource\x12\x16\n" +
-	"\x06unsent\x18\r \x03(\tR\x06unsent\x12+\n" +
-	"\x03ids\x18\x0e \x03(\v2\x19.icebath.monitoring.v1.IdR\x03ids\x12\x16\n" +
-	"\x06scrape\x18\x0f \x01(\bR\x06scrape\x12\x16\n" +
-	"\x06access\x18\x10 \x01(\tR\x06access\x12\x1b\n" +
-	"\tscrape_at\x18\x11 \x01(\tR\bscrapeAt\x12\x14\n" +
-	"\x05token\x18\x12 \x01(\bR\x05token\x12\x12\n" +
-	"\x04kind\x18\x13 \x01(\tR\x04kind\"E\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"+\n" +
+	"\x0fOverviewRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xe2\x01\n" +
+	"\x10OverviewResponse\x127\n" +
+	"\aexports\x18\x01 \x03(\v2\x1d.icebath.monitoring.v1.ExportR\aexports\x12<\n" +
+	"\bresource\x18\x02 \x03(\v2 .icebath.monitoring.v1.AttributeR\bresource\x12\x16\n" +
+	"\x06unsent\x18\x03 \x03(\tR\x06unsent\x12+\n" +
+	"\x03ids\x18\x04 \x03(\v2\x19.icebath.monitoring.v1.IdR\x03ids\x12\x12\n" +
+	"\x04kind\x18\x05 \x01(\tR\x04kind\"E\n" +
 	"\x05Label\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\x12\x12\n" +
@@ -1403,7 +1925,7 @@ const file_icebath_monitoring_v1_monitoring_proto_rawDesc = "" +
 	"\x02at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\x0f\n" +
 	"\rEventsRequest\"F\n" +
 	"\x0eEventsResponse\x124\n" +
-	"\x06events\x18\x01 \x03(\v2\x1c.icebath.monitoring.v1.EventR\x06events\"\xc2\x01\n" +
+	"\x06events\x18\x01 \x03(\v2\x1c.icebath.monitoring.v1.EventR\x06events\"\xda\x01\n" +
 	"\x05Tried\x12\x16\n" +
 	"\x06signal\x18\x01 \x01(\tR\x06signal\x12\x14\n" +
 	"\x05where\x18\x02 \x01(\tR\x05where\x12\x1a\n" +
@@ -1411,21 +1933,36 @@ const file_icebath_monitoring_v1_monitoring_proto_rawDesc = "" +
 	"\x04went\x18\x04 \x01(\bR\x04went\x12\x12\n" +
 	"\x04said\x18\x05 \x01(\tR\x04said\x12\x18\n" +
 	"\askipped\x18\x06 \x01(\bR\askipped\x12-\n" +
-	"\x04took\x18\a \x01(\v2\x19.google.protobuf.DurationR\x04took\",\n" +
+	"\x04took\x18\a \x01(\v2\x19.google.protobuf.DurationR\x04took\x12\x16\n" +
+	"\x06export\x18\b \x01(\tR\x06export\"^\n" +
 	"\vTestRequest\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x01 \x01(\tR\trequestId\"B\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x16\n" +
+	"\x06export\x18\x02 \x01(\tR\x06export\x12\x18\n" +
+	"\aprofile\x18\x03 \x01(\tR\aprofile\"B\n" +
 	"\fTestResponse\x122\n" +
-	"\x05tried\x18\x01 \x03(\v2\x1c.icebath.monitoring.v1.TriedR\x05tried\"\x0e\n" +
+	"\x05tried\x18\x01 \x03(\v2\x1c.icebath.monitoring.v1.TriedR\x05tried\"@\n" +
+	"\fFlushRequest\x12\x16\n" +
+	"\x06export\x18\x01 \x01(\tR\x06export\x12\x18\n" +
+	"\aprofile\x18\x02 \x01(\tR\aprofile\"c\n" +
+	"\aFlushed\x12\x16\n" +
+	"\x06export\x18\x01 \x01(\tR\x06export\x12\x12\n" +
+	"\x04went\x18\x02 \x01(\bR\x04went\x12\x12\n" +
+	"\x04said\x18\x03 \x01(\tR\x04said\x12\x18\n" +
+	"\askipped\x18\x04 \x01(\bR\askipped\"I\n" +
+	"\rFlushResponse\x128\n" +
+	"\aflushed\x18\x01 \x03(\v2\x1e.icebath.monitoring.v1.FlushedR\aflushed\"\x0e\n" +
 	"\fTokenRequest\"A\n" +
 	"\rTokenResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1a\n" +
-	"\bvariable\x18\x02 \x01(\tR\bvariable2\xee\x03\n" +
+	"\bvariable\x18\x02 \x01(\tR\bvariable2\xac\x05\n" +
 	"\x11MonitoringService\x12`\n" +
-	"\bOverview\x12&.icebath.monitoring.v1.OverviewRequest\x1a'.icebath.monitoring.v1.OverviewResponse\"\x03\x90\x02\x02\x12d\n" +
+	"\bOverview\x12&.icebath.monitoring.v1.OverviewRequest\x1a'.icebath.monitoring.v1.OverviewResponse\"\x03\x90\x02\x02\x12_\n" +
+	"\x05Watch\x12&.icebath.monitoring.v1.OverviewRequest\x1a'.icebath.monitoring.v1.OverviewResponse\"\x03\x90\x02\x020\x01\x12d\n" +
 	"\bMeasures\x12&.icebath.monitoring.v1.MeasuresRequest\x1a'.icebath.monitoring.v1.MeasuresResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Z\n" +
 	"\x06Events\x12$.icebath.monitoring.v1.EventsRequest\x1a%.icebath.monitoring.v1.EventsResponse\"\x03\x90\x02\x01\x12X\n" +
 	"\x04Test\x12\".icebath.monitoring.v1.TestRequest\x1a#.icebath.monitoring.v1.TestResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12[\n" +
+	"\x05Flush\x12#.icebath.monitoring.v1.FlushRequest\x1a$.icebath.monitoring.v1.FlushResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12[\n" +
 	"\x05Token\x12#.icebath.monitoring.v1.TokenRequest\x1a$.icebath.monitoring.v1.TokenResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xef\x01\n" +
 	"\x19com.icebath.monitoring.v1B\x0fMonitoringProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1;monitoringv1\xa2\x02\x03IMX\xaa\x02\x15Icebath.Monitoring.V1\xca\x02\x15Icebath\\Monitoring\\V1\xe2\x02!Icebath\\Monitoring\\V1\\GPBMetadata\xea\x02\x17Icebath::Monitoring::V1b\x06proto3"
 
@@ -1441,63 +1978,79 @@ func file_icebath_monitoring_v1_monitoring_proto_rawDescGZIP() []byte {
 	return file_icebath_monitoring_v1_monitoring_proto_rawDescData
 }
 
-var file_icebath_monitoring_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_icebath_monitoring_v1_monitoring_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_icebath_monitoring_v1_monitoring_proto_goTypes = []any{
 	(*Signal)(nil),                // 0: icebath.monitoring.v1.Signal
-	(*Attribute)(nil),             // 1: icebath.monitoring.v1.Attribute
-	(*Id)(nil),                    // 2: icebath.monitoring.v1.Id
-	(*OverviewRequest)(nil),       // 3: icebath.monitoring.v1.OverviewRequest
-	(*OverviewResponse)(nil),      // 4: icebath.monitoring.v1.OverviewResponse
-	(*Label)(nil),                 // 5: icebath.monitoring.v1.Label
-	(*Point)(nil),                 // 6: icebath.monitoring.v1.Point
-	(*Measure)(nil),               // 7: icebath.monitoring.v1.Measure
-	(*MeasuresRequest)(nil),       // 8: icebath.monitoring.v1.MeasuresRequest
-	(*MeasuresResponse)(nil),      // 9: icebath.monitoring.v1.MeasuresResponse
-	(*Value)(nil),                 // 10: icebath.monitoring.v1.Value
-	(*Event)(nil),                 // 11: icebath.monitoring.v1.Event
-	(*EventsRequest)(nil),         // 12: icebath.monitoring.v1.EventsRequest
-	(*EventsResponse)(nil),        // 13: icebath.monitoring.v1.EventsResponse
-	(*Tried)(nil),                 // 14: icebath.monitoring.v1.Tried
-	(*TestRequest)(nil),           // 15: icebath.monitoring.v1.TestRequest
-	(*TestResponse)(nil),          // 16: icebath.monitoring.v1.TestResponse
-	(*TokenRequest)(nil),          // 17: icebath.monitoring.v1.TokenRequest
-	(*TokenResponse)(nil),         // 18: icebath.monitoring.v1.TokenResponse
-	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),   // 20: google.protobuf.Duration
+	(*Fact)(nil),                  // 1: icebath.monitoring.v1.Fact
+	(*Scrape)(nil),                // 2: icebath.monitoring.v1.Scrape
+	(*Export)(nil),                // 3: icebath.monitoring.v1.Export
+	(*Attribute)(nil),             // 4: icebath.monitoring.v1.Attribute
+	(*Id)(nil),                    // 5: icebath.monitoring.v1.Id
+	(*OverviewRequest)(nil),       // 6: icebath.monitoring.v1.OverviewRequest
+	(*OverviewResponse)(nil),      // 7: icebath.monitoring.v1.OverviewResponse
+	(*Label)(nil),                 // 8: icebath.monitoring.v1.Label
+	(*Point)(nil),                 // 9: icebath.monitoring.v1.Point
+	(*Measure)(nil),               // 10: icebath.monitoring.v1.Measure
+	(*MeasuresRequest)(nil),       // 11: icebath.monitoring.v1.MeasuresRequest
+	(*MeasuresResponse)(nil),      // 12: icebath.monitoring.v1.MeasuresResponse
+	(*Value)(nil),                 // 13: icebath.monitoring.v1.Value
+	(*Event)(nil),                 // 14: icebath.monitoring.v1.Event
+	(*EventsRequest)(nil),         // 15: icebath.monitoring.v1.EventsRequest
+	(*EventsResponse)(nil),        // 16: icebath.monitoring.v1.EventsResponse
+	(*Tried)(nil),                 // 17: icebath.monitoring.v1.Tried
+	(*TestRequest)(nil),           // 18: icebath.monitoring.v1.TestRequest
+	(*TestResponse)(nil),          // 19: icebath.monitoring.v1.TestResponse
+	(*FlushRequest)(nil),          // 20: icebath.monitoring.v1.FlushRequest
+	(*Flushed)(nil),               // 21: icebath.monitoring.v1.Flushed
+	(*FlushResponse)(nil),         // 22: icebath.monitoring.v1.FlushResponse
+	(*TokenRequest)(nil),          // 23: icebath.monitoring.v1.TokenRequest
+	(*TokenResponse)(nil),         // 24: icebath.monitoring.v1.TokenResponse
+	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
+	(v1.Mark)(0),                  // 26: icebath.status.v1.Mark
+	(*durationpb.Duration)(nil),   // 27: google.protobuf.Duration
 }
 var file_icebath_monitoring_v1_monitoring_proto_depIdxs = []int32{
-	19, // 0: icebath.monitoring.v1.Signal.last:type_name -> google.protobuf.Timestamp
-	19, // 1: icebath.monitoring.v1.Signal.tried:type_name -> google.protobuf.Timestamp
-	0,  // 2: icebath.monitoring.v1.OverviewResponse.signals:type_name -> icebath.monitoring.v1.Signal
-	20, // 3: icebath.monitoring.v1.OverviewResponse.interval:type_name -> google.protobuf.Duration
-	20, // 4: icebath.monitoring.v1.OverviewResponse.timeout:type_name -> google.protobuf.Duration
-	20, // 5: icebath.monitoring.v1.OverviewResponse.retry:type_name -> google.protobuf.Duration
-	1,  // 6: icebath.monitoring.v1.OverviewResponse.resource:type_name -> icebath.monitoring.v1.Attribute
-	2,  // 7: icebath.monitoring.v1.OverviewResponse.ids:type_name -> icebath.monitoring.v1.Id
-	5,  // 8: icebath.monitoring.v1.Point.labels:type_name -> icebath.monitoring.v1.Label
-	6,  // 9: icebath.monitoring.v1.Measure.points:type_name -> icebath.monitoring.v1.Point
-	7,  // 10: icebath.monitoring.v1.MeasuresResponse.measures:type_name -> icebath.monitoring.v1.Measure
-	5,  // 11: icebath.monitoring.v1.Event.labels:type_name -> icebath.monitoring.v1.Label
-	10, // 12: icebath.monitoring.v1.Event.values:type_name -> icebath.monitoring.v1.Value
-	19, // 13: icebath.monitoring.v1.Event.at:type_name -> google.protobuf.Timestamp
-	11, // 14: icebath.monitoring.v1.EventsResponse.events:type_name -> icebath.monitoring.v1.Event
-	20, // 15: icebath.monitoring.v1.Tried.took:type_name -> google.protobuf.Duration
-	14, // 16: icebath.monitoring.v1.TestResponse.tried:type_name -> icebath.monitoring.v1.Tried
-	3,  // 17: icebath.monitoring.v1.MonitoringService.Overview:input_type -> icebath.monitoring.v1.OverviewRequest
-	8,  // 18: icebath.monitoring.v1.MonitoringService.Measures:input_type -> icebath.monitoring.v1.MeasuresRequest
-	12, // 19: icebath.monitoring.v1.MonitoringService.Events:input_type -> icebath.monitoring.v1.EventsRequest
-	15, // 20: icebath.monitoring.v1.MonitoringService.Test:input_type -> icebath.monitoring.v1.TestRequest
-	17, // 21: icebath.monitoring.v1.MonitoringService.Token:input_type -> icebath.monitoring.v1.TokenRequest
-	4,  // 22: icebath.monitoring.v1.MonitoringService.Overview:output_type -> icebath.monitoring.v1.OverviewResponse
-	9,  // 23: icebath.monitoring.v1.MonitoringService.Measures:output_type -> icebath.monitoring.v1.MeasuresResponse
-	13, // 24: icebath.monitoring.v1.MonitoringService.Events:output_type -> icebath.monitoring.v1.EventsResponse
-	16, // 25: icebath.monitoring.v1.MonitoringService.Test:output_type -> icebath.monitoring.v1.TestResponse
-	18, // 26: icebath.monitoring.v1.MonitoringService.Token:output_type -> icebath.monitoring.v1.TokenResponse
-	22, // [22:27] is the sub-list for method output_type
-	17, // [17:22] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	25, // 0: icebath.monitoring.v1.Signal.last:type_name -> google.protobuf.Timestamp
+	25, // 1: icebath.monitoring.v1.Signal.tried:type_name -> google.protobuf.Timestamp
+	26, // 2: icebath.monitoring.v1.Export.mark:type_name -> icebath.status.v1.Mark
+	0,  // 3: icebath.monitoring.v1.Export.signals:type_name -> icebath.monitoring.v1.Signal
+	27, // 4: icebath.monitoring.v1.Export.interval:type_name -> google.protobuf.Duration
+	27, // 5: icebath.monitoring.v1.Export.timeout:type_name -> google.protobuf.Duration
+	27, // 6: icebath.monitoring.v1.Export.retry:type_name -> google.protobuf.Duration
+	1,  // 7: icebath.monitoring.v1.Export.facts:type_name -> icebath.monitoring.v1.Fact
+	2,  // 8: icebath.monitoring.v1.Export.scrape:type_name -> icebath.monitoring.v1.Scrape
+	3,  // 9: icebath.monitoring.v1.OverviewResponse.exports:type_name -> icebath.monitoring.v1.Export
+	4,  // 10: icebath.monitoring.v1.OverviewResponse.resource:type_name -> icebath.monitoring.v1.Attribute
+	5,  // 11: icebath.monitoring.v1.OverviewResponse.ids:type_name -> icebath.monitoring.v1.Id
+	8,  // 12: icebath.monitoring.v1.Point.labels:type_name -> icebath.monitoring.v1.Label
+	9,  // 13: icebath.monitoring.v1.Measure.points:type_name -> icebath.monitoring.v1.Point
+	10, // 14: icebath.monitoring.v1.MeasuresResponse.measures:type_name -> icebath.monitoring.v1.Measure
+	8,  // 15: icebath.monitoring.v1.Event.labels:type_name -> icebath.monitoring.v1.Label
+	13, // 16: icebath.monitoring.v1.Event.values:type_name -> icebath.monitoring.v1.Value
+	25, // 17: icebath.monitoring.v1.Event.at:type_name -> google.protobuf.Timestamp
+	14, // 18: icebath.monitoring.v1.EventsResponse.events:type_name -> icebath.monitoring.v1.Event
+	27, // 19: icebath.monitoring.v1.Tried.took:type_name -> google.protobuf.Duration
+	17, // 20: icebath.monitoring.v1.TestResponse.tried:type_name -> icebath.monitoring.v1.Tried
+	21, // 21: icebath.monitoring.v1.FlushResponse.flushed:type_name -> icebath.monitoring.v1.Flushed
+	6,  // 22: icebath.monitoring.v1.MonitoringService.Overview:input_type -> icebath.monitoring.v1.OverviewRequest
+	6,  // 23: icebath.monitoring.v1.MonitoringService.Watch:input_type -> icebath.monitoring.v1.OverviewRequest
+	11, // 24: icebath.monitoring.v1.MonitoringService.Measures:input_type -> icebath.monitoring.v1.MeasuresRequest
+	15, // 25: icebath.monitoring.v1.MonitoringService.Events:input_type -> icebath.monitoring.v1.EventsRequest
+	18, // 26: icebath.monitoring.v1.MonitoringService.Test:input_type -> icebath.monitoring.v1.TestRequest
+	20, // 27: icebath.monitoring.v1.MonitoringService.Flush:input_type -> icebath.monitoring.v1.FlushRequest
+	23, // 28: icebath.monitoring.v1.MonitoringService.Token:input_type -> icebath.monitoring.v1.TokenRequest
+	7,  // 29: icebath.monitoring.v1.MonitoringService.Overview:output_type -> icebath.monitoring.v1.OverviewResponse
+	7,  // 30: icebath.monitoring.v1.MonitoringService.Watch:output_type -> icebath.monitoring.v1.OverviewResponse
+	12, // 31: icebath.monitoring.v1.MonitoringService.Measures:output_type -> icebath.monitoring.v1.MeasuresResponse
+	16, // 32: icebath.monitoring.v1.MonitoringService.Events:output_type -> icebath.monitoring.v1.EventsResponse
+	19, // 33: icebath.monitoring.v1.MonitoringService.Test:output_type -> icebath.monitoring.v1.TestResponse
+	22, // 34: icebath.monitoring.v1.MonitoringService.Flush:output_type -> icebath.monitoring.v1.FlushResponse
+	24, // 35: icebath.monitoring.v1.MonitoringService.Token:output_type -> icebath.monitoring.v1.TokenResponse
+	29, // [29:36] is the sub-list for method output_type
+	22, // [22:29] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_icebath_monitoring_v1_monitoring_proto_init() }
@@ -1511,7 +2064,7 @@ func file_icebath_monitoring_v1_monitoring_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_monitoring_v1_monitoring_proto_rawDesc), len(file_icebath_monitoring_v1_monitoring_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -155,3 +155,24 @@ func TestRefusalCodes(t *testing.T) {
 		}
 	}
 }
+
+// TestSMSMaterial verifies the Twilio number's setup material: the webhook address its page takes, which is the full address in Webhook
+// after that is set, and the step that sets it only until then. The auth token never appears.
+func TestSMSMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, Register, smsconfig.Register, map[string]any{smsconfig.AccountSID: "AC1",
+		smsconfig.AuthToken: "hidden-token", smsconfig.WebhookListen: "127.0.0.1:8647"})
+	made := setup.Made("sms", nil)
+	if len(made.Files)+len(made.Options) > 0 || !gatewaytest.Said(made, "Set Webhook in /settings sms to the same address") ||
+		!gatewaytest.Said(made, "enter your public HTTPS address followed by /sms/webhook, select HTTP POST") {
+		t.Errorf("material without a webhook address = %+v, want the step that sets it", made)
+	}
+	setup.Set(smsconfig.WebhookURL, "https://bot.example.com/texts")
+	public := setup.Made("sms", nil)
+	if gatewaytest.Said(public, "Set Webhook in /settings sms") || !gatewaytest.Said(public, "enter https://bot.example.com/texts, select HTTP POST") ||
+		!gatewaytest.Said(public, "Forward requests for https://bot.example.com/texts to http://127.0.0.1:8647/sms/webhook") {
+		t.Errorf("steps with a webhook address = %q, want that address unchanged", public.Steps)
+	}
+	for _, made := range []gateway.Prepared{made, public} {
+		gatewaytest.Secretless(t, made, "hidden-token")
+	}
+}

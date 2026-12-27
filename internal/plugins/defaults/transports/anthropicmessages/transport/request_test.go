@@ -2,6 +2,7 @@ package transport
 
 import (
 	"encoding/json"
+	"net/http"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -9,9 +10,9 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/models"
 	anthropicconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/anthropicmessages/config"
+	promptcacheconfig "github.com/lotekrelay/icebath/v2/internal/promptcache/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 )
 
@@ -24,6 +25,7 @@ func messagesClient(t *testing.T, spec provider.Spec) *client {
 	wires := transport.New(cfg)
 	catalog := models.New(cfg, &providers.Registry)
 	anthropicconfig.Register(cfg)
+	promptcacheconfig.Register(cfg)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +33,7 @@ func messagesClient(t *testing.T, spec provider.Spec) *client {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { cfg.Close() })
-	if err := cfg.Set(transportconfig.PromptCacheTTL, transportconfig.CacheOff); err != nil {
+	if err := cfg.Set(promptcacheconfig.TTL, promptcacheconfig.Off); err != nil {
 		t.Fatal(err)
 	}
 	r := &registrant{config: cfg, providers: &providers.Registry, models: catalog, registry: &wires.Registry,
@@ -255,6 +257,80 @@ func TestAClaimingKindIsResolvedForTheRoutesAddress(t *testing.T) {
 		}
 		if got := platform(c.route, spec, hosted); got != want {
 			t.Errorf("a route to %s goes to platform %q, want %q", address, got, want)
+		}
+	}
+}
+
+// TestTheProbeGoesWhereRequestsGo verifies that the probe goes to the same address as a normal request to the same base URL, whether that
+// base ends in /v1, in a slash or in its own query. The provider kind's declared api-version is added only when the base does not include
+// an api-version. A base that a request cannot reach is left as written.
+func TestTheProbeGoesWhereRequestsGo(t *testing.T) {
+	r := &registrant{}
+	const dated = "?api-version=2025-04-15"
+	for _, c := range []struct{ base, version, want string }{
+		{"https://proxy.example.com/anthropic", "", "https://proxy.example.com/anthropic/v1/messages"},
+		{"https://proxy.example.com/anthropic/v1", "", "https://proxy.example.com/anthropic/v1/messages"},
+		{"https://proxy.example.com/anthropic/v1/", "", "https://proxy.example.com/anthropic/v1/messages"},
+		{"https://proxy.example.com", "2025-04-15", "https://proxy.example.com/v1/messages" + dated},
+		{"https://proxy.example.com/v1?tenant=a", "", "https://proxy.example.com/v1/messages?tenant=a"},
+		{"https://proxy.example.com/anthropic?api-version=2024-01-01", "2025-04-15",
+			"https://proxy.example.com/anthropic/v1/messages?api-version=2024-01-01"},
+		{"https://proxy.example.com/anthropic/v1/?api-version=2024-01-01", "",
+			"https://proxy.example.com/anthropic/v1/messages?api-version=2024-01-01"},
+	} {
+		route, spec := provider.Route{BaseURL: c.base, Model: "model-a"}, provider.Spec{MessagesAPIVersion: c.version}
+		if got, _ := r.Probe(route, spec, http.Header{}); got != c.want {
+			t.Errorf("Probe of %s with version %q goes to %s, want %s", c.base, c.version, got, c.want)
+		}
+		if got, _, err := (&prepared{where: direct, route: route, spec: spec, hosted: spec}).target(false); err != nil || got != c.want {
+			t.Errorf("a request to %s with version %q goes to %s, %v, want %s", c.base, c.version, got, err, c.want)
+		}
+	}
+	if got, _ := r.Probe(provider.Route{BaseURL: "proxy.example.com"}, provider.Spec{}, http.Header{}); got != "proxy.example.com" {
+		t.Errorf("Probe of a base without a scheme goes to %s, want the base as it is written", got)
+	}
+}
+
+// TestTheProbeAsksForOneToken verifies that the smallest request is one user message to the route's model with a single output token, that
+// it sets the Messages version unless the headers already do, and that it does not change any other header.
+func TestTheProbeAsksForOneToken(t *testing.T) {
+	r := &registrant{}
+	route := provider.Route{BaseURL: "https://proxy.example.com", Model: " vendor/model-b "}
+	header := http.Header{"X-Api-Key": {"key-a"}}
+	_, body := r.Probe(route, provider.Spec{}, header)
+	sameJSON(t, "probe", json.RawMessage(body), `{"model": "vendor/model-b", "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}`)
+	if want := (http.Header{"X-Api-Key": {"key-a"}, "Anthropic-Version": {provider.AnthropicVersion}}); !reflect.DeepEqual(header, want) {
+		t.Errorf("headers of the probe = %v, want %v", header, want)
+	}
+	header.Set("anthropic-version", "2030-01-01")
+	r.Probe(route, provider.Spec{}, header)
+	if got := header.Get("anthropic-version"); got != "2030-01-01" {
+		t.Errorf("the probe changed the Messages version the headers name to %q", got)
+	}
+}
+
+// TestOnlyTheMessagesAPIAcceptsTheProbe verifies that a reply and a refusal in the protocol's own error object prove a working key, and that
+// a refused key, a failing service, and an error page or an error object of something else on the way prove nothing.
+func TestOnlyTheMessagesAPIAcceptsTheProbe(t *testing.T) {
+	r := &registrant{}
+	const refusal = `{"type": "error", "error": {"type": "invalid_request_error", "message": "model: model-a"}}`
+	for _, c := range []struct {
+		status int
+		answer string
+		want   bool
+	}{
+		{http.StatusOK, `{"type": "message"}`, true},
+		{http.StatusOK, "", true},
+		{http.StatusBadRequest, refusal, true},
+		{http.StatusBadRequest, `{"error": {"message": "Bad gateway request."}}`, false},
+		{http.StatusBadRequest, `{"type": "error"}`, false},
+		{http.StatusBadRequest, "<html>400 Bad Request</html>", false},
+		{http.StatusUnauthorized, refusal, false},
+		{http.StatusForbidden, refusal, false},
+		{http.StatusInternalServerError, refusal, false},
+	} {
+		if got := r.Accepted(c.status, []byte(c.answer)); got != c.want {
+			t.Errorf("Accepted(%d, %s) = %v, want %v", c.status, c.answer, got, c.want)
 		}
 	}
 }

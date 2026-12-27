@@ -72,7 +72,7 @@ func (s service) Watch(ctx context.Context, request *webhooksv1.ListRequest, str
 		return err
 	}
 	wake, tell := waker()
-	stopChanges := s.hooks.hearing(cfg.Profile(), tell, hooks.ChangedWebhooks, hooks.ChangedCron, hooks.ChangedPlatforms)
+	stopChanges := s.hooks.hearing(cfg.Profile(), tell, changedWebhooks, hooks.ChangedCron, hooks.ChangedPlatforms)
 	defer stopChanges()
 	// The settings hold the listener's address and the webhooks declared in settings.
 	stopSettings := s.hooks.config.Follow(tell)
@@ -94,7 +94,7 @@ func (s service) WatchDeliveries(ctx context.Context, request *webhooksv1.Delive
 	}
 	name := normalName(request.GetName())
 	wake, tell := waker()
-	stop := s.hooks.hearing(cfg.Profile(), tell, hooks.ChangedWebhookDeliveries)
+	stop := s.hooks.hearing(cfg.Profile(), tell, changedDeliveries)
 	defer stop()
 	files := fsx.NewWatch(s.hooks.journal(cfg).path())
 	defer files.Close()

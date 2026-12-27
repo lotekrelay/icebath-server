@@ -4,18 +4,22 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	llamacppconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
 	llamacpppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
+	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	llamacppv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1/llamacppv1connect"
+	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
+	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -23,9 +27,9 @@ type service struct {
 	config *config.Config
 	engine *engine.Engine
 	verbs  *Verbs
-	// Answers of the requests that carried a request ID and started or resumed a job, kept by profile, call and what the call names
+	// Answers to requests that carried a request ID and started a job, kept by profile, call and what the call names
 	jobs server.Receipts[*llamacppv1.JobResponse]
-	// Answers of the requests that carried a request ID and changed something at once, kept by profile, call and what the call names
+	// Answers to requests that carried a request ID and changed something at once, kept by profile, call and what the call names
 	actions server.Receipts[*llamacppv1.ActionResponse]
 }
 
@@ -42,15 +46,13 @@ func (s *service) Mount(services *connect.Server) {
 	llamacppv1connect.RegisterLocalModelsServiceHandler(services, s)
 }
 
-// Guards keeps to the user what adds a model provider or makes a local model the default for new sessions, as ProviderService.Add and
-// SetPrimary are kept: adding a server already running, choosing a downloaded model, using one, which chooses it once it is ready,
-// and resuming a job, which may be a use job.
+// Guards keeps to the user what makes a local model the default for new sessions, as ProviderService.SetPrimary is kept: choosing a
+// downloaded model, and using one, which chooses it once it is ready. Resuming a job, which may be a use job, is held the same way by
+// RunnerService (Holds).
 func (s *service) Guards() map[string]string {
 	return map[string]string{
-		llamacppv1connect.LocalModelsServiceAddServerProcedure: server.CanLower,
-		llamacppv1connect.LocalModelsServiceChooseProcedure:    server.CanLower,
-		llamacppv1connect.LocalModelsServiceUseProcedure:       server.CanLower,
-		llamacppv1connect.LocalModelsServiceResumeProcedure:    server.CanLower,
+		llamacppv1connect.LocalModelsServiceChooseProcedure: server.CanLower,
+		llamacppv1connect.LocalModelsServiceUseProcedure:    server.CanLower,
 	}
 }
 
@@ -156,22 +158,9 @@ func (s *service) Servers(ctx context.Context, request *llamacppv1.ServersReques
 	out := &llamacppv1.ServersResponse{}
 	for _, o := range s.verbs.Servers(ctx, cfg) {
 		out.Servers = append(out.Servers, &llamacppv1.Other{Kind: o.Kind, Address: o.Address, Port: int32(o.Port), Models: o.Models,
-			Loaded: o.Loaded, Keyed: o.Keyed, Provider: o.Provider})
+			Loaded: o.Loaded, Keyed: o.Keyed, Provider: o.Provider, Spec: llamacppconfig.Name, Title: o.Title()})
 	}
 	return out, nil
-}
-
-// AddServer adds a llama.cpp server on this computer to the profile as a model provider. A request whose request ID an earlier one
-// carried gets that one's answer without a second provider, and an add that began finishes when its caller leaves.
-func (s *service) AddServer(ctx context.Context, request *llamacppv1.AddServerRequest) (*llamacppv1.ActionResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	scope := scoped(cfg.Profile(), "AddServer", strconv.Itoa(int(request.GetPort())))
-	return s.actions.Once(ctx, scope, request.GetRequestId(), func() (*llamacppv1.ActionResponse, error) {
-		return said(s.verbs.AddServer(context.WithoutCancel(ctx), cfg, int(request.GetPort())))
-	})
 }
 
 // Install starts a job that installs the best engine. A request whose request ID an earlier one carried gets that one's job.
@@ -181,7 +170,7 @@ func (s *service) Install(ctx context.Context, request *llamacppv1.InstallReques
 		return nil, err
 	}
 	return s.jobs.Once(ctx, scoped(cfg.Profile(), "Install"), request.GetRequestId(), func() (*llamacppv1.JobResponse, error) {
-		return &llamacppv1.JobResponse{Job: Job(s.verbs.Install(cfg))}, nil
+		return &llamacppv1.JobResponse{Job: message(s.verbs.Install(cfg))}, nil
 	})
 }
 
@@ -235,31 +224,6 @@ func (s *service) Check(ctx context.Context, request *llamacppv1.ModelRequest) (
 	})
 }
 
-// Load starts a job that loads a model into the server. A request whose request ID an earlier one carried gets that one's job.
-func (s *service) Load(ctx context.Context, request *llamacppv1.ModelRequest) (*llamacppv1.JobResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	scope := scoped(cfg.Profile(), "Load", request.GetModel())
-	return s.jobs.Once(ctx, scope, request.GetRequestId(), func() (*llamacppv1.JobResponse, error) {
-		return started(s.verbs.Load(cfg, request.GetModel()))
-	})
-}
-
-// Unload unloads a model from the server. A request whose request ID an earlier one carried gets that one's answer without a second
-// unload, and an unload that began finishes when its caller leaves.
-func (s *service) Unload(ctx context.Context, request *llamacppv1.ModelRequest) (*llamacppv1.ActionResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	scope := scoped(cfg.Profile(), "Unload", request.GetModel())
-	return s.actions.Once(ctx, scope, request.GetRequestId(), func() (*llamacppv1.ActionResponse, error) {
-		return said(s.verbs.Unload(context.WithoutCancel(ctx), request.GetModel()))
-	})
-}
-
 // Delete unloads a model and deletes its files. A request whose request ID an earlier one carried gets that one's answer instead of
 // finding the model gone, and a delete that began finishes when its caller leaves.
 func (s *service) Delete(ctx context.Context, request *llamacppv1.ModelRequest) (*llamacppv1.ActionResponse, error) {
@@ -273,72 +237,11 @@ func (s *service) Delete(ctx context.Context, request *llamacppv1.ModelRequest) 
 	})
 }
 
-// Start starts a job that starts the server. A request whose request ID an earlier one carried gets that one's job.
-func (s *service) Start(ctx context.Context, request *llamacppv1.StartRequest) (*llamacppv1.JobResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.jobs.Once(ctx, scoped(cfg.Profile(), "Start"), request.GetRequestId(), func() (*llamacppv1.JobResponse, error) {
-		return &llamacppv1.JobResponse{Job: Job(s.verbs.Start(cfg))}, nil
-	})
-}
-
-func (s *service) Stop(ctx context.Context, request *llamacppv1.StopRequest) (*llamacppv1.ActionResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return &llamacppv1.ActionResponse{Said: s.verbs.Stop(cfg)}, nil
-}
-
 func (s *service) Retry(ctx context.Context, request *llamacppv1.RetryRequest) (*llamacppv1.ActionResponse, error) {
 	if _, err := s.profile(ctx, request.GetProfile()); err != nil {
 		return nil, err
 	}
 	return said(s.verbs.Retry(request.GetBackend()))
-}
-
-func (s *service) Jobs(ctx context.Context, request *llamacppv1.JobsRequest) (*llamacppv1.JobsResponse, error) {
-	if _, err := s.profile(ctx, request.GetProfile()); err != nil {
-		return nil, err
-	}
-	return Jobs(s.verbs.Jobs()), nil
-}
-
-// Jobs converts engine jobs to their protobuf representation.
-func Jobs(jobs []engine.Job) *llamacppv1.JobsResponse {
-	out := &llamacppv1.JobsResponse{}
-	for _, j := range jobs {
-		out.Jobs = append(out.Jobs, Job(j))
-	}
-	return out
-}
-
-// Pause pauses a running job. A request whose request ID an earlier one carried gets that one's answer instead of finding the job no
-// longer running.
-func (s *service) Pause(ctx context.Context, request *llamacppv1.PauseRequest) (*llamacppv1.ActionResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	scope := scoped(cfg.Profile(), "Pause", request.GetId())
-	return s.actions.Once(ctx, scope, request.GetRequestId(), func() (*llamacppv1.ActionResponse, error) {
-		return said(s.verbs.Pause(request.GetId()))
-	})
-}
-
-// Resume starts a paused or failed job again. A request whose request ID an earlier one carried gets that one's job instead of finding
-// it running.
-func (s *service) Resume(ctx context.Context, request *llamacppv1.ResumeRequest) (*llamacppv1.JobResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	scope := scoped(cfg.Profile(), "Resume", request.GetId())
-	return s.jobs.Once(ctx, scope, request.GetRequestId(), func() (*llamacppv1.JobResponse, error) {
-		return started(s.verbs.Resume(cfg, request.GetId()))
-	})
 }
 
 // said answers a verb's sentence, or its refusal.
@@ -354,7 +257,7 @@ func started(j engine.Job, err error) (*llamacppv1.JobResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &llamacppv1.JobResponse{Job: Job(j)}, nil
+	return &llamacppv1.JobResponse{Job: message(j)}, nil
 }
 
 // needs returns an update prompt if m's architecture requires a newer engine build.
@@ -373,11 +276,36 @@ func unix(at time.Time) int64 {
 	return at.Unix()
 }
 
-// Job converts an engine.Job to its protobuf representation.
-func Job(j engine.Job) *llamacppv1.Job {
-	return &llamacppv1.Job{Id: j.ID, Kind: j.Kind, Title: j.Title, Model: j.Model, Phase: j.Phase, Detail: j.Detail, Done: j.Done,
-		Total: j.Total, Rate: j.Rate, LeftSeconds: int64(j.Left / time.Second), State: j.State, Error: j.Error, StartedUnix: unix(j.Started),
-		EndedUnix: unix(j.Ended), Pausable: j.Pausable(), Resumable: j.Resumable()}
+// Task returns j as a background job for the runner service. Its jobs run only in this process, so each can be removed.
+func Task(j engine.Job) runner.Task {
+	out := runner.Task{ID: j.ID, Owner: llamacppconfig.Service, OwnerTitle: llamacppconfig.Title, Kind: j.Kind, Title: j.Title, State: j.State,
+		Phase: j.Phase, Detail: j.Detail, Error: j.Error, Done: j.Done, Total: j.Total, Rate: j.Rate, Left: j.Left, Started: j.Started,
+		Ended: j.Ended, Stoppable: j.State == engine.Running, Pauses: j.Pausable(), Resumable: j.Resumable(), Removable: true,
+		Record: &providerv1.ModelJob{Model: j.Model}}
+	switch {
+	case j.Kind == engine.Load:
+		out.Counts = runner.CountsPercent
+	case j.Total > 0 || j.Done > 0:
+		out.Counts = runner.CountsBytes
+	}
+	if j.Model != "" {
+		out.Facts = []runner.Fact{{Key: "model", Title: "Model", Value: j.Model}}
+	}
+	return out
+}
+
+// message returns j as clients get it.
+func message(j engine.Job) *runnerv1.Job {
+	return Task(j).Message()
+}
+
+// Jobs returns jobs, which are listed oldest first, as clients get them, newest first.
+func Jobs(jobs []engine.Job) []*runnerv1.Job {
+	var out []*runnerv1.Job
+	for _, j := range slices.Backward(jobs) {
+		out = append(out, message(j))
+	}
+	return out
 }
 
 // Rungs converts the engine ladder to its protobuf representation, with the installed version and the startup failure of each engine
@@ -439,6 +367,6 @@ func Overview(o engine.Overview, e *engine.Engine) *llamacppv1.OverviewResponse 
 		}
 		out.Models = append(out.Models, model)
 	}
-	out.Jobs = Jobs(o.Jobs).GetJobs()
+	out.Jobs = Jobs(o.Jobs)
 	return out
 }

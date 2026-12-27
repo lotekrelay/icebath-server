@@ -1,21 +1,38 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
+	"errors"
 	"io"
+	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/slack-go/slack"
 
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
 	slackconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/slack/config"
+	"github.com/lotekrelay/icebath/v2/pkg/logx"
 )
 
 // fake is a mock Slack API server that records form values submitted to each endpoint.
@@ -346,5 +363,229 @@ func TestLookupsAndPatterns(t *testing.T) {
 	if lists := array(blocks[1]["elements"]); len(lists) != 2 || str(object(lists[0])["style"]) != "bullet" ||
 		str(object(lists[1])["style"]) != "ordered" {
 		t.Errorf("layout lists = %v, want a bullet list then an ordered list", lists)
+	}
+}
+
+// TestSlackMaterial verifies the Slack app's setup material: a manifest that parses and has at most 50 slash commands with names and texts
+// in the lengths Slack takes, /icebath first, every command it leaves out with the reason, and the scopes and events for the chosen
+// experience. The profile's tokens never appear anywhere. When only the slash commands are chosen, the file is the portion to merge into
+// another manifest.
+func TestSlackMaterial(t *testing.T) {
+	long := strings.Repeat("long", 10)
+	setup := gatewaytest.Material(t, func(registry *gateway.Registry) { Register(registry, nil) }, slackconfig.Register,
+		map[string]any{slackconfig.BotToken: "xoxb-hidden-1", slackconfig.AppToken: "xapp-hidden-2", slackconfig.ViaIcebath: []string{"/quiet"}},
+		slices.Concat(gatewaytest.Commands("quiet", "status", "\u00fc", long, "Same_One", "same_one!"), gatewaytest.Numbered(60))...)
+	made := setup.Made("slack", map[string]string{optionName: strings.Repeat("n", 90)})
+	if len(made.Files) != 1 || made.Files[0].Name != "slack-manifest.json" || made.Files[0].Type != "application/json" {
+		t.Fatalf("files = %+v, want the app manifest", made.Files)
+	}
+	var manifest appManifest
+	if err := json.Unmarshal(made.Files[0].Data, &manifest); err != nil {
+		t.Fatalf("the manifest does not parse: %v", err)
+	}
+	named := regexp.MustCompile(`^/[a-z0-9_-]{1,32}$`)
+	commands := manifest.Features.Slashes
+	if len(commands) != 50 || len(made.Commands) != 50 || commands[0].Command != "/icebath" || commands[1].Command != "/"+long[:32] {
+		t.Fatalf("the manifest has %d commands and the material %d, starting %+v, want 50 with /icebath first", len(commands),
+			len(made.Commands), commands[:min(2, len(commands))])
+	}
+	for i, command := range commands {
+		if !named.MatchString(command.Command) || command.Description == "" || len(command.Description) > slashHelp ||
+			len(command.Usage) > slashUsage || command.URL != manifestURL || made.Commands[i].Name != command.Command[1:] {
+			t.Errorf("command %+v does not fit in Slack's limits", command)
+		}
+	}
+	if display := manifest.Display; len(display.Name) != shortName || len(manifest.Features.Bot.Name) != botName || display.About != appAbout {
+		t.Errorf("display information = %+v, want the name cut to what Slack shows", display)
+	}
+	if !manifest.Settings.SocketMode || manifest.Features.Agent == nil || manifest.Features.Assistant != nil ||
+		!slices.Contains(manifest.OAuth.Scopes.Bot, "commands") || !slices.Contains(manifest.OAuth.Scopes.Bot, emailScope) ||
+		!slices.Contains(manifest.OAuth.Scopes.Bot, "assistant:write") || !slices.Contains(manifest.Settings.Events.Bot, "app_home_opened") {
+		t.Errorf("manifest = %+v, want Socket Mode and the agent experience with its scopes", manifest)
+	}
+	for name, why := range map[string]string{"quiet": leftHidden, "status": leftSlacks, "\u00fc": leftUnfit, "same_one!": leftTaken,
+		"cmd047": "", "cmd048": leftFull, "cmd060": leftFull, "whoami": leftFull} {
+		if got := gatewaytest.LeftOut(made, name); got != why {
+			t.Errorf("%s is left out because %q, want %q", name, got, why)
+		}
+	}
+	gatewaytest.Secretless(t, made, "hidden-1", "hidden-2")
+
+	made = setup.Made("slack", map[string]string{OptionExperience: Plain})
+	manifest = appManifest{}
+	if err := json.Unmarshal(made.Files[0].Data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if manifest.Features.Agent != nil || manifest.Features.Assistant != nil || slices.Contains(manifest.OAuth.Scopes.Bot, "assistant:write") {
+		t.Errorf("manifest without an experience = %+v, want neither the agent view nor its scope", manifest)
+	}
+	made = setup.Made("slack", map[string]string{OptionExperience: Assistant})
+	manifest = appManifest{}
+	if err := json.Unmarshal(made.Files[0].Data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if manifest.Features.Agent != nil || manifest.Features.Assistant == nil ||
+		!slices.Contains(manifest.Settings.Events.Bot, "assistant_thread_started") {
+		t.Errorf("manifest for the assistant experience = %+v, want the assistant view and its events", manifest)
+	}
+
+	made = setup.Made("slack", map[string]string{OptionContents: ContentsCommands, optionAddress: "https://bot.example.com/slack"})
+	var portion map[string]map[string][]manifestCommand
+	if len(made.Files) != 1 || made.Files[0].Name != "slack-commands.json" {
+		t.Fatalf("files = %+v, want the slash commands", made.Files)
+	}
+	if err := json.Unmarshal(made.Files[0].Data, &portion); err != nil {
+		t.Fatalf("the slash commands do not parse: %v", err)
+	}
+	if listed := portion["features"]["slash_commands"]; len(portion) != 1 || len(portion["features"]) != 1 || len(listed) != 50 ||
+		listed[0].URL != "https://bot.example.com/slack" {
+		t.Errorf("slash commands = %+v, want the 50 commands with only the request address", portion)
+	}
+	if why := setup.Refused("slack", map[string]string{optionLong: "Too short."}); !strings.Contains(why, "at least 175 characters") {
+		t.Errorf("a short long description is refused with %q, want the length Slack takes", why)
+	}
+}
+
+// TestMentioneeNamesTheMissingEmailScope verifies that looking a person up by email address with an app that lacks users:read.email is
+// refused with a sentence that names the scope and how to add it, that an address nobody in the workspace has finds nobody without an
+// error, and that a known one finds its person.
+func TestMentioneeNamesTheMissingEmailScope(t *testing.T) {
+	a, api, _ := offline(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/users.lookupByEmail" {
+			api.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.FormValue("email") {
+		case "ada@example.com":
+			io.WriteString(w, `{"ok":true,"user":{"id":"UADA","name":"ada"}}`)
+		case "nobody@example.com":
+			io.WriteString(w, `{"ok":false,"error":"users_not_found"}`)
+		default:
+			io.WriteString(w, `{"ok":false,"error":"missing_scope","needed":"users:read.email","provided":"users:read"}`)
+		}
+	}))
+	defer server.Close()
+	a.api = slack.New("xoxb-1", slack.OptionAPIURL(server.URL+"/"))
+	chat := gateway.Chat{ID: "C1", Kind: gateway.Channel}
+	if person, err := a.Mentionee(t.Context(), chat, "ada@example.com"); err != nil || person.ID != "UADA" || person.Name != "Ada" {
+		t.Errorf("Mentionee for a known address = %+v, %v, want Ada", person, err)
+	}
+	if person, err := a.Mentionee(t.Context(), chat, "nobody@example.com"); err != nil || person.ID != "" {
+		t.Errorf("Mentionee for an unknown address = %+v, %v, want nobody and no error", person, err)
+	}
+	person, err := a.Mentionee(t.Context(), chat, "locked@example.com")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+		t.Fatalf("Mentionee without the scope = %+v, %v, want it refused", person, err)
+	}
+	for _, want := range []string{"cannot look people up by email address", "Add users:read.email to its bot scopes", "reinstall the app"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("Mentionee without the scope = %q, missing %q", err, want)
+		}
+	}
+}
+
+// standIn answers what the adapter sends to slack.com with api, through a proxy the environment names and a certificate it trusts.
+func standIn(t *testing.T, api http.Handler) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issued := &x509.Certificate{SerialNumber: big.NewInt(1), NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true, IsCA: true, DNSNames: []string{"slack.com"}}
+	signed, err := x509.CreateCertificate(rand.Reader, issued, issued, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roots := filepath.Join(t.TempDir(), "roots.pem")
+	if err := os.WriteFile(roots, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: signed}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewUnstartedServer(api)
+	server.TLS = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{{Certificate: [][]byte{signed}, PrivateKey: key}}}
+	server.StartTLS()
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodConnect || r.Host != "slack.com:443" {
+			http.Error(w, "only slack.com is reached here", http.StatusForbidden)
+			return
+		}
+		to, err := net.Dial("tcp", server.Listener.Addr().String())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		from, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			to.Close()
+			return
+		}
+		io.WriteString(from, "HTTP/1.1 200 Connection Established\r\n\r\n")
+		for _, way := range [][2]net.Conn{{to, from}, {from, to}} {
+			go func() {
+				io.Copy(way[0], way[1])
+				way[0].Close()
+			}()
+		}
+	}))
+	t.Cleanup(func() {
+		server.Close()
+		proxy.Close()
+	})
+	for name, value := range map[string]string{"HTTPS_PROXY": proxy.URL, "https_proxy": proxy.URL, "ALL_PROXY": "", "all_proxy": "",
+		"NO_PROXY": "", "no_proxy": "", "SSL_CERT_FILE": roots} {
+		t.Setenv(name, value)
+	}
+}
+
+// TestSignInTellsAnOlderAppWhichScopeItLacks verifies the sign-in with a token from an app made before its manifest asked for
+// users:read.email. The log and the status note for the chat app then mention the missing scope. Nothing is reported for an app with the
+// scope.
+func TestSignInTellsAnOlderAppWhichScopeItLacks(t *testing.T) {
+	var granted atomic.Value
+	granted.Store("")
+	standIn(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/auth.test" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-OAuth-Scopes", granted.Load().(string))
+		io.WriteString(w, `{"ok":true,"team":"Acme","team_id":"T1","user":"icebath","user_id":"UBOT","bot_id":"BBOT"}`)
+	}))
+	register := func(registry *gateway.Registry) { Register(registry, nil) }
+	// The settings a gateway registers let its chat apps use the proxy from the environment.
+	cfg := gatewaytest.Material(t, register, slackconfig.Register, nil).Config
+	link, heard := gatewaytest.Link(t, cfg, gatewaytest.Platform(t, register))
+	a := &app{link: link}
+	for _, c := range []struct {
+		granted string
+		told    bool
+	}{
+		{"chat:write, users:read", true},
+		{"chat:write,users:read,users:read.email", false},
+		{"chat:write", false},
+	} {
+		granted.Store(c.granted)
+		var logged bytes.Buffer
+		back := logx.Out().Route(&logged)
+		w, err := a.signIn(t.Context(), "xoxb-1", "xapp-1")
+		back()
+		if err != nil || w.team != "T1" || w.user != "UBOT" || w.bot != "BBOT" {
+			t.Fatalf("signIn = %+v, %v, want the workspace from the token", w, err)
+		}
+		note := ""
+		select {
+		case note = <-heard.Told:
+		default:
+		}
+		if c.told && note != errNoEmail.Error() || !c.told && note != "" {
+			t.Errorf("with the scopes %s the status note is %q, want it told %t", c.granted, note, c.told)
+		}
+		if said := strings.Contains(logged.String(), "lacks the users:read.email scope") && strings.Contains(logged.String(), "Acme"); said != c.told {
+			t.Errorf("with the scopes %s the log says %q, want it told %t", c.granted, logged.String(), c.told)
+		}
 	}
 }

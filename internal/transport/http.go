@@ -10,8 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/spf13/cast"
-
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
@@ -172,16 +170,17 @@ func modelBody(table any, model string) (map[string]any, bool) {
 	return nil, false
 }
 
-// Extra populates default transport headers, provider additions, and affinity headers onto h
-// without overriding icebath-controlled headers or route credentials.
-func Extra(h http.Header, cfg *config.Config, spec provider.Spec, route provider.Route, settings config.View, affinity string, openai bool) error {
+// Extra sets the headers from the Extra headers setting, the provider's own additions and the affinity header on h, without overriding
+// icebath-controlled headers or route credentials. Every transport calls it for each request it builds, before the request is signed,
+// so a signature covers them.
+func Extra(h http.Header, cfg *config.Config, spec provider.Spec, route provider.Route, settings config.View, affinity string) error {
 	keyed := strings.TrimSpace(route.APIKey) != "" || route.Sign != nil
-	if headers, ok := cfg.Get(transportconfig.DefaultHeaders).(map[string]any); ok && openai {
-		for name, value := range headers {
-			if value != nil && !provider.Controlled(name, keyed) {
-				h.Set(name, cast.ToString(value))
-			}
-		}
+	shared, err := provider.HeadersIn(cfg.Get(transportconfig.DefaultHeaders), "the Extra headers setting", keyed)
+	if err != nil {
+		return err
+	}
+	for _, added := range shared {
+		h.Set(added.Name, added.Value)
 	}
 	additions, err := spec.Additional(settings, route.BaseURL, keyed, route.Sign != nil)
 	if err != nil {

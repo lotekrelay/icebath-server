@@ -42,7 +42,8 @@ func Register(cfg *config.Config) {
 		Order: 75,
 		Settings: []config.Setting{
 			{Key: Enabled, Title: "Enabled", About: "Send Teams meeting content to a model for summarization.",
-				Help: "Transcripts are sent to the meeting-summary helper model. Summaries go to the destinations below. Configure the app and webhook under Microsoft Graph.", Default: false},
+				Help: "Transcripts are sent to the meeting-summary helper model. Summaries go to the destinations below. Configure the app and webhook under Microsoft Graph.", Default: false,
+				Free: config.FreeOff},
 			{Key: Resources, Title: "Resources", About: "Meeting resources to subscribe to.", Default: []string{Transcripts},
 				Options: resources},
 			{Key: Deliver, Title: "Summary destination", About: "Delivery destination using scheduled-job syntax.", Default: "", Empty: true},

@@ -174,8 +174,11 @@ type PackageServiceClient interface {
 	// Lists every program, Python package set and file a feature keeps, ordered by feature and title, with its state on this computer,
 	// the profile's choices, the settings section that configures it and what a person can do to it now.
 	List(context.Context, *v1.ListRequest) (*v1.ListResponse, error)
-	// Installs the named programs and Python package sets for the profile, or the required programs and the defaults the profile did
-	// not remove when none are named.
+	// Installs the named programs and Python package sets for the profile. When none are named, it installs the required programs and the
+	// defaults that the profile did not remove. With again set, it installs the named items again although they are installed and work, and
+	// the features that run them stop meanwhile and start again after. Some programs, such as language servers, are installed, changed and
+	// removed by name only for a client on the server's computer, and refused with PermissionDenied otherwise.
+	// A request sent again with the same request_id waits for the first one to end, gets its final event, and does nothing twice.
 	Install(context.Context, *v1.InstallRequest) (PackageServiceInstallClientStream, error)
 	// Removes programs and Python package sets from the profile, deleting their files only when no other profile uses them.
 	Remove(context.Context, *v1.RemoveRequest) (PackageServiceRemoveClientStream, error)
@@ -202,7 +205,7 @@ type PackageServiceClient interface {
 	Verify(context.Context, *v1.VerifyRequest) (*v1.VerifyResponse, error)
 	// Prepares or reuses a named isolated Python environment for the profile and returns its interpreter in the final event.
 	Environment(context.Context, *v1.EnvironmentRequest) (PackageServiceEnvironmentClientStream, error)
-	// Reports where a command resolves, listing every place checked in order.
+	// Reports where a command, or a program's command, resolves, and lists every place checked in order.
 	Resolve(context.Context, *v1.ResolveRequest) (*v1.ResolveResponse, error)
 }
 
@@ -358,8 +361,11 @@ type PackageServiceHandler interface {
 	// Lists every program, Python package set and file a feature keeps, ordered by feature and title, with its state on this computer,
 	// the profile's choices, the settings section that configures it and what a person can do to it now.
 	List(context.Context, *v1.ListRequest) (*v1.ListResponse, error)
-	// Installs the named programs and Python package sets for the profile, or the required programs and the defaults the profile did
-	// not remove when none are named.
+	// Installs the named programs and Python package sets for the profile. When none are named, it installs the required programs and the
+	// defaults that the profile did not remove. With again set, it installs the named items again although they are installed and work, and
+	// the features that run them stop meanwhile and start again after. Some programs, such as language servers, are installed, changed and
+	// removed by name only for a client on the server's computer, and refused with PermissionDenied otherwise.
+	// A request sent again with the same request_id waits for the first one to end, gets its final event, and does nothing twice.
 	Install(context.Context, *v1.InstallRequest, PackageServiceInstallServerStream) error
 	// Removes programs and Python package sets from the profile, deleting their files only when no other profile uses them.
 	Remove(context.Context, *v1.RemoveRequest, PackageServiceRemoveServerStream) error
@@ -386,7 +392,7 @@ type PackageServiceHandler interface {
 	Verify(context.Context, *v1.VerifyRequest) (*v1.VerifyResponse, error)
 	// Prepares or reuses a named isolated Python environment for the profile and returns its interpreter in the final event.
 	Environment(context.Context, *v1.EnvironmentRequest, PackageServiceEnvironmentServerStream) error
-	// Reports where a command resolves, listing every place checked in order.
+	// Reports where a command, or a program's command, resolves, and lists every place checked in order.
 	Resolve(context.Context, *v1.ResolveRequest) (*v1.ResolveResponse, error)
 }
 

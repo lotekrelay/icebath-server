@@ -6,8 +6,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -16,6 +18,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath/v2/pkg/httpx"
 	"github.com/lotekrelay/icebath/v2/pkg/proc"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -100,6 +103,15 @@ type Package struct {
 	Repair func(ctx context.Context, h *Packages, cfg *config.Config, r Reporter, entry, target, reason string) (string, string)
 	// Custom environment overrides, or the binary's directory put first on PATH when nil.
 	Env func(entry, target string) Env
+	// Installs the package through a package manager instead of from pinned archives. URLs, Latest, Digest and Unpack are unused then, and
+	// Stage runs on what the manager installed.
+	Via *Via
+	// Returns where the profile's environment has a pinned download fetched from, such as a mirror of the releases, or url itself. The
+	// pinned digest is checked whichever source serves the bytes.
+	Source func(env httpx.Env, url string) string
+	// Refuses a caller who may not install, change or remove the package in cfg's profile although PackageService allows the caller to
+	// change programs, or nil when it asks nothing more
+	Holds func(ctx context.Context, cfg *config.Config) error
 }
 
 // Build stores context for an in-progress store entry build.
@@ -115,6 +127,8 @@ type Build struct {
 	logs string
 	// Child environment for helper tools run during the build.
 	env map[string]string
+	// Settings for the build's profile
+	cfg *config.Config
 	// Resolved Termux dependency closure, or nil for non-Termux builds.
 	closure *closure
 }
@@ -288,6 +302,18 @@ type InstallError struct {
 	Err     error
 	// Path to a log file containing full command output, if available.
 	Log string
+	// The prerequisite whose absence caused the failure, or nil for any other failure
+	Lack *Lack
+}
+
+// Lack is something a program needs before it can be installed, and the computer or the profile does not have it.
+type Lack struct {
+	// What is missing, written to follow "needs", such as Go or yarn
+	What string
+	// How a person gets it, in a sentence
+	Say string
+	// Setting key and value that make the program installable without it, both empty when no setting does
+	Setting, Value string
 }
 
 func (e *InstallError) Error() string {
@@ -328,9 +354,52 @@ func Failure(name, cause, remedy string) *InstallError {
 	return &InstallError{Package: name, Cause: cause, Remedy: cmp.Or(remedy, usualRemedy)}
 }
 
+// Loaded returns p for a library that icebath loads into its own process. On an arm64 computer that runs an x64 icebath under emulation, the
+// library has to be the x64 one, so this computer's target serves that build. Its Stage makes the library executable, which some archives
+// leave out, so p has none of its own.
+func Loaded(p Package) Package {
+	nested := p.Nested
+	p.Stage = func(b *Build) error {
+		if !nested {
+			if err := Flatten(b.Dir); err != nil {
+				return err
+			}
+		}
+		if library := p.binary(b.Dir, b.Target); fsx.IsFile(library) {
+			return os.Chmod(library, 0o755)
+		}
+		return nil
+	}
+	target := CurrentTarget()
+	if runtime.GOARCH != "amd64" || !strings.Contains(target, "-arm64") {
+		return p
+	}
+	process := strings.Replace(target, "-arm64", "-x64", 1)
+	p.Pin.Artifacts, p.Binary, p.Gaps = maps.Clone(p.Pin.Artifacts), maps.Clone(p.Binary), maps.Clone(p.Gaps)
+	if p.Gaps == nil {
+		p.Gaps = map[string]string{}
+	}
+	delete(p.Pin.Artifacts, target)
+	delete(p.Gaps, target)
+	if archives := p.Pin.For(process); len(archives) > 0 {
+		p.Pin.Artifacts[target] = archives
+	} else {
+		p.Gaps[target] = "there is no build for an x64 icebath on this system"
+	}
+	if library := p.Binary[process]; library != "" {
+		p.Binary[target] = library
+	}
+	p.Emulated = append(slices.Clone(p.Emulated), target)
+	return p
+}
+
 // depsOn returns global and target-specific dependency names for target.
 func (p *Package) depsOn(target string) []string {
-	return append(slices.Clone(p.Deps), p.TargetDeps[target]...)
+	deps := append(slices.Clone(p.Deps), p.TargetDeps[target]...)
+	if p.Via != nil {
+		deps = append(deps, p.Via.needs()...)
+	}
+	return deps
 }
 
 // fromSystem reports whether icebath runs the computer's own copy of p on target, and installs none of its own there.
@@ -363,7 +432,7 @@ func (p *Package) Missing(target string) string {
 	if reason := p.Gaps[Android]; reason != "" {
 		return reason
 	}
-	if p.Termux == nil && !slices.Contains(Targets, target) && len(p.Pin.For(target)) == 0 {
+	if p.Termux == nil && p.Via == nil && !slices.Contains(Targets, target) && len(p.Pin.For(target)) == 0 {
 		return "unsupported on " + target
 	}
 	return ""
@@ -426,6 +495,9 @@ func (p *Package) binary(entry, target string) string {
 	}
 	if p.Locate != nil {
 		return p.Locate(entry, target)
+	}
+	if p.Via != nil && p.Via.Program != "" {
+		return p.Via.binary(entry, target)
 	}
 	rel := p.Binary[target]
 	if rel == "" {
@@ -493,6 +565,9 @@ func (h *Packages) standardVerify(p *Package, entry, target string) string {
 			return ""
 		}
 		return "no binary configured for " + target
+	}
+	if p.hollow(entry) {
+		return "its Python environment lost its interpreter"
 	}
 	if reason := presence(bin, entry, target, p.Emulated); reason != "" {
 		return reason

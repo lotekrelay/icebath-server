@@ -26,6 +26,13 @@ import (
 // and an in-process client.
 func served(t *testing.T) (*config.Config, teamspipelinev1connect.TeamsPipelineServiceClient) {
 	t.Helper()
+	cfg, _, rpc := piped(t)
+	return cfg, rpc
+}
+
+// piped is served with the pipeline the service runs, for the /teams-pipeline verbs.
+func piped(t *testing.T) (*config.Config, *pipeline.Pipeline, teamspipelinev1connect.TeamsPipelineServiceClient) {
+	t.Helper()
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
@@ -46,8 +53,9 @@ func served(t *testing.T) (*config.Config, teamspipelinev1connect.TeamsPipelineS
 	if err := cfg.Use("default"); err != nil {
 		t.Fatal(err)
 	}
-	Register(&srv.Registry, cfg, pipeline.New(cfg, host, nil, &graphs.Registry, pipeline.Helpers{}))
-	return cfg.In("default"), teamspipelinev1connect.NewTeamsPipelineServiceClient(client.InProcess(srv.Services,
+	teams := pipeline.New(cfg, host, nil, &graphs.Registry, pipeline.Helpers{})
+	Register(&srv.Registry, cfg, teams)
+	return cfg.In("default"), teams, teamspipelinev1connect.NewTeamsPipelineServiceClient(client.InProcess(srv.Services,
 		client.NewIdentity("default")))
 }
 

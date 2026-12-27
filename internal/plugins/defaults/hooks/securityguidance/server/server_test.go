@@ -15,6 +15,7 @@ import (
 	securityguidanceconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/guidance"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/slash"
 	securityguidancev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/securityguidance/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/securityguidance/v1/securityguidancev1connect"
 )
@@ -24,6 +25,7 @@ type composed struct {
 	cfg      *config.Config
 	srv      *server.Server
 	guidance *guidance.Guidance
+	verbs    *Verbs
 }
 
 func compose(t *testing.T) composed {
@@ -40,7 +42,7 @@ func compose(t *testing.T) composed {
 	securityguidanceconfig.Register(cfg, func() []config.Option { return nil })
 	srv := server.New(cfg)
 	g := guidance.New()
-	Register(&srv.Registry, cfg, g)
+	verbs := Register(&srv.Registry, cfg, g)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +55,7 @@ func compose(t *testing.T) composed {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { cfg.Close() })
-	return composed{cfg: cfg, srv: srv, guidance: g}
+	return composed{cfg: cfg, srv: srv, guidance: g, verbs: verbs}
 }
 
 // client returns a SecurityGuidanceService client of c inside this process, for a window on profile default.
@@ -74,7 +76,7 @@ func ruleOf(t *testing.T, status *securityguidancev1.StatusResponse, name string
 }
 
 // TestWatchSendsTheStatusAgainWhenItChangesAndOnlyThen verifies that Watch sends the status at once, again after a pattern is switched
-// over the RPC, after a match is counted for the profile and after a setting changes, and stays quiet about a match counted in another
+// off, after a match is counted for the profile and after a setting changes, and stays quiet about a match counted in another
 // profile.
 func TestWatchSendsTheStatusAgainWhenItChangesAndOnlyThen(t *testing.T) {
 	c := compose(t)
@@ -100,20 +102,15 @@ func TestWatchSendsTheStatusAgainWhenItChangesAndOnlyThen(t *testing.T) {
 		t.Fatalf("child_process_exec before any change = %+v, want on, active, no matches", exec)
 	}
 
-	switched, err := c.client().Rule(ctx, &securityguidancev1.RuleRequest{Name: "CHILD_PROCESS_EXEC", On: false})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := switched.GetRule(); got.GetName() != "child_process_exec" || got.GetOn() || got.GetActive() ||
-		switched.GetSaid() != "Node exec is off for this profile." {
-		t.Fatalf("Rule(CHILD_PROCESS_EXEC, off) = %+v, %q, want the pattern off with a sentence about it", got, switched.GetSaid())
+	if said, err := c.verbs.Rule(c.cfg.In("default"), "CHILD_PROCESS_EXEC", false); err != nil || said != "Node exec is off for this profile." {
+		t.Fatalf("Rule(CHILD_PROCESS_EXEC, off) = %q, %v, want the pattern off with a sentence about it", said, err)
 	}
 	next, err := stream.Receive()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if exec := ruleOf(t, next, "child_process_exec"); exec.GetOn() || exec.GetActive() || int(next.GetActive()) != all-1 {
-		t.Fatalf("Watch() after Rule = child_process_exec %+v, active %d, want it off and one fewer active", exec, next.GetActive())
+		t.Fatalf("Watch() after switching a pattern off = child_process_exec %+v, active %d, want it off and one fewer active", exec, next.GetActive())
 	}
 
 	c.guidance.Count("default", []guidance.Finding{{Name: "eval_injection"}}, guidance.Warned)
@@ -142,23 +139,45 @@ func TestWatchSendsTheStatusAgainWhenItChangesAndOnlyThen(t *testing.T) {
 }
 
 // TestRuleRefusesAnUnknownPatternAndSaysWhatStillKeepsOneFromChecking verifies that Rule refuses an unknown pattern name as an invalid
-// argument, and that switching a pattern on while security guidance is off says the pattern checks nothing yet.
+// argument, and that switching a pattern on while security guidance is off says the pattern checks nothing yet, through Rule and through a
+// write to the disabled patterns. Such a write reports each pattern it switches.
 func TestRuleRefusesAnUnknownPatternAndSaysWhatStillKeepsOneFromChecking(t *testing.T) {
 	c := compose(t)
-	ctx := t.Context()
-	if _, err := c.client().Rule(ctx, &securityguidancev1.RuleRequest{Name: "no_such_pattern", On: true}); connect.CodeOf(err) !=
-		connect.CodeInvalidArgument || !strings.Contains(err.Error(), "Unknown pattern") {
+	settings := c.cfg.In("default")
+	if _, err := c.verbs.Rule(settings, "no_such_pattern", true); err == nil || code(err) != connect.CodeInvalidArgument ||
+		!strings.Contains(err.Error(), "Unknown pattern") {
 		t.Fatalf("Rule(no_such_pattern) = %v, want InvalidArgument naming the unknown pattern", err)
 	}
-	if err := c.cfg.In("default").Set(securityguidanceconfig.Enabled, false); err != nil {
+	if err := settings.Set(securityguidanceconfig.Enabled, false); err != nil {
 		t.Fatal(err)
 	}
-	switched, err := c.client().Rule(ctx, &securityguidancev1.RuleRequest{Name: "eval_injection", On: true})
+	said, err := c.verbs.Rule(settings, "eval_injection", true)
+	if err != nil || !strings.Contains(said, "Security guidance itself is off") {
+		t.Fatalf("Rule(eval_injection, on) with guidance off = %q, %v, want it said why it checks nothing", said, err)
+	}
+	status, err := c.client().Status(t.Context(), &securityguidancev1.StatusRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := switched.GetRule(); !got.GetOn() || got.GetActive() || !strings.Contains(switched.GetSaid(), "Security guidance itself is off") {
-		t.Fatalf("Rule(eval_injection, on) with guidance off = %+v, %q, want it on, not active, and said why", got, switched.GetSaid())
+	if got := ruleOf(t, status, "eval_injection"); !got.GetOn() || got.GetActive() {
+		t.Fatalf("eval_injection with guidance off = %+v, want it on and not active", got)
+	}
+	write := func(names ...any) string {
+		t.Helper()
+		said := ""
+		if err := settings.Noting(func(note string) { said = note }).Change(securityguidanceconfig.RulesOff, names); err != nil {
+			t.Fatal(err)
+		}
+		return said
+	}
+	if said := write("child_process_exec"); said != "Node exec is off for this profile." {
+		t.Errorf("a write that disables a pattern says %q, want the pattern off", said)
+	}
+	if said := write([]any{}...); !strings.HasPrefix(said, "Node exec is on for this profile. Security guidance itself is off") {
+		t.Errorf("a write that enables a pattern says %q, want the pattern on and why it checks nothing", said)
+	}
+	if said := write([]any{}...); said != "" {
+		t.Errorf("a write that does not switch any pattern says %q, want nothing", said)
 	}
 }
 
@@ -240,19 +259,22 @@ func TestMatchCountsBelongToTheirProfile(t *testing.T) {
 func TestACommandActsOnTheProfileItNames(t *testing.T) {
 	c := compose(t)
 	ctx := t.Context()
-	said, err := c.client().Command(ctx, &securityguidancev1.CommandRequest{Line: "@other off"})
+	run := func(line string) (string, error) {
+		return slash.Answered(c.verbs.Run(ctx, From{Profile: "default"}, line))
+	}
+	said, err := run("@other off")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if said.GetSaid() != "Security guidance is off for this profile." || guidance.On(c.cfg.In("other")) || !guidance.On(c.cfg.In("default")) {
-		t.Fatalf("Command(@other off) = %q, other on %v, default on %v, want other off alone", said.GetSaid(),
+	if said != "Security guidance is off for this profile." || guidance.On(c.cfg.In("other")) || !guidance.On(c.cfg.In("default")) {
+		t.Fatalf("/security-guidance @other off = %q, other on %v, default on %v, want other off alone", said,
 			guidance.On(c.cfg.In("other")), guidance.On(c.cfg.In("default")))
 	}
-	unknown, err := c.client().Command(ctx, &securityguidancev1.CommandRequest{Line: "frobnicate"})
+	unknown, err := run("frobnicate")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(unknown.GetSaid(), "Unknown /security-guidance command frobnicate.") || !strings.Contains(unknown.GetSaid(), Usage) {
-		t.Fatalf("Command(frobnicate) = %q, want the unknown command named with the usage", unknown.GetSaid())
+	if !strings.Contains(unknown, "Unknown /security-guidance command frobnicate.") || !strings.Contains(unknown, Usage) {
+		t.Fatalf("/security-guidance frobnicate = %q, want the unknown command named with the usage", unknown)
 	}
 }

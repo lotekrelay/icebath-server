@@ -616,14 +616,16 @@ func (p *people) block(person Person) {
 	p.Approved[person.Platform] = slices.DeleteFunc(p.Approved[person.Platform], same)
 }
 
-// named validates and normalizes platform and user ID inputs for pairing management methods.
-func (a *Access) named(cfg *config.Config, platform, user string) (app, id string, err error) {
+// named validates and normalizes platform and user ID inputs for pairing management methods. A chat app one of links is on is known even
+// when none is registered under its name.
+func (a *Access) named(cfg *config.Config, platform, user string, links ...Person) (app, id string, err error) {
 	app, id = normal(platform), strings.TrimSpace(user)
 	apps := a.Apps(cfg)
 	switch {
 	case app == "" || !config.Named(app):
-		return "", "", errors.New("Specify a chat app such as telegram.")
-	case len(apps) > 0 && !slices.ContainsFunc(apps, func(known App) bool { return known.Name == app }):
+		return "", "", errors.New("Specify a chat app. Open /pairing to see available apps.")
+	case len(apps) > 0 && !slices.ContainsFunc(apps, func(known App) bool { return known.Name == app }) &&
+		!slices.ContainsFunc(links, func(link Person) bool { return link.Platform == app }):
 		return "", "", fmt.Errorf("Unknown chat app %q. Open /pairing to see available apps.", app)
 	case id == "" || id == "*":
 		return "", "", errors.New("Specify the user ID in the app.")
@@ -658,26 +660,53 @@ func (a *Access) Add(ctx context.Context, cfg *config.Config, platform, user, na
 
 // Revoked describes the outcome of revoking a user's access on a chat app.
 type Revoked struct {
-	// Person is the removed user record (only User and Platform when removed solely from config lists).
+	// Person is the removed user record (only User and Platform when removed solely from config lists), and the linked account when
+	// nothing but a link let them in.
 	Person Person
+	// Links lists the chat apps that linked the user's account and removed it.
+	Links []string
 	// Settings lists the titles of config allowlist settings from which the user was removed.
 	Settings []string
 	// Still explains any remaining read-only, global, or approver entry that continues to grant access.
 	Still string
+	// Problems says which chat apps could not be asked whether they link the user's account, so a link may remain.
+	Problems []string
 }
 
-// Revoke removes a user's access from stored approvals and writable app allowlists, reporting any remaining access sources.
+// Revoke removes a user's access from stored approvals, writable app allowlists and the chat apps that link their account, reporting any
+// remaining access sources. A linked account that cannot be removed fails before anything else changes.
 func (a *Access) Revoke(ctx context.Context, cfg *config.Config, platform, user string) (Revoked, error) {
 	if err := usable(cfg); err != nil {
 		return Revoked{}, err
 	}
-	app, id, err := a.named(cfg, platform, user)
+	links, unread := a.Linked(ctx, cfg)
+	app, id, err := a.named(cfg, platform, user, links...)
 	if err != nil {
 		return Revoked{}, err
 	}
 	who := known(id)
 	revoked := Revoked{Person: Person{Platform: app, User: id}}
 	found := false
+	held, err := a.store(cfg).people()
+	if err != nil {
+		return Revoked{}, err
+	}
+	linked := who
+	if at := among(held.Approved[app], who); at >= 0 {
+		linked = known(append([]string{id, held.Approved[app][at].User}, held.Approved[app][at].Aliases...)...)
+	}
+	for _, link := range links {
+		if link.Platform != app || !linked.is(link.User) {
+			continue
+		}
+		if err := a.unlink(ctx, cfg, link); err != nil {
+			return Revoked{}, err
+		}
+		revoked.Person, found = link, true
+		if !slices.Contains(revoked.Links, link.Through) {
+			revoked.Links = append(revoked.Links, link.Through)
+		}
+	}
 	err = a.store(cfg).change(ctx, func(p *people, _ *waiting) error {
 		if at := among(p.Approved[app], who); at >= 0 {
 			revoked.Person, found = p.Approved[app][at], true
@@ -714,7 +743,13 @@ func (a *Access) Revoke(ctx context.Context, cfg *config.Config, platform, user 
 	}
 	revoked.Still = a.lingers(policy{cfg: cfg, app: app, view: cfg.View(section)}, who)
 	if !found && revoked.Still == "" {
+		if len(unread) > 0 {
+			return Revoked{}, unread[0]
+		}
 		return Revoked{}, fmt.Errorf("%s is not an approved user on %s.", id, a.Title(cfg, app))
+	}
+	for _, problem := range unread {
+		revoked.Problems = append(revoked.Problems, problem.Why)
 	}
 	return revoked, nil
 }

@@ -107,11 +107,7 @@ func TestLanguageServerRequestsSentAgainTakeEffectOnce(t *testing.T) {
 		}
 	}
 	untrusted := func() int {
-		report, err := manager.Report(cfg)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return len(report.Untrusted)
+		return len(manager.Report(cfg).Untrusted)
 	}
 	rpc := lspv1connect.NewLspServiceClient(client.InProcess(srv.Services, client.NewIdentity("default")))
 	ctx := t.Context()

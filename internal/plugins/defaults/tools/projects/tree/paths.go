@@ -14,9 +14,6 @@ func lazyRegexp(expr string) func() *regexp.Regexp {
 	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(expr) })
 }
 
-// kanbanDir matches task board worktree folders, <repo>/.worktrees/t_<hex>, capturing the .worktrees folder.
-var kanbanDir = lazyRegexp(`^(.*[/\\]\.worktrees)[/\\]t_[0-9a-f]+[/\\]?$`)
-
 // windowsPath matches drive-letter paths; UNC and backslash-rooted paths are checked by prefix.
 var windowsPath = lazyRegexp(`^[A-Za-z]:[/\\]`)
 
@@ -56,7 +53,7 @@ func key(path string) string {
 
 // laneKey canonicalizes only the path part of a lane ID so branch names stay byte-exact.
 func laneKey(lane string) string {
-	for _, marker := range []string{branchMarker, kanbanMarker} {
+	for _, marker := range []string{branchMarker, ownerMarker} {
 		if root, suffix, ok := strings.Cut(lane, marker); ok {
 			return key(root) + marker + suffix
 		}
@@ -71,14 +68,6 @@ func base(path string) string {
 		return ""
 	}
 	return segs[len(segs)-1]
-}
-
-// kanbanOf returns the <repo>/.worktrees folder for a task board worktree path, or empty.
-func kanbanOf(path string) string {
-	if m := kanbanDir().FindStringSubmatch(path); m != nil {
-		return m[1]
-	}
-	return ""
 }
 
 // renamed replaces the last segment of path with name; an empty name yields the parent folder.

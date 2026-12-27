@@ -23,7 +23,7 @@ func Register(cfg *config.Config) {
 			Help:    "Find it under App settings, Basic. Incoming requests are rejected without it.",
 			Default: "", Secret: true, Env: []string{"WHATSAPP_CLOUD_APP_SECRET"}},
 		{Key: VerifyToken, Title: "Verification token", About: "Token of your choice for webhook verification.",
-			Help: "Enter the same token in Verify token on your Meta app's Webhooks page.", Default: "", Secret: true,
+			Help: "Enter the same token in Verify token on your Meta app's WhatsApp Configuration page.", Default: "", Secret: true,
 			Env: []string{"WHATSAPP_CLOUD_VERIFY_TOKEN"}},
 	}
 	settings = append(settings, gatewayconfig.Common(Name, "WhatsApp Business", gatewayconfig.Has{Reactions: true, Quotes: true,

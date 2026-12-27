@@ -117,7 +117,7 @@ func (c *client) replayHeader(p *chat.Built, sent *provider.Sent) (http.Header, 
 	for name, value := range c.route.Headers {
 		given.Set(name, value)
 	}
-	if err := transport.Extra(given, p.Call().Config, spec, c.route, p.Settings(), "", true); err != nil {
+	if err := transport.Extra(given, p.Call().Config, spec, c.route, p.Settings(), ""); err != nil {
 		return nil, err
 	}
 	if c.route.Sign == nil {

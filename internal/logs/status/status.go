@@ -32,7 +32,7 @@ func Named(host *status.Status) func(cfg *config.Config) []logs.Named {
 	return func(cfg *config.Config) []logs.Named {
 		var out []logs.Named
 		for _, file := range host.Logs(cfg) {
-			out = append(out, logs.Named{Title: file.Title, Path: file.Path, Held: file.Held})
+			out = append(out, logs.Named{Title: file.Title, Path: file.Path, Held: file.Held, Always: file.Always})
 		}
 		return out
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/pastes"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/references"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills"
@@ -48,6 +49,7 @@ func Register(registries *plugins.Registries) {
 	hooks.Register(registries)
 	automation.Register(registries)
 	platforms.Register(registries)
+	references.Register(registries)
 	extensions.Register(registries)
 	pastes.Register(registries)
 	companions.Register(registries)

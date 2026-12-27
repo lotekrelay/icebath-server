@@ -52,6 +52,7 @@ func TestTheCodesAreTheServers(t *testing.T) {
 		rpcerr.ConfigUnreadable:                  configserver.UnreadableRefusal,
 		rpcerr.ConfigProfileGone:                 configserver.GoneRefusal,
 		rpcerr.ConfigCustom:                      configserver.CustomRefusal,
+		rpcerr.ConfigWide:                        configserver.WideRefusal,
 		rpcerr.ConfigConsent:                     configserver.ConsentRefusal,
 		rpcerr.AgentNeedsModel:                   agentconfig.NeedsModel,
 		rpcerr.AgentProviderNotConfigured:        agentconfig.ProviderNotConfigured,

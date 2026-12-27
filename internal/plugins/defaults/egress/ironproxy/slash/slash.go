@@ -3,16 +3,17 @@ package slash
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
+	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
 	ironserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/server"
+	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	egressv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -22,29 +23,33 @@ const name = "egress"
 
 // usage describes the /egress arguments.
 const usage = "[status [tokens] | on | off | setup [port <n>] [stopped] | rotate [confirm] [port <n>] [stopped] | " +
-	"source env|bitwarden [port <n>] [stopped] | start | stop | restart | reload]"
-
-// lowers lists the verbs a sender who may not lower a protection (tools.GuardOf) is refused: those that can leave Docker sandboxes without
-// the proxy, or change the keys sandboxes use.
-var lowers = map[string]bool{"on": true, "off": true, "setup": true, "rotate": true, "source": true, "stop": true, "restart": true}
+	"source env [port <n>] [stopped] | source <store> [port <n>] [stopped] | start | stop | restart | reload]"
 
 type commands struct {
 	config   *config.Config
 	verbs    *ironserver.Verbs
 	sessions *sessions.Registry
+	// services starts, stops and restarts a profile's proxy, like RunnerService.Control
+	services *runner.Registry
 }
 
-func Register(registry *slash.Registry, cfg *config.Config, verbs *ironserver.Verbs, stores *sessions.Registry) {
-	registry.Register(commands{config: cfg, verbs: verbs, sessions: stores})
+func Register(registry *slash.Registry, cfg *config.Config, verbs *ironserver.Verbs, stores *sessions.Registry, services *runner.Registry) {
+	registry.Register(commands{config: cfg, verbs: verbs, sessions: stores, services: services})
 }
 
 func (c commands) Commands(*config.Config) []slash.Command {
 	return []slash.Command{{Name: name, Aliases: []string{"proxy"}, Usage: usage,
 		Help: "Show the key proxy, turn it on or off, set it up again, or start, stop, restart or reload it", Run: c.run,
-		UiAction: slash.OpenView(name), Shows: []string{"status"}}}
+		Values: c.values,
+		// The verbs that can leave Docker sandboxes without the proxy, or change the keys sandboxes use, need the same capability as those
+		// changes need through EgressService.Turn and RunnerService.Control.
+		Who: []slash.Who{{Verbs: []string{"on", "off", "setup", "rotate", "source", "stop", "restart"}, Grant: server.CanLower,
+			Because: "can leave Docker sandboxes without the key proxy or change the keys they use"}},
+		UiAction: slash.OpenView(name), Shows: []string{"status"}, Sessionless: true}}
 }
 
-// run handles the /egress verbs for the session's profile. A restricted chat may only read the status.
+// run handles the /egress verbs for the session's profile, or for the caller's outside a session. A restricted chat may only read the
+// status.
 func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	words, err := strs.Chat(call.Argument)
 	if err != nil {
@@ -68,16 +73,14 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	switch {
 	case verb != "status" && call.Commands != nil:
 		return "", errors.New("Only /egress status is allowed in this chat.")
-	case lowers[verb]:
-		if why := tools.GuardOf(ctx); why != "" {
-			return "", errors.New(why)
-		}
 	case tokens && !access.Local(call.Platform):
 		return "", errors.New("Whole stand-in tokens are shown only to a client on this computer.")
 	}
-	cfg, err := c.sessions.Profile(ctx, c.config, call.SessionID)
-	if err != nil {
-		return "", err
+	cfg := call.Config
+	if call.SessionID != "" {
+		if cfg, err = c.sessions.Profile(ctx, c.config, call.SessionID); err != nil {
+			return "", err
+		}
 	}
 	switch verb {
 	case "status":
@@ -92,31 +95,13 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		return turned(c.verbs.Turn(ctx, cfg, request))
 	case "on", "off", "setup", "source":
 		return turned(c.verbs.Turn(ctx, cfg, request))
-	case "start":
-		started, err := c.verbs.Start(ctx, cfg)
+	case "start", "stop", "restart":
+		control := map[string]string{"start": runner.VerbUp, "stop": runner.VerbDown, "restart": runner.VerbRestart}[verb]
+		acted, err := c.services.Host().ControlUnit(ctx, cfg, ironconfig.Service, ironconfig.Unit, control, 0)
 		if err != nil {
 			return "", err
 		}
-		return startedText(started)
-	case "stop":
-		stopped, err := c.verbs.Stop(cfg)
-		switch {
-		case err != nil:
-			return "", err
-		case stopped:
-			return "Stopped the key proxy. While proxy.enforce_on_docker is on, Docker sandboxes cannot start until it runs again.", nil
-		}
-		return "The key proxy is not running.", nil
-	case "restart":
-		restarted, err := c.verbs.Restart(ctx, cfg)
-		if err != nil {
-			return "", err
-		}
-		said, err := startedText(restarted.GetStarted())
-		if restarted.GetStopped() && err == nil {
-			said = "Stopped the key proxy.\n" + said
-		}
-		return said, err
+		return acted.Said()
 	case "reload":
 		if err := c.verbs.Reload(ctx, cfg); err != nil {
 			return "", err
@@ -153,17 +138,12 @@ func parse(verb string, rest []string, given slash.Given) (*egressv1.TurnRequest
 	case "source":
 		request.Again = true
 		if len(rest) == 0 {
-			return nil, false, given.Wrong("Give the source: env or bitwarden.")
+			return nil, false, given.Wrong("Give the source: env, or the name of a secret store.")
 		}
-		switch strings.ToLower(rest[0]) {
-		case "env", "environment":
-			request.NoBitwarden = true
-		case "bitwarden":
-			request.FromBitwarden = true
-		default:
-			return nil, false, given.Wrong("The source is env or bitwarden, not " + strs.Typed(rest[0]) + ".")
+		request.CredentialSource, rest = strings.ToLower(rest[0]), rest[1:]
+		if request.CredentialSource == "environment" {
+			request.CredentialSource = ironconfig.FromEnv
 		}
-		rest = rest[1:]
 	case "start", "stop", "restart", "reload":
 		if len(rest) > 0 {
 			return nil, false, given.Wrong("/egress " + verb + " takes nothing after it.")
@@ -218,18 +198,16 @@ func turned(turn ironserver.Turned) (string, error) {
 	return strings.Join(lines, "\n"), nil
 }
 
-// startedText words how a start went: the notes from the credential source, then the running proxy or the refusal and its hint.
-func startedText(started *egressv1.StartResponse) (string, error) {
-	lines := append([]string{}, started.GetNotes()...)
-	if refusal := started.GetRefusal(); refusal != "" {
-		return "", errors.New(strings.TrimSpace(strings.Join(append(lines, "The key proxy did not start. "+refusal+" "+started.GetHint()), "\n")))
+// values offers env and the profile's secret stores as sources for the keys.
+func (c commands) values(_ context.Context, ask slash.Ask) []slash.Value {
+	if ask.Hole != "store" || ask.Config == nil {
+		return nil
 	}
-	state := "listening"
-	if !started.GetListening() {
-		state = "not listening yet"
+	var out []slash.Value
+	for _, store := range c.verbs.Stores(ask.Config) {
+		out = append(out, slash.Value{Text: store.Name, About: store.Label})
 	}
-	lines = append(lines, fmt.Sprintf("The key proxy is running as process %d on port %d and is %s.", started.GetPid(), started.GetPort(), state))
-	return strings.Join(lines, "\n"), nil
+	return out
 }
 
 // help is the detailed /egress usage.
@@ -241,7 +219,7 @@ func help() string {
 		"  on, off: turn key hiding on (setting the proxy up first when needed) or off (stopping the proxy)\n" +
 		"  setup: find provider keys again and mint tokens for new providers, keeping the existing tokens\n" +
 		"  rotate: replace every stand-in token. Running sandboxes are refused until they restart, so it asks for confirm first\n" +
-		"  source env, source bitwarden: set the proxy up again reading the real keys from the environment or from Bitwarden\n" +
+		"  source env, source <store>: set the proxy up again reading the real keys from the environment or from a secret store\n" +
 		"  port <n> sets the port sandboxes reach the proxy on, and stopped leaves the proxy stopped after setup\n" +
 		"  start, stop, restart: run the proxy with its saved setup. Restart after changing API keys, because it reads them only when it starts\n" +
 		"  reload: read edited rules from proxy.yaml without dropping connections"

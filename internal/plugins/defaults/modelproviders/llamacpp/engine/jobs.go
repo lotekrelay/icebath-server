@@ -212,6 +212,22 @@ func (e *Engine) Pause(id string) bool {
 	return false
 }
 
+// Remove takes a job that does not run off the list. A job this process does not hold returns ErrGone.
+func (e *Engine) Remove(id string) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	i := slices.IndexFunc(e.jobs, func(j *Job) bool { return j.ID == id })
+	if i < 0 {
+		return ErrGone
+	}
+	if e.jobs[i].State == Running {
+		return fmt.Errorf("Job %s is running. Pause it first with /llamacpp pause %s.", id, id)
+	}
+	e.jobs = slices.Delete(e.jobs, i, i+1)
+	e.notify()
+	return nil
+}
+
 // Resume starts a paused or failed job again under the same ID, with cfg: a download fetches the build it was given, a use job prepares
 // its model, and an install, check, load or serve job does its work again. A job this process does not hold returns ErrGone.
 func (e *Engine) Resume(cfg *config.Config, id string) (Job, error) {

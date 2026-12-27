@@ -11,6 +11,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -222,8 +223,8 @@ func Note(p packages.Program) string {
 	return ""
 }
 
-// Changes lists in words what an update plan would do: each program moving to its newest version, the Python sets resolved again or
-// reinstalled, and the feature packages updated.
+// Changes lists in words what an update plan would do: programs that move to their newest version, Python sets that are resolved again or
+// reinstalled, and Python packages that are updated in the profile's own environments.
 func Changes(plan *packages.Plan) []string {
 	var moves, clauses []string
 	for _, newer := range plan.Packages {
@@ -239,9 +240,6 @@ func Changes(plan *packages.Plan) []string {
 	}
 	if n := len(plan.Environments); n > 0 {
 		clauses = append(clauses, "update "+strs.Count(n, "Python package"))
-	}
-	if n := len(plan.Node); n > 0 {
-		clauses = append(clauses, "update "+strs.Count(n, "Node package"))
 	}
 	return clauses
 }
@@ -283,7 +281,7 @@ func HeldWide(repair func(ctx context.Context) (string, error)) func(ctx context
 }
 
 // Holds refuses what, an operation that downloads, runs, changes or deletes programs on the server's computer, to anyone but the user
-// of an icebath client: a chat sender (tools.AuthorOf) and a sender who may not lower a protection (tools.GuardOf) are refused, and a
+// of an icebath client: a chat sender (tools.AuthorOf) and a sender who may not lower a protection (slash.Guard) are refused, and a
 // connection is held to CanLower as PackageService holds it (server.Demand), which refuses an agent's own ticket and a ticket without
 // the capability. /programs and the programs' doctor repairs hold their operations with it, and PackageService with its guard.
 func Holds(ctx context.Context, what string) error {
@@ -291,11 +289,27 @@ func Holds(ctx context.Context, what string) error {
 	case tools.AuthorOf(ctx) != (tools.Author{}):
 		return connect.NewError(connect.CodePermissionDenied, what+" installs or changes programs on the server's computer, so it runs only "+
 			"from an icebath client, not from a chat app.")
-	case tools.GuardOf(ctx) != "":
+	case slash.Guard(ctx) != "":
 		return connect.NewError(connect.CodePermissionDenied, what+" installs or changes programs on the server's computer, so it was not "+
-			"run. "+tools.GuardOf(ctx))
+			"run. "+slash.Guard(ctx))
 	}
 	return server.Demand(ctx, server.CanLower, what)
+}
+
+// HeldFor wraps a doctor repair for the program name in cfg's profile like Held. It also refuses the repair when the program itself does
+// not let the caller change it (packages.Package.Holds).
+func HeldFor(p *packages.Packages, cfg *config.Config, name string, repair func(ctx context.Context) (string, error),
+	what string) func(ctx context.Context) (string, error) {
+	return Held(func(ctx context.Context) (string, error) {
+		err := p.Allowed(ctx, cfg, []string{name})
+		if refused, ok := errors.AsType[*connect.Error](err); ok {
+			return "", errors.New(refused.Message())
+		}
+		if err != nil {
+			return "", err
+		}
+		return repair(ctx)
+	}, what)
 }
 
 // Held wraps a doctor repair that installs, repairs or links programs, so it runs only as Holds allows. The doctor says the refusal as

@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -14,6 +15,9 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	agentconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
+	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/speech"
 	agentv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/agent/v1"
@@ -499,12 +503,15 @@ func TestOnlyTheHolderSizesTheSession(t *testing.T) {
 	}
 }
 
-// TestASessionlessCommandRunsWithoutASession verifies that Command runs a command that declares it needs no session with no session
-// ID at all.
+// TestASessionlessCommandRunsWithoutASession verifies that Command runs a command without any session ID when the command declares that it
+// works without a session, and that the command learns a client's own request sent it.
 func TestASessionlessCommandRunsWithoutASession(t *testing.T) {
 	w := newWindowRig(t)
-	w.a.slash.Register(slash.Commands{{Name: "where", Sessionless: true, ReadOnly: true, Run: func(context.Context, *slash.Call) (string,
+	w.a.slash.Register(slash.Commands{{Name: "where", Sessionless: true, ReadOnly: true, Run: func(ctx context.Context, call *slash.Call) (string,
 		error) {
+		if !call.Direct(ctx) || call.Direct(t.Context()) {
+			return "elsewhere", nil
+		}
 		return "here", nil
 	}}})
 	ran, err := w.remoteClient(windowA).Command(t.Context(), &agentv1.CommandRequest{Profile: "default", Line: "/where"})
@@ -513,5 +520,105 @@ func TestASessionlessCommandRunsWithoutASession(t *testing.T) {
 	}
 	if ran.GetOutcome() != "ran" || ran.GetOutput() != "here" {
 		t.Errorf("Command /where = %s %q, want it ran and said here", ran.GetOutcome(), ran.GetOutput())
+	}
+}
+
+// TestAnAnswerThatOutlivesTheServerIsKeptForTheNextOne verifies that a command that may stop or restart the server answers a request ID
+// sent again to a fresh service over the same settings folder, as after the restart, with its first answer and without running again,
+// while any other command runs again there, and that both run again for another request ID.
+func TestAnAnswerThatOutlivesTheServerIsKeptForTheNextOne(t *testing.T) {
+	w := newWindowRig(t)
+	runs := map[string]int{}
+	counted := func(name string) func(context.Context, *slash.Call) (string, error) {
+		return func(context.Context, *slash.Call) (string, error) {
+			runs[name]++
+			return fmt.Sprintf("%s %d", name, runs[name]), nil
+		}
+	}
+	w.a.slash.Register(slash.Commands{{Name: "reboot", Sessionless: true, Lasting: true, Run: counted("reboot")},
+		{Name: "tidy", Sessionless: true, Run: counted("tidy")}})
+	first, next := newService(w.a), newService(w.a)
+	for _, c := range []struct {
+		to           *service
+		line, id     string
+		want, repeat string
+	}{
+		{first, "/reboot now", "request-a", "reboot 1", "the first request"},
+		{first, "/reboot now", "request-a", "reboot 1", "the request sent again"},
+		{next, "/reboot now", "request-a", "reboot 1", "the request sent again after a restart"},
+		{next, "/reboot now", "request-b", "reboot 2", "another request"},
+		{first, "/tidy", "request-c", "tidy 1", "the first request"},
+		{first, "/tidy", "request-c", "tidy 1", "the request sent again"},
+		{next, "/tidy", "request-c", "tidy 2", "the request sent again after a restart"},
+	} {
+		got, err := c.to.Command(t.Context(), &agentv1.CommandRequest{Profile: "default", Line: c.line, RequestId: c.id})
+		if err != nil || got.GetOutcome() != commandRan || got.GetOutput() != c.want {
+			t.Errorf("%s of %s with %s = %v, %v, want %q", c.repeat, c.line, c.id, got, err, c.want)
+		}
+	}
+}
+
+// TestASessionlessCommandHoldsItsCallerByItsRules verifies that a command run without a session holds a ticketed client to the grant its
+// rules name before it does anything, while a verb no rule names runs for it, and a client with no ticket runs both.
+func TestASessionlessCommandHoldsItsCallerByItsRules(t *testing.T) {
+	w := newWindowRig(t)
+	off := 0
+	w.a.slash.Register(slash.Commands{{Name: "shield", Usage: "[status|off]", Sessionless: true,
+		Who: []slash.Who{{Verbs: []string{"off"}, Grant: server.CanLower, Because: "turns the shield off"}},
+		Run: func(_ context.Context, call *slash.Call) (string, error) {
+			if call.Argument == "off" {
+				off++
+			}
+			return "Done.", nil
+		}}})
+	svc := newService(w.a)
+	send := func(ctx context.Context, line string) *agentv1.CommandResponse {
+		got, err := svc.Command(ctx, &agentv1.CommandRequest{Profile: "default", Line: line})
+		if err != nil {
+			t.Errorf("Command %s = %v", line, err)
+		}
+		return got
+	}
+	servertest.Ticketed(t, config.New(t.TempDir()))("default", server.PurposeNativeHTTP, server.ScopeProfile, func(ctx context.Context) {
+		if got := send(ctx, "/shield off"); got.GetOutcome() != commandFailed || off != 0 ||
+			!strings.Contains(got.GetOutput(), "does not carry the grant "+server.CanLower) {
+			t.Errorf("/shield off through a ticket without CanLower = %v after %d runs, want it refused", got, off)
+		}
+		if got := send(ctx, "/shield status"); got.GetOutcome() != commandRan {
+			t.Errorf("/shield status through a ticket without CanLower = %v, want it run", got)
+		}
+	})
+	if got := send(t.Context(), "/shield off"); got.GetOutcome() != commandRan || off != 1 {
+		t.Errorf("/shield off from a client with no ticket = %v after %d runs, want it run", got, off)
+	}
+}
+
+// TestACommandSaysWhatItCameTo verifies that Command tells a line that broke the command's usage from one that failed. After a command that
+// moved the session it answers with the session's new folder, and after any other command it leaves the folder out.
+func TestACommandSaysWhatItCameTo(t *testing.T) {
+	w := newWindowRig(t)
+	w.windows.setLive(windowA, true)
+	folder := t.TempDir()
+	w.a.slash.Register(slash.Commands{{Name: "relocate", Sessionless: true, Run: func(ctx context.Context, call *slash.Call) (string, error) {
+		switch {
+		case call.Argument == "":
+			return slash.Answered("", slash.Wrong("relocate", "<folder>", "Give the folder."))
+		case call.SessionID == "":
+			return "", errors.New("/relocate moves a session, so it needs a session.")
+		}
+		return "Moved.", w.store.Update(ctx, call.SessionID, sessions.Change{Directory: &call.Argument})
+	}}})
+	client := w.remoteClient(windowA)
+	for _, c := range []struct{ session, line, outcome, folder string }{
+		{"", "/relocate", commandMisused, ""},
+		{"", "/relocate " + folder, commandFailed, ""},
+		{w.id, "/relocate", commandMisused, ""},
+		{w.id, "/relocate " + folder, commandRan, folder},
+		{w.id, "/relocate " + folder, commandRan, ""},
+	} {
+		got, err := client.Command(t.Context(), &agentv1.CommandRequest{Profile: "default", SessionId: c.session, Line: c.line})
+		if err != nil || got.GetOutcome() != c.outcome || got.GetFolder() != c.folder {
+			t.Errorf("Command %s in session %q = %v, %v, want %s with folder %q", c.line, c.session, got, err, c.outcome, c.folder)
+		}
 	}
 }

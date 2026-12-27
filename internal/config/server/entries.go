@@ -2,7 +2,6 @@ package server
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -16,19 +15,16 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// writing is one request that writes settings: the profile it writes, the language its refusals are said in, the unit a bare number
-// given for the setting it names counts in, and whether the person confirmed the consent text of every toggle it turns on.
+// writing is one request that writes settings. It has the profile to write, the language for refusals, and the unit for a bare number given
+// for the setting the request names. It also says whether the user confirmed the consent text for every toggle the request turns on, and
+// whether the request's connection is held to one profile.
 type writing struct {
 	s         *service
 	cfg       *config.Config
 	l         *lang.Language
 	tag       string
 	consented bool
-}
-
-// writes starts a request that writes cfg's settings, said in the language of ctx.
-func (s *service) writes(ctx context.Context, cfg *config.Config, tag string, consented bool) *writing {
-	return &writing{s: s, cfg: cfg, l: lang.Of(ctx), tag: strings.TrimSpace(tag), consented: consented}
+	scoped    bool
 }
 
 // spot is a place a write reaches inside the setting it writes: the declared setting the value there belongs to, the key of that
@@ -136,10 +132,14 @@ func untouched(setting config.Setting, value any) bool {
 	return ok && text == config.Hidden && setting.Secret
 }
 
-// reach follows w from the setting it writes to the place it ends at, and refuses it on the way when it changes what a feature manages
-// through its own service: a custom setting, a custom field of an entry or of a table nested in one, and an entry of a custom table,
-// which the write would add, remove or replace whole.
+// reach follows w from the setting it writes to the place where it ends. On the way it refuses w when w changes something that a feature
+// manages through its own service: a custom setting, a custom field in an entry or in a table nested in an entry, or an entry in a custom
+// table that the write would add, remove or replace as a whole. It also refuses a setting that the caller's connection does not reach
+// (reaches).
 func (g *writing) reach(w *write) (end, error) {
+	if err := g.reaches(w.whole); err != nil {
+		return end{}, err
+	}
 	top := spot{setting: w.whole, key: w.whole.Key, id: w.whole.Key, section: w.section}
 	if w.inside == "" {
 		if w.whole.Custom {

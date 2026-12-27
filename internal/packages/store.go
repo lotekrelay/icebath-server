@@ -125,8 +125,10 @@ func (s *store) take(from, dest, sha string) error {
 	return nil
 }
 
-// fetch retrieves pinned artifacts into the hash-keyed cache, using local image archives before downloading.
-func (s *store) fetch(ctx context.Context, env httpx.Env, artifacts Archives, scratch string, progress Progress) ([]string, error) {
+// fetch retrieves pinned artifacts into the hash-keyed cache, using local image archives before downloading. from says where a pinned URL is
+// fetched from in env (Package.Source), or is nil.
+func (s *store) fetch(ctx context.Context, env httpx.Env, from func(env httpx.Env, url string) string, artifacts Archives, scratch string,
+	progress Progress) ([]string, error) {
 	var sources []Source
 	for _, a := range artifacts {
 		if err := paused(ctx); err != nil {
@@ -152,9 +154,17 @@ func (s *store) fetch(ctx context.Context, env httpx.Env, artifacts Archives, sc
 				continue
 			}
 		}
-		source, err := pinnedSource(env, s.home, a.URL, dest, a.SHA256, s.mirrors)
+		at := a.URL
+		if from != nil {
+			at = from(env, a.URL)
+		}
+		source, err := pinnedSource(env, s.home, at, dest, a.SHA256, s.mirrors)
 		if err != nil {
 			return nil, err
+		}
+		// The user chose this source, which may be a plain HTTP address on their own network.
+		if at != a.URL && strings.HasPrefix(at, "http://") {
+			source.Plain = append(source.Plain, at)
 		}
 		sources = append(sources, source)
 	}

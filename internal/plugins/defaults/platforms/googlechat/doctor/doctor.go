@@ -21,8 +21,10 @@ func Register(registry *doctor.Registry) {
 
 // walkthrough is the Google Cloud setup a Pub/Sub Chat app needs.
 const walkthrough = "In Google Cloud, enable the Google Chat API and Cloud Pub/Sub API, create a service account, create a Pub/Sub topic " +
-	"and a pull subscription, add chat-api-push@system.gserviceaccount.com as Pub/Sub Publisher on the topic, grant the service account " +
-	"Pub/Sub Subscriber on the subscription, then point the Chat API configuration at the topic and install the app in a space."
+	"and a pull subscription, grant the service account Pub/Sub Subscriber on the subscription, point the Chat API configuration at the " +
+	"topic, and give the service account email under Connection settings there the Pub/Sub Publisher role on the topic. An app that is not " +
+	"a Google Workspace add-on lacks that email, so give the role to chat-api-push@system.gserviceaccount.com for it. Then install the app " +
+	"in a space."
 
 // setup checks the settings a first configuration needs.
 func setup(_ context.Context, cfg *config.Config) ([]doctor.Finding, error) {

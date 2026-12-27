@@ -9,6 +9,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/models"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/provider"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/runner"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/security"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/slash"
@@ -22,15 +23,15 @@ func Register(registries *plugins.Registries) {
 	packages.Register(registries.Packages)
 	e := engine.New(registries.Config, registries.Packages.Host(), registries.Terminal.Host(), registries.Provider,
 		registries.Tokenizers.Host())
-	provider.Register(registries.Provider, e)
 	tokenizers.Register(registries.Tokenizers, e)
 	registerCredentials(registries.Credentials, e)
 	models.Register(registries.Models, e)
-	registerRunner(registries.Runner, registries.Config, e)
-	// LocalModelsService and /llamacpp run one verb layer, so a verb does and says the same through either.
+	// Every service that acts on local models and /llamacpp run one verb layer, so a verb does and says the same through each.
 	verbs := server.NewVerbs(e)
+	provider.Register(registries.Provider, e, verbs)
+	runner.Register(registries.Runner, registries.Config, e, verbs)
 	server.Register(registries.Server, registries.Config, e, verbs)
-	slash.Register(registries.Slash, e, verbs)
+	slash.Register(registries.Slash, e, verbs, registries.Runner)
 	doctor.Register(registries.Doctor, e)
 	status.Register(registries.Status, e)
 	security.Register(registries.Security, e)

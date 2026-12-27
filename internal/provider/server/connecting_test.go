@@ -20,8 +20,9 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 )
 
 // here clears the variables that make this process count as a remote session, so an in-process client counts as one on the server's
@@ -36,15 +37,15 @@ func here(t *testing.T) {
 
 // signing reads a sign-in stream step by step, showing each step to watch, answering each question with answer, and returns every step
 // up to the last one.
-func signing(t *testing.T, ctx context.Context, client providerv1connect.ProviderServiceClient, request *providerv1.StartSignInRequest,
-	answer func(step *providerv1.SignInStep) string, watch ...func(step *providerv1.SignInStep)) []*providerv1.SignInStep {
+func signing(t *testing.T, ctx context.Context, client clients, request *signinv1.StartRequest,
+	answer func(step *signinv1.Step) string, watch ...func(step *signinv1.Step)) []*signinv1.Step {
 	t.Helper()
-	stream, err := client.StartSignIn(ctx, request)
+	stream, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
-	var steps []*providerv1.SignInStep
+	var steps []*signinv1.Step
 	id := ""
 	for {
 		step, err := stream.Receive()
@@ -65,9 +66,9 @@ func signing(t *testing.T, ctx context.Context, client providerv1connect.Provide
 			return steps
 		}
 		if step.GetAsk() != "" {
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: request.GetProfile(), Id: id,
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: request.GetProfile(), Id: id,
 				Text: answer(step), Question: step.GetQuestion()}); err != nil {
-				t.Fatalf("AnswerSignIn error: %v", err)
+				t.Fatalf("Answer error: %v", err)
 			}
 		}
 	}
@@ -80,25 +81,30 @@ func TestKeyWaysAskTheKeyAndCheckItStrictly(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	client, s, cfg := signInClient(t, nil)
-	asked := func(step *providerv1.SignInStep) string {
+	asked := func(step *signinv1.Step) string {
 		if step.GetAsk() != "API key" || !step.GetSecret() {
 			t.Errorf("key question = (%q, secret=%v), want a secret API key question", step.GetAsk(), step.GetSecret())
 		}
 		return "sk-typed-key"
 	}
-	steps := signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.APIKey,
+	steps := signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.APIKey,
 		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, asked)
 	kept := steps[len(steps)-1]
-	if kept.GetAccount() == nil || !kept.GetAdded() {
+	if kept.GetSignIn() == nil || !kept.GetAdded() {
 		t.Fatalf("last step of a key the provider takes = %v, want the account saved to a new provider", kept)
 	}
 	if got := savedKey(t, s, cfg, kept); got != "sk-typed-key" {
 		t.Fatalf("saved key = %q, want sk-typed-key", got)
 	}
-	if kept.GetAccount().GetSignsIn() || !slices.Contains(kept.GetAccount().GetActions(), providerv1.AccountAction_ACCOUNT_ACTION_EDIT_KEY) {
-		t.Fatalf("a key account = %v, want one that is connected again with a key", kept.GetAccount())
+	providers, err := client.providers.List(ctx, &providerv1.ListRequest{Profile: "default"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err := client.Remove(ctx, &providerv1.RemoveRequest{Profile: "default", Provider: kept.GetProvider().GetName()}); err != nil {
+	if account := providers.GetProviders()[0].GetAccounts()[0]; account.GetName() != kept.GetSignIn().GetSubject().GetAccount() ||
+		account.GetSignsIn() || !slices.Contains(account.GetActions(), providerv1.AccountAction_ACCOUNT_ACTION_EDIT_KEY) {
+		t.Fatalf("a key account = %v, want an account that is connected again with a key", account)
+	}
+	if _, err := client.providers.Remove(ctx, &providerv1.RemoveRequest{Profile: "default", Provider: kept.GetSignIn().GetSubject().GetName()}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -111,9 +117,9 @@ func TestKeyWaysAskTheKeyAndCheckItStrictly(t *testing.T) {
 	}))
 	t.Cleanup(rejecting.Close)
 	for _, address := range []string{rejecting.URL + "/v1", unreachable} {
-		steps = signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.APIKey,
+		steps = signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.APIKey,
 			Settings: map[string]string{providerconfig.BaseURL: address}}, asked)
-		if refused := steps[len(steps)-1]; refused.GetAccount() != nil || refused.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_UNSAVED {
+		if refused := steps[len(steps)-1]; refused.GetSignIn() != nil || refused.GetFailure() != signinv1.Failure_FAILURE_UNSAVED {
 			t.Fatalf("last step of a key at %s = %v, want it refused and nothing saved", address, refused)
 		}
 		if left := s.providers.Every(cfg.In("default")); len(left) != 0 {
@@ -122,18 +128,18 @@ func TestKeyWaysAskTheKeyAndCheckItStrictly(t *testing.T) {
 	}
 
 	// The variable way offers the kind's own variable and refuses a name that is no variable.
-	steps = signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.KeyEnv,
-		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(*providerv1.SignInStep) string { return "not a name" })
-	if refused := steps[len(steps)-1]; refused.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_FAILED ||
+	steps = signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.KeyEnv,
+		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(*signinv1.Step) string { return "not a name" })
+	if refused := steps[len(steps)-1]; refused.GetFailure() != signinv1.Failure_FAILURE_FAILED ||
 		!strings.Contains(refused.GetError(), "is not a variable name") {
 		t.Fatalf("last step of a bad variable = %v, want it refused as no variable name", refused)
 	}
 }
 
-// TestSignInMethodsOfAProviderAndOfAnAccount verifies the ways listed for one provider: needs_name on a way one of its accounts already
+// TestMethodsOfAProviderAndOfAnAccount verifies the ways listed for one provider: needs_name on a way one of its accounts already
 // connects by, and for one account only the ways that connect it again, sign-ins for one that signs in and key ways for one that holds
 // a key. The flags of a sign-in reach the method.
-func TestSignInMethodsOfAProviderAndOfAnAccount(t *testing.T) {
+func TestMethodsOfAProviderAndOfAnAccount(t *testing.T) {
 	ctx := context.Background()
 	ways := func() []credentials.SignIn {
 		return []credentials.SignIn{
@@ -148,35 +154,34 @@ func TestSignInMethodsOfAProviderAndOfAnAccount(t *testing.T) {
 	client, _, cfg := signInClient(t, ways)
 	filed(t, cfg, filepath.Join(cfg.ProfileDir("default"), "config.yaml"), "providers:\n  acme:\n    type: acme\n    accounts:\n"+
 		"      typed:\n        title: Typed\n        api_key: sk-typed\n")
-	listed, err := client.SignInMethods(ctx, &providerv1.SignInMethodsRequest{Profile: "default", Provider: "acme"})
+	listed, err := client.methods(ctx, &signinv1.Subject{Kind: signin.Provider, Name: "acme"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	byName := map[string]*providerv1.SignInMethod{}
-	for _, method := range listed.GetMethods() {
+	byName := map[string]*signinv1.Method{}
+	for _, method := range listed {
 		byName[method.GetName()] = method
 	}
 	switch {
 	case !byName[credentials.APIKey].GetNeedsName() || byName[credentials.KeyEnv].GetNeedsName() || byName[credentials.OAuth].GetNeedsName():
-		t.Fatalf("needs_name = %v, want it on the API key way alone", listed.GetMethods())
+		t.Fatalf("needs_name = %v, want it on the API key way alone", listed)
 	case !byName[credentials.OAuth].GetLoopback() || !byName["program"].GetReadsComputer() || !byName["key-file"].GetAsksFile():
-		t.Fatalf("flags = %v, want loopback, reads_computer and asks_file from the sign-ins", listed.GetMethods())
+		t.Fatalf("flags = %v, want loopback, reads_computer and asks_file from the sign-ins", listed)
 	case byName[credentials.OAuth].GetAbout() != "Sign in with your browser":
 		t.Fatalf("about of an OAuth way without one = %q", byName[credentials.OAuth].GetAbout())
 	}
-	again, err := client.SignInMethods(ctx, &providerv1.SignInMethodsRequest{Profile: "default", Provider: "acme", Account: "typed"})
+	again, err := client.methods(ctx, &signinv1.Subject{Kind: signin.Provider, Name: "acme", Account: "typed"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var kinds []providerv1.SignInKind
-	for _, method := range again.GetMethods() {
+	var kinds []signinv1.MethodKind
+	for _, method := range again {
 		kinds = append(kinds, method.GetKind())
 	}
-	if !slices.Equal(kinds, []providerv1.SignInKind{providerv1.SignInKind_SIGN_IN_KIND_API_KEY, providerv1.SignInKind_SIGN_IN_KIND_KEY_ENV}) {
-		t.Fatalf("ways to connect a key account again = %v, want the key ways alone", again.GetMethods())
+	if !slices.Equal(kinds, []signinv1.MethodKind{signinv1.MethodKind_METHOD_KIND_API_KEY, signinv1.MethodKind_METHOD_KIND_KEY_ENV}) {
+		t.Fatalf("ways to connect a key account again = %v, want the key ways alone", again)
 	}
-	if _, err := client.SignInMethods(ctx, &providerv1.SignInMethodsRequest{Profile: "default", Provider: "acme",
-		Account: "missing"}); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := client.methods(ctx, &signinv1.Subject{Kind: signin.Provider, Name: "acme", Account: "missing"}); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("ways for an account the provider lacks err = %v, want NotFound", err)
 	}
 }
@@ -196,7 +201,7 @@ func TestALinkTheFlowOpensAsksTheClientToOpenIt(t *testing.T) {
 			}}}
 	}
 	client, _, _ := signInClient(t, ways)
-	steps := signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme"}, nil)
+	steps := signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme")}, nil)
 	var opened, shown int
 	var said []string
 	for _, step := range steps {
@@ -215,8 +220,8 @@ func TestALinkTheFlowOpensAsksTheClientToOpenIt(t *testing.T) {
 
 // TestARemoteBrowserGetsManualStepsUnlessTheClientRelays verifies where a browser sign-in for a user at another computer finishes. A
 // remote client that relays nothing gets the flow's manual steps and a question for the pasted code. A remote client that relays gets
-// the loopback flow, its redirect marked to relay, and the browser's return it hands over with AnswerSignIn.relayed finishes the
-// sign-in and gets the page that says so, while a second return is answered with that page and not taken.
+// the loopback flow with a redirect marked to relay. The browser's return, which the client sends in Answer.relayed, finishes the
+// sign-in and gets the page that confirms it. A second return gets the same page and is not taken.
 func TestARemoteBrowserGetsManualStepsUnlessTheClientRelays(t *testing.T) {
 	here(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -248,8 +253,8 @@ func TestARemoteBrowserGetsManualStepsUnlessTheClientRelays(t *testing.T) {
 	client, _, _ := signInClient(t, ways)
 
 	// Remote without relay: the manual steps and a question for the code.
-	steps := signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Remote: true,
-		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(step *providerv1.SignInStep) string {
+	steps := signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Remote: true,
+		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(step *signinv1.Step) string {
 		if step.GetAsk() != "Code from the browser" {
 			t.Errorf("remote question = %q, want the manual code question", step.GetAsk())
 		}
@@ -260,7 +265,7 @@ func TestARemoteBrowserGetsManualStepsUnlessTheClientRelays(t *testing.T) {
 	}
 
 	// Remote with relay: the loopback flow, its redirect marked to relay, finished by the relayed return.
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Remote: true, Relay: true,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Remote: true, Relay: true,
 		Settings: map[string]string{providerconfig.BaseURL: listing(t)}})
 	if err != nil {
 		t.Fatal(err)
@@ -276,7 +281,7 @@ func TestARemoteBrowserGetsManualStepsUnlessTheClientRelays(t *testing.T) {
 			id = step.GetId()
 		}
 		if step.GetDone() {
-			if step.GetIdentity() != "loop@acme.test" || step.GetAccount() == nil {
+			if step.GetIdentity() != "loop@acme.test" || step.GetSignIn() == nil {
 				t.Fatalf("relayed sign-in ended with %v, want the loopback flow saved", step)
 			}
 			break
@@ -293,19 +298,19 @@ func TestARemoteBrowserGetsManualStepsUnlessTheClientRelays(t *testing.T) {
 		}
 		// A return with another sign-in's state, or none, is refused before anything else and leaves the flow waiting for its own.
 		for _, stray := range []string{"?code=stray&state=s2", "?code=stray", "?error=access_denied&state=s2"} {
-			refused, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id, Relayed: at.Path + stray})
+			refused, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id, Relayed: at.Path + stray})
 			if err != nil {
 				t.Fatal(err)
 			}
 			if refused.GetAccepted() || !strings.Contains(refused.GetPage(), "another sign-in") {
 				t.Fatalf("relayed return %s answered %v, want it refused as another sign-in's", stray, refused)
 			}
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id,
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id,
 				Pasted: step.GetRedirect() + stray}); connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("pasted address %s err = %v, want InvalidArgument", stray, err)
 			}
 		}
-		answered, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id,
+		answered, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id,
 			Relayed: at.Path + "?code=relayed-code&state=s1"})
 		if err != nil {
 			t.Fatal(err)
@@ -314,7 +319,7 @@ func TestARemoteBrowserGetsManualStepsUnlessTheClientRelays(t *testing.T) {
 			t.Fatalf("relayed return answered %v, want it taken and the signed-in page", answered)
 		}
 		// The flow may have ended by now, so the page says it is signed in or that it stopped waiting, and the return is never taken.
-		again, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id,
+		again, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id,
 			Relayed: at.Path + "?code=second&state=s1"})
 		if err != nil {
 			t.Fatal(err)
@@ -327,7 +332,7 @@ func TestARemoteBrowserGetsManualStepsUnlessTheClientRelays(t *testing.T) {
 	if !relayed {
 		t.Fatal("the relayed sign-in sent no redirect")
 	}
-	gone, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id, Relayed: "/callback?code=late"})
+	gone, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id, Relayed: "/callback?code=late"})
 	if err != nil || gone.GetAccepted() || !strings.Contains(gone.GetPage(), "no longer waiting") {
 		t.Fatalf("relayed return after the sign-in ended = (%v, %v), want the page that says it stopped waiting", gone, err)
 	}
@@ -362,7 +367,7 @@ func TestARelayedSignInWaitsWhenItsPortIsTaken(t *testing.T) {
 			}}}
 	}
 	client, _, _ := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Remote: true, Relay: true,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Remote: true, Relay: true,
 		Settings: map[string]string{providerconfig.BaseURL: listing(t)}})
 	if err != nil {
 		t.Fatal(err)
@@ -389,7 +394,7 @@ func TestARelayedSignInWaitsWhenItsPortIsTaken(t *testing.T) {
 		if want := "http://localhost:" + strconv.Itoa(port) + "/fixed"; step.GetRedirect() != want {
 			t.Fatalf("redirect = %q, want %q", step.GetRedirect(), want)
 		}
-		if answered, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id,
+		if answered, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id,
 			Relayed: step.GetRedirect() + "?code=relayed-code&state=s1"}); err != nil || !answered.GetAccepted() {
 			t.Fatalf("relayed return = (%v, %v), want it taken", answered, err)
 		}
@@ -411,9 +416,9 @@ func TestAnAnswerAfterANewerSignInTookOverFindsItGone(t *testing.T) {
 				return credentials.Signed{}, credentials.ErrCancelled
 			}}}
 	}
-	client, s, _ := signInClient(t, ways)
-	request := &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth}
-	first, err := client.StartSignIn(ctx, request)
+	client, _, _ := signInClient(t, ways)
+	request := &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth}
+	first, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,30 +435,27 @@ func TestAnAnswerAfterANewerSignInTookOverFindsItGone(t *testing.T) {
 		}
 		question = step.GetQuestion()
 	}
-	second, err := client.StartSignIn(ctx, request)
+	second, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer second.Close()
 	ended := last(t, first)
-	if ended.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_REPLACED || !slices.ContainsFunc(ended.GetAdvice(), func(line string) bool {
+	if ended.GetFailure() != signinv1.Failure_FAILURE_REPLACED || !slices.ContainsFunc(ended.GetAdvice(), func(line string) bool {
 		return strings.Contains(line, "newer sign-in")
 	}) {
 		t.Fatalf("replaced flow ended with %v, want the step saying a newer sign-in replaced it", ended)
 	}
 	// The replaced flow lets go of its ID once its last step is sent.
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
-		s.signInMu.Lock()
-		_, held := s.flows[id]
-		s.signInMu.Unlock()
-		if !held {
+		if _, held := client.host.Of("default", id); !held {
 			break
 		}
 		if time.Now().After(deadline) {
 			t.Fatal("the replaced flow kept its ID")
 		}
 	}
-	if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id, Text: "eu",
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id, Text: "eu",
 		Question: question}); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("answer to the replaced flow err = %v, want NotFound", err)
 	}
@@ -481,19 +483,19 @@ func TestAFileQuestionKeepsWhatTheUserHandsOver(t *testing.T) {
 	client, s, cfg := signInClient(t, ways)
 	s.providers.Register(cloudKinds{})
 	s.credentials.Register(credentials.Keyed{Provider: "cloud", Variables: []string{"ICEBATH_TEST_CLOUD_KEY"}})
-	steps := signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "cloud", Method: "key-file",
-		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(step *providerv1.SignInStep) string {
+	steps := signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("cloud"), Method: "key-file",
+		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(step *signinv1.Step) string {
 		if !step.GetFile() || step.GetSecret() {
 			t.Errorf("file question = %v, want file set", step)
 		}
 		return `{"type":"service_account"}`
 	})
 	saved := steps[len(steps)-1]
-	instance, ok := s.providers.Instance(cfg.In("default"), saved.GetProvider().GetName())
-	if !ok || saved.GetAccount() == nil {
+	instance, ok := s.providers.Instance(cfg.In("default"), saved.GetSignIn().GetSubject().GetName())
+	if !ok || saved.GetSignIn() == nil {
 		t.Fatalf("last step = %v, want the account saved", saved)
 	}
-	path := instance.AccountFields(saved.GetAccount().GetName()).GetString("project_id")
+	path := instance.AccountFields(saved.GetSignIn().GetSubject().GetAccount()).GetString("project_id")
 	if !credentials.Kept(cfg.ProfileDir("default"), path) {
 		t.Fatalf("kept file %q is not under the keys folder of the profile", path)
 	}
@@ -507,8 +509,8 @@ func TestAFileQuestionKeepsWhatTheUserHandsOver(t *testing.T) {
 	if read, _ := os.ReadFile(path); string(read) != `{"type":"service_account"}` {
 		t.Fatalf("kept file holds %q", read)
 	}
-	if _, err := client.RemoveAccount(ctx, &providerv1.RemoveAccountRequest{Profile: "default", Provider: instance.ID,
-		Account: saved.GetAccount().GetName()}); err != nil {
+	if _, err := client.providers.RemoveAccount(ctx, &providerv1.RemoveAccountRequest{Profile: "default", Provider: instance.ID,
+		Account: saved.GetSignIn().GetSubject().GetAccount()}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
@@ -551,11 +553,11 @@ func TestAClientOnTheServersComputerFinishesInItsBrowser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	client, _, _ := signInClient(t, loopbackWays)
-	steps := signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Relay: true,
-		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(step *providerv1.SignInStep) string {
+	steps := signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Relay: true,
+		Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, func(step *signinv1.Step) string {
 		t.Errorf("a client on the server's computer was asked %q", step.GetAsk())
 		return ""
-	}, func(step *providerv1.SignInStep) {
+	}, func(step *signinv1.Step) {
 		if !step.GetOpen() || step.GetRedirect() == "" {
 			return
 		}
@@ -589,7 +591,7 @@ func TestAClientOnTheServersComputerFinishesInItsBrowser(t *testing.T) {
 			}
 		}()
 	})
-	if last := steps[len(steps)-1]; last.GetIdentity() != "loop@acme.test" || last.GetAccount() == nil {
+	if last := steps[len(steps)-1]; last.GetIdentity() != "loop@acme.test" || last.GetSignIn() == nil {
 		t.Fatalf("sign-in on the server's computer ended with %v, want the loopback flow saved", last)
 	}
 }
@@ -602,7 +604,7 @@ func TestWhereTheBrowserIsComesFromTheRequestFirst(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	client, _, _ := signInClient(t, loopbackWays)
-	code := func(*providerv1.SignInStep) string { return "manual-code" }
+	code := func(*signinv1.Step) string { return "manual-code" }
 	for _, c := range []struct {
 		name         string
 		remote, here bool
@@ -612,8 +614,8 @@ func TestWhereTheBrowserIsComesFromTheRequestFirst(t *testing.T) {
 		{name: "here", here: true, want: "loop@acme.test"},
 		{name: "remote over here", remote: true, here: true, want: "manual@acme.test"},
 	} {
-		steps := signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Remote: c.remote, Here: c.here,
-			Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, code, func(step *providerv1.SignInStep) {
+		steps := signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Remote: c.remote, Here: c.here,
+			Settings: map[string]string{providerconfig.BaseURL: listing(t)}}, code, func(step *signinv1.Step) {
 			if !step.GetOpen() || step.GetRedirect() == "" {
 				return
 			}
@@ -650,10 +652,10 @@ func TestALocalWayTellsAUserElsewhereWhoseComputerItReads(t *testing.T) {
 	}
 	client, _, _ := signInClient(t, ways)
 	for _, remote := range []bool{true, false} {
-		steps := signing(t, ctx, client, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: "program", Remote: remote},
+		steps := signing(t, ctx, client, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: "program", Remote: remote},
 			nil)
-		told := slices.ContainsFunc(steps, func(step *providerv1.SignInStep) bool {
-			return slices.ContainsFunc(step.GetSay(), func(line string) bool { return strings.Contains(line, "computer icebath runs on") })
+		told := slices.ContainsFunc(steps, func(step *signinv1.Step) bool {
+			return slices.ContainsFunc(step.GetSay(), func(line string) bool { return strings.Contains(line, "the computer that runs icebath") })
 		})
 		if told != remote {
 			t.Fatalf("remote %t: told the way reads the server's computer = %t, want %t (steps %v)", remote, told, remote, steps)

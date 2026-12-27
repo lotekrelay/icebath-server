@@ -16,6 +16,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/profile"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/slash/views"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
@@ -27,10 +28,13 @@ type commands struct {
 	sessions *sessions.Registry
 	// What McpService does that /mcp does too.
 	verbs *mcpserver.Verbs
+	// Runs the sign-ins the way SignInService does.
+	signIns *signin.SignIns
 }
 
-func Register(registry *slash.Registry, cfg *config.Config, manager *mcptools.Servers, stores *sessions.Registry, verbs *mcpserver.Verbs) {
-	registry.Register(commands{config: cfg, manager: manager, sessions: stores, verbs: verbs})
+func Register(registry *slash.Registry, cfg *config.Config, manager *mcptools.Servers, stores *sessions.Registry, verbs *mcpserver.Verbs,
+	signIns *signin.SignIns) {
+	registry.Register(commands{config: cfg, manager: manager, sessions: stores, verbs: verbs, signIns: signIns})
 }
 
 func (c commands) Commands(*config.Config) []slash.Command {

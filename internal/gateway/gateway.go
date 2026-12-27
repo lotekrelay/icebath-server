@@ -68,6 +68,8 @@ type Platform struct {
 	VoiceFormat string
 	// Maximum voice message duration (0 means unlimited). Longer audio is sent as a regular audio file.
 	VoiceLongest time.Duration
+	// Largest audio file in bytes the app takes from a bot everywhere (0 means unstated), which a spoken reply is split to fit.
+	AudioLimit int
 	// Formatting and attachment guidance injected into the agent prompt for this platform.
 	Hint string
 	// Dynamic per-profile formatting guidance (when nil, Hint applies to all profiles).
@@ -792,6 +794,17 @@ func (g *Gateway) Access(cfg *config.Config) []access.App {
 		apps = append(apps, access.App{Name: platform.Name, Title: platform.Title, Shape: platform.Access, On: g.wanted(cfg, platform)})
 	}
 	return apps
+}
+
+// Linkers returns the registered chat apps that keep their own record of who reaches the agent.
+func (g *Gateway) Linkers() []access.Linker {
+	var out []access.Linker
+	for _, registrant := range g.Registry.all() {
+		if linker, ok := registrant.(access.Linker); ok {
+			out = append(out, linker)
+		}
+	}
+	return out
 }
 
 // Sources returns registered platforms formatted as runner session sources.

@@ -55,10 +55,11 @@ service WebhooksService {
   rpc Deliveries(DeliveriesRequest) returns (DeliveriesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Renews external subscriptions managed by the webhook's kind, such as Microsoft Graph's. A webhook whose kind has no renewal
-  // (Kind.renews false) is refused with FAILED_PRECONDITION. A request sent again with the same request_id gets the first answer and does
-  // nothing twice.
-  rpc Renew(NameRequest) returns (RenewResponse) {
+  // Renews one owner's external subscriptions (Owner.key), such as the subscriptions for a Microsoft Graph webhook. A request without an
+  // owner covers every owner. The call renews subscriptions that are about to expire, creates missing subscriptions again and removes
+  // unwanted subscriptions. Other features that keep subscriptions with the same service are owners too. An owner without subscriptions
+  // to keep is refused with NOT_FOUND. A request sent again with the same request_id gets the first answer and does nothing twice.
+  rpc Renew(RenewRequest) returns (RenewResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -145,6 +146,17 @@ message Hook {
   // addresses ("Nowhere" for local, "Origin", "Every home chat", a target's title, with its suffix when the address has one), and
   // "Scheduled job" with the job's title for a webhook that fires a scheduled job.
   string deliver_shown = 37;
+  // Owner key for the webhook's external subscriptions, which RenewRequest.owner takes. Empty when the webhook's kind does not keep
+  // external subscriptions (Kind.renews false).
+  string renewal_owner = 38;
+}
+
+// An owner of external subscriptions, such as a Microsoft Graph webhook or another profile feature that watches Microsoft Graph.
+message Owner {
+  // Key RenewRequest.owner takes.
+  string key = 1;
+  // Title for a person.
+  string title = 2;
 }
 
 // Supported webhook signature scheme.
@@ -219,6 +231,8 @@ message ListResponse {
   repeated Kind kinds = 4;
   // Supported signature schemes, starting with "auto".
   repeated Scheme schemes = 5;
+  // Owners of the external subscriptions that renewing kinds keep in the profile, both webhooks and other features.
+  repeated Owner owners = 6;
 }
 
 // Creates or changes a webhook.
@@ -322,10 +336,29 @@ message DeliveriesResponse {
   repeated Delivery deliveries = 1;
 }
 
-// The renewed webhook.
+// Asks to renew external subscriptions.
+message RenewRequest {
+  // Target profile name, the active profile when empty.
+  string profile = 1;
+  // Owner key for the subscriptions to renew (Owner.key, Hook.renewal_owner). Empty renews subscriptions for every owner in the profile.
+  string owner = 2;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 3;
+}
+
+// Results of a renewal.
 message RenewResponse {
-  // The webhook after the renewal.
+  // The webhook after the renewal. Unset when the owner is not a webhook or the request left owner empty.
   Hook hook = 1;
   // Human-readable renewal summary.
   string said = 2;
+  // Renewed subscription IDs, the resources that got a new subscription, subscription IDs removed because nothing wants them, and
+  // subscription IDs that were missing at the service.
+  repeated string renewed = 3;
+  repeated string created = 4;
+  repeated string removed = 5;
+  repeated string lost = 6;
+  // What went wrong with single subscriptions, each a sentence.
+  repeated string problems = 7;
 }

@@ -55,6 +55,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/setup"
 	"github.com/lotekrelay/icebath/v2/internal/shellpath"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/speech"
@@ -179,6 +180,7 @@ type Program struct {
 	rd *redact.Redaction
 	fr *setup.Setup
 	px *proxy.Proxy
+	si *signin.SignIns
 }
 
 // Stop releases every constructed host in shutdown order.

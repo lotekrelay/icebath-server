@@ -38,6 +38,9 @@ type Provider struct {
 	Cost string
 	// Probes provider status, live-view URL, and readiness (defaults to Available if nil).
 	State func(ctx context.Context, cfg *config.Config) (state, watch string, ready bool)
+	// Reads two things from the settings without asking the place: the address where its server runs, and the browser user the agent's
+	// sessions browse as. Either is empty when the place does not have it, and both are empty when Where is nil.
+	Where func(cfg *config.Config) (address, identity string)
 }
 
 // Key maps an environment variable to its credential prompt, URL, and config setting.
@@ -71,6 +74,9 @@ type Page struct {
 	Evaluate func(ctx context.Context, cfg *config.Config, task, script string, secret bool) (any, error)
 	// Probes extension status, live-view URL, and readiness (defaults to ready if nil).
 	State func(ctx context.Context, cfg *config.Config) (state, watch string, ready bool)
+	// Reads two things from the settings without asking the place: the address where its server runs, and the browser user the agent's
+	// sessions browse as. Either is empty when the place does not have it, and both are empty when Where is nil.
+	Where func(cfg *config.Config) (address, identity string)
 }
 
 type Registrant interface {
@@ -291,6 +297,10 @@ type Place struct {
 	Keys []string
 	// Pricing description, or empty if omitted.
 	Cost string
+	// Address where the place's server runs, or empty when the place does not have its own address.
+	Address string
+	// Browser user the agent's sessions browse as there, or empty when the place does not say.
+	Identity string
 }
 
 // Place state labels.
@@ -322,6 +332,9 @@ func (b *Browser) Places(ctx context.Context, cfg *config.Config) []Place {
 	for _, p := range providers {
 		place := Place{Name: p.Name, Title: p.Title, About: p.About, Section: p.Section, Group: InCloud, State: Ready, Ready: true,
 			Chosen: inUse(p.Name), Cost: p.Cost}
+		if p.Where != nil {
+			place.Address, place.Identity = p.Where(cfg)
+		}
 		if p.Available != nil && !p.Available(cfg) {
 			place.State, place.Ready = NeedsMore, false
 			for _, key := range p.Keys {
@@ -344,8 +357,12 @@ func (b *Browser) Places(ctx context.Context, cfg *config.Config) []Place {
 		if p.State != nil {
 			states[len(places)] = p.State
 		}
-		places = append(places, Place{Name: p.Name, Title: p.Title, About: "Pages open in " + p.Title + " using its own tools",
-			Section: p.Section, Group: OwnTools, State: Ready, Ready: true, Chosen: inUse(p.Name)})
+		place := Place{Name: p.Name, Title: p.Title, About: "Pages open in " + p.Title + " using its own tools",
+			Section: p.Section, Group: OwnTools, State: Ready, Ready: true, Chosen: inUse(p.Name)}
+		if p.Where != nil {
+			place.Address, place.Identity = p.Where(cfg)
+		}
+		places = append(places, place)
 	}
 	return stand(ctx, cfg, places, states)
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
 )
 
 // Shape defines Discord access rules: servers with channels, threads, mentions, bots, and roles.
@@ -26,7 +27,7 @@ func Register(cfg *config.Config) {
 			Default: "", Secret: true, Env: []string{"DISCORD_BOT_TOKEN"}},
 	}
 	settings = append(settings, gatewayconfig.Common(Name, "Discord", gatewayconfig.Has{Reactions: true, Silent: true, Threads: true,
-		Quotes: true, Tier: gatewayconfig.TierHigh,
+		Quotes: true, Tier: gatewayconfig.TierHigh, Small: markup.Discord.Small != nil,
 		Display: map[string]any{gatewayconfig.LeafReasoningStyle: gatewayconfig.ReasoningSubtext, gatewayconfig.LeafStreaming: false}})...)
 	settings = append(settings,
 		config.Setting{Key: RoleServer, Title: "Role server", About: "Server to check for roles that grant access to direct messages.",

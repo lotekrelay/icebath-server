@@ -20,10 +20,8 @@ import (
 type service struct {
 	config *config.Config
 	verbs  *Verbs
-	// Answers of the requests that carried a request ID, one Receipts for each call that takes one
-	linked    server.Receipts[*connectorv1.RequestLinkResponse]
-	unlinked  server.Receipts[*connectorv1.UnlinkResponse]
-	commanded server.Receipts[*connectorv1.CommandResponse]
+	// Answers to RequestLink requests that had a request ID
+	linked server.Receipts[*connectorv1.RequestLinkResponse]
 }
 
 // lasting returns ctx without its cancellation when the request carries a request ID, so a request whose caller went away still
@@ -54,9 +52,9 @@ func (s *service) Mount(services *connect.Server) {
 	connectorv1connect.RegisterConnectorServiceHandler(services, s)
 }
 
-// Guards keeps making a link code to the user: whichever account sends it to the shared bot reaches the agent, as an account added to a
-// chat app's allowlist does (AccessService.Add). /connector link run through Command is held in the verb itself (server.Demand).
-// Unlinking only takes an account away.
+// Guards lets only the user make a link code. Whichever account sends the code to the shared bot reaches the agent, just like an account on
+// a chat app's allowlist (AccessService.Add). /connector link has its check in the verb itself (slash.Lowering). AccessService.Revoke
+// removes a linked account.
 func (s *service) Guards() map[string]string {
 	return map[string]string{
 		connectorv1connect.ConnectorServiceRequestLinkProcedure: server.CanLower,
@@ -110,41 +108,6 @@ func (s *service) LinkState(ctx context.Context, request *connectorv1.LinkStateR
 		return nil, refused(err)
 	}
 	return &connectorv1.LinkStateResponse{State: state, Reason: reason}, nil
-}
-
-func (s *service) Unlink(ctx context.Context, request *connectorv1.UnlinkRequest) (*connectorv1.UnlinkResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	id := request.GetRequestId()
-	scope := cfg.Profile() + "\x00" + request.GetPlatform() + "\x00" + request.GetUserId()
-	return s.unlinked.Once(ctx, scope, id, func() (*connectorv1.UnlinkResponse, error) {
-		if err := s.verbs.apps.Unlink(lasting(ctx, id), cfg, request.GetPlatform(), request.GetUserId()); err != nil {
-			return nil, refused(err)
-		}
-		return &connectorv1.UnlinkResponse{Unlinked: true}, nil
-	})
-}
-
-// Command executes a /connector command line for the selected profile.
-func (s *service) Command(ctx context.Context, request *connectorv1.CommandRequest) (*connectorv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	id := request.GetRequestId()
-	return s.commanded.Once(ctx, cfg.Profile(), id, func() (*connectorv1.CommandResponse, error) {
-		said, err := s.verbs.Run(lasting(ctx, id), cfg, request.GetLine())
-		if _, refused := errors.AsType[*connect.Error](err); refused {
-			// A refusal of the caller's standing (server.Demand) keeps its own code and words.
-			return nil, err
-		}
-		if err != nil {
-			return nil, server.Refuse(connect.CodeFailedPrecondition, err)
-		}
-		return &connectorv1.CommandResponse{Said: said}, nil
-	})
 }
 
 // refused maps an account link error to the Connect code a client branches on.

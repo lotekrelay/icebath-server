@@ -20,6 +20,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
 	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
@@ -533,7 +534,7 @@ func TestAccountKeyCmdAndCustomFields(t *testing.T) {
 	}
 }
 
-func TestGuardsCoverConfigAndSignInRPCs(t *testing.T) {
+func TestGuardsCoverConfigRPCs(t *testing.T) {
 	s, _, _ := serving(t)
 	guards := s.Guards()
 	for _, proc := range []string{
@@ -544,9 +545,6 @@ func TestGuardsCoverConfigAndSignInRPCs(t *testing.T) {
 		providerv1connect.ProviderServiceSetOnExhaustedProcedure,
 		providerv1connect.ProviderServiceSetModelTimeoutsProcedure,
 		providerv1connect.ProviderServiceRemoveModelTimeoutsProcedure,
-		providerv1connect.ProviderServiceStartSignInProcedure,
-		providerv1connect.ProviderServiceAnswerSignInProcedure,
-		providerv1connect.ProviderServiceCancelSignInProcedure,
 	} {
 		if got := guards[proc]; got != server.CanLower {
 			t.Errorf("Guards()[%s] = %q, want %q", proc, got, server.CanLower)
@@ -556,10 +554,14 @@ func TestGuardsCoverConfigAndSignInRPCs(t *testing.T) {
 		providerv1connect.ProviderServiceListProcedure,
 		providerv1connect.ProviderServiceSpecsProcedure,
 		providerv1connect.ProviderServiceModelsProcedure,
-		providerv1connect.ProviderServiceSignInMethodsProcedure,
 	} {
 		if got, guarded := guards[readProc]; guarded {
 			t.Errorf("read procedure %s unexpectedly guarded with %q", readProc, got)
+		}
+	}
+	for _, action := range []signin.Action{signin.Cancelling, signin.SigningOut} {
+		if !(signIns{s}).Holds(signin.Subject{Kind: signin.Provider, Name: "acme"}, action) {
+			t.Errorf("Holds(%s) = false, want it kept to the user", action)
 		}
 	}
 }

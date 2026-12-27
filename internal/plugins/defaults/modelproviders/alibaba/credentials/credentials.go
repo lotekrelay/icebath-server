@@ -367,11 +367,12 @@ func planKey(p *credentials.Prompter, accountType, label string) (credentials.Si
 	}
 	region := p.Option("region")
 	if region == "" {
-		typed, ok := p.Ask("Region (intl or cn, blank for intl)", false)
+		chosen, ok := p.Pick("Region of the plan", []credentials.Choice{{Value: "intl", Title: "International"},
+			{Value: "cn", Title: "Mainland China"}}, false)
 		if !ok {
 			return credentials.Signed{}, credentials.ErrCancelled
 		}
-		region = typed
+		region = chosen
 	}
 	normalized := alibabaconfig.NormalizeRegion(region)
 	return credentials.Signed{Fields: map[string]any{providerconfig.APIKeyField: key, alibabaconfig.AccountType: accountType,

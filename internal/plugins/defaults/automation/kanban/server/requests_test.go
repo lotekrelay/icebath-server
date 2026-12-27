@@ -357,14 +357,6 @@ func TestBoardChangesAnswerARepeatOnce(t *testing.T) {
 			must(err)
 		})
 
-	sentOnce(t, "Command", func(id string) (*kanbanv1.CommandResponse, error) {
-		said, err := s.Command(ctx, &kanbanv1.CommandRequest{Profile: "default", Words: "create Once more", RequestId: id})
-		if err == nil && !said.GetOk() {
-			t.Fatalf("/kanban create = %q", said.GetOutput())
-		}
-		return said, err
-	}, tasks, nothing)
-
 	// Each call below runs on a board of its own, which is archived after the first request so a request that runs again is refused.
 	for _, slug := range []string{"plans", "splits", "sizes", "runs", "tidy", "mend"} {
 		_, err := s.SaveBoard(ctx, &kanbanv1.SaveBoardRequest{Profile: "default", Slug: slug, Create: true})

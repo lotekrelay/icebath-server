@@ -24,9 +24,9 @@ func queuedOps(t *testing.T, v *Verbs, id, kind string) int {
 	return n
 }
 
-// TestRoomRequestsActOncePerRequestID verifies that Continue, Retry, Discard, Approve and Command, sent again with the same request ID,
-// get the first answer and queue their change for the host of a copied room once, while another request ID and a request with no
-// request ID each queue it again.
+// TestRoomRequestsActOncePerRequestID verifies that Continue, Retry, Discard and Approve, sent again with the same request ID, get the
+// first answer and queue their change for the host of a copied room once, while another request ID and a request with no request ID each
+// queue it again, and that /rooms continue queues the same change as Continue.
 func TestRoomRequestsActOncePerRequestID(t *testing.T) {
 	v := ownerVerbs(t)
 	ownerCopy(t, v, "copy", "Release")
@@ -51,9 +51,6 @@ func TestRoomRequestsActOncePerRequestID(t *testing.T) {
 			return s.Approve(ctx, &roomsv1.ApproveRequest{Profile: profile, Room: "copy", Member: maple.ID, Task: "dtask:1", Generation: 2,
 				Request: "req-1", Choice: "once", RequestId: id})
 		}},
-		{"Command", room.OpContinue, func(id string) (proto.Message, error) {
-			return s.Command(ctx, &roomsv1.CommandRequest{Profile: profile, Words: "continue copy", RequestId: id})
-		}},
 	} {
 		before := queuedOps(t, v, "copy", c.kind)
 		first, err := c.send("request-a")
@@ -71,6 +68,11 @@ func TestRoomRequestsActOncePerRequestID(t *testing.T) {
 			t.Errorf("%s with no request ID = %v, %d changes queued, want a third change", c.name, err,
 				queuedOps(t, v, "copy", c.kind)-before)
 		}
+	}
+	before := queuedOps(t, v, "copy", room.OpContinue)
+	if said, ok, err := v.Run(ctx, ownerFrom, "continue copy"); err != nil || !ok || queuedOps(t, v, "copy", room.OpContinue) != before+1 {
+		t.Errorf("/rooms continue = %q, %v, %v, %d changes queued, want one change", said, ok, err,
+			queuedOps(t, v, "copy", room.OpContinue)-before)
 	}
 }
 

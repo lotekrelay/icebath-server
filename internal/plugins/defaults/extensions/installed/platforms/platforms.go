@@ -57,6 +57,9 @@ const (
 	postWait  = 25 * time.Second
 )
 
+// prepareLimit bounds how long an extension takes to prepare its app's setup material.
+const prepareLimit = time.Minute
+
 // order places extension chat platform sections after built-in platforms.
 const order = 300
 
@@ -134,7 +137,8 @@ func (r registered) has() gatewayconfig.Has {
 	spec := r.spec
 	has := gatewayconfig.Has{Reactions: spec.GetReacts(), ReactionsOn: spec.GetReacts() && spec.GetReactionsOn(), Silent: spec.GetSilent(),
 		Threads: spec.GetThreads(), Off: len(spec.GetNeeds()) == 0, Quotes: spec.GetQuotes(), Private: spec.GetPrivate(), Tasks: spec.GetTasks(),
-		Words: spec.GetWords(), Display: displays(spec.GetDisplay())}
+		Words: spec.GetWords(), Small: dialect(spec.GetFormat()).Small != nil}
+	has.Display = displays(spec.GetDisplay(), has.Small)
 	// Unknown tier values fall back to default settings.
 	switch tier := strings.TrimSpace(spec.GetTier()); tier {
 	case gatewayconfig.TierHigh, gatewayconfig.TierMedium, gatewayconfig.TierLow, gatewayconfig.TierMinimal:
@@ -162,8 +166,8 @@ var switches = []string{gatewayconfig.LeafCleanup, gatewayconfig.LeafStreaming, 
 	gatewayconfig.LeafSteerAck, gatewayconfig.LeafReasoning, gatewayconfig.LeafThinking, gatewayconfig.LeafFriendly,
 	gatewayconfig.LeafQuietWarnings, gatewayconfig.LeafFooter, gatewayconfig.LeafTyping}
 
-// displays extracts valid default display overrides from a ChatApp spec.
-func displays(given *structpb.Struct) map[string]any {
+// displays extracts valid default display overrides from a ChatApp spec. Small type is valid only when the app's format shows it (small).
+func displays(given *structpb.Struct, small bool) map[string]any {
 	out := map[string]any{}
 	valid := allowed()
 	for leaf, value := range given.AsMap() {
@@ -173,6 +177,9 @@ func displays(given *structpb.Struct) map[string]any {
 				out[leaf] = v
 			}
 		case string:
+			if leaf == gatewayconfig.LeafReasoningStyle && v == gatewayconfig.ReasoningSubtext && !small {
+				continue
+			}
 			if leaf == gatewayconfig.LeafTypingText || leaf != gatewayconfig.LeafFooterFields && slices.Contains(valid[leaf], v) {
 				out[leaf] = v
 			}
@@ -218,6 +225,108 @@ func (a apps) Platforms(cfg *config.Config) []gateway.Platform {
 	return out
 }
 
+// app returns the extension chat app named name for cfg, or false when no extension provides it.
+func (a apps) app(cfg *config.Config, name string) (registered, bool) {
+	for _, app := range offered(cfg, a.host.Guests(cfg)) {
+		if app.name == name {
+			return app, true
+		}
+	}
+	return registered{}, false
+}
+
+// Prepares implements gateway.Preparer: an extension that prepares its chat app brings its own setup material, and an app that takes
+// webhooks has at least the address its vendor calls.
+func (a apps) Prepares(cfg *config.Config, name string) ([]gateway.MaterialOption, bool) {
+	// An extension cannot provide an app with a built-in name (offered), so extensions are not asked.
+	if cfg.Fixed(gatewayconfig.Platform(name)) {
+		return nil, false
+	}
+	app, ok := a.app(cfg, name)
+	if !ok || !app.spec.GetPrepares() && !app.spec.GetWebhook() {
+		return nil, false
+	}
+	var out []gateway.MaterialOption
+	if app.spec.GetPrepares() {
+		for _, option := range app.spec.GetMaterialOptions() {
+			one := gateway.MaterialOption{Key: option.GetKey(), Title: cmp.Or(option.GetTitle(), option.GetKey()), About: option.GetAbout(),
+				Default: option.GetDefaultValue(), Least: int(option.GetLeast()), Most: int(option.GetMost())}
+			for _, choice := range option.GetChoices() {
+				one.Choices = append(one.Choices, gateway.MaterialChoice{Value: choice.GetValue(), Title: cmp.Or(choice.GetTitle(),
+					choice.GetValue()), About: choice.GetAbout()})
+			}
+			out = append(out, one)
+		}
+	}
+	if app.spec.GetWebhook() && !slices.ContainsFunc(out, func(option gateway.MaterialOption) bool { return option.Key == gateway.PublicAddress }) {
+		out = append(out, gateway.PublicOption())
+	}
+	return out, true
+}
+
+// Prepare implements gateway.Preparer.
+func (a apps) Prepare(ctx context.Context, cfg *config.Config, ask gateway.MaterialAsk) (gateway.Material, error) {
+	app, ok := a.app(cfg, ask.App)
+	if !ok {
+		return gateway.Material{}, fmt.Errorf("The extension that connects %s is not running.", ask.App)
+	}
+	var at gateway.Callback
+	if app.spec.GetWebhook() {
+		// The app's own listener takes requests at any path, so the path for the HTTP API works there too.
+		hook := gateway.Hook{Public: ask.Values[gateway.PublicAddress], Path: "/api/platforms/" + app.name + "/events"}
+		if listen := app.listen(); listen != "" {
+			hook.Listen = cfg.GetString(listen)
+		}
+		at = ask.Callback(cfg, hook)
+	}
+	if app.spec.GetPrepares() {
+		return prepared(ctx, cfg, app.guest, app.key, app.title(), ask, at.Address)
+	}
+	out := gateway.Material{}
+	if needs := app.spec.GetNeeds(); len(needs) > 0 {
+		out.Steps = append(out.Steps, app.title()+" reads "+strs.And(needs)+". Set what the vendor gave you for each.")
+	}
+	out.Steps = append(out.Steps, at.Forward(), "In the vendor's console, set the webhook address to "+at.Named()+".",
+		"Turn it on with /chatapps on "+app.name+".")
+	return out, nil
+}
+
+// prepared asks the extension for the setup material for the chat app key, called title. webhook is the public address for its webhooks, or
+// "" while the address is unknown.
+func prepared(ctx context.Context, cfg *config.Config, guest asker, key, title string, ask gateway.MaterialAsk,
+	webhook string) (gateway.Material, error) {
+	request := &protocolv1.ChatPrepare{Values: ask.Values, Commands: items(ask.Host.Menu(ctx, cfg, ask.App)), Webhook: webhook,
+		Folder: ask.Folder}
+	var made protocolv1.ChatMaterial
+	if err := guest.Call(ctx, kind(), key, request, &made, prepareLimit); err != nil {
+		return gateway.Material{}, fmt.Errorf("The extension could not prepare the setup for %s. %s", title, strs.Full(err.Error()))
+	}
+	if refused := strings.TrimSpace(made.GetRefused()); refused != "" {
+		return gateway.Material{}, &gateway.MaterialError{Fault: gateway.MaterialUnfit, Why: strs.Full(refused)}
+	}
+	out := gateway.Material{Steps: made.GetSteps()}
+	for _, file := range made.GetFiles() {
+		out.Files = append(out.Files, gateway.MaterialFile{Name: file.GetName(), About: file.GetAbout(), Type: file.GetContentType(),
+			Data: file.GetData()})
+	}
+	for _, command := range made.GetCommands() {
+		out.Commands = append(out.Commands, gateway.MaterialCommand{Name: command.GetName(), About: command.GetHelp(), Usage: command.GetUsage()})
+	}
+	for _, left := range made.GetLeftOut() {
+		out.LeftOut = append(out.LeftOut, gateway.MaterialLeftOut{Name: left.GetName(), Why: left.GetReason()})
+	}
+	return out, nil
+}
+
+// items converts commands to the protocol's menu items.
+func items(commands []gateway.Command) []*protocolv1.ChatMenuItem {
+	var out []*protocolv1.ChatMenuItem
+	for _, one := range commands {
+		out = append(out, &protocolv1.ChatMenuItem{Name: one.Name, Aliases: one.Aliases, Usage: one.Usage, Help: one.Help, Steers: one.Steers})
+	}
+	return out
+}
+
 // platform converts a registered extension chat app into a gateway.Platform.
 func (r registered) platform() gateway.Platform {
 	spec, guest, key := r.spec, r.guest, r.key
@@ -245,20 +354,7 @@ func (r registered) platform() gateway.Platform {
 			return limit
 		}
 	}
-	switch spec.GetFormat() {
-	case protocolv1.ChatFormat_CHAT_FORMAT_PLAIN:
-		out.Render = rendered(markup.Plain)
-	case protocolv1.ChatFormat_CHAT_FORMAT_HTML:
-		out.Render = rendered(markup.HTML)
-	case protocolv1.ChatFormat_CHAT_FORMAT_STARS:
-		out.Render = rendered(markup.Stars)
-	case protocolv1.ChatFormat_CHAT_FORMAT_TABLELESS:
-		out.Render = rendered(markup.Tableless)
-	case protocolv1.ChatFormat_CHAT_FORMAT_SLACK:
-		out.Render = rendered(markup.Slack)
-	case protocolv1.ChatFormat_CHAT_FORMAT_DISCORD:
-		out.Render = rendered(markup.Discord)
-	}
+	out.Render = rendered(dialect(spec.GetFormat()))
 	switch spec.GetCount() {
 	case protocolv1.ChatCount_CHAT_COUNT_UTF16:
 		out.Measure = markup.UTF16
@@ -273,10 +369,7 @@ func (r registered) platform() gateway.Platform {
 		out.SignIn = r.signIn(signin)
 	}
 	// Register an HTTP webhook route if the app declares a listen setting.
-	var listen string
-	if setting := strings.TrimSpace(spec.GetListen()); spec.GetWebhook() && setting != "" && config.Named(setting) {
-		listen = extensionsconfig.Of(guest.Extension().Name, setting)
-	}
+	listen := r.listen()
 	out.Connect = func(ctx context.Context, link *gateway.Link) (gateway.Connection, error) {
 		conn, err := connect(ctx, link, guest, key, spec)
 		if err != nil || listen == "" {
@@ -293,6 +386,15 @@ func (r registered) platform() gateway.Platform {
 		return conn, nil
 	}
 	return out
+}
+
+// listen returns the key for the setting with the app's own webhook listener address, or "" when the app does not declare a listener.
+func (r registered) listen() string {
+	setting := strings.TrimSpace(r.spec.GetListen())
+	if !r.spec.GetWebhook() || setting == "" || !config.Named(setting) {
+		return ""
+	}
+	return extensionsconfig.Of(r.guest.Extension().Name, setting)
 }
 
 // signIn reads OAuth credentials only from manifest-declared readable variables.
@@ -313,6 +415,25 @@ func (r registered) signIn(signin *protocolv1.ChatSignIn) func(cfg *config.Confi
 			Secret: read(signin.GetSecretVariable()), Login: login}
 		return out, out.Client != ""
 	}
+}
+
+// dialect returns the markup dialect for a chat app's declared format, or native Markdown when the app does not declare a format.
+func dialect(format protocolv1.ChatFormat) markup.Dialect {
+	switch format {
+	case protocolv1.ChatFormat_CHAT_FORMAT_PLAIN:
+		return markup.Plain
+	case protocolv1.ChatFormat_CHAT_FORMAT_HTML:
+		return markup.HTML
+	case protocolv1.ChatFormat_CHAT_FORMAT_STARS:
+		return markup.Stars
+	case protocolv1.ChatFormat_CHAT_FORMAT_TABLELESS:
+		return markup.Tableless
+	case protocolv1.ChatFormat_CHAT_FORMAT_SLACK:
+		return markup.Slack
+	case protocolv1.ChatFormat_CHAT_FORMAT_DISCORD:
+		return markup.Discord
+	}
+	return markup.Native
 }
 
 // rendered wraps markdown rendering for the chat dialect.
@@ -820,6 +941,21 @@ func (h *hosted) Describe(ctx context.Context, id string) (gateway.Chat, error) 
 	return answered(gateway.Chat{ID: id}, &known), nil
 }
 
+// Mentions reports whether the app has mentions, which its spec says.
+func (h *hosted) Mentions() bool { return h.spec.GetMentions() }
+
+// Mentionee asks the app who a name stands for in chat. An app that does not tell mentions only the people who wrote in the chat.
+func (h *hosted) Mentionee(ctx context.Context, chat gateway.Chat, name string) (gateway.Person, error) {
+	if !h.spec.GetNamesPeople() {
+		return gateway.Person{}, nil
+	}
+	var found protocolv1.ChatPerson
+	if err := h.ask(ctx, &protocolv1.ChatMentionee{Chat: placed(chat), Who: name}, &found, 0); err != nil {
+		return gateway.Person{}, err
+	}
+	return person(&found), nil
+}
+
 // Chats lists available chats if supported.
 func (h *hosted) Chats(ctx context.Context) ([]gateway.Chat, error) {
 	if !h.spec.GetLists() {
@@ -929,12 +1065,7 @@ func (h *hosted) Menu(ctx context.Context, commands []gateway.Command) error {
 	if !h.spec.GetMenu() {
 		return nil
 	}
-	menu := &protocolv1.ChatMenu{}
-	for _, one := range commands {
-		menu.Commands = append(menu.Commands, &protocolv1.ChatMenuItem{Name: one.Name, Aliases: one.Aliases, Usage: one.Usage, Help: one.Help,
-			Steers: one.Steers})
-	}
-	return h.optional(h.ask(ctx, menu, nil, 0))
+	return h.optional(h.ask(ctx, &protocolv1.ChatMenu{Commands: items(commands)}, nil, 0))
 }
 
 // ShowStatus updates the chat status line if supported.

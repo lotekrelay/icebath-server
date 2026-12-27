@@ -9,6 +9,7 @@ import (
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
 	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
 )
 
@@ -86,6 +87,7 @@ func TestProfileMoveAndDeleteUpdateQueuedTraces(t *testing.T) {
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
 	t.Setenv(config.ManagedSystemEnv, "")
 	cfg := config.New(filepath.Join(dir, "icebath"))
+	monitoringconfig.Register(cfg, nil)
 	langfuseconfig.Register(cfg)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)

@@ -3,6 +3,7 @@ package msgraph
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -12,10 +13,13 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	msgraphconfig "github.com/lotekrelay/icebath/v2/internal/msgraph/config"
 	graph "github.com/lotekrelay/icebath/v2/pkg/msgraph"
+	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
 // Want declares a Graph subscription requested by a feature for a profile.
 type Want struct {
+	// Holder key, e.g. "webhook:<name>". One holder's subscriptions are renewed together, and Owner starts with the holder key and a colon.
+	Holder string
 	// Unique owner identifier within the profile, e.g. "teams_pipeline:<resource>" or "webhook:<name>:<resource>".
 	Owner string
 	// Human-readable label shown in status and diagnostics.
@@ -231,6 +235,31 @@ func (g *Graph) count(profile string, received graph.Received, undecrypted int) 
 // Used reports whether cfg has any active subscription wants or stored subscriptions.
 func (g *Graph) Used(cfg *config.Config) bool {
 	return len(g.Registry.Wants(cfg)) > 0 || len(g.Kept(cfg, "")) > 0
+}
+
+// Holder is a webhook or another subject with subscriptions that Keep reconciles together.
+type Holder struct {
+	// Want.Holder, and the title of its subscriptions for a person.
+	Key, Title string
+}
+
+// Holders returns the subscription holders in cfg's profile, sorted by title. It includes a holder when a feature wants subscriptions for
+// it, or when it still has stored subscriptions that no feature wants anymore.
+func (g *Graph) Holders(cfg *config.Config) []Holder {
+	var out []Holder
+	add := func(key, title string) {
+		if key != "" && !slices.ContainsFunc(out, func(known Holder) bool { return known.Key == key }) {
+			out = append(out, Holder{Key: key, Title: strs.Filled(title, key)})
+		}
+	}
+	for _, want := range g.Registry.Wants(cfg) {
+		add(want.Holder, want.Title)
+	}
+	for _, kept := range g.Kept(cfg, "") {
+		add(kept.Holder, kept.Title)
+	}
+	slices.SortStableFunc(out, func(a, b Holder) int { return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)) })
+	return out
 }
 
 // Feature returns the feature prefix before the first colon in owner.

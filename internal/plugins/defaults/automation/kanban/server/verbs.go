@@ -15,12 +15,13 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/dispatch"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/triage"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// Verbs implements /kanban slash commands and RPC command handlers against board stores.
+// Verbs implements the /kanban verbs, and what KanbanService and the HTTP API share with them, against board stores.
 type Verbs struct {
 	config     *config.Config
 	boards     *board.Boards
@@ -33,10 +34,19 @@ type Verbs struct {
 // From identifies the profile, session, and chat/access context of a /kanban command invocation.
 type From struct {
 	Profile, Session string
+	// Folder to resolve relative paths against when the caller is outside a session, or empty.
+	Cwd string
 	// True when a gateway user is restricted to read-only verbs.
 	Limited bool
-	// True when invoked from a session or chat app rather than an RPC client or the HTTP API.
+	// True for a sender in a chat app and for every other source except icebath clients and the HTTP API.
 	Chat bool
+	// True for the profile's owner on the HTTP API (key or owner ticket), who does not need a client capability.
+	API bool
+}
+
+// talks reports whether the answer goes to a chat or stays in a session's transcript, where it is kept short and never empty.
+func (f From) talks() bool {
+	return f.Chat || f.Session != ""
 }
 
 // Summary of common /kanban verbs shown by /kanban help.
@@ -89,10 +99,13 @@ type call struct {
 	slash.Given
 }
 
-// Run executes /kanban words on the given board slug (or the --board option, else the current board) and returns the output.
+// Run executes /kanban words and returns the output. It uses the given board slug, or without a slug the --board option, or without both
+// the current board. A client needs CanLower for every verb that changes a board, because the verbs set the folders a task's work writes
+// and read and write files on the server's computer. The guarded KanbanService calls need the same capability. A chat sender who may not
+// lower a protection still runs them: what such a sender makes carries their guard (board.Task) and does not gain writable folders.
 func (v *Verbs) Run(ctx context.Context, from From, slug, line string) (string, error) {
 	said, err := v.answered(ctx, from, slug, line)
-	if !from.Chat || err != nil {
+	if !from.talks() || err != nil {
 		return said, err
 	}
 	return cmp.Or(strings.TrimSpace(said), "(no output)"), nil
@@ -161,6 +174,11 @@ func (v *Verbs) answered(ctx context.Context, from From, slug, line string) (str
 	}
 	if given.Has("board") && given.Value("board") == "" {
 		return "", given.Wrong("--board requires a board slug, such as --board default.")
+	}
+	if !found.reads && !from.API {
+		if ctx, err = slash.Demand(ctx, server.CanLower, "/kanban "+found.name); err != nil {
+			return "", err
+		}
 	}
 	c := &call{ctx: ctx, from: from, verb: found, Given: given}
 	if c.slug, err = v.pick(cmp.Or(strings.TrimSpace(slug), given.Value("board"), picked)); err != nil {
@@ -358,7 +376,8 @@ func (c *call) targets(words []string) []string {
 	return out
 }
 
-// path resolves a local path argument, confining chat/session callers to their session working directory.
+// path resolves a local path argument against the session's working directory, or against the client's folder outside a session. A chat
+// caller cannot leave the session's working directory.
 func (v *Verbs) path(c *call, typed string) (string, error) {
 	text := strings.TrimSpace(typed)
 	path := fsx.ExpandHome(text)
@@ -369,9 +388,11 @@ func (v *Verbs) path(c *call, typed string) (string, error) {
 			return "", err
 		}
 		folder = strings.TrimSpace(session.GetDirectory())
+	} else if c.from.Session == "" && !c.from.Chat {
+		folder = strings.TrimSpace(c.from.Cwd)
 	}
 	if !filepath.IsAbs(path) {
-		if folder == "" {
+		if !filepath.IsAbs(folder) {
 			return "", fmt.Errorf("Path must be absolute (such as ~/notes/plan.md), not %s.", text)
 		}
 		path = filepath.Join(folder, path)

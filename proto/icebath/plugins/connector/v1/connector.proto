@@ -5,6 +5,8 @@ package icebath.plugins.connector.v1;
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
+// Links chat accounts to an agent through a relay connector's shared bots. AccessService lists a profile's linked accounts beside its
+// approved people, and AccessService.Revoke removes a linked account.
 service ConnectorService {
   // Reports a profile's relay connector link: whether it is set up and connected, why it holds no credentials, and per fronted chat app
   // the negotiated capabilities, the shared bot address, and the chat accounts linked to this agent.
@@ -20,18 +22,6 @@ service ConnectorService {
   }
   // Reports whether a link code is still waiting to be redeemed.
   rpc LinkState(LinkStateRequest) returns (LinkStateResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Removes a linked chat account from this agent.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Unlink(UnlinkRequest) returns (UnlinkResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Executes a /connector slash command line and returns the formatted output.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Command(CommandRequest) returns (CommandResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -135,31 +125,4 @@ message LinkStateResponse {
   string state = 1;
   // Connector reason when refused, or empty.
   string reason = 2;
-}
-
-message UnlinkRequest {
-  string profile = 1;
-  string platform = 2;
-  // Chat app user ID of the account to unlink.
-  string user_id = 3;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 4;
-}
-
-message UnlinkResponse {
-  bool unlinked = 1;
-}
-
-message CommandRequest {
-  string profile = 1;
-  // Command arguments after /connector.
-  string line = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
-}
-
-message CommandResponse {
-  string said = 1;
 }

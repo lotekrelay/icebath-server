@@ -2,6 +2,7 @@ package slash
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -16,17 +17,18 @@ import (
 )
 
 // usage lists the /computer verbs.
-const usage = "[@profile] [status | drivers | health [<check>...] | permissions | grant]"
+const usage = "[@profile] [status | drivers | health [<check>...] | permissions | grant [<permission>]]"
 
 // guide describes every /computer verb.
 const guide = "**/computer** says whether the agent can use the apps on the server's computer, and runs the driver's checks.\n\n" +
 	"- bare: the selected driver, whether it is ready, and each of its health checks that did not pass\n" +
-	"- `status`: the selected driver, where its program is, the version and runtime contract the program reports, its macOS " +
-	"permissions, and whether its servers answer\n" +
+	"- `status`: the selected driver, where its program is, what it tells about itself, such as whether its servers answer, " +
+	"and its permissions\n" +
 	"- `drivers`: the drivers the profile can select in " + cuconfig.Backend + "\n" +
 	"- `health [<check>...]`: what each of the driver's health checks found, only the named checks when you name any\n" +
-	"- `permissions`: whether the driver has the macOS Accessibility and Screen Recording permissions\n" +
-	"- `grant`: ask macOS for each permission the driver lacks, then approve the prompt macOS shows on the server's computer\n\n" +
+	"- `permissions`: which of the server system's permissions the driver needs, and whether it has them\n" +
+	"- `grant [<permission>]`: ask the system for a permission the driver lacks, or for each one, then approve the prompt it shows on " +
+	"the server's computer\n\n" +
 	"Start with @profile to ask about another profile."
 
 type commands struct {
@@ -42,7 +44,7 @@ func Register(registry *slash.Registry, verbs *cuserver.Verbs) {
 		LocalOnly: true, Sessionless: true, ReadOnly: true, UiAction: slash.OpenView("computer"), Run: c.run,
 		Shows: []string{"status", "drivers", "health", "permissions"},
 		Who: []slash.Who{{Verbs: []string{"grant"}, Grant: server.CanLower,
-			Because: "asks macOS to let the computer use driver see and operate every app"}}}})
+			Because: "asks the system to let the computer use driver see and operate every app"}}}})
 }
 
 // run answers /computer: the summary when bare, or what its verb says.
@@ -70,7 +72,10 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	if err != nil {
 		return slash.Answered("", err)
 	}
-	if verb != "health" && len(given.Words) > 0 {
+	if verb == "grant" && len(given.Words) > 1 {
+		return slash.Answered("", given.Wrong("/computer grant takes one permission, or none for each one the driver lacks."))
+	}
+	if verb != "health" && verb != "grant" && len(given.Words) > 0 {
 		return slash.Answered("", given.Wrong("/computer "+verb+" takes nothing after it."))
 	}
 	switch verb {
@@ -97,9 +102,12 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		}
 		return permitted(permissions), nil
 	case "grant":
-		permissions, err := c.verbs.Grant(ctx, cfg)
+		permissions, err := c.verbs.Grant(ctx, cfg, strings.Join(given.Words, ""))
+		if none, ok := errors.AsType[*cuserver.NoPermission](err); ok {
+			return slash.Answered("", given.Wrong(none.Text))
+		}
 		if err != nil {
-			return "", fmt.Errorf("Could not ask macOS for the permissions. %s", strs.Full(err.Error()))
+			return "", fmt.Errorf("Could not ask the system for the permissions. %s", strs.Full(err.Error()))
 		}
 		return granted(permissions), nil
 	}

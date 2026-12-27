@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +19,9 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
 	matrixconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/config"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/dialect"
 	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
 )
 
@@ -266,5 +269,68 @@ func TestMatrixMentionsMathAndPresence(t *testing.T) {
 	}
 	if len(choiceKey) != 12 || !slices.Equal(choiceKey[:10], pickKeys) || choiceKey[10] != "\U0001f170\ufe0f" || choiceKey[11] != "\U0001f171\ufe0f" {
 		t.Errorf("choiceKey = %q, want the row keys then the two letter squares", choiceKey)
+	}
+}
+
+// TestMatrixMentionee verifies that a member of the room is found by Matrix ID, by the local part and by the name they show, that a name
+// or local part two members share finds nobody while either's full ID finds them, and that a room the account may not read is refused.
+func TestMatrixMentionee(t *testing.T) {
+	api := &fake{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/!people:example.org/joined_members"):
+			w.Header().Set("Content-Type", "application/json")
+			io.WriteString(w, `{"joined":{"@ada:example.org":{"display_name":"Ada Lovelace"},"@bob:example.org":{},`+
+				`"@sam:example.org":{"display_name":"Sam"},"@sam:other.example":{"display_name":"Sam"}}}`)
+		case strings.HasSuffix(r.URL.Path, "/!shut:example.org/joined_members"):
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"errcode":"M_FORBIDDEN","error":"You are not in this room"}`)
+		default:
+			api.ServeHTTP(w, r)
+		}
+	}))
+	t.Cleanup(server.CloseClientConnections)
+	cfg := gatewaytest.Config(t, matrixconfig.Register, map[string]any{matrixconfig.Homeserver: server.URL,
+		matrixconfig.UserID: "@ice:example.org", matrixconfig.AccessToken: "TOKEN"})
+	platform := gatewaytest.Platform(t, func(registry *gateway.Registry) { Register(registry, nil) })
+	link, _ := gatewaytest.Link(t, cfg, platform)
+	conn, err := platform.Connect(context.Background(), link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	a := conn.(*account)
+	room := gateway.Chat{ID: "!people:example.org", Kind: gateway.Group}
+	for who, want := range map[string][2]string{
+		"@ada:example.org": {"@ada:example.org", "Ada Lovelace"}, " ada ": {"@ada:example.org", "Ada Lovelace"},
+		"@ada": {"@ada:example.org", "Ada Lovelace"}, "ada lovelace": {"@ada:example.org", "Ada Lovelace"},
+		"bob": {"@bob:example.org", "bob"}, "Sam": {}, "@sam:other.example": {"@sam:other.example", "Sam"}, "@cy:example.org": {}} {
+		if person, err := a.Mentionee(t.Context(), room, who); err != nil || person.ID != want[0] || person.Name != want[1] {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q called %q", who, person, err, want[0], want[1])
+		}
+	}
+	person, err := a.Mentionee(t.Context(), gateway.Chat{ID: "!shut:example.org"}, "ada")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+		t.Errorf("Mentionee in a room the account may not read = %+v, %v, want the refusal", person, err)
+	}
+}
+
+// TestMatrixDialect verifies the HTML Matrix takes for what other chat apps write differently: headings, struck out text, spoilers, small
+// lines, and code blocks. Line breaks in a code block survive when the message gets its own line breaks, and a language cannot break out of
+// its attribute.
+func TestMatrixDialect(t *testing.T) {
+	for markdown, want := range map[string]string{
+		"## Plan":                        "<h2>Plan</h2>",
+		"~~gone~~":                       "<del>gone</del>",
+		"||secret||":                     "<span data-mx-spoiler>secret</span>",
+		"-# quiet":                       "<sub>quiet</sub>",
+		"```\na < b\n&& c\n```":          "<pre><code>a &lt; b&#10;&amp;&amp; c</code></pre>",
+		"```go\nx := 1\n```":             `<pre><code class="language-go">x := 1</code></pre>`,
+		"```a\"onclick=\"b\nx := 1\n```": `<pre><code class="language-a&#34;onclick=&#34;b">x := 1</code></pre>`,
+	} {
+		if got := markup.Render(markdown, dialect.HTML()); got != want {
+			t.Errorf("Render(%q) = %q, want %q", markdown, got, want)
+		}
 	}
 }

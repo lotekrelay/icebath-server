@@ -76,7 +76,7 @@ type registrant struct {
 	vnc   map[string]*string
 }
 
-// Camofox exposes the status and setup operations the Camofox service and the /camofox command run.
+// Camofox exposes the status and setup operations the browser registry and the /camofox command run.
 type Camofox struct{ r *registrant }
 
 func Register(registry *tools.Registry, stores *sessionstore.Registry, browsers *browser.Registry, cfg *config.Config) *Camofox {
@@ -84,7 +84,8 @@ func Register(registry *tools.Registry, stores *sessionstore.Registry, browsers 
 	registry.Register(r)
 	c := &Camofox{r: r}
 	browsers.Register(browser.Declared{Holders: []browser.Page{{Name: "camofox", Title: "Camofox", Section: camofoxconfig.Key, Has: r.hasPage,
-		Evaluate: r.evaluatePage, State: c.state}}})
+		Evaluate: r.evaluatePage, State: c.state, Where: c.where}}})
+	cfg.Guard(camofoxconfig.URL, config.Guard{Check: checkAddress})
 	stores.OnRelease(func(ctx context.Context, session string) { r.release(ctx, session) })
 	return c
 }
@@ -99,6 +100,15 @@ func (c *Camofox) state(ctx context.Context, cfg *config.Config) (string, string
 		return browser.Silent, "", false
 	}
 	return browser.Ready, st.VNC, true
+}
+
+// where returns the Camofox server's address and how sessions select their Camofox user, for the browser registry.
+func (c *Camofox) where(cfg *config.Config) (string, string) {
+	s := c.r.scope(context.Background(), cfg, nil)
+	if s.url() == "" {
+		return "", ""
+	}
+	return s.url(), s.identityMode()
 }
 
 func (r *registrant) scope(ctx context.Context, cfg *config.Config, env *tools.Env) *scope {
@@ -1063,26 +1073,29 @@ func (c *Camofox) Status(ctx context.Context, cfg *config.Config) Status {
 	return st
 }
 
-// Setup saves the Camofox server URL and optional API key to the profile. The URL is checked with its ${NAME} references filled in,
-// and saved as written.
-func (c *Camofox) Setup(cfg *config.Config, address, key string) error {
+// Setup saves address as the profile's Camofox server once checkAddress accepts it. A blank address saves the local default.
+func (c *Camofox) Setup(cfg *config.Config, address string) error {
 	address = strings.TrimRight(strings.TrimSpace(address), "/")
 	if address == "" {
 		address = camofoxconfig.DefaultURL
 	}
-	read, _ := cfg.Expanded(address).(string)
-	if _, err := parse(strings.TrimRight(strings.TrimSpace(read), "/"), address); err != nil {
-		_, setting, _ := cfg.Setting(camofoxconfig.URL)
-		if unset := cfg.Unset(setting, address); unset != "" {
+	return cfg.Change(camofoxconfig.URL, address)
+}
+
+// checkAddress refuses a Camofox server address that is not a web address once its ${NAME} references are filled in. A blank address turns
+// the Camofox tools off.
+func checkAddress(cfg *config.Config, key string, value any) error {
+	written := strings.TrimSpace(cast.ToString(value))
+	if written == "" {
+		return nil
+	}
+	read, _ := cfg.Expanded(written).(string)
+	if _, err := parse(strings.TrimSpace(read), written); err != nil {
+		_, setting, _ := cfg.Setting(key)
+		if unset := cfg.Unset(setting, written); unset != "" {
 			return errors.New(err.Error() + " " + unset)
 		}
 		return err
-	}
-	if err := cfg.Set(camofoxconfig.URL, address); err != nil {
-		return err
-	}
-	if key = strings.TrimSpace(key); key != "" {
-		return cfg.Set(camofoxconfig.APIKey, key)
 	}
 	return nil
 }

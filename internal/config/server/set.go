@@ -26,6 +26,9 @@ func (s *service) Set(ctx context.Context, request *configv1.SetRequest) (*confi
 	key := request.GetKey()
 	// Save .env variables directly as scalar text.
 	if s.envKey(cfg, key) {
+		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
+			return nil, err
+		}
 		change, err := s.envStaged(cfg, key, request.GetValue())
 		if err != nil {
 			return nil, err
@@ -39,7 +42,7 @@ func (s *service) Set(ctx context.Context, request *configv1.SetRequest) (*confi
 		return &configv1.SetResponse{Note: strings.Join(strings.Fields(change.warning), " ")}, nil
 	}
 	g := s.writes(ctx, cfg, request.GetTag(), request.GetConsented())
-	writes, err := g.staged(key, request.GetValue())
+	writes, err := g.cleared(ctx, func() ([]*write, error) { return g.staged(key, request.GetValue()) })
 	if err != nil {
 		return nil, err
 	}
@@ -64,52 +67,26 @@ func (s *service) SetAll(ctx context.Context, request *configv1.SetAllRequest) (
 	if len(request.GetValues()) == 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "SetAll needs at least one key and value. Nothing was changed.")
 	}
-	l := lang.Of(ctx)
-	var writes []*write
 	var changes []envChange
-	given := map[string]string{}
-	twice := func(key, as string) error {
-		folded := strings.ToLower(key)
-		if earlier, seen := given[folded]; seen {
-			return connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("%s and %s name the same key. Nothing was changed. Give each key once.",
-				earlier, as))
-		}
-		given[folded] = as
-		return nil
+	g := s.writes(ctx, cfg, "", request.GetConsented())
+	stage := func() (writes []*write, err error) {
+		writes, changes, err = s.stagedAll(ctx, cfg, request)
+		return writes, err
 	}
-	for _, each := range request.GetValues() {
-		key := each.GetKey()
-		if s.envKey(cfg, key) {
-			change, err := s.envStaged(cfg, key, each.GetValue())
-			if err != nil {
-				return nil, err
-			}
-			if err := twice(change.name, key); err != nil {
-				return nil, err
-			}
-			changes = append(changes, change)
-			continue
-		}
-		g := s.writes(ctx, cfg, each.GetTag(), request.GetConsented())
-		staged, err := g.staged(key, each.GetValue())
-		if err != nil {
-			return nil, err
-		}
-		for _, w := range staged {
-			if err := twice(w.setting.Key, key); err != nil {
-				return nil, err
-			}
-		}
-		writes = append(writes, staged...)
-	}
-	if err := nested(writes); err != nil {
-		return nil, err
-	}
-	writes, err = joinedTables(cfg, writes)
+	writes, err := stage()
 	if err != nil {
 		return nil, err
 	}
-	// The variables are saved first, so a refused settings write puts every one back as it was.
+	if len(changes) > 0 || !g.free(writes) {
+		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
+			return nil, err
+		}
+		// Waiting for the user's /confirm can take minutes, so the values are resolved again from the profile's current state.
+		if writes, err = stage(); err != nil {
+			return nil, err
+		}
+	}
+	// The variables are saved first, so a refused settings write restores all of them.
 	for i, change := range changes {
 		if err := cfg.SaveEnv(change.name, change.value); err != nil {
 			return nil, restoreEnv(cfg, changes[:i], refusal(err, connect.CodeInvalidArgument))
@@ -129,8 +106,55 @@ func (s *service) SetAll(ctx context.Context, request *configv1.SetAllRequest) (
 			held = append(held, strings.Join(strings.Fields(change.warning), " "))
 		}
 	}
-	settings, saved := s.readBack(l, cfg, writes)
-	return &configv1.SetAllResponse{Note: joined(append(append(held, notes...), effect(l, saved))), Settings: settings}, nil
+	settings, saved := s.readBack(g.l, cfg, writes)
+	return &configv1.SetAllResponse{Note: joined(append(append(held, notes...), effect(g.l, saved))), Settings: settings}, nil
+}
+
+// stagedAll resolves the values in request to the settings writes and the .env changes that save them. It checks each of them and writes
+// nothing.
+func (s *service) stagedAll(ctx context.Context, cfg *config.Config, request *configv1.SetAllRequest) ([]*write, []envChange, error) {
+	var writes []*write
+	var changes []envChange
+	given := map[string]string{}
+	twice := func(key, as string) error {
+		folded := strings.ToLower(key)
+		if earlier, seen := given[folded]; seen {
+			return connect.NewError(connect.CodeInvalidArgument, fmt.Sprintf("%s and %s name the same key. Nothing was changed. Give each key once.",
+				earlier, as))
+		}
+		given[folded] = as
+		return nil
+	}
+	for _, each := range request.GetValues() {
+		key := each.GetKey()
+		if s.envKey(cfg, key) {
+			change, err := s.envStaged(cfg, key, each.GetValue())
+			if err != nil {
+				return nil, nil, err
+			}
+			if err := twice(change.name, key); err != nil {
+				return nil, nil, err
+			}
+			changes = append(changes, change)
+			continue
+		}
+		g := s.writes(ctx, cfg, each.GetTag(), request.GetConsented())
+		staged, err := g.staged(key, each.GetValue())
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, w := range staged {
+			if err := twice(w.setting.Key, key); err != nil {
+				return nil, nil, err
+			}
+		}
+		writes = append(writes, staged...)
+	}
+	if err := nested(writes); err != nil {
+		return nil, nil, err
+	}
+	writes, err := joinedTables(cfg, writes)
+	return writes, changes, err
 }
 
 // staged resolves key and value, single-line YAML, to the writes that save it, each checked and normalized but nothing written: one

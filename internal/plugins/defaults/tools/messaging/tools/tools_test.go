@@ -33,8 +33,12 @@ func (h *hosting) Targets(*config.Config) []runner.Target {
 
 func (h *hosting) Places(context.Context, string) []gateway.Place { return h.places }
 
-func (h *hosting) Post(_ context.Context, profile, session, aim, markdown string) (gateway.Posted, error) {
-	h.asked = append(h.asked, fmt.Sprintf("post %s %s %s %q", profile, session, aim, markdown))
+func (h *hosting) Post(_ context.Context, profile, session, aim, markdown string, mentions ...string) (gateway.Posted, error) {
+	asked := fmt.Sprintf("post %s %s %s %q", profile, session, aim, markdown)
+	if len(mentions) > 0 {
+		asked += " mentioning " + strings.Join(mentions, ", ")
+	}
+	h.asked = append(h.asked, asked)
 	return h.posted, h.fail
 }
 
@@ -102,6 +106,17 @@ func TestSendMessage(t *testing.T) {
 		into["target"] != "telegram:-100:7" {
 		t.Errorf("thread send result = %v", into)
 	}
+	// Mentions reach the host. Mentioning someone in an app without mentions returns an error that says how to send the message anyway.
+	call(map[string]any{"target": "telegram", "message": "hi", "mentions": []string{"Ann", "@bob", " "}})
+	if got := h.asked[len(h.asked)-1]; got != `post default s1 telegram "hi" mentioning Ann, @bob` {
+		t.Errorf("mentioning send asked %q", got)
+	}
+	h.fail, h.posted = gateway.ErrNoMentions, gateway.Posted{Place: gateway.Place{AppTitle: "Telegram"}}
+	if got := call(map[string]any{"target": "telegram", "message": "hi", "mentions": "Ann"}); got["error"] !=
+		"Send failed: Telegram has no mentions. Leave them out, or write the names in the message." {
+		t.Errorf("mention without mentions gave %v", got)
+	}
+	h.fail = nil
 	// Duplicate auto-delivery targets are skipped with an explanation.
 	h.posted = gateway.Posted{Place: h.places[0], Promised: true}
 	if skipped := call(map[string]any{"target": "telegram", "message": "the answer"}); skipped["success"] != true || skipped["skipped"] != true ||

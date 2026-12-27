@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -47,12 +46,14 @@ func (s Services) Voices(*config.Config) []Voice           { return s.Speakers }
 func (s Services) Recognizers(*config.Config) []Recognizer { return s.Recognizing }
 func (s Services) Engines(*config.Config) []Engine         { return s.Waking }
 
-// Chats provides active chat platforms and their preferred voice-message audio formats.
+// Chats provides active chat platforms, their preferred voice-message audio formats and their audio upload limits.
 type Chats interface {
 	// ChatApps returns configured chat platform options using session source names.
 	ChatApps(cfg *config.Config) []config.Option
 	// VoiceFormat returns the voice-message file extension (e.g. ogg, m4a, amr) for app, or empty if unsupported.
 	VoiceFormat(cfg *config.Config, app string) string
+	// AudioLimit returns the largest audio file in bytes app takes, or 0 when the app does not state a limit.
+	AudioLimit(cfg *config.Config, app string) int
 }
 
 type Registry struct {
@@ -189,32 +190,18 @@ func (r *Registry) CredentialEnv(cfg *config.Config) []string {
 	return names
 }
 
-// chatApps returns chat platform options for delivery profile settings, combining built-in and registered platforms.
+// chatApps returns the chat app options for the delivery profile settings: the registered chat apps, and a profile for every other app.
 func (s *Speech) chatApps() []config.Option {
-	options := []config.Option{{Value: "default", Title: "Other apps", About: "Chat apps without their own limit"}}
-	limits, titles, bubbles := platformLimits(), appTitles(), bubblePlatforms()
-	for _, name := range slices.Sorted(maps.Keys(limits)) {
-		if name != "default" {
-			options = append(options, config.Option{Value: name, Title: titles[name]})
-		}
-	}
-	for _, name := range slices.Sorted(maps.Keys(bubbles)) {
-		if _, limited := limits[name]; !limited {
-			options = append(options, config.Option{Value: name, Title: titles[name]})
-		}
-	}
+	options := []config.Option{{Value: everyApp, Title: "Other apps", About: "Chat apps without their own limit"}}
 	for _, registrant := range s.all() {
 		chats, ok := registrant.(Chats)
 		if !ok {
 			continue
 		}
 		for _, app := range chats.ChatApps(s.config) {
-			at := slices.IndexFunc(options, func(known config.Option) bool { return known.Value == app.Value })
-			if at < 0 {
+			if !slices.ContainsFunc(options, func(known config.Option) bool { return known.Value == app.Value }) {
 				options = append(options, app)
-				continue
 			}
-			options[at].Title, options[at].About = cmp.Or(app.Title, options[at].Title), cmp.Or(app.About, options[at].About)
 		}
 	}
 	return options
@@ -232,9 +219,6 @@ func (j *Job) noteFormat() string {
 				return format
 			}
 		}
-	}
-	if bubblePlatforms()[app] {
-		return "ogg"
 	}
 	return ""
 }

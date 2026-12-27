@@ -36,6 +36,11 @@ type Prompter struct {
 	Ask func(label string, secret bool) (string, bool)
 	// File asks for a file: the answer is the file's whole contents, or a path on the computer the flow runs on. Nil asks with Ask.
 	File func(label string) (string, bool)
+	// Choose asks for one of choices, or for a typed answer too when other is true, and returns the value of the choice or what was
+	// typed. Nil asks with Ask.
+	Choose func(label string, choices []Choice, other bool) (string, bool)
+	// Confirm asks the user to do what label says and to say when it is done, and returns false if canceled. Nil asks with Ask.
+	Confirm func(label string) bool
 	// Displays the verification URL and optional device code.
 	Show func(link, code string)
 	// Open asks for link to be opened in the user's browser now. Nil when nobody can open one, such as for a person in a chat.
@@ -47,6 +52,9 @@ type Prompter struct {
 	// goes to: the flow's own, found by what it is and never by the address it listens at, which another sign-in can hold too. Nil
 	// when nobody asks.
 	Opened func(back *Callback)
+	// Returning gets the Return that takes the browser's return in a flow that listens for it itself rather than through Listen or ListenOn.
+	// An address the user pastes, and a return the client relays, go there. Nil when nobody asks.
+	Returning func(back Return)
 	// Remote is true when the user's browser is on another computer than the flow and its return to a loopback address of the flow's
 	// computer reaches the flow only when the user pastes it, so the flow gives the steps for that.
 	Remote bool
@@ -91,6 +99,36 @@ func (p *Prompter) AskFile(label string) (string, bool) {
 		return p.File(label)
 	}
 	return p.Ask(label, false)
+}
+
+// Choice is one answer to a question the user picks from.
+type Choice struct {
+	// Value is the answer the choice stands for.
+	Value string
+	// Title and About describe the choice.
+	Title, About string
+}
+
+// Pick asks label with choices to pick from, and with a typed answer too when other is true. Without Choose it asks with Ask, and the
+// question itself then says what the user may type.
+func (p *Prompter) Pick(label string, choices []Choice, other bool) (string, bool) {
+	if p.Choose != nil {
+		return p.Choose(label, choices, other)
+	}
+	var names []string
+	for _, choice := range choices {
+		names = append(names, strs.Filled(choice.Value, choice.Title))
+	}
+	return p.Ask(label+" ("+strings.Join(names, ", ")+")", false)
+}
+
+// Done asks the user to do what label says and waits until they say it is done. It returns false if the flow is canceled meanwhile.
+func (p *Prompter) Done(label string) bool {
+	if p.Confirm != nil {
+		return p.Confirm(label)
+	}
+	_, ok := p.Ask(label, false)
+	return ok
 }
 
 // Keys is the folder under a profile's folder that holds the files sign-ins keep for its accounts, such as key files the user handed
@@ -175,6 +213,11 @@ type SignIn struct {
 	Key bool
 }
 
+// Called returns the name that starts the flow. This is the flow's name, or its type when it has no name, or its title when it has neither.
+func (s SignIn) Called() string {
+	return strs.Filled(strings.TrimSpace(s.Name), strings.TrimSpace(s.Type), strings.TrimSpace(s.Title))
+}
+
 // SignerIn is implemented by a credential source whose provider kind has sign-in flows.
 type SignerIn interface {
 	// SignIns returns the sign-in flows of the provider kind.
@@ -249,6 +292,19 @@ func (p *Prompter) OpenBrowser(link string) {
 		return
 	}
 	p.Say("Sent the link to open in your browser.")
+}
+
+// Return is where a flow takes the browser's return at the end of a browser sign-in: the callback Listen or ListenOn opens, or what a flow
+// that listens itself waits with.
+type Return interface {
+	// Path returns the path the browser comes back to, and an empty one before the flow knows it.
+	Path() string
+	// Expect makes state the state a return must carry to answer the flow, as the link that sends the browser away gives it.
+	Expect(state string)
+	// Returned takes query as the browser's return. It gives the page that answers the browser and whether the flow took the return.
+	Returned(query url.Values) (page string, took bool)
+	// Deliver takes the browser's final address, which the user pasted, and says why it was not used.
+	Deliver(pasted string) error
 }
 
 // Callback runs a temporary local HTTP server to receive OAuth redirect responses. The callback of a flow whose client relays the

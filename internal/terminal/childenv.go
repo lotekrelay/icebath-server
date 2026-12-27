@@ -158,7 +158,7 @@ func credentialNames(cfg *config.Config) []string {
 		}
 	}
 	for _, section := range cfg.Sections() {
-		if section.Parent == "" {
+		if section.Rooted() {
 			credentialsIn(cfg, cfg.Stored(section.Key), add)
 		}
 		for _, setting := range section.Settings {

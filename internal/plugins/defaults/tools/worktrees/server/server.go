@@ -227,7 +227,7 @@ func olderThan(days *float64) error {
 
 func record(r worktrees.TreeRecord) *worktreesv1.TreeRecord {
 	out := &worktreesv1.TreeRecord{Name: r.Name, Path: r.Path, Branch: r.Branch, AgeDays: r.AgeDays, Verdict: r.Verdict, Reason: r.Reason,
-		Untracked: r.Untracked}
+		Untracked: r.Untracked, Kind: r.Purpose.Kind, Owner: r.Purpose.Owner, Managed: r.Purpose.Managed}
 	if r.SizeMB != nil {
 		mb := int32(*r.SizeMB)
 		out.SizeMb = &mb
@@ -306,9 +306,10 @@ func decision(d *worktrees.Decision) *worktreesv1.Decision {
 	return out
 }
 
-// preserved reports whether a kept worktree is preserved for user changes rather than kanban or active-process locks.
+// preserved reports whether a kept worktree is preserved for user changes rather than left to the owner that manages it or held by
+// a process.
 func preserved(r worktrees.TreeRecord) bool {
-	return r.Verdict == "keep" && !strings.Contains(r.Reason, "kanban") && !strings.Contains(r.Reason, "in use")
+	return r.Verdict == "keep" && !r.Purpose.Managed && !strings.Contains(r.Reason, "in use")
 }
 
 // Prune reclaims safe worktrees and merged branches after deepening shallow clones, running to completion once started.

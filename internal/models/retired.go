@@ -86,7 +86,7 @@ func (m *Models) Retired(ctx context.Context, cfg *config.Config, refresh bool) 
 			continue
 		}
 		spec := m.Spec(route)
-		if instance.Own || route.Local || spec.Local || spec.Mode == provider.ModeACP || route.Mode == provider.ModeACP {
+		if instance.Own || route.Local || spec.Local || m.providers.Traits(spec.Mode).Agent || m.providers.Traits(route.Mode).Agent {
 			continue
 		}
 		label := instance.Label()

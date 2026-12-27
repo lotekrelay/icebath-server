@@ -203,7 +203,7 @@ func declare() []field {
 		Domain: &config.Domain{
 			Domain:  "mcp",
 			Service: mcpv1connect.McpServiceName,
-			RPCs:    []string{"List", "Get", "Save", "Login", "Callback", "CancelLogin", "Logout", "SaveBearer", "SaveKey"},
+			RPCs:    []string{"List", "Get", "Save", "SaveBearer", "SaveKey"},
 			Label:   "MCP servers",
 		}})
 	add(either, "",

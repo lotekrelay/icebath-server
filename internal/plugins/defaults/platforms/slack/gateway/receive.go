@@ -965,9 +965,9 @@ type commandMenu struct {
 	offer offer
 }
 
-// Menu records the gateway's command menu: its names and aliases, and what the app manifest offers for it with the commands the
-// profile keeps under /icebath, the same inputs ManifestFor reads. A change of that setting reconnects Slack, so the connection holds
-// it from here on.
+// Menu records the gateway's command menu: its names and aliases, and what the app manifest offers for it with the commands the profile
+// keeps under /icebath, the same inputs manifestFor reads. Slack reconnects when that setting changes, so a connection can keep the menu it
+// recorded.
 func (a *app) Menu(_ context.Context, commands []gateway.Command) error {
 	known, steers := map[string]bool{}, map[string]bool{}
 	for _, command := range commands {

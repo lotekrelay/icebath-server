@@ -5,7 +5,8 @@ package icebath.plugins.egress.v1;
 import "icebath/options/v1/options.proto";
 
 // Manages the iron-proxy TLS-intercepting egress firewall that substitutes placeholder tokens for real provider API keys. The slash
-// command /egress runs the same actions.
+// command /egress runs the same actions. RunnerService.Control starts, stops and restarts a profile's proxy as the unit "proxy" in the
+// service "key-proxy", and RunnerService.Services shows its state.
 service EgressService {
   // Returns proxy configuration, binary details, process state, token mappings, uncovered providers and the warnings a client shows
   // before it asks for a token rotation.
@@ -15,32 +16,11 @@ service EgressService {
   }
   // Enables or disables egress key hiding (bootstrapping and starting or stopping the proxy), streaming progress lines and the final state.
   rpc Turn(TurnRequest) returns (stream TurnEvent);
-  // Starts the egress proxy with its saved configuration once the start checks pass: Hide is on and the credential source can provide
-  // the keys. It may download the iron-proxy program first when proxy.auto_install is on.
-  rpc Start(StartRequest) returns (StartResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Stops the running egress proxy. A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Stop(StopRequest) returns (StopResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Stops the running proxy and starts it again with its saved configuration, so it reads changed API keys. The checks Start runs
-  // apply too. A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Restart(RestartRequest) returns (RestartResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Reloads proxy rules from proxy.yaml without dropping active connections. New or changed API keys need Restart instead.
+  // Reloads proxy rules from proxy.yaml without dropping active connections. New or changed API keys need a proxy restart
+  // instead.
   rpc Reload(ReloadRequest) returns (ReloadResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
-  }
-  // Returns the plain-text status report /egress shows.
-  rpc Text(TextRequest) returns (TextResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
 
@@ -78,7 +58,8 @@ message StatusResponse {
   // Proxy process ID (0 if not running) and whether it is listening.
   int32 pid = 7;
   bool listening = 8;
-  // Credential source as written in settings: "env", "bitwarden", or a ${NAME} reference.
+  // Where the proxy reads the real keys, copied from settings: "env" for the environment, a secret store's name from
+  // SecretService.Sources, or a ${NAME} reference.
   string credential_source = 9;
   // True when Docker sandboxes refuse to start until the proxy is ready.
   bool enforce = 10;
@@ -102,13 +83,13 @@ message TurnRequest {
   bool again = 3;
   // Override tunnel port. 0 keeps the configured setting.
   int32 tunnel_port = 4;
-  // Switch credential source to Bitwarden (from_bitwarden) or back to environment variables (no_bitwarden).
-  bool from_bitwarden = 5;
-  bool no_bitwarden = 6;
+  // Read the real keys from "env", the environment, or from the secret store that SecretService.Sources lists under this name. Empty
+  // keeps the source from settings.
+  string credential_source = 5;
   // Rotate tokens for all providers (requires restarting active sandboxes). Read StatusResponse.rotate_warning before asking for it.
-  bool rotate = 7;
+  bool rotate = 6;
   // Complete setup without starting the proxy.
-  bool stopped = 8;
+  bool stopped = 7;
 }
 
 // What a progress log line is: a step, an outcome, or a detail.
@@ -164,66 +145,9 @@ message TurnEvent {
   }
 }
 
-message StartRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-}
-
-message StartResponse {
-  // The running proxy's process ID and port, and whether it listens.
-  int32 pid = 1;
-  int32 port = 2;
-  bool listening = 3;
-  // Refusal reason and remediation hint when startup is blocked.
-  string refusal = 4;
-  string hint = 5;
-  // Credential source diagnostic notes collected before startup.
-  repeated string notes = 6;
-}
-
-message StopRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 2;
-}
-
-message StopResponse {
-  // True if a running proxy was stopped.
-  bool stopped = 1;
-}
-
-message RestartRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 2;
-}
-
-message RestartResponse {
-  // True if a running proxy was stopped first.
-  bool stopped = 1;
-  // How the start went, with its refusal and hint when the start checks blocked it.
-  StartResponse started = 2;
-}
-
 message ReloadRequest {
   // Target profile name, the active profile when empty.
   string profile = 1;
 }
 
 message ReloadResponse {}
-
-message TextRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-  // Show the stand-in tokens whole instead of masked.
-  bool show_tokens = 2;
-}
-
-message TextResponse {
-  // The report, plain text in lines.
-  string text = 1;
-}

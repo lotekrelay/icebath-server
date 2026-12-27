@@ -236,8 +236,9 @@ const signInsKept = 8
 
 // signIn records a cached op whoami result and its timestamp.
 type signIn struct {
-	ok bool
-	at time.Time
+	who string
+	ok  bool
+	at  time.Time
 }
 
 // signInKey fingerprints the inputs for an op whoami call without an explicit token argument.
@@ -250,26 +251,27 @@ func signInKey(op, account string, env map[string]string) string {
 	return secrets.Fingerprint(strings.Join(parts, "\x00"))
 }
 
-// signedIn reports whether op is authenticated with the given account or environment, caching results for signInFor unless fresh is true.
-func (s *Store) signedIn(ctx context.Context, op, account string, env map[string]string, fresh bool) bool {
+// signedIn returns who op is signed in as with the given account or environment, or false when it is signed out, caching results for
+// signInFor unless fresh is true.
+func (s *Store) signedIn(ctx context.Context, op, account string, env map[string]string, fresh bool) (string, bool) {
 	key := signInKey(op, account, env)
 	s.mu.Lock()
 	held, ok := s.signIns[key]
 	generation := s.forgotten
 	s.mu.Unlock()
 	if !fresh && ok && time.Since(held.at) < signInFor {
-		return held.ok
+		return held.who, held.ok
 	}
-	_, ok = Whoami(ctx, op, account, "", env)
+	who, ok := Whoami(ctx, op, account, "", env)
 	// Do not cache results from canceled contexts.
 	if ctx.Err() != nil {
-		return ok
+		return who, ok
 	}
 	now := time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if generation != s.forgotten {
-		return ok
+		return who, ok
 	}
 	if s.signIns == nil {
 		s.signIns = map[string]signIn{}
@@ -278,8 +280,8 @@ func (s *Store) signedIn(ctx context.Context, op, account string, env map[string
 	if len(s.signIns) >= signInsKept {
 		clear(s.signIns)
 	}
-	s.signIns[key] = signIn{ok: ok, at: now}
-	return ok
+	s.signIns[key] = signIn{who: who, ok: ok, at: now}
+	return who, ok
 }
 
 // Forget clears cached sign-in checks.

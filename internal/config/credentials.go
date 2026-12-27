@@ -1,6 +1,8 @@
 package config
 
 import (
+	"cmp"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -67,6 +69,10 @@ type CredentialFile struct {
 	// Mountable lets a skill that lists the file among its credential files mount it into its sandbox, for a file only that skill's own
 	// scripts write and read. File tools still never read it.
 	Mountable bool
+	// KeysFor makes the file the plugin's own keys file beside .env, with NAME=value lines. Its value is the variable that the file is
+	// there to supply. While the environment and .env both leave that variable unset, the file's variables fill in what both leave unset.
+	// Such a file is named .<name>.env, and the command approvals guard it like .env.
+	KeysFor string
 }
 
 // Sections returns no sections, because a credentials declaration adds no settings.
@@ -112,7 +118,7 @@ func (c *Config) CredentialNames() []string {
 }
 
 // CredentialFiles returns the credential files plugins declare, in registration order. A path declared twice is mountable when any
-// declaration says so.
+// declaration makes it mountable. It is a keys file for the first variable that a declaration gives in KeysFor.
 func (c *Config) CredentialFiles() []CredentialFile {
 	var out []CredentialFile
 	for _, held := range c.credentials() {
@@ -123,9 +129,33 @@ func (c *Config) CredentialFiles() []CredentialFile {
 			}
 			if i := slices.IndexFunc(out, func(kept CredentialFile) bool { return kept.Path == file.Path }); i >= 0 {
 				out[i].Mountable = out[i].Mountable || file.Mountable
+				out[i].KeysFor = cmp.Or(out[i].KeysFor, file.KeysFor)
 				continue
 			}
 			out = append(out, file)
+		}
+	}
+	return out
+}
+
+// KeysFile is a keys file a plugin declares beside a profile's .env (CredentialFile.KeysFor).
+type KeysFile struct {
+	// Path is where the file sits on this computer, whether or not it exists.
+	Path string
+	// For is the variable that the file is there to supply.
+	For string
+}
+
+// KeysFiles returns the keys files plugins declare in the folder of c's profile, in registration order, or none without a profile.
+func (c *Config) KeysFiles() []KeysFile {
+	env := c.EnvPath()
+	if env == "" {
+		return nil
+	}
+	var out []KeysFile
+	for _, file := range c.CredentialFiles() {
+		if file.KeysFor != "" {
+			out = append(out, KeysFile{Path: filepath.Join(filepath.Dir(env), filepath.FromSlash(file.Path)), For: file.KeysFor})
 		}
 	}
 	return out

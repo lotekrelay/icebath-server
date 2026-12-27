@@ -30,12 +30,13 @@ func naturalEnd(text string) bool {
 	return strings.HasSuffix(text, "```") || strings.ContainsRune(naturalClosers, last) || last >= 0x1F300
 }
 
-// cutAsStop reports whether a chat completions reply with stop finish reason was actually truncated at the output limit.
+// cutAsStop reports whether a reply with stop finish reason was actually truncated at the output limit, on an API format with providers
+// that may report it as stop.
 // A reply that hit max output tokens was truncated, and the route remembers that its provider reports truncation as stop.
 // On such a route, a post-tool-result reply without tool calls is also treated as truncated if it is long, multi-word, and lacks closing punctuation.
 func (a *Agent) cutAsStop(ctx context.Context, settings *config.Config, route provider.Route, response *provider.Response, asked int,
 	history []*sessionsv1.Message) bool {
-	if response.FinishReason != "stop" || route.Mode != provider.ModeChatCompletions || len(response.Message.GetToolCalls()) > 0 {
+	if response.FinishReason != "stop" || !a.transports.Format(route).CutAsStop || len(response.Message.GetToolCalls()) > 0 {
 		return false
 	}
 	if asked > 0 && response.Usage != nil && response.Usage.Output >= int64(asked) {

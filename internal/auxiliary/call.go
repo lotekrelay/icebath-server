@@ -139,7 +139,8 @@ func (c *Client) attempt(ctx context.Context, task Task, s settings, next candid
 	}
 	// Track whether tools were already known unsupported so we can detect if the transport strips them mid-call.
 	refused := len(request.Tools) > 0 && c.refusesTools(next.route)
-	fields := provider.ReasoningFieldsOf(next.route.Mode)
+	format := c.Transports.Described(next.route.Mode)
+	fields := format.ReasoningFields()
 	call := &provider.Request{
 		Model:       model,
 		Messages:    request.Messages,
@@ -162,7 +163,7 @@ func (c *Client) attempt(ctx context.Context, task Task, s settings, next candid
 	// Apply the configured speed tier unless the request already specifies a tier field.
 	if !provider.NamesTier(call.Extra) {
 		if tier, err := provider.Tier(s.speed); err == nil && provider.StaticTier(tier) {
-			maps.Copy(call.Extra, provider.TierFields(facts, next.route.Mode, tier))
+			maps.Copy(call.Extra, provider.TierFields(facts, format.Traits, tier))
 		}
 	}
 	// Fall back to the profile or model reasoning effort when neither task nor request specifies one.
@@ -171,7 +172,7 @@ func (c *Client) attempt(ctx context.Context, task Task, s settings, next candid
 			call.Reasoning.Effort = effort
 		}
 	}
-	if forwards(task, spec, next.route, c.Providers) {
+	if forwards(task, spec, next.route, c.Providers, c.Transports) {
 		call.MaxTokens = request.MaxTokens
 	}
 	if call.Format != nil && (slices.Contains(spec.UnsupportedResponseFormats, "json_schema") || facts.Structured == provider.No) {
@@ -431,11 +432,9 @@ func sleep(ctx context.Context, d time.Duration) error {
 
 // forwards reports whether MaxTokens should be sent on this route: the task caps its output, the kind asks for it, or the route speaks,
 // or a registered kind declares its address to require, a format whose requests always carry an output cap.
-func forwards(task Task, spec provider.Spec, route provider.Route, kinds *provider.Registry) bool {
-	capped := func(mode provider.APIMode) bool {
-		return mode == provider.ModeAnthropicMessages || mode == provider.ModeGeminiNative
-	}
-	return task.Capped || spec.ForwardMaxTokens || capped(route.Mode) || kinds != nil && capped(kinds.Claim(route.BaseURL).Mode)
+func forwards(task Task, spec provider.Spec, route provider.Route, kinds *provider.Registry, transports *transport.Registry) bool {
+	return task.Capped || spec.ForwardMaxTokens || transports.Described(route.Mode).Capped ||
+		kinds != nil && transports.Described(kinds.Claim(route.BaseURL).Mode).Capped
 }
 
 // transientError reports whether err is a temporary failure worth retrying on the same route.

@@ -40,11 +40,11 @@ const (
 )
 
 // speedFields returns API request fields for tier, or nil for normal speed or unsupported/refused models.
-func speedFields(tier string, facts provider.Facts, mode provider.APIMode) map[string]any {
+func (a *Agent) speedFields(tier string, facts provider.Facts, mode provider.APIMode) map[string]any {
 	if tier == "" {
 		return nil
 	}
-	return provider.TierFields(facts, mode, tier)
+	return provider.TierFields(facts, a.transports.Described(mode).Traits, tier)
 }
 
 // withSpeed replaces existing tier fields in extra with speed.
@@ -117,7 +117,7 @@ func (a *Agent) requestFields(r *run, settings *config.Config, route provider.Ro
 			return extra
 		}
 	}
-	if fields := speedFields(a.asking(r, settings), facts, route.Mode); len(fields) > 0 {
+	if fields := a.speedFields(a.asking(r, settings), facts, route.Mode); len(fields) > 0 {
 		return withSpeed(facts, extra, fields)
 	}
 	return extra
@@ -239,7 +239,7 @@ func (a *Agent) speedOf(r *run) (string, string) {
 func (a *Agent) speedOn(ctx context.Context, settings *config.Config, route provider.Route, err error) (string, string) {
 	tier := speedTier(settings)
 	asked := windowed(tier)
-	if err != nil || len(speedFields(asked, a.facts(ctx, settings, route), route.Mode)) == 0 {
+	if err != nil || len(a.speedFields(asked, a.facts(ctx, settings, route), route.Mode)) == 0 {
 		return provider.TierWord(tier), ""
 	}
 	return provider.TierWord(tier), asked
@@ -382,7 +382,7 @@ func (a *Agent) SpeedNow(id string) (string, error) {
 			"again.", cmp.Or(a.providerTitle(settings, route.Provider), "The provider"), route.Model, refused.At.Local().Format("15:04"))
 	case speed != provider.SpeedNormal && tier == "":
 		text += " Its model " + route.Model + " does not have a faster tier, so requests go at normal speed."
-	case speed == provider.SpeedNormal && slices.Contains(facts.Tiers(), "priority") && !facts.TierRefused(route.Mode, "priority"):
+	case speed == provider.SpeedNormal && slices.Contains(facts.Tiers(), "priority") && !facts.TierRefused(a.transports.Described(route.Mode).Traits, "priority"):
 		text += " Its model has fast mode: /fast fast turns it on for every request, /fast auto for a while after each message."
 	}
 	if until := at.speed.window.Until(now); tier != "" && !until.IsZero() {
@@ -401,7 +401,7 @@ func (a *Agent) offers(r *run, speed string) bool {
 	}
 	settings := a.settings(r)
 	_, route, err := a.currentBy(r, a.viewing(r))
-	return err == nil && len(speedFields(windowed(tier), a.facts(a.ctx, settings, route), route.Mode)) > 0
+	return err == nil && len(a.speedFields(windowed(tier), a.facts(a.ctx, settings, route), route.Mode)) > 0
 }
 
 // respeed closes the fast window if settings no longer use a bounded speed tier.

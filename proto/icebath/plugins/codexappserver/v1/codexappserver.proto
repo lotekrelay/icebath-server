@@ -5,11 +5,13 @@ package icebath.plugins.codexappserver.v1;
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
-// Runs a profile's providers through the Codex program instead of icebath's own agent, and manages that program: its install, its own
-// account, and the plugins and MCP servers set up in it. The slash command /codex runs the same actions.
+// Runs a profile's providers through the Codex program instead of icebath's own agent, and shows that program: its version, its own
+// account, and the plugins and MCP servers set up in it. PackageService.Install installs or updates the program as "codex", and
+// SignInService signs in Codex's own account as the subject "codex" with the kind "program". The slash command /codex runs the same
+// actions.
 service CodexAppService {
   // Returns Codex app server status, binary info, provider routing, and live session servers. It inspects the binary only when look is
-  // true.
+  // true, and reads the account only when account is true.
   rpc Status(StatusRequest) returns (StatusResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -17,27 +19,6 @@ service CodexAppService {
   // Switches a profile or session provider between the Codex app server backend and its native request format.
   // A request sent again with the same request_id gets the first answer and does nothing twice.
   rpc Use(UseRequest) returns (UseResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Installs or updates Codex to the pinned release via the package manager.
-  rpc Install(InstallRequest) returns (InstallResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Reads the active account from Codex's own authentication state.
-  rpc Account(AccountRequest) returns (AccountResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Starts a Codex native sign-in flow and returns the login URL and optional device code.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc SignIn(SignInRequest) returns (SignInResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Signs out of Codex's native authentication.
-  rpc SignOut(SignOutRequest) returns (SignOutResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -53,6 +34,8 @@ message StatusRequest {
   string profile = 1;
   // Inspect the Codex binary and run it to check its version.
   bool look = 2;
+  // Read Codex's own account from Codex, which starts the program.
+  bool account = 3;
 }
 
 message StatusResponse {
@@ -75,6 +58,10 @@ message StatusResponse {
   string least = 9;
   // Summary of MCP servers and plugins passed to Codex threads, set when look is true.
   Handover handover = 10;
+  // Codex's own account, set when account is true and Codex could be asked.
+  Account account = 11;
+  // Why the account could not be read, empty on success and when account is false.
+  string account_problem = 12;
 }
 
 // Profile provider routing status.
@@ -169,23 +156,8 @@ message KeptServer {
   string reason = 2;
 }
 
-message InstallRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-}
-
-message InstallResponse {
-  // Path and version of the installed Codex program.
-  string program = 1;
-  string version = 2;
-}
-
-message AccountRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-}
-
-message AccountResponse {
+// Codex's own account, from Codex's own authentication state.
+message Account {
   // True when Codex is signed in, or when its configured provider does not ask for an OpenAI login (kind is then empty).
   bool signed = 1;
   // How Codex is signed in: "chatgpt", "apiKey", "amazonBedrock" or "gcp", or another kind a newer Codex reports. Empty when signed is
@@ -212,29 +184,6 @@ message Limit {
   // Next window reset timestamp, unset when unknown.
   google.protobuf.Timestamp resets = 3;
 }
-
-message SignInRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-  // Use device code flow instead of a local browser flow.
-  bool device = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
-}
-
-message SignInResponse {
-  // Login URL and optional device verification code.
-  string url = 1;
-  string code = 2;
-}
-
-message SignOutRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-}
-
-message SignOutResponse {}
 
 message ExtrasRequest {
   // Target profile name, the active profile when empty.

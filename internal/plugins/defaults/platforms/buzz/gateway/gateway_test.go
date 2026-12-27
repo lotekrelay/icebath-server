@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -93,6 +94,8 @@ type fake struct {
 	queued map[string][]map[string]any
 	// Mention name that triggers a single "not a current channel member" CLI error.
 	unknown string
+	// Channels where Buzz gives out neither members nor messages.
+	shut map[string]bool
 }
 
 func (f *fake) run(_ *account, _ context.Context, args []string, input *string) (ran, error) {
@@ -108,6 +111,8 @@ func (f *fake) run(_ *account, _ context.Context, args []string, input *string) 
 		return ran{out: string(data)}, nil
 	}
 	switch {
+	case (strings.HasPrefix(line, "channels members --channel ") || strings.HasPrefix(line, "messages get --channel ")) && f.shut[args[3]]:
+		return ran{code: 1, err: `{"error":"forbidden","message":"the relay refused the request"}`}, nil
 	case line == "users get":
 		return list(map[string]any{"pubkey": botPub, "display_name": "Ice"})
 	case line == "users get --pubkey "+ada:
@@ -422,5 +427,38 @@ func TestBuzzProgramGetsWhatCommandsGoWithout(t *testing.T) {
 	a.approval = `["auth","owner","conditions","signature"]`
 	if got := a.environ()["BUZZ_AUTH_TAG"]; got != a.approval {
 		t.Errorf("BUZZ_AUTH_TAG = %q, want %q", got, a.approval)
+	}
+}
+
+// TestBuzzMentionee verifies that a member of the channel is found by public key in either form and by display name, that a stranger's key
+// and a name two members share find nobody, and that a channel Buzz refuses to list is an error unless the member wrote there.
+func TestBuzzMentionee(t *testing.T) {
+	program := &fake{queued: map[string][]map[string]any{}, shut: map[string]bool{"c3": true}}
+	a, _ := connected(t, program, map[string]any{buzzconfig.RelayURL: "https://relay.example.com", buzzconfig.PrivateKey: botKey,
+		buzzconfig.Transport: buzzconfig.TransportPoll, buzzconfig.PollInterval: time.Second})
+	chat := gateway.Chat{ID: "c1", Kind: gateway.Group}
+	for who, want := range map[string]string{ada: ada, strings.ToUpper(ada): ada, npub(bob): bob, "@Ada": ada, " bob stone ": bob, "Bob": "",
+		"Cy": "", strings.Repeat("c", 64): ""} {
+		if person, err := a.Mentionee(t.Context(), chat, who); err != nil || person.ID != want {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q", who, person, err, want)
+		}
+	}
+	a.mu.Lock()
+	a.people[bob] = label{name: "Ada", at: time.Now()}
+	a.mu.Unlock()
+	if person, err := a.Mentionee(t.Context(), chat, "Ada"); err != nil || person.ID != "" {
+		t.Errorf("Mentionee for a name two members share = %+v, %v, want nobody and no error", person, err)
+	}
+
+	shut := gateway.Chat{ID: "c3", Kind: gateway.Group}
+	person, err := a.Mentionee(t.Context(), shut, "Ada")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+		t.Errorf("Mentionee in a channel Buzz does not list = %+v, %v, want the refusal", person, err)
+	}
+	a.mu.Lock()
+	a.rosters["c3"] = roster{keys: []string{ada}, at: time.Now()}
+	a.mu.Unlock()
+	if person, err := a.Mentionee(t.Context(), shut, ada); err != nil || person.ID != ada {
+		t.Errorf("Mentionee for a member seen before = %+v, %v, want Ada", person, err)
 	}
 }

@@ -118,19 +118,13 @@ func (p *prepared) target(stream bool) (string, []byte, error) {
 		delete(body, "stream")
 	}
 	// Fall back to the provider spec base URL when the route omits it.
-	base := cmp.Or(normalized(p.route.BaseURL), normalized(p.spec.BaseURL))
-	target, err := url.Parse(base)
-	if err != nil || target.Scheme == "" || target.Host == "" {
+	address, err := messagesAddress(cmp.Or(normalized(p.route.BaseURL), normalized(p.spec.BaseURL)),
+		cmp.Or(p.hosted.MessagesAPIVersion, p.spec.MessagesAPIVersion))
+	if err != nil {
 		return "", nil, fmt.Errorf("Base URL %q must include scheme and host, such as https://host.", cmp.Or(p.route.BaseURL, p.spec.BaseURL))
 	}
-	target.Path = strings.TrimRight(target.Path, "/") + "/v1/messages"
-	if version := cmp.Or(p.hosted.MessagesAPIVersion, p.spec.MessagesAPIVersion); version != "" && !strings.Contains(base, "api-version") {
-		query := target.Query()
-		query.Set("api-version", version)
-		target.RawQuery = query.Encode()
-	}
 	data, err := json.Marshal(body)
-	return target.String(), data, err
+	return address, data, err
 }
 
 // vertexTarget parses the origin, project, and region (defaulting to global) from a Vertex AI base URL.

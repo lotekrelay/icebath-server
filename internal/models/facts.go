@@ -335,8 +335,8 @@ func listedReasoning(item map[string]any, reasoning *provider.Reasoning) {
 	}
 }
 
-// Dev parses a models.dev entry into provider.Facts.
-func Dev(id string, entry map[string]any) provider.Facts {
+// Dev parses a models.dev entry into provider.Facts. The apis function returns the API format for an AI SDK package.
+func Dev(id string, entry map[string]any, apis func(name string) provider.APIMode) provider.Facts {
 	facts := provider.Facts{ID: id, Title: text(entry["name"]), Canonical: text(entry["canonical_model_id"]), Window: limit(entry, "context"),
 		MaxInput: limit(entry, "input"), MaxOutput: limit(entry, "output")}
 	if modalities, ok := entry["modalities"].(map[string]any); ok {
@@ -344,7 +344,7 @@ func Dev(id string, entry map[string]any) provider.Facts {
 	}
 	facts.Kind = outputKind(text(entry["type"]), &facts)
 	if served, ok := entry["provider"].(map[string]any); ok {
-		if api := provider.APIOfPackage(text(served["npm"])); api != "" {
+		if api := apis(text(served["npm"])); api != "" {
 			facts.APIs = []provider.APIMode{api}
 		}
 	}

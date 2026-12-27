@@ -9,6 +9,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/monitoring"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/security"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/server"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/signin"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/status"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/tools"
 )
@@ -26,7 +27,8 @@ func Register(registries *plugins.Registries) {
 	api.Register(registries.API, calls)
 	registerPeers(registries.Peers, calls)
 	server.Register(registries.Server, registries.Config, calls)
-	registerSlash(registries.Slash, registries.Config, calls)
+	signin.Register(registries.SignIn, calls)
+	registerSlash(registries.Slash, registries.Config, calls, registries.SignIn.Host())
 	doctor.Register(registries.Doctor, calls)
 	status.Register(registries.Status, calls)
 	security.Register(registries.Security)

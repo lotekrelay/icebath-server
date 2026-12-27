@@ -3,7 +3,9 @@ package server
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"os/exec"
@@ -12,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/proto"
 
 	"github.com/lotekrelay/icebath/v2/internal/client"
 	"github.com/lotekrelay/icebath/v2/internal/config"
@@ -39,6 +43,12 @@ func TestTheProgramsAreKeptToTheUser(t *testing.T) {
 	}
 	if got := (&service{}).Guards(); !maps.Equal(got, want) {
 		t.Fatalf("Guards() = %v, want %v", got, want)
+	}
+	demands := map[string]string{
+		packagesv1connect.PackageServiceVerifyProcedure: server.CanLower,
+	}
+	if got := (&service{}).Demands(); !maps.Equal(got, demands) {
+		t.Fatalf("Demands() = %v, want %v", got, demands)
 	}
 	ran := 0
 	repair := Held(func(context.Context) (string, error) {
@@ -303,5 +313,70 @@ func TestActionsFollowTheProgramsState(t *testing.T) {
 	if note := Note(packages.Program{Name: "git", Standing: packages.FromSystem, Lacking: lacking}); note !=
 		"This computer does not have git, and icebath does not install its own copy. "+lacking {
 		t.Errorf("Note(git this computer lacks) = %q, want how to install it", note)
+	}
+}
+
+// installs sends an Install request with the request ID id through service and returns every event from its stream.
+func installs(t *testing.T, service packagesv1connect.PackageServiceClient, id string) []*packagesv1.Event {
+	t.Helper()
+	stream, err := service.Install(t.Context(), &packagesv1.InstallRequest{Names: []string{"no-such-program"}, RequestId: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	var events []*packagesv1.Event
+	for {
+		event, err := stream.Receive()
+		if errors.Is(err, io.EOF) {
+			return events
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		events = append(events, event)
+	}
+}
+
+// TestInstallSentAgainEndsAsTheFirst verifies that PackageService.Install answers a repeated request ID with only the first request's final
+// event, and runs nothing. It also verifies that a request with another request ID, or without an ID, runs again.
+func TestInstallSentAgainEndsAsTheFirst(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv(packages.RuntimeDirEnv, filepath.Join(dir, "runtime"))
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	t.Cleanup(func() { cfg.Close() })
+	p := packages.New(cfg)
+	srv := server.New(cfg)
+	Register(srv, cfg, p)
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(cfg.ProfileDir("default"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	service := packagesv1connect.NewPackageServiceClient(client.InProcess(srv.Services, client.NewIdentity("default")))
+	first := installs(t, service, "request-a")
+	if len(first) != 2 || first[0].GetLine() == nil || first[1].GetDone() == nil {
+		t.Fatalf("the first request sent %v, want a line and how it ended", first)
+	}
+	again := installs(t, service, "request-a")
+	if len(again) != 1 || !proto.Equal(again[0], first[1]) {
+		t.Errorf("the request sent again with its request ID got %v, want the first one's final event %v alone", again, first[1])
+	}
+	if runs := len(p.History(cfg)); runs != 1 {
+		t.Fatalf("the request sent again left %d runs, want the first one's alone", runs)
+	}
+	for i, id := range []string{"request-b", ""} {
+		if got := installs(t, service, id); len(got) != 2 {
+			t.Errorf("the request with request ID %q got %v, want it run again", id, got)
+		}
+		if runs := len(p.History(cfg)); runs != i+2 {
+			t.Errorf("after the request with request ID %q there are %d runs, want %d", id, runs, i+2)
+		}
 	}
 }

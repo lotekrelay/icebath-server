@@ -311,3 +311,38 @@ func TestShapeMediaTypes(t *testing.T) {
 		t.Error("a file over the 100 MB document limit was accepted")
 	}
 }
+
+// TestWhatsAppMaterial verifies the WhatsApp Business number's setup material: the callback address behind the public address in the
+// answers, the step that makes up a verification token only while none is set, a list with at most 30 commands and the names WhatsApp
+// takes, the commands it leaves out with the reason, and none of the profile's tokens.
+func TestWhatsAppMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, Register, cloudconfig.Register, map[string]any{cloudconfig.AccessToken: "hidden-token",
+		cloudconfig.AppSecret: "hidden-secret", cloudconfig.WebhookListen: "127.0.0.1:8646"},
+		append(gatewaytest.Commands("no spaces", strings.Repeat("long", 10)), gatewaytest.Numbered(35)...)...)
+	made := setup.Made("whatsapp_cloud", map[string]string{gateway.PublicAddress: "https://bot.example.com"})
+	at := "https://bot.example.com" + cloudconfig.DefaultPath
+	if len(made.Files) > 0 || !gatewaytest.Said(made, "Set Callback URL to "+at+" and Verify token") ||
+		!gatewaytest.Said(made, "Forward requests for "+at+" to http://127.0.0.1:8646"+cloudconfig.DefaultPath) ||
+		!gatewaytest.Said(made, "Choose a long random word as Verification token") {
+		t.Errorf("material = %+v, want the callback address, its forwarding target and the token to make up", made)
+	}
+	if len(made.Commands) != mostCommands || made.Commands[0].Name != "cmd001" || made.Commands[0].Usage != "[word]" {
+		t.Errorf("%d commands starting with %+v, want 30 starting with cmd001", len(made.Commands), made.Commands[:min(1, len(made.Commands))])
+	}
+	for name, left := range map[string]bool{"no spaces": true, strings.Repeat("long", 10): true, "cmd030": false, "cmd031": true} {
+		if why := gatewaytest.LeftOut(made, name); (why != "") != left || left && !strings.Contains(why, "at most 30 commands") {
+			t.Errorf("%s is left out because %q, want it left out %t", name, why, left)
+		}
+	}
+	setup.Set(cloudconfig.VerifyToken, "hidden-word")
+	again := setup.Made("whatsapp_cloud", nil)
+	if gatewaytest.Said(again, "Choose a long random word") || !gatewaytest.Said(again, "your public HTTPS address followed by "+cloudconfig.DefaultPath) {
+		t.Errorf("steps with a verification token and no address = %q, want how the address ends without a token to make up", again.Steps)
+	}
+	for _, made := range []gateway.Prepared{made, again} {
+		gatewaytest.Secretless(t, made, "hidden-token", "hidden-secret", "hidden-word")
+	}
+	if why := setup.Refused("whatsapp_cloud", map[string]string{gateway.PublicAddress: "bot.example.com"}); !strings.Contains(why, "https://") {
+		t.Errorf("an address without https:// is refused with %q, want what it starts with", why)
+	}
+}

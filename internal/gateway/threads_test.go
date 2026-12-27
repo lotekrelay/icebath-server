@@ -260,3 +260,80 @@ func TestSessionsHandedOverGetAThread(t *testing.T) {
 		t.Fatalf("home chat session = %s", got)
 	}
 }
+
+// parlor is a forum where only one person sees each place marked with ~.
+type parlor struct {
+	forum
+}
+
+func (*parlor) Secluded(chat Chat) bool { return strings.HasPrefix(chat.Thread, "~") }
+
+// TestAJobResultStaysInAPrivatePlace verifies that the result of a job made in a place only one person in a group chat sees is posted
+// there under every setting that would post it in the chat or in a separate thread, while a job made in a thread everyone sees follows
+// those settings. The result is one the chat may continue, which is what the settings place.
+func TestAJobResultStaysInAPrivatePlace(t *testing.T) {
+	g, link, _, _, cfg := routed(t)
+	conn := &parlor{}
+	link.conn = conn
+	private := talk(t, g, link, wrote(Chat{ID: "c1", Kind: Group, Thread: "~u1"}, "u1", "watch my build"))
+	open := talk(t, g, link, wrote(Chat{ID: "c1", Kind: Group, Thread: "7"}, "u1", "watch our build"))
+	deliver := func(address, session string) string {
+		t.Helper()
+		if err := g.Deliver(g.ctx, cfg, "testapp", address, runner.Delivery{Title: "Build watch", Text: "done", From: session,
+			Mirror: new(true)}); err != nil {
+			t.Fatal(err)
+		}
+		conn.mu.Lock()
+		defer conn.mu.Unlock()
+		return conn.went[len(conn.went)-1]
+	}
+	for _, c := range []struct {
+		surface string
+		fresh   bool
+		// Where the result of the job made in the open thread goes
+		shared string
+	}{
+		{gatewayconfig.SurfaceThread, false, "c1/7"},
+		{gatewayconfig.SurfaceChannel, false, "c1/"},
+		{gatewayconfig.SurfaceChannel, true, "c1/"},
+		{gatewayconfig.SurfaceThread, true, "c1/t1"},
+	} {
+		if err := cfg.Set(gatewayconfig.JobSurface("testapp"), c.surface); err != nil {
+			t.Fatal(err)
+		}
+		if err := cfg.Set(gatewayconfig.FreshThread("testapp"), c.fresh); err != nil {
+			t.Fatal(err)
+		}
+		if at := deliver("c1:~u1", private); at != "c1/~u1" || len(conn.started) > 0 {
+			t.Errorf("with %s and fresh threads %t the private result went to %s and opened %q, want c1/~u1 and no thread", c.surface, c.fresh,
+				at, conn.started)
+		}
+		if at := deliver("c1:7", open); at != c.shared {
+			t.Errorf("with %s and fresh threads %t the result of the open thread went to %s, want %s", c.surface, c.fresh, at, c.shared)
+		}
+	}
+}
+
+// TestABranchOfAPrivatePlaceStaysThere verifies that branching a session in a place only one person sees does not open a thread in the chat
+// around it, while a branch from a thread everyone sees gets its own thread.
+func TestABranchOfAPrivatePlaceStaysThere(t *testing.T) {
+	g, link, _, _, _ := routed(t)
+	conn := &parlor{}
+	link.conn = conn
+	beside := func(thread string) (Chat, bool) {
+		t.Helper()
+		message := wrote(Chat{ID: "c1", Kind: Group, Thread: thread}, "u1", "plan my trip")
+		talk(t, g, link, message)
+		r, err := g.route(g.ctx, link, message)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g.sibling(g.ctx, link, r, "Other plan")
+	}
+	if thread, opened := beside("~u1"); opened || len(conn.started) > 0 {
+		t.Errorf("branch of a private place opened %+v (%q), want it to stay in that place", thread, conn.started)
+	}
+	if thread, opened := beside("7"); !opened || thread.Thread != "t1" || !slices.Equal(conn.started, []string{"c1  Other plan"}) {
+		t.Errorf("branch of an open thread = %+v, %t (%q), want a thread beside it", thread, opened, conn.started)
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/security"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	serverserver "github.com/lotekrelay/icebath/v2/internal/server/server"
+	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 )
 
@@ -102,7 +103,7 @@ func (v *Verbs) Set(ctx context.Context, cfg *config.Config, address, password, 
 		return "", "", connect.NewError(connect.CodeInvalidArgument, "Give the password for the server at "+remote.Address(target)+
 			", or paste the connection link shown on that computer.")
 	}
-	if why := tools.GuardOf(ctx); why != "" {
+	if why := slash.Guard(ctx); why != "" {
 		return "", "", connect.NewError(connect.CodePermissionDenied, what+" changes where the clients of profile "+profile+" send their "+
 			"work and their credentials, so it was not run. "+why)
 	}

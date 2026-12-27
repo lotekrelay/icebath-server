@@ -9,24 +9,26 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/peers"
-	"github.com/lotekrelay/icebath/v2/internal/server"
 	serverconfig "github.com/lotekrelay/icebath/v2/internal/server/config"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/safetext"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// Verbs implements /peers commands and RPC command execution, sanitizing all remote text with safetext.SanitizeDisplay.
+// Verbs implements the /peers verbs, sanitizing all remote text with safetext.SanitizeDisplay.
 type Verbs struct {
 	config *config.Config
 	peers  *peers.Peers
 }
 
-// From identifies the caller profile and whether chat-based key entry or mutating commands are restricted.
+// From identifies who sent a /peers command.
 type From struct {
-	Config        *config.Config
-	Limited, Chat bool
+	// Config holds the settings for the command's profile.
+	Config *config.Config
+	// Limited restricts the caller to the verbs that only read.
+	Limited bool
+	// Chat says the command's words stay in a transcript, where a key must not go.
+	Chat bool
 }
 
 // List returns configured peers for cfg along with the server's public URL.
@@ -52,8 +54,8 @@ const guide = "**/peers**: connect this profile to other icebath instances.\n" +
 	"  `stop <peer> <run>`                Stop a remote run\n" +
 	"  `forget <peer> <run>`              Forget a run started on a peer\n" +
 	"\n" +
-	"Save a peer's key with /peers set <name> --key <key> in your icebath client, or in the profile's .env file as ICEBATH_PEER_ " +
-	"followed by the peer name in uppercase and _KEY. Use /peers help <command> for syntax."
+	"Save a peer's key with /peers set <name> --key <key> in your icebath client with no session open, or in the profile's .env file " +
+	"as ICEBATH_PEER_ followed by the peer name in uppercase and _KEY. Use /peers help <command> for syntax."
 
 // verb defines a /peers subcommand
 type verb struct {
@@ -181,7 +183,7 @@ func (c *call) key() (string, error) {
 			variable = peers.KeyVariable(strings.ToLower(c.Words[0]))
 		}
 		return "", errors.New("Keys cannot be passed in chat because they stay in the transcript. Save the key with /peers set <name> " +
-			"--key <key> in your icebath client, or in the profile's .env file as " + variable + ".")
+			"--key <key> in your icebath client with no session open, or in the profile's .env file as " + variable + ".")
 	}
 	key := c.Value("key")
 	if key == "" {
@@ -227,21 +229,20 @@ func (v *Verbs) listed(c *call) (string, error) {
 	return strings.Join(lines, "\n"), nil
 }
 
-// added adds a new peer.
-// lowers refuses what, which saves a peer's key or the address its key is sent to, to a sender who may not lower a protection
-// (tools.GuardOf), and holds a client run through PeersService.Command as PeersService.Save holds it.
-func lowers(c *call, what string) error {
-	if why := tools.GuardOf(c.ctx); why != "" {
-		return errors.New(what + " saves where a peer's key is sent, so it was not run. " + why)
-	}
-	return server.Demand(c.ctx, server.CanLower, what)
+// lowers refuses what to a sender who may not lower a protection, because what saves a peer's key or the address that receives the key. A
+// client follows the same rule as for PeersService.Save.
+func (c *call) lowers(what string) error {
+	ctx, err := slash.Lowering(c.ctx, what, "saves where a peer's key is sent")
+	c.ctx = ctx
+	return err
 }
 
+// added adds a new peer.
 func (v *Verbs) added(c *call) (string, error) {
 	if len(c.Words) != 2 {
 		return "", c.Wrong("Specify a peer name and server URL, such as /peers add spark http://spark.lan:7433.")
 	}
-	if err := lowers(c, "/peers add"); err != nil {
+	if err := c.lowers("/peers add"); err != nil {
 		return "", err
 	}
 	if _, err := v.peers.Peer(c.from.Config, c.Words[0]); err == nil {
@@ -263,8 +264,8 @@ func (v *Verbs) added(c *call) (string, error) {
 func kept(what string, peer peers.Peer) string {
 	said := fmt.Sprintf("%s peer %s (%s).", what, peer.Name, peer.URL)
 	if !peer.Keyed {
-		said += " Save its profile key with /peers set " + peer.Name + " --key <key> in your icebath client, or add " +
-			peers.KeyVariable(peer.Name) + " to the profile's .env file."
+		said += " Save its profile key with /peers set " + peer.Name + " --key <key> in your icebath client with no session open, or " +
+			"add " + peers.KeyVariable(peer.Name) + " to the profile's .env file."
 	}
 	return said
 }
@@ -285,7 +286,7 @@ func (v *Verbs) changed(c *call) (string, error) {
 	if !c.Has("address") && !c.Has("profile") && !c.Has("note") && key == "" {
 		return "", c.Wrong("Specify at least one option: --address, --profile, --key, or --note.")
 	}
-	if err := lowers(c, "/peers set"); err != nil {
+	if err := c.lowers("/peers set"); err != nil {
 		return "", err
 	}
 	if c.Has("address") {

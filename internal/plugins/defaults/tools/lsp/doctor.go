@@ -23,17 +23,14 @@ func (c checks) Checks(*config.Config) []doctor.Check {
 
 // Reports failed language servers, invalid exclude patterns, and untrusted folders.
 func (c checks) servers(_ context.Context, cfg *config.Config) ([]doctor.Finding, error) {
-	read, err := c.manager.Report(cfg)
-	if err != nil {
-		return nil, err
-	}
+	read := c.manager.Report(cfg)
 	if !read.Checking {
 		return nil, nil
 	}
 	var out []doctor.Finding
 	for _, broken := range read.Broken {
 		out = append(out, doctor.Finding{Status: doctor.Warn, Text: "Language server " + broken[0] + " failed in " + broken[1],
-			Key: "broken:" + broken[0] + ":" + broken[1], Fix: "Inspect the failure in /lsp and reinstall the server if needed."})
+			Key: "broken:" + broken[0] + ":" + broken[1], Fix: "Inspect the failure in /lsp, and check the server with /programs check if icebath installed it."})
 	}
 	if read.ExcludesInvalid {
 		out = append(out, doctor.Finding{Status: doctor.Warn, Text: "Excluded folder patterns for code checks are invalid", Key: "excludes",

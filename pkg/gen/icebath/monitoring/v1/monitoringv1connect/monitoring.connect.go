@@ -26,12 +26,16 @@ const (
 const (
 	// MonitoringServiceOverviewProcedure is the procedure name of the MonitoringService's Overview RPC.
 	MonitoringServiceOverviewProcedure = "/icebath.monitoring.v1.MonitoringService/Overview"
+	// MonitoringServiceWatchProcedure is the procedure name of the MonitoringService's Watch RPC.
+	MonitoringServiceWatchProcedure = "/icebath.monitoring.v1.MonitoringService/Watch"
 	// MonitoringServiceMeasuresProcedure is the procedure name of the MonitoringService's Measures RPC.
 	MonitoringServiceMeasuresProcedure = "/icebath.monitoring.v1.MonitoringService/Measures"
 	// MonitoringServiceEventsProcedure is the procedure name of the MonitoringService's Events RPC.
 	MonitoringServiceEventsProcedure = "/icebath.monitoring.v1.MonitoringService/Events"
 	// MonitoringServiceTestProcedure is the procedure name of the MonitoringService's Test RPC.
 	MonitoringServiceTestProcedure = "/icebath.monitoring.v1.MonitoringService/Test"
+	// MonitoringServiceFlushProcedure is the procedure name of the MonitoringService's Flush RPC.
+	MonitoringServiceFlushProcedure = "/icebath.monitoring.v1.MonitoringService/Flush"
 	// MonitoringServiceTokenProcedure is the procedure name of the MonitoringService's Token RPC.
 	MonitoringServiceTokenProcedure = "/icebath.monitoring.v1.MonitoringService/Token"
 )
@@ -42,6 +46,14 @@ var (
 			StreamType:       connect.StreamTypeUnary,
 			Schema:           v1.File_icebath_monitoring_v1_monitoring_proto.Services().ByName("MonitoringService").Methods().ByName("Overview"),
 			Procedure:        MonitoringServiceOverviewProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
+	monitoringServiceWatchSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeServer,
+			Schema:           v1.File_icebath_monitoring_v1_monitoring_proto.Services().ByName("MonitoringService").Methods().ByName("Watch"),
+			Procedure:        MonitoringServiceWatchProcedure,
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
@@ -69,6 +81,14 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
+	monitoringServiceFlushSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_monitoring_v1_monitoring_proto.Services().ByName("MonitoringService").Methods().ByName("Flush"),
+			Procedure:        MonitoringServiceFlushProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
 	monitoringServiceTokenSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -81,16 +101,24 @@ var (
 
 // MonitoringServiceClient is a client for the icebath.monitoring.v1.MonitoringService service.
 type MonitoringServiceClient interface {
-	// Returns telemetry export and /metrics scrape status, signal delivery stats, queue state, configuration issues, resource attributes,
-	// and anonymous IDs.
+	// Returns every telemetry export from the profile's point of view, with its state, delivery counters, queue and problems. The answer also
+	// lists the resource attributes and anonymous IDs that the server exports.
 	Overview(context.Context, *v1.OverviewRequest) (*v1.OverviewResponse, error)
+	// Streams the Overview answer for a profile: the answer at once, then the whole answer again each time it differs from the last one
+	// sent, at most once a second, when an export delivers, fails, queues or drops something, starts or stops, or when a setting, a
+	// profile or the address the server listens on changes.
+	Watch(context.Context, *v1.OverviewRequest) (MonitoringServiceWatchClientStream, error)
 	// Returns current in-process metrics.
 	Measures(context.Context, *v1.MeasuresRequest) (*v1.MeasuresResponse, error)
 	// Returns recent telemetry events in chronological order (newest last).
 	Events(context.Context, *v1.EventsRequest) (*v1.EventsResponse, error)
-	// Sends a test export of each signal now, whether the export is on or off, and reports how each went. A request sent again with the
-	// same request_id gets the first answer and does nothing twice.
+	// Sends a test through one export, or through every export that sends, now, whether the export is on or off, and reports how each
+	// signal went. A request sent again with the same request_id gets the first answer and does nothing twice. An unknown export is
+	// refused with not_found, and an export that is read instead of sent (Export.scrape) with failed_precondition.
 	Test(context.Context, *v1.TestRequest) (*v1.TestResponse, error)
+	// Sends what one export, or every export that sends, holds queued for a later batch at once, and reports how each went. It refuses the
+	// exports Test refuses.
+	Flush(context.Context, *v1.FlushRequest) (*v1.FlushResponse, error)
 	// Returns the /metrics bearer token, making and saving one when none is set. The token opens the metrics of every profile, so a
 	// connection held to one profile is refused, and making it needs the user's word as a settings change does. /monitoring token gives
 	// the same token to one of icebath's own clients on the server's computer.
@@ -103,19 +131,47 @@ func NewMonitoringServiceClient(client *connect.Client) MonitoringServiceClient 
 	return &monitoringServiceClient{client: client}
 }
 
+// MonitoringServiceWatchClientStream is the client stream for the MonitoringService's Watch RPC.
+type MonitoringServiceWatchClientStream struct {
+	stream connect.ClientStream
+}
+
+// Receive returns the next response message from the server.
+func (s MonitoringServiceWatchClientStream) Receive() (*v1.OverviewResponse, error) {
+	var res v1.OverviewResponse
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
+// stream abandoned before io.EOF.
+func (s MonitoringServiceWatchClientStream) Close() error {
+	return s.stream.Close()
+}
+
 // MonitoringServiceHandler is an implementation of the icebath.monitoring.v1.MonitoringService
 // service.
 type MonitoringServiceHandler interface {
-	// Returns telemetry export and /metrics scrape status, signal delivery stats, queue state, configuration issues, resource attributes,
-	// and anonymous IDs.
+	// Returns every telemetry export from the profile's point of view, with its state, delivery counters, queue and problems. The answer also
+	// lists the resource attributes and anonymous IDs that the server exports.
 	Overview(context.Context, *v1.OverviewRequest) (*v1.OverviewResponse, error)
+	// Streams the Overview answer for a profile: the answer at once, then the whole answer again each time it differs from the last one
+	// sent, at most once a second, when an export delivers, fails, queues or drops something, starts or stops, or when a setting, a
+	// profile or the address the server listens on changes.
+	Watch(context.Context, *v1.OverviewRequest, MonitoringServiceWatchServerStream) error
 	// Returns current in-process metrics.
 	Measures(context.Context, *v1.MeasuresRequest) (*v1.MeasuresResponse, error)
 	// Returns recent telemetry events in chronological order (newest last).
 	Events(context.Context, *v1.EventsRequest) (*v1.EventsResponse, error)
-	// Sends a test export of each signal now, whether the export is on or off, and reports how each went. A request sent again with the
-	// same request_id gets the first answer and does nothing twice.
+	// Sends a test through one export, or through every export that sends, now, whether the export is on or off, and reports how each
+	// signal went. A request sent again with the same request_id gets the first answer and does nothing twice. An unknown export is
+	// refused with not_found, and an export that is read instead of sent (Export.scrape) with failed_precondition.
 	Test(context.Context, *v1.TestRequest) (*v1.TestResponse, error)
+	// Sends what one export, or every export that sends, holds queued for a later batch at once, and reports how each went. It refuses the
+	// exports Test refuses.
+	Flush(context.Context, *v1.FlushRequest) (*v1.FlushResponse, error)
 	// Returns the /metrics bearer token, making and saving one when none is set. The token opens the metrics of every profile, so a
 	// connection held to one profile is refused, and making it needs the user's word as a settings change does. /monitoring token gives
 	// the same token to one of icebath's own clients on the server's computer.
@@ -128,11 +184,28 @@ func RegisterMonitoringServiceHandler(server *connect.Server, svc MonitoringServ
 	adapter := monitoringServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: monitoringServiceOverviewSpec(), Handler: adapter.overview},
+		connect.Method{Spec: monitoringServiceWatchSpec(), Handler: adapter.watch},
 		connect.Method{Spec: monitoringServiceMeasuresSpec(), Handler: adapter.measures},
 		connect.Method{Spec: monitoringServiceEventsSpec(), Handler: adapter.events},
 		connect.Method{Spec: monitoringServiceTestSpec(), Handler: adapter.test},
+		connect.Method{Spec: monitoringServiceFlushSpec(), Handler: adapter.flush},
 		connect.Method{Spec: monitoringServiceTokenSpec(), Handler: adapter.token},
 	)
+}
+
+// MonitoringServiceWatchServerStream is the server stream for the MonitoringService's Watch RPC.
+type MonitoringServiceWatchServerStream struct {
+	stream connect.ServerStream
+}
+
+// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
+func (s MonitoringServiceWatchServerStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a response message to the client.
+func (s MonitoringServiceWatchServerStream) Send(res *v1.OverviewResponse) error {
+	return s.stream.Send(res)
 }
 
 // UnimplementedMonitoringServiceHandler returns CodeUnimplemented from all methods.
@@ -140,6 +213,10 @@ type UnimplementedMonitoringServiceHandler struct{}
 
 func (UnimplementedMonitoringServiceHandler) Overview(context.Context, *v1.OverviewRequest) (*v1.OverviewResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.monitoring.v1.MonitoringService.Overview is not implemented")
+}
+
+func (UnimplementedMonitoringServiceHandler) Watch(context.Context, *v1.OverviewRequest, MonitoringServiceWatchServerStream) error {
+	return connect.NewError(connect.CodeUnimplemented, "icebath.monitoring.v1.MonitoringService.Watch is not implemented")
 }
 
 func (UnimplementedMonitoringServiceHandler) Measures(context.Context, *v1.MeasuresRequest) (*v1.MeasuresResponse, error) {
@@ -152,6 +229,10 @@ func (UnimplementedMonitoringServiceHandler) Events(context.Context, *v1.EventsR
 
 func (UnimplementedMonitoringServiceHandler) Test(context.Context, *v1.TestRequest) (*v1.TestResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.monitoring.v1.MonitoringService.Test is not implemented")
+}
+
+func (UnimplementedMonitoringServiceHandler) Flush(context.Context, *v1.FlushRequest) (*v1.FlushResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.monitoring.v1.MonitoringService.Flush is not implemented")
 }
 
 func (UnimplementedMonitoringServiceHandler) Token(context.Context, *v1.TokenRequest) (*v1.TokenResponse, error) {
@@ -168,6 +249,14 @@ func (c *monitoringServiceClient) Overview(ctx context.Context, req *v1.Overview
 		return nil, err
 	}
 	return &res, nil
+}
+
+func (c *monitoringServiceClient) Watch(ctx context.Context, req *v1.OverviewRequest) (MonitoringServiceWatchClientStream, error) {
+	stream, err := c.client.CallServerStream(ctx, monitoringServiceWatchSpec(), req)
+	if err != nil {
+		return MonitoringServiceWatchClientStream{}, err
+	}
+	return MonitoringServiceWatchClientStream{stream: stream}, nil
 }
 
 func (c *monitoringServiceClient) Measures(ctx context.Context, req *v1.MeasuresRequest) (*v1.MeasuresResponse, error) {
@@ -194,6 +283,14 @@ func (c *monitoringServiceClient) Test(ctx context.Context, req *v1.TestRequest)
 	return &res, nil
 }
 
+func (c *monitoringServiceClient) Flush(ctx context.Context, req *v1.FlushRequest) (*v1.FlushResponse, error) {
+	var res v1.FlushResponse
+	if err := c.client.CallUnary(ctx, monitoringServiceFlushSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 func (c *monitoringServiceClient) Token(ctx context.Context, req *v1.TokenRequest) (*v1.TokenResponse, error) {
 	var res v1.TokenResponse
 	if err := c.client.CallUnary(ctx, monitoringServiceTokenSpec(), req, &res); err != nil {
@@ -214,6 +311,14 @@ func (h monitoringServiceHandler) overview(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	return stream.Send(res)
+}
+
+func (h monitoringServiceHandler) watch(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.OverviewRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	return h.svc.Watch(ctx, &req, MonitoringServiceWatchServerStream{stream: stream})
 }
 
 func (h monitoringServiceHandler) measures(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -246,6 +351,18 @@ func (h monitoringServiceHandler) test(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.Test(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h monitoringServiceHandler) flush(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.FlushRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Flush(ctx, &req)
 	if err != nil {
 		return err
 	}

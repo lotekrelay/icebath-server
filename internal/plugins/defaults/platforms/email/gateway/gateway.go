@@ -18,6 +18,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
 	emailconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/email/config"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
@@ -53,8 +54,10 @@ func Register(registry *gateway.Registry) {
 		About:  "Mailbox for reading and replying to email",
 		// Bundle all reply attachments into a single email.
 		MostFiles: mostPictures,
-		Hint:      hint,
-		Access:    emailconfig.Shape,
+		// Replies stay Markdown until the message is composed, since its plain text and HTML parts are rendered apart.
+		Render: markup.Same,
+		Hint:   hint,
+		Access: emailconfig.Shape,
 		Ready: func(cfg *config.Config) bool {
 			for _, key := range []string{emailconfig.Address, emailconfig.Password, emailconfig.IMAPHost, emailconfig.SMTPHost} {
 				if strings.TrimSpace(cfg.GetString(key)) == "" {

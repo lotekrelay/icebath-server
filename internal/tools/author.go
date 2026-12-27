@@ -57,6 +57,15 @@ func WithGuard(ctx context.Context, why string) context.Context {
 	return context.WithValue(ctx, guardKey{}, why)
 }
 
+// WithoutGuard returns ctx with no guard. It is for a command's work after the user already gave their own word for it another way, such as
+// a client that answered /confirm.
+func WithoutGuard(ctx context.Context) context.Context {
+	if GuardOf(ctx) == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, guardKey{}, "")
+}
+
 // GuardOf returns why the current command sender cannot relax session-wide protections (such as risky-command approvals or writable
 // folders), or "" when allowed. Commands that weaken a protection refuse with this message, while re-enabling protections ignores it.
 func GuardOf(ctx context.Context) string {

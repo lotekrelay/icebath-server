@@ -311,18 +311,20 @@ const hint = "You are on Signal. Bold, italic, strikethrough, and code render na
 // Register registers the Signal platform, using speech tools to remux AAC voice notes when available.
 func Register(registry *gateway.Registry, sounds *speech.Speech) {
 	registry.Register(gateway.Platform{
-		Name:      signalconfig.Name,
-		IDFree:    true,
-		Title:     "Signal",
-		About:     "A Signal account kept by signal-cli",
-		Limit:     messageLimit,
-		MostFiles: batchFiles,
-		Measure:   measure,
-		Render:    func(markdown string) string { return markup.Render(markdown, dialect()) },
-		Hint:      hint,
-		Access:    signalconfig.Shape,
-		Ready:     func(cfg *config.Config) bool { return strings.TrimSpace(cfg.GetString(signalconfig.Account)) != "" },
-		Requires:  []string{signalconfig.Account},
+		Name:   signalconfig.Name,
+		IDFree: true,
+		// Spoken replies and voice notes go out as Ogg Opus.
+		VoiceFormat: "ogg",
+		Title:       "Signal",
+		About:       "A Signal account kept by signal-cli",
+		Limit:       messageLimit,
+		MostFiles:   batchFiles,
+		Measure:     measure,
+		Render:      func(markdown string) string { return markup.Render(markdown, dialect()) },
+		Hint:        hint,
+		Access:      signalconfig.Shape,
+		Ready:       func(cfg *config.Config) bool { return strings.TrimSpace(cfg.GetString(signalconfig.Account)) != "" },
+		Requires:    []string{signalconfig.Account},
 		Connect: func(ctx context.Context, link *gateway.Link) (gateway.Connection, error) {
 			return connect(ctx, link, sounds)
 		},
@@ -864,17 +866,25 @@ func (c contact) id() string {
 	return strs.Filled(c.UUID, c.ServiceID)
 }
 
-// contacts fetches signal-cli contacts and updates phone-to-UUID mappings.
+// contacts returns the contacts listed finds, or none when signal-cli does not tell them.
 func (a *account) contacts(ctx context.Context) []contact {
+	found, err := a.listed(ctx)
+	if err != nil {
+		a.link.Log().Debug().Err(err).Msg("Failed to list signal-cli contacts")
+	}
+	return found
+}
+
+// listed fetches signal-cli contacts and updates phone-to-UUID mappings.
+func (a *account) listed(ctx context.Context) ([]contact, error) {
 	var found []contact
 	if err := a.call(ctx, "listContacts", map[string]any{"allRecipients": true}, &found); err != nil {
-		a.link.Log().Debug().Err(err).Msg("Failed to list signal-cli contacts")
-		return nil
+		return nil, err
 	}
 	for _, each := range found {
 		a.learn(each.Number, each.id())
 	}
-	return found
+	return found, nil
 }
 
 // Fetch downloads an attachment by ID, remuxing raw AAC voice notes into M4A when possible.

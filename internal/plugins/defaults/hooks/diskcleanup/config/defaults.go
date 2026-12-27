@@ -20,7 +20,7 @@ func Register(cfg *config.Config) {
 		Domain: &config.Domain{
 			Domain:  Key,
 			Service: diskcleanupv1connect.DiskCleanupServiceName,
-			RPCs:    []string{"Status", "Watch", "Run", "Track", "Forget", "Delete", "Command"},
+			RPCs:    []string{"Status", "Watch", "Run", "Track", "Forget", "Delete"},
 			Label:   "Disk cleanup",
 		},
 		Settings: []config.Setting{

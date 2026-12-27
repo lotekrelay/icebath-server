@@ -61,7 +61,7 @@ const guide = "**/logs** - read icebath and service logs.\n" +
 	"  `/logs list`             Log files, sizes and modification times\n" +
 	"  `/logs <log> [<lines>]`   Recent entries from errors, gateway, tool_calls or another log\n" +
 	"  `--level <level>`        Minimum level: debug, info, warn or error\n" +
-	"  `--component <part>`     Filter by component, such as gateway, telegram or mcp\n" +
+	"  `--component <part>`     Filter by component, such as gateway or mcp\n" +
 	"  `--session <id>`         Filter by session ID or prefix\n" +
 	"  `--since <time>`         Entries since 30m, 2h, 1d, 2026-12-01 09:30 or 09:30\n" +
 	"  `--search <words>`       Entries containing every search word\n" +

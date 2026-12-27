@@ -6,7 +6,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/speech"
 )
 
-// registerService exposes messaging platforms and their preferred voice-note formats to the speech registry.
+// registerService exposes messaging platforms with their preferred voice-note formats and audio upload limits to the speech registry.
 func registerService(registry *speech.Registry, host *gateway.Gateway) {
 	registry.Register(chats{gateway: host})
 }
@@ -30,4 +30,10 @@ func (c chats) ChatApps(cfg *config.Config) []config.Option {
 func (c chats) VoiceFormat(cfg *config.Config, app string) string {
 	platform, _ := c.gateway.Platform(cfg, app)
 	return platform.VoiceFormat
+}
+
+// AudioLimit returns app's size limit for an audio file in bytes, or 0 when app does not state a limit.
+func (c chats) AudioLimit(cfg *config.Config, app string) int {
+	platform, _ := c.gateway.Platform(cfg, app)
+	return platform.AudioLimit
 }

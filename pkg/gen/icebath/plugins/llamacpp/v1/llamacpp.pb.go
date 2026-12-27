@@ -8,6 +8,7 @@ package llamacppv1
 
 import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -777,187 +778,6 @@ func (x *Model) GetEntry() string {
 	return ""
 }
 
-// A background job of the local models feature.
-type Job struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Job ID, what JobRequest.id takes.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// What the job does: install, download, use, check, load or serve.
-	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	// What the job works on, as shown to a person.
-	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	// Model ID or Hugging Face repository the job works on, empty for an install or serve job.
-	Model string `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
-	// Current step of the job.
-	Phase string `protobuf:"bytes,5,opt,name=phase,proto3" json:"phase,omitempty"`
-	// More about the current step, or the outcome once the job ends.
-	Detail string `protobuf:"bytes,6,opt,name=detail,proto3" json:"detail,omitempty"`
-	// Bytes or units done so far.
-	Done int64 `protobuf:"varint,7,opt,name=done,proto3" json:"done,omitempty"`
-	// Bytes or units in all, 0 when unknown.
-	Total int64 `protobuf:"varint,8,opt,name=total,proto3" json:"total,omitempty"`
-	// Transfer rate in bytes per second, 0 when unknown.
-	Rate float64 `protobuf:"fixed64,9,opt,name=rate,proto3" json:"rate,omitempty"`
-	// Estimated seconds remaining, 0 when unknown.
-	LeftSeconds int64 `protobuf:"varint,10,opt,name=left_seconds,json=leftSeconds,proto3" json:"left_seconds,omitempty"`
-	// Job state: running, paused, done or failed.
-	State string `protobuf:"bytes,11,opt,name=state,proto3" json:"state,omitempty"`
-	// Why the job failed, or empty.
-	Error string `protobuf:"bytes,12,opt,name=error,proto3" json:"error,omitempty"`
-	// Unix seconds when the job started.
-	StartedUnix int64 `protobuf:"varint,13,opt,name=started_unix,json=startedUnix,proto3" json:"started_unix,omitempty"`
-	// Unix seconds when the job ended, 0 while it runs.
-	EndedUnix int64 `protobuf:"varint,14,opt,name=ended_unix,json=endedUnix,proto3" json:"ended_unix,omitempty"`
-	// Pause takes the job and keeps its partial downloads.
-	Pausable bool `protobuf:"varint,15,opt,name=pausable,proto3" json:"pausable,omitempty"`
-	// Resume takes the job: it paused, or it failed or stopped and can run again.
-	Resumable     bool `protobuf:"varint,16,opt,name=resumable,proto3" json:"resumable,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Job) Reset() {
-	*x = Job{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Job) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Job) ProtoMessage() {}
-
-func (x *Job) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Job.ProtoReflect.Descriptor instead.
-func (*Job) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *Job) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *Job) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *Job) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *Job) GetModel() string {
-	if x != nil {
-		return x.Model
-	}
-	return ""
-}
-
-func (x *Job) GetPhase() string {
-	if x != nil {
-		return x.Phase
-	}
-	return ""
-}
-
-func (x *Job) GetDetail() string {
-	if x != nil {
-		return x.Detail
-	}
-	return ""
-}
-
-func (x *Job) GetDone() int64 {
-	if x != nil {
-		return x.Done
-	}
-	return 0
-}
-
-func (x *Job) GetTotal() int64 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
-}
-
-func (x *Job) GetRate() float64 {
-	if x != nil {
-		return x.Rate
-	}
-	return 0
-}
-
-func (x *Job) GetLeftSeconds() int64 {
-	if x != nil {
-		return x.LeftSeconds
-	}
-	return 0
-}
-
-func (x *Job) GetState() string {
-	if x != nil {
-		return x.State
-	}
-	return ""
-}
-
-func (x *Job) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *Job) GetStartedUnix() int64 {
-	if x != nil {
-		return x.StartedUnix
-	}
-	return 0
-}
-
-func (x *Job) GetEndedUnix() int64 {
-	if x != nil {
-		return x.EndedUnix
-	}
-	return 0
-}
-
-func (x *Job) GetPausable() bool {
-	if x != nil {
-		return x.Pausable
-	}
-	return false
-}
-
-func (x *Job) GetResumable() bool {
-	if x != nil {
-		return x.Resumable
-	}
-	return false
-}
-
 // The overview of local models.
 type OverviewResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1002,8 +822,8 @@ type OverviewResponse struct {
 	Enabled bool `protobuf:"varint,19,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// Default model ID for new sessions when the profile's default provider is icebath's own llama.cpp server, else empty.
 	Primary string `protobuf:"bytes,20,opt,name=primary,proto3" json:"primary,omitempty"`
-	// Active and recently ended background jobs, oldest first.
-	Jobs []*Job `protobuf:"bytes,21,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	// Active and recently ended background jobs, newest first: the RunnerService.Jobs list for the service "local-models".
+	Jobs []*v1.Job `protobuf:"bytes,21,rep,name=jobs,proto3" json:"jobs,omitempty"`
 	// Why the server's supervision is unhealthy, or empty when it is healthy.
 	Unready       string `protobuf:"bytes,22,opt,name=unready,proto3" json:"unready,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1012,7 +832,7 @@ type OverviewResponse struct {
 
 func (x *OverviewResponse) Reset() {
 	*x = OverviewResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[8]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1024,7 +844,7 @@ func (x *OverviewResponse) String() string {
 func (*OverviewResponse) ProtoMessage() {}
 
 func (x *OverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[8]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1037,7 +857,7 @@ func (x *OverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewResponse.ProtoReflect.Descriptor instead.
 func (*OverviewResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{8}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *OverviewResponse) GetGpus() []*Gpu {
@@ -1180,7 +1000,7 @@ func (x *OverviewResponse) GetPrimary() string {
 	return ""
 }
 
-func (x *OverviewResponse) GetJobs() []*Job {
+func (x *OverviewResponse) GetJobs() []*v1.Job {
 	if x != nil {
 		return x.Jobs
 	}
@@ -1205,7 +1025,7 @@ type CatalogRequest struct {
 
 func (x *CatalogRequest) Reset() {
 	*x = CatalogRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[9]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1217,7 +1037,7 @@ func (x *CatalogRequest) String() string {
 func (*CatalogRequest) ProtoMessage() {}
 
 func (x *CatalogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[9]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1230,7 +1050,7 @@ func (x *CatalogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CatalogRequest.ProtoReflect.Descriptor instead.
 func (*CatalogRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{9}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CatalogRequest) GetProfile() string {
@@ -1281,7 +1101,7 @@ type Fit struct {
 
 func (x *Fit) Reset() {
 	*x = Fit{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[10]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1293,7 +1113,7 @@ func (x *Fit) String() string {
 func (*Fit) ProtoMessage() {}
 
 func (x *Fit) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[10]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1306,7 +1126,7 @@ func (x *Fit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Fit.ProtoReflect.Descriptor instead.
 func (*Fit) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{10}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Fit) GetId() string {
@@ -1432,7 +1252,7 @@ type CatalogResponse struct {
 
 func (x *CatalogResponse) Reset() {
 	*x = CatalogResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[11]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1444,7 +1264,7 @@ func (x *CatalogResponse) String() string {
 func (*CatalogResponse) ProtoMessage() {}
 
 func (x *CatalogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[11]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1457,7 +1277,7 @@ func (x *CatalogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CatalogResponse.ProtoReflect.Descriptor instead.
 func (*CatalogResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{11}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CatalogResponse) GetFits() []*Fit {
@@ -1478,7 +1298,7 @@ type RefreshRequest struct {
 
 func (x *RefreshRequest) Reset() {
 	*x = RefreshRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[12]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1490,7 +1310,7 @@ func (x *RefreshRequest) String() string {
 func (*RefreshRequest) ProtoMessage() {}
 
 func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[12]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1503,7 +1323,7 @@ func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshRequest.ProtoReflect.Descriptor instead.
 func (*RefreshRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{12}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RefreshRequest) GetProfile() string {
@@ -1526,7 +1346,7 @@ type SearchRequest struct {
 
 func (x *SearchRequest) Reset() {
 	*x = SearchRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[13]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1538,7 +1358,7 @@ func (x *SearchRequest) String() string {
 func (*SearchRequest) ProtoMessage() {}
 
 func (x *SearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[13]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1551,7 +1371,7 @@ func (x *SearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchRequest.ProtoReflect.Descriptor instead.
 func (*SearchRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{13}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SearchRequest) GetProfile() string {
@@ -1587,7 +1407,7 @@ type Repo struct {
 
 func (x *Repo) Reset() {
 	*x = Repo{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[14]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1599,7 +1419,7 @@ func (x *Repo) String() string {
 func (*Repo) ProtoMessage() {}
 
 func (x *Repo) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[14]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1612,7 +1432,7 @@ func (x *Repo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Repo.ProtoReflect.Descriptor instead.
 func (*Repo) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{14}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Repo) GetId() string {
@@ -1661,7 +1481,7 @@ type SearchResponse struct {
 
 func (x *SearchResponse) Reset() {
 	*x = SearchResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[15]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1673,7 +1493,7 @@ func (x *SearchResponse) String() string {
 func (*SearchResponse) ProtoMessage() {}
 
 func (x *SearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[15]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1686,7 +1506,7 @@ func (x *SearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchResponse.ProtoReflect.Descriptor instead.
 func (*SearchResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{15}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SearchResponse) GetRepos() []*Repo {
@@ -1709,7 +1529,7 @@ type FilesRequest struct {
 
 func (x *FilesRequest) Reset() {
 	*x = FilesRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[16]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1721,7 +1541,7 @@ func (x *FilesRequest) String() string {
 func (*FilesRequest) ProtoMessage() {}
 
 func (x *FilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[16]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1734,7 +1554,7 @@ func (x *FilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilesRequest.ProtoReflect.Descriptor instead.
 func (*FilesRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{16}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *FilesRequest) GetProfile() string {
@@ -1770,7 +1590,7 @@ type Build struct {
 
 func (x *Build) Reset() {
 	*x = Build{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[17]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1782,7 +1602,7 @@ func (x *Build) String() string {
 func (*Build) ProtoMessage() {}
 
 func (x *Build) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[17]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1795,7 +1615,7 @@ func (x *Build) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Build.ProtoReflect.Descriptor instead.
 func (*Build) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{17}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Build) GetQuant() string {
@@ -1846,7 +1666,7 @@ type FilesResponse struct {
 
 func (x *FilesResponse) Reset() {
 	*x = FilesResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[18]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1858,7 +1678,7 @@ func (x *FilesResponse) String() string {
 func (*FilesResponse) ProtoMessage() {}
 
 func (x *FilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[18]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1871,7 +1691,7 @@ func (x *FilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilesResponse.ProtoReflect.Descriptor instead.
 func (*FilesResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{18}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FilesResponse) GetBuilds() []*Build {
@@ -1901,7 +1721,7 @@ type LicenseRequest struct {
 
 func (x *LicenseRequest) Reset() {
 	*x = LicenseRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[19]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1913,7 +1733,7 @@ func (x *LicenseRequest) String() string {
 func (*LicenseRequest) ProtoMessage() {}
 
 func (x *LicenseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[19]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1926,7 +1746,7 @@ func (x *LicenseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LicenseRequest.ProtoReflect.Descriptor instead.
 func (*LicenseRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{19}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *LicenseRequest) GetProfile() string {
@@ -1954,7 +1774,7 @@ type LicenseResponse struct {
 
 func (x *LicenseResponse) Reset() {
 	*x = LicenseResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[20]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1966,7 +1786,7 @@ func (x *LicenseResponse) String() string {
 func (*LicenseResponse) ProtoMessage() {}
 
 func (x *LicenseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[20]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1979,7 +1799,7 @@ func (x *LicenseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LicenseResponse.ProtoReflect.Descriptor instead.
 func (*LicenseResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{20}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LicenseResponse) GetLicense() string {
@@ -2000,7 +1820,7 @@ type ServersRequest struct {
 
 func (x *ServersRequest) Reset() {
 	*x = ServersRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[21]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2012,7 +1832,7 @@ func (x *ServersRequest) String() string {
 func (*ServersRequest) ProtoMessage() {}
 
 func (x *ServersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[21]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2025,7 +1845,7 @@ func (x *ServersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServersRequest.ProtoReflect.Descriptor instead.
 func (*ServersRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{21}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ServersRequest) GetProfile() string {
@@ -2051,14 +1871,17 @@ type Other struct {
 	// The server needs an API key, so its models cannot be listed.
 	Keyed bool `protobuf:"varint,6,opt,name=keyed,proto3" json:"keyed,omitempty"`
 	// Provider of the profile at this address, or empty when the profile has none.
-	Provider      string `protobuf:"bytes,7,opt,name=provider,proto3" json:"provider,omitempty"`
+	Provider string `protobuf:"bytes,7,opt,name=provider,proto3" json:"provider,omitempty"`
+	// Provider kind and title ProviderService.Add takes, with address as its base_url, to add the server to a profile.
+	Spec          string `protobuf:"bytes,8,opt,name=spec,proto3" json:"spec,omitempty"`
+	Title         string `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Other) Reset() {
 	*x = Other{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[22]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2070,7 +1893,7 @@ func (x *Other) String() string {
 func (*Other) ProtoMessage() {}
 
 func (x *Other) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[22]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2083,7 +1906,7 @@ func (x *Other) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Other.ProtoReflect.Descriptor instead.
 func (*Other) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{22}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Other) GetKind() string {
@@ -2135,6 +1958,20 @@ func (x *Other) GetProvider() string {
 	return ""
 }
 
+func (x *Other) GetSpec() string {
+	if x != nil {
+		return x.Spec
+	}
+	return ""
+}
+
+func (x *Other) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
 // The other llama.cpp servers.
 type ServersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2146,7 +1983,7 @@ type ServersResponse struct {
 
 func (x *ServersResponse) Reset() {
 	*x = ServersResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[23]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2158,7 +1995,7 @@ func (x *ServersResponse) String() string {
 func (*ServersResponse) ProtoMessage() {}
 
 func (x *ServersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[23]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2171,7 +2008,7 @@ func (x *ServersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServersResponse.ProtoReflect.Descriptor instead.
 func (*ServersResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{23}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ServersResponse) GetServers() []*Other {
@@ -2179,71 +2016,6 @@ func (x *ServersResponse) GetServers() []*Other {
 		return x.Servers
 	}
 	return nil
-}
-
-// Asks to add a discovered server as a model provider.
-type AddServerRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Profile the provider is added to. Empty: the calling window's profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Port of a server Servers found.
-	Port int32 `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AddServerRequest) Reset() {
-	*x = AddServerRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[24]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AddServerRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AddServerRequest) ProtoMessage() {}
-
-func (x *AddServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[24]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AddServerRequest.ProtoReflect.Descriptor instead.
-func (*AddServerRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *AddServerRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *AddServerRequest) GetPort() int32 {
-	if x != nil {
-		return x.Port
-	}
-	return 0
-}
-
-func (x *AddServerRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
 }
 
 // Asks to install an engine.
@@ -2260,7 +2032,7 @@ type InstallRequest struct {
 
 func (x *InstallRequest) Reset() {
 	*x = InstallRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[25]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2272,7 +2044,7 @@ func (x *InstallRequest) String() string {
 func (*InstallRequest) ProtoMessage() {}
 
 func (x *InstallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[25]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2285,7 +2057,7 @@ func (x *InstallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallRequest.ProtoReflect.Descriptor instead.
 func (*InstallRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{25}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *InstallRequest) GetProfile() string {
@@ -2322,7 +2094,7 @@ type DownloadRequest struct {
 
 func (x *DownloadRequest) Reset() {
 	*x = DownloadRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[26]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2334,7 +2106,7 @@ func (x *DownloadRequest) String() string {
 func (*DownloadRequest) ProtoMessage() {}
 
 func (x *DownloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[26]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2347,7 +2119,7 @@ func (x *DownloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadRequest.ProtoReflect.Descriptor instead.
 func (*DownloadRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{26}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DownloadRequest) GetProfile() string {
@@ -2401,7 +2173,7 @@ type ModelRequest struct {
 
 func (x *ModelRequest) Reset() {
 	*x = ModelRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[27]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2413,7 +2185,7 @@ func (x *ModelRequest) String() string {
 func (*ModelRequest) ProtoMessage() {}
 
 func (x *ModelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[27]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2426,7 +2198,7 @@ func (x *ModelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelRequest.ProtoReflect.Descriptor instead.
 func (*ModelRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{27}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ModelRequest) GetProfile() string {
@@ -2450,108 +2222,6 @@ func (x *ModelRequest) GetRequestId() string {
 	return ""
 }
 
-// Asks to start the server.
-type StartRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Profile whose settings the server starts with. Empty: the calling window's profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StartRequest) Reset() {
-	*x = StartRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartRequest) ProtoMessage() {}
-
-func (x *StartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[28]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartRequest.ProtoReflect.Descriptor instead.
-func (*StartRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *StartRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *StartRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// Asks to stop the server.
-type StopRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Profile the request comes from. Empty: the calling window's profile.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopRequest) Reset() {
-	*x = StopRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[29]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopRequest) ProtoMessage() {}
-
-func (x *StopRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[29]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopRequest.ProtoReflect.Descriptor instead.
-func (*StopRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{29}
-}
-
-func (x *StopRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
 // Asks to try an engine again.
 type RetryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2565,7 +2235,7 @@ type RetryRequest struct {
 
 func (x *RetryRequest) Reset() {
 	*x = RetryRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[30]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2577,7 +2247,7 @@ func (x *RetryRequest) String() string {
 func (*RetryRequest) ProtoMessage() {}
 
 func (x *RetryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[30]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2590,7 +2260,7 @@ func (x *RetryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryRequest.ProtoReflect.Descriptor instead.
 func (*RetryRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{30}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RetryRequest) GetProfile() string {
@@ -2607,295 +2277,18 @@ func (x *RetryRequest) GetBackend() string {
 	return ""
 }
 
-// Asks for the background jobs.
-type JobsRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Profile the request comes from. Empty: the calling window's profile.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *JobsRequest) Reset() {
-	*x = JobsRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *JobsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*JobsRequest) ProtoMessage() {}
-
-func (x *JobsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use JobsRequest.ProtoReflect.Descriptor instead.
-func (*JobsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *JobsRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-// The background jobs.
-type JobsResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Active and recently ended jobs, oldest first.
-	Jobs          []*Job `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *JobsResponse) Reset() {
-	*x = JobsResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *JobsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*JobsResponse) ProtoMessage() {}
-
-func (x *JobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use JobsResponse.ProtoReflect.Descriptor instead.
-func (*JobsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *JobsResponse) GetJobs() []*Job {
-	if x != nil {
-		return x.Jobs
-	}
-	return nil
-}
-
-// Names a background job.
-type JobRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Profile the request comes from. Empty: the calling window's profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Job ID.
-	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *JobRequest) Reset() {
-	*x = JobRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[33]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *JobRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*JobRequest) ProtoMessage() {}
-
-func (x *JobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[33]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use JobRequest.ProtoReflect.Descriptor instead.
-func (*JobRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{33}
-}
-
-func (x *JobRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *JobRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-// Asks to pause a running background job.
-type PauseRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Profile the request comes from. Empty: the calling window's profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Job ID.
-	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PauseRequest) Reset() {
-	*x = PauseRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[34]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PauseRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PauseRequest) ProtoMessage() {}
-
-func (x *PauseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[34]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PauseRequest.ProtoReflect.Descriptor instead.
-func (*PauseRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{34}
-}
-
-func (x *PauseRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *PauseRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *PauseRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// Asks to start a paused or failed background job again.
-type ResumeRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Profile the request comes from, whose settings the resumed job runs with. Empty: the calling window's profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Job ID.
-	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ResumeRequest) Reset() {
-	*x = ResumeRequest{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[35]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ResumeRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ResumeRequest) ProtoMessage() {}
-
-func (x *ResumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[35]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ResumeRequest.ProtoReflect.Descriptor instead.
-func (*ResumeRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{35}
-}
-
-func (x *ResumeRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *ResumeRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *ResumeRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// A background job a call started or changed.
+// A background job a call started.
 type JobResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The job as it is once the call returns.
-	Job           *Job `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
+	// The job as it is once the call returns. RunnerService.FollowJob follows it.
+	Job           *v1.Job `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *JobResponse) Reset() {
 	*x = JobResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[36]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2907,7 +2300,7 @@ func (x *JobResponse) String() string {
 func (*JobResponse) ProtoMessage() {}
 
 func (x *JobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[36]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2920,10 +2313,10 @@ func (x *JobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobResponse.ProtoReflect.Descriptor instead.
 func (*JobResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{36}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{27}
 }
 
-func (x *JobResponse) GetJob() *Job {
+func (x *JobResponse) GetJob() *v1.Job {
 	if x != nil {
 		return x.Job
 	}
@@ -2941,7 +2334,7 @@ type ActionResponse struct {
 
 func (x *ActionResponse) Reset() {
 	*x = ActionResponse{}
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[37]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2953,7 +2346,7 @@ func (x *ActionResponse) String() string {
 func (*ActionResponse) ProtoMessage() {}
 
 func (x *ActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[37]
+	mi := &file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2966,7 +2359,7 @@ func (x *ActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActionResponse.ProtoReflect.Descriptor instead.
 func (*ActionResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{37}
+	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ActionResponse) GetSaid() string {
@@ -2980,7 +2373,7 @@ var File_icebath_plugins_llamacpp_v1_llamacpp_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	"\n" +
-	"*icebath/plugins/llamacpp/v1/llamacpp.proto\x12\x1bicebath.plugins.llamacpp.v1\x1a icebath/options/v1/options.proto\"+\n" +
+	"*icebath/plugins/llamacpp/v1/llamacpp.proto\x12\x1bicebath.plugins.llamacpp.v1\x1a icebath/options/v1/options.proto\x1a\x1eicebath/runner/v1/runner.proto\"+\n" +
 	"\x0fOverviewRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xb5\x01\n" +
 	"\x03Gpu\x12\x12\n" +
@@ -3046,26 +2439,7 @@ const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	" \x01(\bR\x06thinks\x12\x12\n" +
 	"\x04sees\x18\v \x01(\bR\x04sees\x12\x18\n" +
 	"\aproblem\x18\f \x01(\tR\aproblem\x12\x14\n" +
-	"\x05entry\x18\r \x01(\tR\x05entry\"\x8c\x03\n" +
-	"\x03Job\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\x12\x14\n" +
-	"\x05model\x18\x04 \x01(\tR\x05model\x12\x14\n" +
-	"\x05phase\x18\x05 \x01(\tR\x05phase\x12\x16\n" +
-	"\x06detail\x18\x06 \x01(\tR\x06detail\x12\x12\n" +
-	"\x04done\x18\a \x01(\x03R\x04done\x12\x14\n" +
-	"\x05total\x18\b \x01(\x03R\x05total\x12\x12\n" +
-	"\x04rate\x18\t \x01(\x01R\x04rate\x12!\n" +
-	"\fleft_seconds\x18\n" +
-	" \x01(\x03R\vleftSeconds\x12\x14\n" +
-	"\x05state\x18\v \x01(\tR\x05state\x12\x14\n" +
-	"\x05error\x18\f \x01(\tR\x05error\x12!\n" +
-	"\fstarted_unix\x18\r \x01(\x03R\vstartedUnix\x12\x1d\n" +
-	"\n" +
-	"ended_unix\x18\x0e \x01(\x03R\tendedUnix\x12\x1a\n" +
-	"\bpausable\x18\x0f \x01(\bR\bpausable\x12\x1c\n" +
-	"\tresumable\x18\x10 \x01(\bR\tresumable\"\xd9\x06\n" +
+	"\x05entry\x18\r \x01(\tR\x05entry\"\xcf\x06\n" +
 	"\x10OverviewResponse\x124\n" +
 	"\x04gpus\x18\x01 \x03(\v2 .icebath.plugins.llamacpp.v1.GpuR\x04gpus\x12!\n" +
 	"\fmemory_total\x18\x02 \x01(\x03R\vmemoryTotal\x12)\n" +
@@ -3090,8 +2464,8 @@ const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	"folderSize\x12\x12\n" +
 	"\x04free\x18\x12 \x01(\x03R\x04free\x12\x18\n" +
 	"\aenabled\x18\x13 \x01(\bR\aenabled\x12\x18\n" +
-	"\aprimary\x18\x14 \x01(\tR\aprimary\x124\n" +
-	"\x04jobs\x18\x15 \x03(\v2 .icebath.plugins.llamacpp.v1.JobR\x04jobs\x12\x18\n" +
+	"\aprimary\x18\x14 \x01(\tR\aprimary\x12*\n" +
+	"\x04jobs\x18\x15 \x03(\v2\x16.icebath.runner.v1.JobR\x04jobs\x12\x18\n" +
 	"\aunready\x18\x16 \x01(\tR\aunready\"*\n" +
 	"\x0eCatalogRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x8a\x03\n" +
@@ -3148,7 +2522,7 @@ const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	"\x0fLicenseResponse\x12\x18\n" +
 	"\alicense\x18\x01 \x01(\tR\alicense\"*\n" +
 	"\x0eServersRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xab\x01\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xd5\x01\n" +
 	"\x05Other\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x18\n" +
 	"\aaddress\x18\x02 \x01(\tR\aaddress\x12\x12\n" +
@@ -3156,14 +2530,11 @@ const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	"\x06models\x18\x04 \x03(\tR\x06models\x12\x16\n" +
 	"\x06loaded\x18\x05 \x03(\tR\x06loaded\x12\x14\n" +
 	"\x05keyed\x18\x06 \x01(\bR\x05keyed\x12\x1a\n" +
-	"\bprovider\x18\a \x01(\tR\bprovider\"O\n" +
+	"\bprovider\x18\a \x01(\tR\bprovider\x12\x12\n" +
+	"\x04spec\x18\b \x01(\tR\x04spec\x12\x14\n" +
+	"\x05title\x18\t \x01(\tR\x05title\"O\n" +
 	"\x0fServersResponse\x12<\n" +
-	"\aservers\x18\x01 \x03(\v2\".icebath.plugins.llamacpp.v1.OtherR\aservers\"_\n" +
-	"\x10AddServerRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\x05R\x04port\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"I\n" +
+	"\aservers\x18\x01 \x03(\v2\".icebath.plugins.llamacpp.v1.OtherR\aservers\"I\n" +
 	"\x0eInstallRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
 	"\n" +
@@ -3179,38 +2550,14 @@ const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"G\n" +
-	"\fStartRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"'\n" +
-	"\vStopRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"B\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\"B\n" +
 	"\fRetryRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x18\n" +
-	"\abackend\x18\x02 \x01(\tR\abackend\"'\n" +
-	"\vJobsRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"D\n" +
-	"\fJobsResponse\x124\n" +
-	"\x04jobs\x18\x01 \x03(\v2 .icebath.plugins.llamacpp.v1.JobR\x04jobs\"6\n" +
-	"\n" +
-	"JobRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\"W\n" +
-	"\fPauseRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"X\n" +
-	"\rResumeRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"A\n" +
-	"\vJobResponse\x122\n" +
-	"\x03job\x18\x01 \x01(\v2 .icebath.plugins.llamacpp.v1.JobR\x03job\"$\n" +
+	"\abackend\x18\x02 \x01(\tR\abackend\"7\n" +
+	"\vJobResponse\x12(\n" +
+	"\x03job\x18\x01 \x01(\v2\x16.icebath.runner.v1.JobR\x03job\"$\n" +
 	"\x0eActionResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said2\xd1\x15\n" +
+	"\x04said\x18\x01 \x01(\tR\x04said2\xd1\r\n" +
 	"\x12LocalModelsService\x12p\n" +
 	"\bOverview\x12,.icebath.plugins.llamacpp.v1.OverviewRequest\x1a-.icebath.plugins.llamacpp.v1.OverviewResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12s\n" +
 	"\rWatchOverview\x12,.icebath.plugins.llamacpp.v1.OverviewRequest\x1a-.icebath.plugins.llamacpp.v1.OverviewResponse\"\x03\x90\x02\x010\x01\x12m\n" +
@@ -3220,24 +2567,14 @@ const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	"\x06Search\x12*.icebath.plugins.llamacpp.v1.SearchRequest\x1a+.icebath.plugins.llamacpp.v1.SearchResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12g\n" +
 	"\x05Files\x12).icebath.plugins.llamacpp.v1.FilesRequest\x1a*.icebath.plugins.llamacpp.v1.FilesResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12m\n" +
 	"\aLicense\x12+.icebath.plugins.llamacpp.v1.LicenseRequest\x1a,.icebath.plugins.llamacpp.v1.LicenseResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12m\n" +
-	"\aServers\x12+.icebath.plugins.llamacpp.v1.ServersRequest\x1a,.icebath.plugins.llamacpp.v1.ServersResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12p\n" +
-	"\tAddServer\x12-.icebath.plugins.llamacpp.v1.AddServerRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12e\n" +
+	"\aServers\x12+.icebath.plugins.llamacpp.v1.ServersRequest\x1a,.icebath.plugins.llamacpp.v1.ServersResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12e\n" +
 	"\aInstall\x12+.icebath.plugins.llamacpp.v1.InstallRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\x03\x90\x02\x02\x12g\n" +
 	"\bDownload\x12,.icebath.plugins.llamacpp.v1.DownloadRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\x03\x90\x02\x02\x12c\n" +
 	"\x03Use\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12i\n" +
 	"\x06Choose\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12a\n" +
-	"\x05Check\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\x03\x90\x02\x02\x12`\n" +
-	"\x04Load\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\x03\x90\x02\x02\x12i\n" +
-	"\x06Unload\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12i\n" +
-	"\x06Delete\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12a\n" +
-	"\x05Start\x12).icebath.plugins.llamacpp.v1.StartRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\x03\x90\x02\x02\x12f\n" +
-	"\x04Stop\x12(.icebath.plugins.llamacpp.v1.StopRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12d\n" +
-	"\x05Retry\x12).icebath.plugins.llamacpp.v1.RetryRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\x03\x90\x02\x02\x12`\n" +
-	"\x04Jobs\x12(.icebath.plugins.llamacpp.v1.JobsRequest\x1a).icebath.plugins.llamacpp.v1.JobsResponse\"\x03\x90\x02\x01\x12Z\n" +
-	"\x06Follow\x12'.icebath.plugins.llamacpp.v1.JobRequest\x1a .icebath.plugins.llamacpp.v1.Job\"\x03\x90\x02\x010\x01\x12g\n" +
-	"\tWatchJobs\x12(.icebath.plugins.llamacpp.v1.JobsRequest\x1a).icebath.plugins.llamacpp.v1.JobsResponse\"\x03\x90\x02\x010\x01\x12d\n" +
-	"\x05Pause\x12).icebath.plugins.llamacpp.v1.PauseRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\x03\x90\x02\x02\x12g\n" +
-	"\x06Resume\x12*.icebath.plugins.llamacpp.v1.ResumeRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x90\x02\n" +
+	"\x05Check\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\x03\x90\x02\x02\x12i\n" +
+	"\x06Delete\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12d\n" +
+	"\x05Retry\x12).icebath.plugins.llamacpp.v1.RetryRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\x03\x90\x02\x02B\x90\x02\n" +
 	"\x1fcom.icebath.plugins.llamacpp.v1B\rLlamacppProtoP\x01ZOgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1;llamacppv1\xa2\x02\x03IPL\xaa\x02\x1bIcebath.Plugins.Llamacpp.V1\xca\x02\x1bIcebath\\Plugins\\Llamacpp\\V1\xe2\x02'Icebath\\Plugins\\Llamacpp\\V1\\GPBMetadata\xea\x02\x1eIcebath::Plugins::Llamacpp::V1b\x06proto3"
 
 var (
@@ -3252,7 +2589,7 @@ func file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescData
 }
 
-var file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
+var file_icebath_plugins_llamacpp_v1_llamacpp_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_icebath_plugins_llamacpp_v1_llamacpp_proto_goTypes = []any{
 	(*OverviewRequest)(nil),  // 0: icebath.plugins.llamacpp.v1.OverviewRequest
 	(*Gpu)(nil),              // 1: icebath.plugins.llamacpp.v1.Gpu
@@ -3261,37 +2598,29 @@ var file_icebath_plugins_llamacpp_v1_llamacpp_proto_goTypes = []any{
 	(*Server)(nil),           // 4: icebath.plugins.llamacpp.v1.Server
 	(*Loaded)(nil),           // 5: icebath.plugins.llamacpp.v1.Loaded
 	(*Model)(nil),            // 6: icebath.plugins.llamacpp.v1.Model
-	(*Job)(nil),              // 7: icebath.plugins.llamacpp.v1.Job
-	(*OverviewResponse)(nil), // 8: icebath.plugins.llamacpp.v1.OverviewResponse
-	(*CatalogRequest)(nil),   // 9: icebath.plugins.llamacpp.v1.CatalogRequest
-	(*Fit)(nil),              // 10: icebath.plugins.llamacpp.v1.Fit
-	(*CatalogResponse)(nil),  // 11: icebath.plugins.llamacpp.v1.CatalogResponse
-	(*RefreshRequest)(nil),   // 12: icebath.plugins.llamacpp.v1.RefreshRequest
-	(*SearchRequest)(nil),    // 13: icebath.plugins.llamacpp.v1.SearchRequest
-	(*Repo)(nil),             // 14: icebath.plugins.llamacpp.v1.Repo
-	(*SearchResponse)(nil),   // 15: icebath.plugins.llamacpp.v1.SearchResponse
-	(*FilesRequest)(nil),     // 16: icebath.plugins.llamacpp.v1.FilesRequest
-	(*Build)(nil),            // 17: icebath.plugins.llamacpp.v1.Build
-	(*FilesResponse)(nil),    // 18: icebath.plugins.llamacpp.v1.FilesResponse
-	(*LicenseRequest)(nil),   // 19: icebath.plugins.llamacpp.v1.LicenseRequest
-	(*LicenseResponse)(nil),  // 20: icebath.plugins.llamacpp.v1.LicenseResponse
-	(*ServersRequest)(nil),   // 21: icebath.plugins.llamacpp.v1.ServersRequest
-	(*Other)(nil),            // 22: icebath.plugins.llamacpp.v1.Other
-	(*ServersResponse)(nil),  // 23: icebath.plugins.llamacpp.v1.ServersResponse
-	(*AddServerRequest)(nil), // 24: icebath.plugins.llamacpp.v1.AddServerRequest
-	(*InstallRequest)(nil),   // 25: icebath.plugins.llamacpp.v1.InstallRequest
-	(*DownloadRequest)(nil),  // 26: icebath.plugins.llamacpp.v1.DownloadRequest
-	(*ModelRequest)(nil),     // 27: icebath.plugins.llamacpp.v1.ModelRequest
-	(*StartRequest)(nil),     // 28: icebath.plugins.llamacpp.v1.StartRequest
-	(*StopRequest)(nil),      // 29: icebath.plugins.llamacpp.v1.StopRequest
-	(*RetryRequest)(nil),     // 30: icebath.plugins.llamacpp.v1.RetryRequest
-	(*JobsRequest)(nil),      // 31: icebath.plugins.llamacpp.v1.JobsRequest
-	(*JobsResponse)(nil),     // 32: icebath.plugins.llamacpp.v1.JobsResponse
-	(*JobRequest)(nil),       // 33: icebath.plugins.llamacpp.v1.JobRequest
-	(*PauseRequest)(nil),     // 34: icebath.plugins.llamacpp.v1.PauseRequest
-	(*ResumeRequest)(nil),    // 35: icebath.plugins.llamacpp.v1.ResumeRequest
-	(*JobResponse)(nil),      // 36: icebath.plugins.llamacpp.v1.JobResponse
-	(*ActionResponse)(nil),   // 37: icebath.plugins.llamacpp.v1.ActionResponse
+	(*OverviewResponse)(nil), // 7: icebath.plugins.llamacpp.v1.OverviewResponse
+	(*CatalogRequest)(nil),   // 8: icebath.plugins.llamacpp.v1.CatalogRequest
+	(*Fit)(nil),              // 9: icebath.plugins.llamacpp.v1.Fit
+	(*CatalogResponse)(nil),  // 10: icebath.plugins.llamacpp.v1.CatalogResponse
+	(*RefreshRequest)(nil),   // 11: icebath.plugins.llamacpp.v1.RefreshRequest
+	(*SearchRequest)(nil),    // 12: icebath.plugins.llamacpp.v1.SearchRequest
+	(*Repo)(nil),             // 13: icebath.plugins.llamacpp.v1.Repo
+	(*SearchResponse)(nil),   // 14: icebath.plugins.llamacpp.v1.SearchResponse
+	(*FilesRequest)(nil),     // 15: icebath.plugins.llamacpp.v1.FilesRequest
+	(*Build)(nil),            // 16: icebath.plugins.llamacpp.v1.Build
+	(*FilesResponse)(nil),    // 17: icebath.plugins.llamacpp.v1.FilesResponse
+	(*LicenseRequest)(nil),   // 18: icebath.plugins.llamacpp.v1.LicenseRequest
+	(*LicenseResponse)(nil),  // 19: icebath.plugins.llamacpp.v1.LicenseResponse
+	(*ServersRequest)(nil),   // 20: icebath.plugins.llamacpp.v1.ServersRequest
+	(*Other)(nil),            // 21: icebath.plugins.llamacpp.v1.Other
+	(*ServersResponse)(nil),  // 22: icebath.plugins.llamacpp.v1.ServersResponse
+	(*InstallRequest)(nil),   // 23: icebath.plugins.llamacpp.v1.InstallRequest
+	(*DownloadRequest)(nil),  // 24: icebath.plugins.llamacpp.v1.DownloadRequest
+	(*ModelRequest)(nil),     // 25: icebath.plugins.llamacpp.v1.ModelRequest
+	(*RetryRequest)(nil),     // 26: icebath.plugins.llamacpp.v1.RetryRequest
+	(*JobResponse)(nil),      // 27: icebath.plugins.llamacpp.v1.JobResponse
+	(*ActionResponse)(nil),   // 28: icebath.plugins.llamacpp.v1.ActionResponse
+	(*v1.Job)(nil),           // 29: icebath.runner.v1.Job
 }
 var file_icebath_plugins_llamacpp_v1_llamacpp_proto_depIdxs = []int32{
 	1,  // 0: icebath.plugins.llamacpp.v1.OverviewResponse.gpus:type_name -> icebath.plugins.llamacpp.v1.Gpu
@@ -3300,70 +2629,49 @@ var file_icebath_plugins_llamacpp_v1_llamacpp_proto_depIdxs = []int32{
 	4,  // 3: icebath.plugins.llamacpp.v1.OverviewResponse.server:type_name -> icebath.plugins.llamacpp.v1.Server
 	5,  // 4: icebath.plugins.llamacpp.v1.OverviewResponse.loaded:type_name -> icebath.plugins.llamacpp.v1.Loaded
 	6,  // 5: icebath.plugins.llamacpp.v1.OverviewResponse.models:type_name -> icebath.plugins.llamacpp.v1.Model
-	7,  // 6: icebath.plugins.llamacpp.v1.OverviewResponse.jobs:type_name -> icebath.plugins.llamacpp.v1.Job
-	10, // 7: icebath.plugins.llamacpp.v1.CatalogResponse.fits:type_name -> icebath.plugins.llamacpp.v1.Fit
-	14, // 8: icebath.plugins.llamacpp.v1.SearchResponse.repos:type_name -> icebath.plugins.llamacpp.v1.Repo
-	17, // 9: icebath.plugins.llamacpp.v1.FilesResponse.builds:type_name -> icebath.plugins.llamacpp.v1.Build
-	22, // 10: icebath.plugins.llamacpp.v1.ServersResponse.servers:type_name -> icebath.plugins.llamacpp.v1.Other
-	7,  // 11: icebath.plugins.llamacpp.v1.JobsResponse.jobs:type_name -> icebath.plugins.llamacpp.v1.Job
-	7,  // 12: icebath.plugins.llamacpp.v1.JobResponse.job:type_name -> icebath.plugins.llamacpp.v1.Job
-	0,  // 13: icebath.plugins.llamacpp.v1.LocalModelsService.Overview:input_type -> icebath.plugins.llamacpp.v1.OverviewRequest
-	0,  // 14: icebath.plugins.llamacpp.v1.LocalModelsService.WatchOverview:input_type -> icebath.plugins.llamacpp.v1.OverviewRequest
-	9,  // 15: icebath.plugins.llamacpp.v1.LocalModelsService.Catalog:input_type -> icebath.plugins.llamacpp.v1.CatalogRequest
-	9,  // 16: icebath.plugins.llamacpp.v1.LocalModelsService.WatchCatalog:input_type -> icebath.plugins.llamacpp.v1.CatalogRequest
-	12, // 17: icebath.plugins.llamacpp.v1.LocalModelsService.Refresh:input_type -> icebath.plugins.llamacpp.v1.RefreshRequest
-	13, // 18: icebath.plugins.llamacpp.v1.LocalModelsService.Search:input_type -> icebath.plugins.llamacpp.v1.SearchRequest
-	16, // 19: icebath.plugins.llamacpp.v1.LocalModelsService.Files:input_type -> icebath.plugins.llamacpp.v1.FilesRequest
-	19, // 20: icebath.plugins.llamacpp.v1.LocalModelsService.License:input_type -> icebath.plugins.llamacpp.v1.LicenseRequest
-	21, // 21: icebath.plugins.llamacpp.v1.LocalModelsService.Servers:input_type -> icebath.plugins.llamacpp.v1.ServersRequest
-	24, // 22: icebath.plugins.llamacpp.v1.LocalModelsService.AddServer:input_type -> icebath.plugins.llamacpp.v1.AddServerRequest
-	25, // 23: icebath.plugins.llamacpp.v1.LocalModelsService.Install:input_type -> icebath.plugins.llamacpp.v1.InstallRequest
-	26, // 24: icebath.plugins.llamacpp.v1.LocalModelsService.Download:input_type -> icebath.plugins.llamacpp.v1.DownloadRequest
-	27, // 25: icebath.plugins.llamacpp.v1.LocalModelsService.Use:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
-	27, // 26: icebath.plugins.llamacpp.v1.LocalModelsService.Choose:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
-	27, // 27: icebath.plugins.llamacpp.v1.LocalModelsService.Check:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
-	27, // 28: icebath.plugins.llamacpp.v1.LocalModelsService.Load:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
-	27, // 29: icebath.plugins.llamacpp.v1.LocalModelsService.Unload:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
-	27, // 30: icebath.plugins.llamacpp.v1.LocalModelsService.Delete:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
-	28, // 31: icebath.plugins.llamacpp.v1.LocalModelsService.Start:input_type -> icebath.plugins.llamacpp.v1.StartRequest
-	29, // 32: icebath.plugins.llamacpp.v1.LocalModelsService.Stop:input_type -> icebath.plugins.llamacpp.v1.StopRequest
-	30, // 33: icebath.plugins.llamacpp.v1.LocalModelsService.Retry:input_type -> icebath.plugins.llamacpp.v1.RetryRequest
-	31, // 34: icebath.plugins.llamacpp.v1.LocalModelsService.Jobs:input_type -> icebath.plugins.llamacpp.v1.JobsRequest
-	33, // 35: icebath.plugins.llamacpp.v1.LocalModelsService.Follow:input_type -> icebath.plugins.llamacpp.v1.JobRequest
-	31, // 36: icebath.plugins.llamacpp.v1.LocalModelsService.WatchJobs:input_type -> icebath.plugins.llamacpp.v1.JobsRequest
-	34, // 37: icebath.plugins.llamacpp.v1.LocalModelsService.Pause:input_type -> icebath.plugins.llamacpp.v1.PauseRequest
-	35, // 38: icebath.plugins.llamacpp.v1.LocalModelsService.Resume:input_type -> icebath.plugins.llamacpp.v1.ResumeRequest
-	8,  // 39: icebath.plugins.llamacpp.v1.LocalModelsService.Overview:output_type -> icebath.plugins.llamacpp.v1.OverviewResponse
-	8,  // 40: icebath.plugins.llamacpp.v1.LocalModelsService.WatchOverview:output_type -> icebath.plugins.llamacpp.v1.OverviewResponse
-	11, // 41: icebath.plugins.llamacpp.v1.LocalModelsService.Catalog:output_type -> icebath.plugins.llamacpp.v1.CatalogResponse
-	11, // 42: icebath.plugins.llamacpp.v1.LocalModelsService.WatchCatalog:output_type -> icebath.plugins.llamacpp.v1.CatalogResponse
-	37, // 43: icebath.plugins.llamacpp.v1.LocalModelsService.Refresh:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	15, // 44: icebath.plugins.llamacpp.v1.LocalModelsService.Search:output_type -> icebath.plugins.llamacpp.v1.SearchResponse
-	18, // 45: icebath.plugins.llamacpp.v1.LocalModelsService.Files:output_type -> icebath.plugins.llamacpp.v1.FilesResponse
-	20, // 46: icebath.plugins.llamacpp.v1.LocalModelsService.License:output_type -> icebath.plugins.llamacpp.v1.LicenseResponse
-	23, // 47: icebath.plugins.llamacpp.v1.LocalModelsService.Servers:output_type -> icebath.plugins.llamacpp.v1.ServersResponse
-	37, // 48: icebath.plugins.llamacpp.v1.LocalModelsService.AddServer:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	36, // 49: icebath.plugins.llamacpp.v1.LocalModelsService.Install:output_type -> icebath.plugins.llamacpp.v1.JobResponse
-	36, // 50: icebath.plugins.llamacpp.v1.LocalModelsService.Download:output_type -> icebath.plugins.llamacpp.v1.JobResponse
-	36, // 51: icebath.plugins.llamacpp.v1.LocalModelsService.Use:output_type -> icebath.plugins.llamacpp.v1.JobResponse
-	37, // 52: icebath.plugins.llamacpp.v1.LocalModelsService.Choose:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	36, // 53: icebath.plugins.llamacpp.v1.LocalModelsService.Check:output_type -> icebath.plugins.llamacpp.v1.JobResponse
-	36, // 54: icebath.plugins.llamacpp.v1.LocalModelsService.Load:output_type -> icebath.plugins.llamacpp.v1.JobResponse
-	37, // 55: icebath.plugins.llamacpp.v1.LocalModelsService.Unload:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	37, // 56: icebath.plugins.llamacpp.v1.LocalModelsService.Delete:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	36, // 57: icebath.plugins.llamacpp.v1.LocalModelsService.Start:output_type -> icebath.plugins.llamacpp.v1.JobResponse
-	37, // 58: icebath.plugins.llamacpp.v1.LocalModelsService.Stop:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	37, // 59: icebath.plugins.llamacpp.v1.LocalModelsService.Retry:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	32, // 60: icebath.plugins.llamacpp.v1.LocalModelsService.Jobs:output_type -> icebath.plugins.llamacpp.v1.JobsResponse
-	7,  // 61: icebath.plugins.llamacpp.v1.LocalModelsService.Follow:output_type -> icebath.plugins.llamacpp.v1.Job
-	32, // 62: icebath.plugins.llamacpp.v1.LocalModelsService.WatchJobs:output_type -> icebath.plugins.llamacpp.v1.JobsResponse
-	37, // 63: icebath.plugins.llamacpp.v1.LocalModelsService.Pause:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
-	36, // 64: icebath.plugins.llamacpp.v1.LocalModelsService.Resume:output_type -> icebath.plugins.llamacpp.v1.JobResponse
-	39, // [39:65] is the sub-list for method output_type
-	13, // [13:39] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	29, // 6: icebath.plugins.llamacpp.v1.OverviewResponse.jobs:type_name -> icebath.runner.v1.Job
+	9,  // 7: icebath.plugins.llamacpp.v1.CatalogResponse.fits:type_name -> icebath.plugins.llamacpp.v1.Fit
+	13, // 8: icebath.plugins.llamacpp.v1.SearchResponse.repos:type_name -> icebath.plugins.llamacpp.v1.Repo
+	16, // 9: icebath.plugins.llamacpp.v1.FilesResponse.builds:type_name -> icebath.plugins.llamacpp.v1.Build
+	21, // 10: icebath.plugins.llamacpp.v1.ServersResponse.servers:type_name -> icebath.plugins.llamacpp.v1.Other
+	29, // 11: icebath.plugins.llamacpp.v1.JobResponse.job:type_name -> icebath.runner.v1.Job
+	0,  // 12: icebath.plugins.llamacpp.v1.LocalModelsService.Overview:input_type -> icebath.plugins.llamacpp.v1.OverviewRequest
+	0,  // 13: icebath.plugins.llamacpp.v1.LocalModelsService.WatchOverview:input_type -> icebath.plugins.llamacpp.v1.OverviewRequest
+	8,  // 14: icebath.plugins.llamacpp.v1.LocalModelsService.Catalog:input_type -> icebath.plugins.llamacpp.v1.CatalogRequest
+	8,  // 15: icebath.plugins.llamacpp.v1.LocalModelsService.WatchCatalog:input_type -> icebath.plugins.llamacpp.v1.CatalogRequest
+	11, // 16: icebath.plugins.llamacpp.v1.LocalModelsService.Refresh:input_type -> icebath.plugins.llamacpp.v1.RefreshRequest
+	12, // 17: icebath.plugins.llamacpp.v1.LocalModelsService.Search:input_type -> icebath.plugins.llamacpp.v1.SearchRequest
+	15, // 18: icebath.plugins.llamacpp.v1.LocalModelsService.Files:input_type -> icebath.plugins.llamacpp.v1.FilesRequest
+	18, // 19: icebath.plugins.llamacpp.v1.LocalModelsService.License:input_type -> icebath.plugins.llamacpp.v1.LicenseRequest
+	20, // 20: icebath.plugins.llamacpp.v1.LocalModelsService.Servers:input_type -> icebath.plugins.llamacpp.v1.ServersRequest
+	23, // 21: icebath.plugins.llamacpp.v1.LocalModelsService.Install:input_type -> icebath.plugins.llamacpp.v1.InstallRequest
+	24, // 22: icebath.plugins.llamacpp.v1.LocalModelsService.Download:input_type -> icebath.plugins.llamacpp.v1.DownloadRequest
+	25, // 23: icebath.plugins.llamacpp.v1.LocalModelsService.Use:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
+	25, // 24: icebath.plugins.llamacpp.v1.LocalModelsService.Choose:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
+	25, // 25: icebath.plugins.llamacpp.v1.LocalModelsService.Check:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
+	25, // 26: icebath.plugins.llamacpp.v1.LocalModelsService.Delete:input_type -> icebath.plugins.llamacpp.v1.ModelRequest
+	26, // 27: icebath.plugins.llamacpp.v1.LocalModelsService.Retry:input_type -> icebath.plugins.llamacpp.v1.RetryRequest
+	7,  // 28: icebath.plugins.llamacpp.v1.LocalModelsService.Overview:output_type -> icebath.plugins.llamacpp.v1.OverviewResponse
+	7,  // 29: icebath.plugins.llamacpp.v1.LocalModelsService.WatchOverview:output_type -> icebath.plugins.llamacpp.v1.OverviewResponse
+	10, // 30: icebath.plugins.llamacpp.v1.LocalModelsService.Catalog:output_type -> icebath.plugins.llamacpp.v1.CatalogResponse
+	10, // 31: icebath.plugins.llamacpp.v1.LocalModelsService.WatchCatalog:output_type -> icebath.plugins.llamacpp.v1.CatalogResponse
+	28, // 32: icebath.plugins.llamacpp.v1.LocalModelsService.Refresh:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
+	14, // 33: icebath.plugins.llamacpp.v1.LocalModelsService.Search:output_type -> icebath.plugins.llamacpp.v1.SearchResponse
+	17, // 34: icebath.plugins.llamacpp.v1.LocalModelsService.Files:output_type -> icebath.plugins.llamacpp.v1.FilesResponse
+	19, // 35: icebath.plugins.llamacpp.v1.LocalModelsService.License:output_type -> icebath.plugins.llamacpp.v1.LicenseResponse
+	22, // 36: icebath.plugins.llamacpp.v1.LocalModelsService.Servers:output_type -> icebath.plugins.llamacpp.v1.ServersResponse
+	27, // 37: icebath.plugins.llamacpp.v1.LocalModelsService.Install:output_type -> icebath.plugins.llamacpp.v1.JobResponse
+	27, // 38: icebath.plugins.llamacpp.v1.LocalModelsService.Download:output_type -> icebath.plugins.llamacpp.v1.JobResponse
+	27, // 39: icebath.plugins.llamacpp.v1.LocalModelsService.Use:output_type -> icebath.plugins.llamacpp.v1.JobResponse
+	28, // 40: icebath.plugins.llamacpp.v1.LocalModelsService.Choose:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
+	27, // 41: icebath.plugins.llamacpp.v1.LocalModelsService.Check:output_type -> icebath.plugins.llamacpp.v1.JobResponse
+	28, // 42: icebath.plugins.llamacpp.v1.LocalModelsService.Delete:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
+	28, // 43: icebath.plugins.llamacpp.v1.LocalModelsService.Retry:output_type -> icebath.plugins.llamacpp.v1.ActionResponse
+	28, // [28:44] is the sub-list for method output_type
+	12, // [12:28] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_llamacpp_v1_llamacpp_proto_init() }
@@ -3377,7 +2685,7 @@ func file_icebath_plugins_llamacpp_v1_llamacpp_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc), len(file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   38,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

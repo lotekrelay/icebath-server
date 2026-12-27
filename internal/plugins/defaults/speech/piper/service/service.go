@@ -93,10 +93,10 @@ func (p *piper) acquire(ctx context.Context, job *speech.Job) (*sherpa.Voice, bo
 	return p.voices.Acquire(ctx, key, func(loadCtx context.Context) (*sherpa.Voice, error) {
 		log.Info().Msg("[Piper] Loading voice: " + files.model)
 		// One process loads the engine once. When something else loaded it for the other device, the voice speaks on that device.
-		engine, err := sherpa.Load(loadCtx, job.Config.Getenv, job.Speech, gpu)
+		engine, err := sherpa.Load(loadCtx, job.Config, job.Speech, gpu)
 		if other, ok := errors.AsType[*sherpa.DeviceError](err); ok {
 			log.Info().Bool("gpu", other.Loaded).Msg("[Piper] Local speech engine is already loaded on another device, reusing it")
-			engine, err = sherpa.Load(loadCtx, job.Config.Getenv, job.Speech, other.Loaded)
+			engine, err = sherpa.Load(loadCtx, job.Config, job.Speech, other.Loaded)
 		}
 		if err != nil {
 			return nil, err

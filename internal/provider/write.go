@@ -328,9 +328,7 @@ func (r *Registry) nextAddress(cfg *config.Config, instance Instance, kind Spec,
 		return base
 	}
 	kind.BaseURL = base
-	if mode := instance.Settings.GetString(providerconfig.APIMode); KnownMode(mode) {
-		kind.Mode = APIMode(mode)
-	}
+	kind.Mode = cmp.Or(instance.API, kind.Mode)
 	return kind.Resolve(kind, instance.Settings).BaseURL
 }
 

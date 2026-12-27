@@ -143,13 +143,13 @@ func task(t *testing.T, s *service, id string) *kanbanv1.TaskResponse {
 	return read
 }
 
-// TestSaveBoardRefusesToCreateOverAnActiveBoard sends, over a Connect client of the board service, a SaveBoard that creates a board whose
-// slug an active board holds and asks to switch to it, and verifies that it is refused with AlreadyExists, that the board's file stays
-// byte for byte as it was, that Boards still lists the board under its own name, and that the active board did not change. It sends the
-// same create for the default board, and verifies that /kanban boards create, sent as Command words and as a slash command, gets the
-// same refusal pointing at the verbs that change a board and leaves the file alone. It verifies that a new board is created and an
-// archived one restored, each saying so in its message and its created and restored fields, and that switching to, archiving and
-// deleting a board say what they did.
+// TestSaveBoardRefusesToCreateOverAnActiveBoard sends, over a Connect client for the board service, a SaveBoard that creates a board under
+// an active board's slug and asks to switch to it. It verifies that the request is refused with AlreadyExists, that the board's file stays
+// unchanged byte for byte, that Boards still lists the board under its own name, and that the active board did not change. It sends the
+// same create for the default board, and verifies that /kanban boards create, sent by a client and from a chat, gets the same refusal
+// pointing at the verbs that change a board and leaves the file alone. It verifies that a new board is created and an archived board is
+// restored, that the message and the created and restored fields say this, and that switching to, archiving and deleting a board say what
+// they did.
 func TestSaveBoardRefusesToCreateOverAnActiveBoard(t *testing.T) {
 	s := served(t)
 	client := connected(s)
@@ -206,20 +206,13 @@ func TestSaveBoardRefusesToCreateOverAnActiveBoard(t *testing.T) {
 	if now, err := os.ReadFile(defaults); err != nil || !bytes.Equal(kept, now) {
 		t.Errorf("a refused create over the default board rewrote it: %v\nbefore %s\nafter  %s", err, kept, now)
 	}
-	said, err := client.Command(ctx, &kanbanv1.CommandRequest{Profile: "default", Words: "boards create side --name Other"})
-	if err != nil {
-		t.Fatal(err)
+	for _, from := range []From{{Profile: "default"}, {Profile: "default", Chat: true}} {
+		if _, err := s.verbs.Run(ctx, from, "", "boards create side --name Other"); err == nil ||
+			!strings.Contains(err.Error(), "/kanban boards rename side") {
+			t.Errorf("/kanban boards create over an active board (chat %t) = %v, want a refusal naming /kanban boards rename", from.Chat, err)
+		}
+		unchanged("a refused /kanban boards create")
 	}
-	if said.GetOk() || !strings.Contains(said.GetOutput(), "/kanban boards rename side") {
-		t.Errorf("Command boards create over an active board = ok %t, %q, want a refusal naming /kanban boards rename", said.GetOk(),
-			said.GetOutput())
-	}
-	unchanged("a refused Command boards create")
-	if _, err := s.verbs.Run(ctx, From{Profile: "default", Chat: true}, "", "boards create side --name Other"); err == nil ||
-		!strings.Contains(err.Error(), "/kanban boards rename side") {
-		t.Errorf("/kanban boards create over an active board = %v, want a refusal naming /kanban boards rename", err)
-	}
-	unchanged("a refused /kanban boards create")
 	if _, err := client.RemoveBoard(ctx, &kanbanv1.RemoveBoardRequest{Profile: "default", Slug: "side"}); err != nil {
 		t.Fatal(err)
 	}
@@ -1029,9 +1022,9 @@ func TestTypedCallsCoverTheirVerbOptions(t *testing.T) {
 	if status := task(t, s, parent).GetTask().GetStatus(); status != board.Ready {
 		t.Errorf("a refused review left the task %s, want ready", status)
 	}
-	said, err := client.Command(ctx, &kanbanv1.CommandRequest{Profile: "default", Words: "request-review " + parent})
-	if err != nil || said.GetOk() || !strings.Contains(said.GetOutput(), "no prior reviewer on record") {
-		t.Errorf("/kanban request-review without a reviewer on record = %v, %v, want the same refusal", said, err)
+	if said, err := s.verbs.Run(ctx, From{Profile: "default"}, "", "request-review "+parent); err == nil ||
+		!strings.Contains(err.Error(), "no prior reviewer on record") {
+		t.Errorf("/kanban request-review without a reviewer on record = %q, %v, want the same refusal", said, err)
 	}
 	if status := task(t, s, parent).GetTask().GetStatus(); status != board.Ready {
 		t.Errorf("a review refused in words left the task %s, want ready", status)
@@ -1055,12 +1048,7 @@ func TestTypedCallsCoverTheirVerbOptions(t *testing.T) {
 		if by == "move" {
 			_, err = client.Move(ctx, &kanbanv1.MoveRequest{Profile: "default", Id: held.GetId(), Verb: "block", Kind: board.NeedsInput})
 		} else {
-			var answered *kanbanv1.CommandResponse
-			answered, err = client.Command(ctx, &kanbanv1.CommandRequest{Profile: "default", Words: "block " + held.GetId() + " --kind " +
-				board.NeedsInput})
-			if err == nil && !answered.GetOk() {
-				err = errors.New(answered.GetOutput())
-			}
+			_, err = s.verbs.Run(ctx, From{Profile: "default"}, "", "block "+held.GetId()+" --kind "+board.NeedsInput)
 		}
 		if err != nil {
 			t.Fatalf("classifying a blocked task by %s = %v", by, err)
@@ -1145,13 +1133,12 @@ func TestSwarmBlackboardTakesPosts(t *testing.T) {
 	}
 	_, err = client.Blackboard(ctx, &kanbanv1.BlackboardRequest{Profile: "default", Root: laid.GetVerifier()})
 	coded(t, err, connect.CodeFailedPrecondition, "reading the blackboard of a task that is not a swarm root")
-	said, err := client.Command(ctx, &kanbanv1.CommandRequest{Profile: "default", Words: "post " + root + ` note "from a slash command"`})
-	if err != nil || !said.GetOk() {
-		t.Fatalf("/kanban post = %v, %v", said, err)
+	if said, err := s.verbs.Run(ctx, From{Profile: "default"}, "", "post "+root+` note "from a slash command"`); err != nil {
+		t.Fatalf("/kanban post = %q, %v", said, err)
 	}
-	shown, err := client.Command(ctx, &kanbanv1.CommandRequest{Profile: "default", Words: "blackboard " + root})
-	if err != nil || !shown.GetOk() || !strings.Contains(shown.GetOutput(), `note = "from a slash command"`) {
-		t.Errorf("/kanban blackboard = %v, %v", shown, err)
+	shown, err := s.verbs.Run(ctx, From{Profile: "default"}, "", "blackboard "+root)
+	if err != nil || !strings.Contains(shown, `note = "from a slash command"`) {
+		t.Errorf("/kanban blackboard = %q, %v", shown, err)
 	}
 }
 

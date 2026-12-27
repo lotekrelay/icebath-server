@@ -29,6 +29,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
 	matrixconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/config"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/dialect"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -111,7 +112,7 @@ func (a *account) text(ctx context.Context, place gateway.Chat, out gateway.Outg
 		called = a.mentions(ctx, place, users, everyone, out.Reply)
 	}
 	prepared, set := maths(linked)
-	formatted := strings.ReplaceAll(markup.Render(prepared, htmlDialect()), "\n", "<br>")
+	formatted := strings.ReplaceAll(markup.Render(prepared, dialect.HTML()), "\n", "<br>")
 	for i, shown := range set {
 		formatted = strings.ReplaceAll(formatted, "\U0000E000"+strconv.Itoa(i)+"\U0000E001", shown)
 	}
@@ -286,27 +287,6 @@ func (a *account) related(content *event.MessageEventContent, place gateway.Chat
 		content.RelatesTo = (&event.RelatesTo{}).SetReplyTo(id.EventID(reply))
 	}
 }
-
-// Returns the Matrix HTML dialect, which preserves newlines inside <pre> blocks.
-var htmlDialect = sync.OnceValue(func() markup.Dialect {
-	d := markup.HTML
-	d.Heading = func(level int, text string) string {
-		return fmt.Sprintf("<h%d>%s</h%d>", min(level, 6), text, min(level, 6))
-	}
-	d.Strike = func(inner string) string { return "<del>" + inner + "</del>" }
-	d.Spoiler = func(inner string) string { return "<span data-mx-spoiler>" + inner + "</span>" }
-	// Render small lines (such as reasoning summaries) as subscript text.
-	d.Small = func(text string) string { return "<sub>" + text + "</sub>" }
-	d.Pre = func(language, code string) string {
-		// Encode newlines as &#10; before global newline-to-<br> replacement.
-		code = strings.ReplaceAll(strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(code), "\n", "&#10;")
-		if language != "" {
-			return `<pre><code class="language-` + language + `">` + code + "</code></pre>"
-		}
-		return "<pre><code>" + code + "</code></pre>"
-	}
-	return d
-})
 
 // upload encrypts (in encrypted rooms) and uploads an attachment to the Matrix media repository.
 func (a *account) upload(ctx context.Context, room id.RoomID, file gateway.File) (*event.MessageEventContent, error) {

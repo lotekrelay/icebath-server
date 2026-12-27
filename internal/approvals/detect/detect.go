@@ -41,6 +41,9 @@ type Options struct {
 	Secrets config.Secrets
 	// Shell state the commands start in from the session's earlier commands (exported variables, functions, aliases), or nil
 	Carried *shell.Carried
+	// Control routes a command is read against for a call spliced from quoted pieces: the core services' routes, the routes the server
+	// holds to the user and the routes that run slash commands (ControlRoutes). Nil reads against the core services' routes only.
+	Routes Routes
 }
 
 // Reader evaluates shell commands against hardline, dangerous, and guard rules for a single profile.
@@ -61,13 +64,23 @@ type Reader struct {
 	denials map[string]string
 	// Shell state the commands start in, read as set before each line
 	carried *shell.Carried
+	// Control routes a spliced call is read against, nil to use only the core services' routes
+	routes Routes
 }
 
 // New returns a Reader configured with o. Rules compile when the reader first reads a command, never here.
 func New(o Options) *Reader {
 	return &Reader{profile: o.Profile, icebath: icebathFolds(o.Homes), user: userFolds(),
 		credentials: []string{credentialDeleting(o.Secrets), credentialOverwriting(o.Secrets)}, scans: map[string]bool{}, denials: map[string]string{},
-		carried: o.Carried}
+		carried: o.Carried, routes: o.Routes}
+}
+
+// controls returns the control routes the reader reads a spliced call against.
+func (r *Reader) controls() Routes {
+	if r.routes != nil {
+		return r.routes
+	}
+	return coreRoutes()
 }
 
 // table returns the dangerous rules with the reader's credential rules in their rows.
@@ -344,7 +357,7 @@ func (r *Reader) walkDangerous(l shell.Lexer, command string, only map[string]bo
 		}
 	}
 	// Run lifecycle splice last so specific dangerous rules take precedence over quote-spliced matches.
-	if (Guard{Routes: coreRoutes()}).Contains(command) && !each(lifecycleSplice) {
+	if (Guard{Routes: r.controls()}).Contains(command) && !each(lifecycleSplice) {
 		return
 	}
 	if matches(hiddenSelectors(), command) {

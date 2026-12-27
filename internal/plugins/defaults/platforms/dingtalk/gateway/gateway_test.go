@@ -354,3 +354,16 @@ func TestDingTalkDrawn(t *testing.T) {
 		t.Errorf("drawn = %q", got)
 	}
 }
+
+// TestDingTalkMaterial verifies that the DingTalk robot's setup material has only steps, that they mention the template variable a streamed
+// reply fills, and that they never show the profile's secrets.
+func TestDingTalkMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, Register, dingconfig.Register, map[string]any{dingconfig.ClientID: "APP",
+		dingconfig.ClientSecret: "hidden-secret"}, gatewaytest.Commands("help")...)
+	made := setup.Made("dingtalk", nil)
+	if len(made.Files)+len(made.Options)+len(made.Commands)+len(made.LeftOut) > 0 ||
+		!gatewaytest.Said(made, "a variable named "+cardField+",") || !gatewaytest.Said(made, "/chatapps on dingtalk") {
+		t.Errorf("material = %+v, want the steps alone", made)
+	}
+	gatewaytest.Secretless(t, made, "hidden-secret")
+}

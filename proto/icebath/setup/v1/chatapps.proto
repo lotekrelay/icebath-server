@@ -4,7 +4,8 @@ package icebath.setup.v1;
 
 import "icebath/options/v1/options.proto";
 
-// Setup of the chat apps a profile can connect: each app's setup status, the catalog apps an install would add, and installing one.
+// Setup for the chat apps a profile can connect: each app's setup status, what its bot needs at the vendor, the catalog apps an install
+// would add, and installing one.
 service ChatAppsService {
   // Lists every chat app this profile can connect with its setup status, then the catalog chat apps that are not installed or are
   // turned off.
@@ -16,6 +17,15 @@ service ChatAppsService {
   // nothing and says so.
   // A request sent again with the same request_id gets the first answer and does nothing twice.
   rpc Install(InstallAppRequest) returns (InstallAppResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Answers with the material a user needs to create a chat app's bot at its vendor and connect it to this profile: the files to paste or
+  // upload in the vendor's console, the bot's commands, and the steps in order. ChatApp.material says which apps have it.
+  // An app can take options, such as the bot's name. A request without options gets the material for the defaults, and every answer lists
+  // the options with their values, so a client shows them as a form and asks again with the user's changes.
+  // With save the files are also saved in the profile folder, and saving again replaces them.
+  rpc Material(MaterialRequest) returns (MaterialResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -60,6 +70,8 @@ message ChatApp {
   // Indicates that turning the app on gets what missing names by itself, such as by showing a QR code to scan or a code to sign in
   // with, so the app can be turned on before anything is set.
   bool links = 12;
+  // Indicates that Material answers for this app with the setup its bot needs at the vendor.
+  bool material = 13;
 }
 
 // Catalog chat app that nothing turned on in this profile provides yet: not installed, or installed and turned off.
@@ -122,4 +134,93 @@ message InstallAppResponse {
   bool already = 4;
   // Human-readable result summary.
   string said = 5;
+}
+
+// Asks for a chat app's setup material.
+message MaterialRequest {
+  // Target profile: the window's profile, else the server's active profile, when empty.
+  string profile = 1;
+  // Name of the chat app (ChatApp.name).
+  string app = 2;
+  // Values of the app's options by MaterialOption.key. An option left out or empty takes its default.
+  map<string, string> options = 3;
+  // Saves the files in the profile folder.
+  bool save = 4;
+}
+
+// A value an option can take.
+message MaterialChoice {
+  string value = 1;
+  // Name of the choice for people.
+  string title = 2;
+  // Description of the choice, or empty.
+  string about = 3;
+}
+
+// An option in a chat app's setup material.
+message MaterialOption {
+  // The option's key in MaterialRequest.options.
+  string key = 1;
+  // Name of the option for people.
+  string title = 2;
+  // What to enter.
+  string about = 3;
+  // The option's default value, used when the request does not give a value, or empty.
+  string default_value = 4;
+  // Value this answer was made with.
+  string value = 5;
+  // Allowed values. Empty means free text.
+  repeated MaterialChoice choices = 6;
+  // Fewest and most characters in a given value. A 0 means unlimited.
+  int32 least = 7;
+  int32 most = 8;
+}
+
+// A file to paste or upload in the vendor's console.
+message MaterialFile {
+  // File name, which is also the name it is saved under in the profile folder.
+  string name = 1;
+  // Purpose of the file.
+  string about = 2;
+  // Content type, such as application/json.
+  string content_type = 3;
+  // Contents of a text file. Empty for any other file.
+  string text = 4;
+  // Contents of a file that is not text, such as a zip archive.
+  bytes data = 5;
+  // Where the file was saved on the server's computer, or empty when the request did not save it.
+  string path = 6;
+}
+
+// A command the bot has in the chat app.
+message MaterialCommand {
+  // Command name in the form that the chat app accepts, without the leading slash.
+  string name = 1;
+  string description = 2;
+  // Arguments that the command takes, or empty.
+  string usage = 3;
+}
+
+// A command the chat app's own command list leaves out.
+message MaterialLeftOut {
+  // Command name without the leading slash.
+  string name = 1;
+  // Why it is left out and how to run it.
+  string reason = 2;
+}
+
+// The setup that a chat app's bot needs at its vendor.
+message MaterialResponse {
+  // Name of the chat app.
+  string app = 1;
+  // The material's options with their values, in the order to ask for them.
+  repeated MaterialOption options = 2;
+  // Files to paste or upload. Empty when the user makes the bot by hand in the console.
+  repeated MaterialFile files = 3;
+  // The bot's commands.
+  repeated MaterialCommand commands = 4;
+  // Commands that the bot does not have.
+  repeated MaterialLeftOut left_out = 5;
+  // Steps that create the bot and connect it, in order.
+  repeated string steps = 6;
 }

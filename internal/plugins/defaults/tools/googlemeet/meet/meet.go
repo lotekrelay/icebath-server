@@ -464,13 +464,32 @@ func (m *Meet) busyBrowser(cfg *config.Config) error {
 	return nil
 }
 
-// SignIn launches a visible browser window at Google's sign-in page for the bot profile.
-func (m *Meet) SignIn(ctx context.Context, cfg *config.Config) error {
+// CanSignIn says why the bot cannot be signed in to Google now, or nothing.
+func (m *Meet) CanSignIn(cfg *config.Config) error {
 	if err := m.busyBrowser(cfg); err != nil {
 		return err
 	}
 	if !m.browser.Launches() {
 		return errors.New("Cannot start a browser in this process. Enable browser tools first.")
+	}
+	return nil
+}
+
+// Abandon closes the browser window that an unfinished sign-in left open.
+func (m *Meet) Abandon(cfg *config.Config) {
+	m.mu.Lock()
+	_, opened := m.signins[cfg.Profile()]
+	delete(m.signins, cfg.Profile())
+	m.mu.Unlock()
+	if opened {
+		m.browser.Halt(cfg, signinKey(cfg))
+	}
+}
+
+// SignIn launches a visible browser window at Google's sign-in page for the bot profile.
+func (m *Meet) SignIn(ctx context.Context, cfg *config.Config) error {
+	if err := m.CanSignIn(cfg); err != nil {
+		return err
 	}
 	launched, err := m.browser.Launch(ctx, cfg, browser.Launch{Key: signinKey(cfg), Folder: BrowserFolder(cfg), Headed: true,
 		Args: []string{"--lang=en-US"}, Timeout: startLimit})

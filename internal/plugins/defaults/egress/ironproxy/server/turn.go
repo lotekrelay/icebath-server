@@ -110,6 +110,12 @@ func (t *turn) off() {
 
 // on enables key hiding, running setup if needed and starting the proxy unless Stopped is true.
 func (t *turn) on(request *egressv1.TurnRequest) {
+	if source := t.source(request); request.GetCredentialSource() != "" && source != ironconfig.FromEnv {
+		if _, err := t.secrets.Host().Known(t.cfg, source); err != nil {
+			t.done(false, strs.Full(err.Error())+" The source is env or the name of a secret store.")
+			return
+		}
+	}
 	if t.egress.Docker(t.cfg) == "" {
 		t.done(false, "The key proxy requires Docker or Podman, which is not installed on this machine. Install Docker or Podman first, then enable it.")
 		return
@@ -131,22 +137,27 @@ func (t *turn) on(request *egressv1.TurnRequest) {
 	}
 	t.say("Start the proxy", egressv1.Tone_TONE_STEP)
 	started, err := t.start(t.ctx, t.cfg)
-	switch {
-	case err != nil:
+	if err != nil {
 		t.done(false, "Hide is On, but the proxy failed to start. "+strs.Full(err.Error()))
 		return
-	case started.GetRefusal() != "":
-		for _, note := range started.GetNotes() {
-			t.say(note, egressv1.Tone_TONE_WARN)
-		}
-		t.done(false, "Hide is On, but the proxy failed to start. "+started.GetRefusal()+" "+started.GetHint())
-		return
 	}
-	for _, note := range started.GetNotes() {
+	for _, note := range started.Notes {
 		t.say(note, egressv1.Tone_TONE_WARN)
 	}
-	t.say(fmt.Sprintf("Proxy running (PID %d, port %d).", started.GetPid(), started.GetPort()), egressv1.Tone_TONE_GOOD)
-	t.done(true, fmt.Sprintf("Hide is On. Docker sandboxes reach providers through the proxy on port %d.", started.GetPort()))
+	if started.Refusal != "" {
+		t.done(false, strings.TrimSpace("Hide is On, but the proxy failed to start. "+started.Refusal+" "+started.Hint))
+		return
+	}
+	t.say(fmt.Sprintf("Proxy running (PID %d, port %d).", started.PID, started.Port), egressv1.Tone_TONE_GOOD)
+	t.done(true, fmt.Sprintf("Hide is On. Docker sandboxes reach providers through the proxy on port %d.", started.Port))
+}
+
+// source returns where the proxy a turn sets up reads the real keys: the source the request names, or else the one in the settings.
+func (t *turn) source(request *egressv1.TurnRequest) string {
+	if source := strings.ToLower(strings.TrimSpace(request.GetCredentialSource())); source != "" {
+		return source
+	}
+	return ironconfig.SourceOf(t.cfg)
 }
 
 // setup discovers provider keys, installs iron-proxy, generates a CA certificate, mints tokens, and writes proxy.yaml.
@@ -161,13 +172,19 @@ func (t *turn) setup(request *egressv1.TurnRequest) bool {
 		"agent never sees them.", egressv1.Tone_TONE_DETAIL)
 	t.say("Find your provider keys", egressv1.Tone_TONE_STEP)
 	var names []string
-	if request.GetFromBitwarden() {
-		var refusal []string
-		if names, refusal = t.bitwardenNames(); names == nil {
+	if source := t.source(request); source != ironconfig.FromEnv {
+		found, label, refusal := t.storeNames(source)
+		switch {
+		case len(refusal) == 0:
+			names = found
+			t.say("Found "+strs.Count(len(names), "secret")+" in "+label+".", egressv1.Tone_TONE_DETAIL)
+		case request.GetCredentialSource() == "" && cfg.GetBool(ironconfig.Fallback):
+			// This turn did not ask for the store in the settings, and Fallback lets the environment supply the keys instead.
+			t.say(refusal[0]+" Looking for keys in the environment because Fallback is enabled.", egressv1.Tone_TONE_WARN)
+		default:
 			t.done(false, strings.Join(refusal, " "))
 			return false
 		}
-		t.say("Found "+strs.Count(len(names), "secret")+" in Bitwarden.", egressv1.Tone_TONE_DETAIL)
 	}
 	existing := t.egress.Mappings(cfg)
 	minted := ironterminal.Merge(existing, ironterminal.Discover(cfg, names), request.GetRotate())
@@ -265,18 +282,12 @@ func (t *turn) write(request *egressv1.TurnRequest, minted []ironterminal.Mappin
 		t.done(false, "Failed to create proxy management key. "+strs.Full(err.Error()))
 		return false
 	}
-	existing := cfg.GetString(ironconfig.Source)
-	source := ironconfig.FromEnv
+	existing, source := ironconfig.SourceOf(cfg), t.source(request)
 	switch {
-	case request.GetFromBitwarden():
-		source = ironconfig.FromBitwarden
-	case request.GetNoBitwarden():
-		if existing == ironconfig.FromBitwarden {
-			t.say("Source changed from Bitwarden to Environment.", egressv1.Tone_TONE_WARN)
-		}
-	case existing == ironconfig.FromBitwarden:
-		source = existing
-		t.say("Source remains Bitwarden.", egressv1.Tone_TONE_WARN)
+	case source != existing:
+		t.say("Source changed from "+t.egress.SourceTitle(cfg, existing)+" to "+t.egress.SourceTitle(cfg, source)+".", egressv1.Tone_TONE_WARN)
+	case source != ironconfig.FromEnv:
+		t.say("Source remains "+t.egress.SourceTitle(cfg, source)+".", egressv1.Tone_TONE_WARN)
 	}
 	for key, value := range map[string]any{ironconfig.TunnelPort: port, ironconfig.Enabled: true, ironconfig.Source: source} {
 		if kept(cfg, key, value) {
@@ -296,34 +307,37 @@ func kept(cfg *config.Config, key string, value any) bool {
 	return ok && config.Referencing(held) && fmt.Sprint(cfg.Expanded(held)) == fmt.Sprint(value)
 }
 
-// bitwardenNames fetches secret names from Bitwarden, or returns user-facing error lines.
-func (t *turn) bitwardenNames() ([]string, []string) {
+// storeNames loads the secret names from the store named source, or returns user-facing error lines.
+func (t *turn) storeNames(source string) (names []string, label string, refusal []string) {
 	host := t.secrets.Host()
-	source, ok := host.Source(t.cfg, ironterminal.Bitwarden)
-	if !ok || !host.Enabled(t.cfg, ironterminal.Bitwarden) {
-		return nil, []string{"Credential source is Bitwarden, but Bitwarden is turned off or not set up.",
-			"Set it up with /bitwarden setup <project> and turn it on with /secrets on bitwarden, or run /egress source env."}
+	store, err := host.Known(t.cfg, source)
+	if err != nil {
+		return nil, source, []string{strs.Full(err.Error()), "Or run /egress source env."}
 	}
-	// Look up the variable using its expanded name, and display the written reference in messages.
-	if strings.TrimSpace(host.Existing(t.cfg)[host.TokenEnv(t.cfg, source.Spec())]) == "" {
-		shown := host.WrittenTokenEnv(t.cfg, source.Spec())
-		return nil, []string{"Credential source is Bitwarden, but " + shown + " is not set in the environment.",
-			"Export the Bitwarden access token as " + shown + ", then run setup again."}
+	label = store.Spec().Label
+	if !host.Enabled(t.cfg, source) {
+		return nil, label, []string{"The keys come from " + label + ", but it is turned off.", "Set it up from your icebath client and " +
+			"turn it on with /secrets on " + source + ", or run /egress source env."}
 	}
-	result := host.Fetch(t.ctx, t.cfg, source, true)
+	if lacks := host.Lacks(t.ctx, t.cfg, store); lacks != "" {
+		return nil, label, []string{"The keys come from " + label + ", which cannot load them yet. " + lacks,
+			"Finish setting it up from your icebath client, then run setup again."}
+	}
+	result := host.Fetch(t.ctx, t.cfg, store, true)
 	if !result.OK() {
-		return nil, []string{"Failed to list Bitwarden secrets: " + strs.Sentence(result.Error),
-			"Check Bitwarden with /bitwarden status and try again, or run /egress source env."}
+		return nil, label, []string{"Failed to load the secrets from " + label + ": " + strs.Sentence(result.Error),
+			"Check it with /secrets status " + source + " and try again, or run /egress source env."}
 	}
 	if len(result.Secrets) == 0 {
-		return nil, []string{"Bitwarden sent back an empty list of secrets.", "Check the project with /bitwarden projects, and that the access token can read it."}
+		return nil, label, []string{label + " sent back an empty list of secrets.",
+			"See what it loads with /secrets sync " + source + ", and check that it can read your keys."}
 	}
-	names := make([]string, 0, len(result.Secrets))
+	names = make([]string, 0, len(result.Secrets))
 	for name := range result.Secrets {
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	return names, nil
+	return names, label, nil
 }
 
 // version formats the installed iron-proxy version string.

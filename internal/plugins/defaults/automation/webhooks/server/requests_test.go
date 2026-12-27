@@ -20,10 +20,15 @@ type counting struct {
 }
 
 func (c counting) Kinds() []Kind {
-	return []Kind{{Name: "counted", Title: "Counted", About: "Subscriptions kept with a service",
-		Renew: func(context.Context, *config.Config, *Hook) (string, error) {
-			return "Renewal " + strconv.Itoa(int(c.renewed.Add(1))) + ".", nil
-		}}}
+	return []Kind{{Name: "counted", Title: "Counted", About: "Subscriptions kept with a service", Renewal: c}}
+}
+
+func (counting) Owners(*config.Config) []Owner { return nil }
+
+func (counting) OwnerOf(hook *Hook) string { return hook.Name }
+
+func (c counting) Renew(context.Context, *config.Config, string) (Renewed, error) {
+	return Renewed{Said: "Renewal " + strconv.Itoa(int(c.renewed.Add(1))) + "."}, nil
 }
 
 // TestWebhookRequestsActOncePerRequestID verifies that Save, Rotate, Test, Renew and Remove sent again with the same request ID get the
@@ -98,7 +103,7 @@ func TestWebhookRequestsActOncePerRequestID(t *testing.T) {
 	if _, err := srv.Save(ctx, &webhooksv1.SaveRequest{Hook: &webhooksv1.Hook{Name: "watched", Kind: "counted"}}); err != nil {
 		t.Fatal(err)
 	}
-	renew := &webhooksv1.NameRequest{Name: "watched", RequestId: "renew-a"}
+	renew := &webhooksv1.RenewRequest{Owner: "watched", RequestId: "renew-a"}
 	first, err := srv.Renew(ctx, renew)
 	if err != nil || first.GetSaid() != "Renewal 1." {
 		t.Fatalf("Renew with renew-a = %v, %v, want the first renewal", first, err)
@@ -108,7 +113,7 @@ func TestWebhookRequestsActOncePerRequestID(t *testing.T) {
 			renewed.Load())
 	}
 	for i, id := range []string{"renew-b", ""} {
-		if more, err := srv.Renew(ctx, &webhooksv1.NameRequest{Name: "watched", RequestId: id}); err != nil ||
+		if more, err := srv.Renew(ctx, &webhooksv1.RenewRequest{Owner: "watched", RequestId: id}); err != nil ||
 			more.GetSaid() != "Renewal "+strconv.Itoa(i+2)+"." {
 			t.Errorf("Renew with request ID %q = %v, %v, want renewal %d", id, more, err, i+2)
 		}

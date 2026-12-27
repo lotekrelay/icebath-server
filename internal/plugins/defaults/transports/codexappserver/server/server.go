@@ -25,9 +25,8 @@ type service struct {
 	config    *config.Config
 	codex     *codexapptransport.Codex
 	providers *provider.Registry
-	// Answers of the Use and SignIn requests that carried a request ID
-	used   server.Receipts[*codexappserverv1.UseResponse]
-	signed server.Receipts[*codexappserverv1.SignInResponse]
+	// First answers to Use requests with a request ID
+	used server.Receipts[*codexappserverv1.UseResponse]
 }
 
 func Register(registry *server.Registry, cfg *config.Config, codex *codexapptransport.Codex, providers *provider.Registry) {
@@ -38,13 +37,10 @@ func (s *service) Mount(services *connect.Server) {
 	codexappserverv1connect.RegisterCodexAppServiceHandler(services, s)
 }
 
-// Guards keeps to the user installing the Codex program, which runs it for the agent, and signing in to Codex, which saves the account's
-// tokens, as LspService.Install and ProviderService.StartSignIn are kept. Turning the Codex app on is held in Use itself (server.Demand),
-// since turning it off, back to icebath's own approvals, takes nothing away.
-func (s *service) Guards() map[string]string {
+// Demands lists Use, whose handler holds turning the Codex app on to CanLower.
+func (s *service) Demands() map[string]string {
 	return map[string]string{
-		codexappserverv1connect.CodexAppServiceInstallProcedure: server.CanLower,
-		codexappserverv1connect.CodexAppServiceSignInProcedure:  server.CanLower,
+		codexappserverv1connect.CodexAppServiceUseProcedure: server.CanLower,
 	}
 }
 
@@ -78,6 +74,14 @@ func (s *service) Status(ctx context.Context, request *codexappserverv1.StatusRe
 	if request.GetLook() {
 		response.Handover = handoverOf(Handover(ctx, s.codex, cfg, "", ""))
 	}
+	if request.GetAccount() {
+		account, err := s.codex.Account(ctx, cfg)
+		if err != nil {
+			response.AccountProblem = strs.Full(err.Error())
+		} else {
+			response.Account = accountOf(account)
+		}
+	}
 	return response, nil
 }
 
@@ -86,8 +90,8 @@ func (s *service) Use(ctx context.Context, request *codexappserverv1.UseRequest)
 	if err != nil {
 		return nil, err
 	}
-	// Turning the Codex app on hands command execution and approvals to its own sandbox, which /codex on refuses a guarded sender
-	// (tools.GuardOf) and a ConfigService write of the same setting needs CanLower for.
+	// Turning the Codex app on moves command execution and approvals to its own sandbox. /codex on refuses a guarded sender (slash.Guard),
+	// and a ConfigService write to the same setting needs CanLower.
 	if request.GetOn() {
 		if err := server.Demand(ctx, server.CanLower, "Turning the Codex app on"); err != nil {
 			return nil, err
@@ -173,8 +177,8 @@ func Use(ctx context.Context, codex *codexapptransport.Codex, providers *provide
 		kind = spec.Mode
 	}
 	own := settings.GetString(codexappconfig.SignIn) == codexappconfig.ByCodex
-	if format, refused := codexapptransport.Unreachable(kind); refused && !own {
-		return Switched{}, fmt.Errorf("Codex only supports the OpenAI Responses API, while %s uses %s, so the Codex app cannot use the provider account. "+
+	if format, refused := codex.Unreachable(kind); refused && !own {
+		return Switched{}, fmt.Errorf("Codex only supports the OpenAI Responses API, while %s uses the %s format, so the Codex app cannot use the provider account. "+
 			"Set /settings codex_app.signin to Codex account to connect to OpenAI directly.",
 			switched.Title, format)
 	}
@@ -447,29 +451,9 @@ func ExtrasLines(extras codexapptransport.Extras, problem error) []string {
 	return lines
 }
 
-func (s *service) Install(ctx context.Context, request *codexappserverv1.InstallRequest) (*codexappserverv1.InstallResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	program, err := s.codex.Install(ctx, cfg)
-	if err != nil {
-		return nil, refuse(err)
-	}
-	standing := s.codex.Standing(ctx, cfg, true)
-	return &codexappserverv1.InstallResponse{Program: program, Version: standing.Version}, nil
-}
-
-func (s *service) Account(ctx context.Context, request *codexappserverv1.AccountRequest) (*codexappserverv1.AccountResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	account, err := s.codex.Account(ctx, cfg)
-	if err != nil {
-		return nil, refuse(err)
-	}
-	response := &codexappserverv1.AccountResponse{Signed: account.Signed, Kind: account.Kind, Email: account.Email, Plan: account.Plan,
+// accountOf converts Codex's own account to its protobuf representation.
+func accountOf(account codexapptransport.Account) *codexappserverv1.Account {
+	out := &codexappserverv1.Account{Signed: account.Signed, Kind: account.Kind, Email: account.Email, Plan: account.Plan,
 		Said: account.Said(), Lines: AccountLines(account)}
 	if limits := account.Limits; limits != nil {
 		for _, window := range []*appserver.RateLimitWindow{limits.Primary, limits.Secondary} {
@@ -483,51 +467,10 @@ func (s *service) Account(ctx context.Context, request *codexappserverv1.Account
 			if window.ResetsAt != nil {
 				limit.Resets = timestamppb.New(time.Unix(*window.ResetsAt, 0))
 			}
-			response.Limits = append(response.Limits, limit)
+			out.Limits = append(out.Limits, limit)
 		}
 	}
-	return response, nil
-}
-
-func (s *service) SignIn(ctx context.Context, request *codexappserverv1.SignInRequest) (*codexappserverv1.SignInResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	// Local browser OAuth redirects to localhost, so a caller nothing shows to be on this computer uses device code login.
-	device := request.GetDevice() || server.Elsewhere(ctx)
-	id := request.GetRequestId()
-	return s.signed.Once(ctx, signedScope(cfg.Profile(), device), id, func() (*codexappserverv1.SignInResponse, error) {
-		ctx := ctx
-		if id != "" {
-			// The first request finishes starting the sign-in when its caller goes away, so a repeat reads its address.
-			ctx = context.WithoutCancel(ctx)
-		}
-		signing, err := s.codex.SignIn(ctx, cfg, device)
-		if err != nil {
-			return nil, refuse(err)
-		}
-		return &codexappserverv1.SignInResponse{Url: signing.URL, Code: signing.Code}, nil
-	})
-}
-
-// signedScope names the profile a sign-in request acts for and how the person signs in, the scope its request ID is kept under.
-func signedScope(profile string, device bool) string {
-	if device {
-		return profile + "\x00device"
-	}
-	return profile + "\x00browser"
-}
-
-func (s *service) SignOut(ctx context.Context, request *codexappserverv1.SignOutRequest) (*codexappserverv1.SignOutResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	if err := s.codex.SignOut(ctx, cfg); err != nil {
-		return nil, refuse(err)
-	}
-	return &codexappserverv1.SignOutResponse{}, nil
+	return out
 }
 
 func (s *service) Extras(ctx context.Context, request *codexappserverv1.ExtrasRequest) (*codexappserverv1.ExtrasResponse, error) {

@@ -93,4 +93,21 @@ func TestStoreChangesAnswerARepeatOnce(t *testing.T) {
 		}
 		return 0
 	}, func() { must(cfg.SaveEnv("KEEPER_TOKEN", "a-keeper-token")) })
+	forget := func() {
+		_, err := s.Forget(ctx, &secretsv1.ForgetRequest{Name: "keeper"})
+		must(err)
+	}
+	saved := func() int {
+		if cfg.Dotenv()["KEEPER_TOKEN"] != "" {
+			return 1
+		}
+		return 0
+	}
+	forget()
+	sentOnce(t, "SaveToken", func(id string) (*secretsv1.SaveTokenResponse, error) {
+		return s.SaveToken(ctx, &secretsv1.SaveTokenRequest{Name: "keeper", Token: "a-keeper-token", Verify: true, RequestId: id})
+	}, saved, forget)
+	sentOnce(t, "Setup", func(id string) (*secretsv1.SetupResponse, error) {
+		return s.Setup(ctx, &secretsv1.SetupRequest{Name: "keeper", Values: map[string]string{"token": "a-keeper-token"}, RequestId: id})
+	}, saved, forget)
 }

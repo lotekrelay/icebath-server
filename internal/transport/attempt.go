@@ -13,28 +13,23 @@ import (
 // offEfforts lists reasoning effort values that disable reasoning.
 var offEfforts = []string{"none", "disabled", "off"}
 
-// Attempted inspects a serialized request body for mode and reports requested prompt caching
-// and reasoning settings. It returns a zero Attempt if body is not a JSON object.
-func Attempted(mode provider.APIMode, body []byte) provider.Attempt {
+// Attempted inspects a serialized request body of format and reports requested prompt caching
+// and reasoning settings. It reports only what format says about its bodies if body is not a JSON object.
+func Attempted(format Format, body []byte) provider.Attempt {
+	a := provider.Attempt{Envelope: format.Envelope, MarkedOnly: format.Marks.Only}
 	var payload map[string]any
 	if json.Unmarshal(body, &payload) != nil || payload == nil {
-		return provider.Attempt{}
+		return a
 	}
-	if mode == provider.ModeGeminiNative {
-		// Code Assist envelopes wrap the Gemini request under "request".
-		if inner, ok := payload["request"].(map[string]any); ok {
-			payload = inner
-		}
-	}
-	key, tools, toolsAt := "cache_control", blocksOf(payload["tools"]), payload["tools"]
-	if mode == provider.ModeBedrockConverse {
-		config, _ := payload["toolConfig"].(map[string]any)
-		key, tools, toolsAt = "cachePoint", blocksOf(config["tools"]), payload["toolConfig"]
+	payload = a.Opened(payload)
+	key, tools, toolsAt := cmp.Or(format.Marks.Field, "cache_control"), blocksOf(payload["tools"]), payload["tools"]
+	if holder := format.Marks.Tools; holder != "" {
+		held, _ := payload[holder].(map[string]any)
+		tools, toolsAt = blocksOf(held["tools"]), payload[holder]
 	}
 	messages := blocksOf(payload["messages"])
 	blocks := slices.Concat(blocksOf(payload["system"]), messages[:min(2, len(messages))], messages[max(0, len(messages)-4):],
 		tools[max(0, len(tools)-1):])
-	var a provider.Attempt
 	for _, block := range blocks {
 		a.Marker = shorterLife(a.Marker, markerLife(block, key))
 	}

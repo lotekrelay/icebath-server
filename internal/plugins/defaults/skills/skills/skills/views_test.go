@@ -511,3 +511,139 @@ func TestASkillTwoRegistriesIndexIsShownOnce(t *testing.T) {
 		t.Errorf("dedupe = %q, want %q", got, want)
 	}
 }
+
+// TestMergedMovesClawHubSkillsToTheirOwners verifies how an index rebuild from an incomplete ClawHub listing treats the entries of the
+// last index: an entry known by slug alone moves to @owner/slug when the index holds its owner, keeping what was resolved for it, one
+// without a known owner goes when the listing has a skill with that slug and stays otherwise, two owners of one slug stay apart, and an
+// entry of another registry keeps its name.
+func TestMergedMovesClawHubSkillsToTheirOwners(t *testing.T) {
+	before := []indexEntry{
+		{Name: "Weather", Source: "clawhub", Identifier: "clawhub/weather", Resolved: "acme/skills/weather", Extra: map[string]any{"owner": "ann"}},
+		{Name: "Notes", Source: "clawhub", Identifier: "notes"},
+		{Name: "Lonely", Source: "clawhub", Identifier: "clawhub/lonely"},
+		{Name: "Tides", Source: "clawhub", Identifier: "@ann/tides"},
+		{Name: "Tides", Source: "clawhub", Identifier: "@cy/tides", Extra: map[string]any{"owner": "cy"}},
+		{Name: "Maps", Source: "clawhub", Identifier: "maps", Resolved: "acme/skills/maps", Extra: map[string]any{"owner": "dee"}},
+		{Name: "Notes", Source: "github", Identifier: "acme/skills/notes", Repo: "acme/skills", Resolved: "acme/skills/notes",
+			Extra: map[string]any{"owner": "acme"}},
+	}
+	fresh := []Meta{
+		{Name: "Notes", Source: "clawhub", Identifier: "@bo/notes"},
+		// A listing that leaves the owner out names a skill the last index knows the owner of.
+		{Name: "Maps", Description: "Read maps", Source: "clawhub", Identifier: "maps"},
+		{Name: "Tides", Source: "clawhub", Identifier: "tides"},
+	}
+	entries, kept := merged(fresh, false, before)
+	found := map[string]indexEntry{}
+	for _, e := range entries {
+		found[string(e.Identifier)] = e
+	}
+	want := []string{"@ann/tides", "@ann/weather", "@bo/notes", "@cy/tides", "@dee/maps", "acme/skills/notes", "lonely"}
+	if got := slices.Sorted(maps.Keys(found)); !slices.Equal(got, want) || len(entries) != len(want) || kept != 5 {
+		t.Fatalf("merged = %q with %d kept, want %q with 5 kept", got, kept, want)
+	}
+	if moved := found["@ann/weather"]; moved.Name != "Weather" || moved.Resolved != "acme/skills/weather" || moved.Extra["owner"] != "ann" {
+		t.Errorf("moved entry = %+v, want what the last index held", moved)
+	}
+	if named := found["@ann/tides"]; named.Extra["owner"] != "ann" {
+		t.Errorf("entry named by its owner = %+v, want the owner recorded", named)
+	}
+	if listed := found["@dee/maps"]; listed.Description != "Read maps" || listed.Resolved != "acme/skills/maps" || listed.Extra["owner"] != "dee" {
+		t.Errorf("listed entry without an owner = %+v, want the listing's text with the owner and the resolved name of the last index", listed)
+	}
+	if other := found["acme/skills/notes"]; other.Source != "github" || other.Repo != "acme/skills" || other.Resolved != "acme/skills/notes" {
+		t.Errorf("entry of another registry = %+v, want it as it was", other)
+	}
+
+	// A complete listing replaces the last index, and gives no owner to a slug two owners used.
+	entries, kept = merged(fresh, true, before)
+	var names []string
+	for _, e := range entries {
+		names = append(names, string(e.Identifier))
+	}
+	if want := []string{"@bo/notes", "@dee/maps", "tides"}; !slices.Equal(names, want) || kept != 0 {
+		t.Errorf("merged with a complete listing = %q with %d kept, want %q", names, kept, want)
+	}
+}
+
+// TestClawHubPublishesTheFilesOfASkill verifies which files of a skill folder ClawHub gets: hidden files, links, what the skill's ignore
+// files name, files macOS added and ClawHub's own skill-card.md stay behind, and a later ignore rule brings a file back.
+func TestClawHubPublishesTheFilesOfASkill(t *testing.T) {
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"SKILL.md": "---\nname: tides\n---\n", "Skill-Card.md": "card", "notes/skill-card.md": "kept, since it is not ClawHub's own",
+		".env": "KEY=1", "scripts/.cache/run.pyc": "x", "__MACOSX/SKILL.md": "x", "scripts/run.py": "print()", "scripts/run.log": "x",
+		"build/out.js": "x", "build2/out.js": "x", "docs/draft.md": "x", "docs/guide.md": "x", "docs/build": "a file, not a folder",
+		"data/big.csv": "x", "data/sample.csv": "x", "private.txt": "x", "docs/private.txt": "x",
+		".gitignore":     "# built files\n\n*.log\nbuild/\n/private.txt\n*.csv\n",
+		".clawhubignore": "docs/draft.md\n!data/sample.csv\n",
+	} {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := []string{"SKILL.md", "build2/out.js", "data/sample.csv", "docs/build", "docs/guide.md", "docs/private.txt", "notes/skill-card.md",
+		"scripts/run.py"}
+	files, err := clawhubFiles(dir)
+	slices.Sort(files)
+	if err != nil || !slices.Equal(files, want) {
+		t.Errorf("clawhubFiles = %q, %v, want %q", files, err, want)
+	}
+	outside := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(outside, []byte("secret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "linked.txt")); err != nil {
+		t.Skipf("this computer makes no links: %v", err)
+	}
+	files, err = clawhubFiles(dir)
+	slices.Sort(files)
+	if err != nil || !slices.Equal(files, want) {
+		t.Errorf("clawhubFiles beside a link = %q, %v, want the link left out", files, err)
+	}
+}
+
+// TestClawHubRefusesASkillThatIsTooLarge verifies that a file over 10 MB, a skill over 50 MB and a skill whose SKILL.md the ignore files
+// leave out are refused before anything is sent.
+func TestClawHubRefusesASkillThatIsTooLarge(t *testing.T) {
+	folder := func(sizes map[string]int64) string {
+		t.Helper()
+		dir := t.TempDir()
+		for name, size := range sizes {
+			file, err := os.Create(filepath.Join(dir, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := file.Truncate(size); err != nil {
+				t.Fatal(err)
+			}
+			if err := file.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return dir
+	}
+	whole := map[string]int64{"SKILL.md": 1}
+	for i := range 5 {
+		whole["part"+strconv.Itoa(i)+".bin"] = clawhubUploadMost
+	}
+	hidden := folder(map[string]int64{"SKILL.md": 1})
+	if err := os.WriteFile(filepath.Join(hidden, ".clawhubignore"), []byte("*.md\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for dir, want := range map[string]string{
+		folder(map[string]int64{"SKILL.md": 1, "model.bin": clawhubUploadMost + 1}): "model.bin is over 10 MB, which is too large for ClawHub.",
+		folder(whole): "The skill is over 50 MB, which is too large for ClawHub.",
+		hidden:        "ClawHub needs SKILL.md, and it is a link or the skill's ignore files leave it out.",
+	} {
+		said, ok := (&clawhub{}).Publish(t.Context(), Submission{Name: "tides", Version: "1.0.0", Dir: dir},
+			map[string]string{"license": clawhubLicense})
+		if ok || said != want {
+			t.Errorf("Publish = %q, %t, want %q", said, ok, want)
+		}
+	}
+}

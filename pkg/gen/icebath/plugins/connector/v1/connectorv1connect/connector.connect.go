@@ -31,10 +31,6 @@ const (
 	ConnectorServiceRequestLinkProcedure = "/icebath.plugins.connector.v1.ConnectorService/RequestLink"
 	// ConnectorServiceLinkStateProcedure is the procedure name of the ConnectorService's LinkState RPC.
 	ConnectorServiceLinkStateProcedure = "/icebath.plugins.connector.v1.ConnectorService/LinkState"
-	// ConnectorServiceUnlinkProcedure is the procedure name of the ConnectorService's Unlink RPC.
-	ConnectorServiceUnlinkProcedure = "/icebath.plugins.connector.v1.ConnectorService/Unlink"
-	// ConnectorServiceCommandProcedure is the procedure name of the ConnectorService's Command RPC.
-	ConnectorServiceCommandProcedure = "/icebath.plugins.connector.v1.ConnectorService/Command"
 )
 
 var (
@@ -62,22 +58,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	connectorServiceUnlinkSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_connector_v1_connector_proto.Services().ByName("ConnectorService").Methods().ByName("Unlink"),
-			Procedure:        ConnectorServiceUnlinkProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	connectorServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_connector_v1_connector_proto.Services().ByName("ConnectorService").Methods().ByName("Command"),
-			Procedure:        ConnectorServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // ConnectorServiceClient is a client for the icebath.plugins.connector.v1.ConnectorService service.
@@ -90,12 +70,6 @@ type ConnectorServiceClient interface {
 	RequestLink(context.Context, *v1.RequestLinkRequest) (*v1.RequestLinkResponse, error)
 	// Reports whether a link code is still waiting to be redeemed.
 	LinkState(context.Context, *v1.LinkStateRequest) (*v1.LinkStateResponse, error)
-	// Removes a linked chat account from this agent.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Unlink(context.Context, *v1.UnlinkRequest) (*v1.UnlinkResponse, error)
-	// Executes a /connector slash command line and returns the formatted output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewConnectorServiceClient constructs a client for the
@@ -116,12 +90,6 @@ type ConnectorServiceHandler interface {
 	RequestLink(context.Context, *v1.RequestLinkRequest) (*v1.RequestLinkResponse, error)
 	// Reports whether a link code is still waiting to be redeemed.
 	LinkState(context.Context, *v1.LinkStateRequest) (*v1.LinkStateResponse, error)
-	// Removes a linked chat account from this agent.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Unlink(context.Context, *v1.UnlinkRequest) (*v1.UnlinkResponse, error)
-	// Executes a /connector slash command line and returns the formatted output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterConnectorServiceHandler registers svc as the
@@ -132,8 +100,6 @@ func RegisterConnectorServiceHandler(server *connect.Server, svc ConnectorServic
 		connect.Method{Spec: connectorServiceStatusSpec(), Handler: adapter.status},
 		connect.Method{Spec: connectorServiceRequestLinkSpec(), Handler: adapter.requestLink},
 		connect.Method{Spec: connectorServiceLinkStateSpec(), Handler: adapter.linkState},
-		connect.Method{Spec: connectorServiceUnlinkSpec(), Handler: adapter.unlink},
-		connect.Method{Spec: connectorServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -150,14 +116,6 @@ func (UnimplementedConnectorServiceHandler) RequestLink(context.Context, *v1.Req
 
 func (UnimplementedConnectorServiceHandler) LinkState(context.Context, *v1.LinkStateRequest) (*v1.LinkStateResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.connector.v1.ConnectorService.LinkState is not implemented")
-}
-
-func (UnimplementedConnectorServiceHandler) Unlink(context.Context, *v1.UnlinkRequest) (*v1.UnlinkResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.connector.v1.ConnectorService.Unlink is not implemented")
-}
-
-func (UnimplementedConnectorServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.connector.v1.ConnectorService.Command is not implemented")
 }
 
 type connectorServiceClient struct {
@@ -183,22 +141,6 @@ func (c *connectorServiceClient) RequestLink(ctx context.Context, req *v1.Reques
 func (c *connectorServiceClient) LinkState(ctx context.Context, req *v1.LinkStateRequest) (*v1.LinkStateResponse, error) {
 	var res v1.LinkStateResponse
 	if err := c.client.CallUnary(ctx, connectorServiceLinkStateSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *connectorServiceClient) Unlink(ctx context.Context, req *v1.UnlinkRequest) (*v1.UnlinkResponse, error) {
-	var res v1.UnlinkResponse
-	if err := c.client.CallUnary(ctx, connectorServiceUnlinkSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *connectorServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, connectorServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -236,30 +178,6 @@ func (h connectorServiceHandler) linkState(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	res, err := h.svc.LinkState(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h connectorServiceHandler) unlink(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.UnlinkRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Unlink(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h connectorServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

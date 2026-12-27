@@ -15,7 +15,8 @@ import (
 	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
 )
 
-// keeper is a test mapped store using keeper:// references.
+// keeper is a test mapped store using keeper:// references. It accepts every token but a-refused-token, and cannot find its program for
+// an-unchecked-token.
 type keeper struct{}
 
 func (keeper) Spec() secrets.Spec {
@@ -24,6 +25,46 @@ func (keeper) Spec() secrets.Spec {
 }
 
 func (keeper) Fetch(context.Context, secrets.Fetch) secrets.Result {
+	return secrets.Result{Secrets: map[string]string{}}
+}
+
+func (keeper) Verify(_ context.Context, f secrets.Fetch, token string) secrets.Verdict {
+	if token == "" {
+		token = f.Env["KEEPER_TOKEN"]
+	}
+	switch token {
+	case "":
+		return secrets.Verdict{Skipped: "No token is set."}
+	case "a-refused-token":
+		return secrets.Verdict{Refusal: &secrets.Refusal{Text: "Keeper refused the token.", Kind: secrets.AuthFailed}}
+	case "an-unchecked-token":
+		return secrets.Verdict{Refusal: &secrets.Refusal{Text: "The keep program is missing.", Kind: secrets.BinaryMissing, Remedy: "Install keep."}}
+	}
+	return secrets.Verdict{Identity: "a keeper"}
+}
+
+func (keeper) Asks() []secrets.Ask {
+	return []secrets.Ask{{Key: secrets.TokenField, Title: "Keeper token", Need: true}, {Key: secretsconfig.Of("keeper", "token_env")}}
+}
+
+func (keeper) Offer(_ context.Context, _ secrets.Fetch, values map[string]string) (map[string]secrets.Offer, error) {
+	return map[string]secrets.Offer{secretsconfig.Of("keeper", "token_env"): {Note: "Listed with " + values[secrets.TokenField]}}, nil
+}
+
+func (k keeper) Settle(ctx context.Context, f secrets.Fetch, values map[string]string) (secrets.Settled, error) {
+	verdict := k.Verify(ctx, f, values[secrets.TokenField])
+	return secrets.Settled{Refusal: verdict.Refusal, Identity: verdict.Identity, Token: values[secrets.TokenField],
+		Loaded: map[string]string{"SERVER_TEST_PREVIEW_VALUE": "a", "1BAD": "b"}, Warnings: []string{"a warning"}}, nil
+}
+
+// box is a test bulk store that needs only to be turned on.
+type box struct{}
+
+func (box) Spec() secrets.Spec {
+	return secrets.Spec{Name: "box", Label: "Box", Short: "Box", Shape: secrets.Bulk}
+}
+
+func (box) Fetch(context.Context, secrets.Fetch) secrets.Result {
 	return secrets.Result{Secrets: map[string]string{}}
 }
 
@@ -84,7 +125,7 @@ func TestSourcesAreSaidAsWritten(t *testing.T) {
 	}
 }
 
-// keeping builds SecretService over a settings folder of its own with the keeper store and the profile settings in text.
+// keeping builds SecretService over its own settings folder with the stores keeper and box and the profile settings in text.
 func keeping(t *testing.T, text string) (*service, *config.Config) {
 	t.Helper()
 	dir := t.TempDir()
@@ -99,7 +140,7 @@ func keeping(t *testing.T, text string) (*service, *config.Config) {
 			{Key: secretsconfig.Of("keeper", secretsconfig.Env), Title: "Variables", Default: map[string]any{},
 				Entry: &config.Entry{Noun: "variable", Fields: []config.Setting{{Title: "Reference", Default: ""}}}},
 		}}})
-	host.Register(secrets.Sources{keeper{}})
+	host.Register(secrets.Sources{keeper{}, box{}})
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -178,5 +219,109 @@ func TestVariablesAreAddedRenamedAndRemovedOverTheService(t *testing.T) {
 	}
 	if !cfg.GetBool(secretsconfig.Of("keeper", secretsconfig.Enabled)) {
 		t.Fatal("Switch(on) left the store off")
+	}
+}
+
+// TestSetupChecksSavesAndPreviews verifies that a refused setup saves nothing, that an accepted one saves the token, turns the store on and
+// carries each variable's typed action with its words, and that a value without a field is an invalid argument.
+func TestSetupChecksSavesAndPreviews(t *testing.T) {
+	s, cfg := keeping(t, "")
+	ctx := t.Context()
+	enabled := secretsconfig.Of("keeper", secretsconfig.Enabled)
+	refused, err := s.Setup(ctx, &secretsv1.SetupRequest{Name: "keeper", Values: map[string]string{"token": "a-refused-token"}})
+	if err != nil || refused.GetDone() || refused.GetRefusal().GetKind() != "auth_failed" || refused.GetRefusal().GetRemedy() == "" {
+		t.Fatalf("Setup(refused token) = %v, %v; want a refusal with a remedy", refused, err)
+	}
+	if cfg.GetBool(enabled) || cfg.Dotenv()["KEEPER_TOKEN"] != "" {
+		t.Fatal("a refused setup saved something")
+	}
+	if _, err := s.Setup(ctx, &secretsv1.SetupRequest{Name: "keeper", Values: map[string]string{"nothing": "x"}}); connect.CodeOf(err) !=
+		connect.CodeInvalidArgument {
+		t.Fatalf("Setup(unknown field) = %v, want an invalid argument", err)
+	}
+	set, err := s.Setup(ctx, &secretsv1.SetupRequest{Name: "keeper", Values: map[string]string{"token": "a-keeper-token"}})
+	if err != nil || !set.GetDone() || !set.GetSavedToken() || set.GetIdentity() != "a keeper" || !strings.HasPrefix(set.GetNote(), "Keeper is on") {
+		t.Fatalf("Setup = %v, %v", set, err)
+	}
+	if !cfg.GetBool(enabled) || cfg.Dotenv()["KEEPER_TOKEN"] != "a-keeper-token" {
+		t.Fatal("Setup did not save the token and turn the store on")
+	}
+	if len(set.GetPreview().GetOutcomes()) != 2 || len(set.GetPreview().GetWarnings()) != 1 {
+		t.Fatalf("preview = %v", set.GetPreview())
+	}
+	for _, outcome := range set.GetPreview().GetOutcomes() {
+		want := map[string]secretsv1.Action{"SERVER_TEST_PREVIEW_VALUE": secretsv1.Action_ACTION_EXPORT,
+			"1BAD": secretsv1.Action_ACTION_SKIP_INVALID}[outcome.GetName()]
+		if outcome.GetAction() != want || outcome.GetSaid() == "" {
+			t.Fatalf("outcome %s = %v, %q; want %v with words", outcome.GetName(), outcome.GetAction(), outcome.GetSaid(), want)
+		}
+	}
+}
+
+// TestTokensAreVerifiedBeforeTheyAreSaved verifies that a token is not saved when the store refuses it, and that the answer says what to
+// do. It verifies that a token the store cannot verify can be saved without verifying, and that saving a token says how to turn the store
+// on when it is off. It also verifies that Check skips a store that is off and answers when the store is on.
+func TestTokensAreVerifiedBeforeTheyAreSaved(t *testing.T) {
+	s, cfg := keeping(t, "")
+	ctx := t.Context()
+	save := func(token string, verify bool) *secretsv1.SaveTokenResponse {
+		t.Helper()
+		saved, err := s.SaveToken(ctx, &secretsv1.SaveTokenRequest{Name: "keeper", Token: token, Verify: verify})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return saved
+	}
+	if got := save("a-refused-token", true); got.GetSaved() || got.GetRefusal() == nil || got.GetRemedy() == "" {
+		t.Fatalf("SaveToken(refused) = %v", got)
+	}
+	if got := save("an-unchecked-token", true); got.GetSaved() || !strings.Contains(got.GetRemedy(), "without verifying") {
+		t.Fatalf("SaveToken(no program) = %v, want it to offer saving without verifying", got)
+	}
+	if cfg.Dotenv()["KEEPER_TOKEN"] != "" {
+		t.Fatal("a refused token was saved")
+	}
+	if got := save("a-keeper-token", true); !got.GetSaved() || !got.GetDisabled() || got.GetIdentity() != "a keeper" ||
+		!strings.Contains(got.GetRemedy(), "/secrets on keeper") || got.GetEnvPath() != cfg.EnvPath() {
+		t.Fatalf("SaveToken(accepted, store off) = %v", got)
+	}
+	if got, err := s.Check(ctx, &secretsv1.CheckRequest{Name: "keeper"}); err != nil || got.GetSkipped() != "Keeper is off." || got.GetPassed() {
+		t.Fatalf("Check(store off) = %v, %v", got, err)
+	}
+	if err := cfg.Set(secretsconfig.Of("keeper", secretsconfig.Enabled), true); err != nil {
+		t.Fatal(err)
+	}
+	if got := save("a-keeper-token", true); got.GetRemedy() != "" {
+		t.Fatalf("SaveToken(accepted, store on).Remedy = %q, want empty", got.GetRemedy())
+	}
+	if got, err := s.Check(ctx, &secretsv1.CheckRequest{Name: "keeper"}); err != nil || !got.GetPassed() || got.GetIdentity() != "a keeper" {
+		t.Fatalf("Check(store on) = %v, %v", got, err)
+	}
+	if got := save("a-refused-token", false); !got.GetSaved() {
+		t.Fatalf("SaveToken(unverified) = %v, want it saved", got)
+	}
+	if got, err := s.Check(ctx, &secretsv1.CheckRequest{Name: "keeper"}); err != nil || got.GetPassed() || got.GetRefusal() == nil {
+		t.Fatalf("Check(refused token) = %v, %v", got, err)
+	}
+}
+
+// TestAStoreThatNeedsNoSetupSaysSo verifies that a store that needs only to be turned on has an empty form with a note, and refuses a
+// check, a token and a setup.
+func TestAStoreThatNeedsNoSetupSaysSo(t *testing.T) {
+	s, _ := keeping(t, "")
+	ctx := t.Context()
+	form, err := s.SetupForm(ctx, &secretsv1.SetupFormRequest{Name: "box"})
+	if err != nil || len(form.GetFields()) != 0 || form.GetNote() != "Box does not need setup. Turn it on with /secrets on box." {
+		t.Fatalf("SetupForm(box) = %v, %v", form, err)
+	}
+	if _, err := s.Setup(ctx, &secretsv1.SetupRequest{Name: "box"}); connect.CodeOf(err) != connect.CodeFailedPrecondition ||
+		!strings.Contains(err.Error(), "does not need setup") {
+		t.Fatalf("Setup(box) = %v, want a refusal", err)
+	}
+	if _, err := s.Check(ctx, &secretsv1.CheckRequest{Name: "box"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("Check(box) = %v, want a refusal", err)
+	}
+	if _, err := s.SaveToken(ctx, &secretsv1.SaveTokenRequest{Name: "box", Token: "x"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("SaveToken(box) = %v, want a refusal", err)
 	}
 }

@@ -22,8 +22,8 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-const usage = "/services [list | up <name> [<process>] | down <name> | once <name> [<process>] | restart <name> [<process>] | " +
-	"wait up|ready|down [<name>...] [any] [for <time>]]"
+const usage = "/services [list | up <name> [<unit>] [<process>] | down <name> [<unit>] [<process>] | once <name> [<process>] | " +
+	"restart <name> [<unit>] [<process>] | wait up|ready|down [<name>...] [any] [for <time>]]"
 
 // Default and maximum durations for /services wait.
 const (
@@ -87,7 +87,8 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		return "Usage: " + usage + "\nWith no arguments, /services shows icebath health and service status. up starts a service " +
 			"and keeps it running. down stops it across all icebath processes until started again. once runs it without restarts. " +
 			"restart stops and starts it. wait blocks until the specified services (or all services) are up, " +
-			"ready, or down. Append a PID after the name to target another icebath process.", nil
+			"ready, or down. Append a PID after the name to target another icebath process. To start, stop or restart one process that " +
+			"the list shows under a service, add its unit name after the service name. The command then acts for this session's profile.", nil
 	}
 	chat, at, err := c.chat(ctx, call)
 	if err != nil {
@@ -97,12 +98,12 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	for _, word := range words[min(1, len(words)):] {
 		rest = append(rest, word.Text)
 	}
-	return slash.Answered(c.verb(ctx, verb, rest, chat, at))
+	return slash.Answered(c.verb(ctx, call, verb, rest, chat, at))
 }
 
 // verb dispatches a /services verb for caller standing at. Profile-scoped tickets are restricted to listing and waiting on services
 // claiming their profile, and the command's rule (Who) keeps them from controlling services.
-func (c commands) verb(ctx context.Context, verb string, rest []string, chat bool, at access.Standing) (string, error) {
+func (c commands) verb(ctx context.Context, call *slash.Call, verb string, rest []string, chat bool, at access.Standing) (string, error) {
 	var visible func([]runner.Standing) []runner.Standing
 	if grant, ok := server.Granted(ctx); ok && grant.Scope != server.ScopeHost {
 		visible = func(standings []runner.Standing) []runner.Standing { return runner.Visible(standings, grant.Reaches) }
@@ -122,27 +123,56 @@ func (c commands) verb(ctx context.Context, verb string, rest []string, chat boo
 		if err := at.Lowers("/services "+verb, "controls icebath background services"); err != nil {
 			return "", err
 		}
-		if len(rest) == 0 || len(rest) > 2 {
-			return "", slash.Wrong("services", usage, verb+" requires a service name and an optional process ID for another icebath instance.")
+		if len(rest) == 0 || len(rest) > 3 {
+			return "", slash.Wrong("services", usage, verb+" requires a service name. You can add one of its unit names and another icebath "+
+				"instance's process ID.")
 		}
-		pid := 0
-		if len(rest) == 2 {
-			given, err := strconv.Atoi(rest[1])
-			if err != nil || given <= 0 {
-				return "", slash.Wrong("services", usage, rest[1]+" is not a valid process ID. Enter the icebath process ID.")
+		unit, pid := "", 0
+		for i, word := range rest[1:] {
+			given, err := strconv.Atoi(word)
+			switch {
+			case err != nil && i == 0:
+				unit = word
+			case err != nil || given <= 0 || pid != 0:
+				return "", slash.Wrong("services", usage, word+" is not a valid process ID. Enter the icebath process ID.")
+			default:
+				pid = given
 			}
-			pid = given
 		}
 		name := strings.ToLower(rest[0])
 		if chat && verb != runner.VerbUp && c.runner.Carries(name, at.Source) {
 			return "", fmt.Errorf("%s handles this chat. Stopping or restarting it would disconnect you. Use /services from your icebath "+
 				"client.", name)
 		}
+		if unit != "" {
+			return c.unit(ctx, call, name, unit, verb, pid)
+		}
 		return c.runner.Control(name, verb, pid)
 	case "wait":
 		return c.wait(ctx, rest, visible)
 	}
 	return "", slash.Wrong("services", usage, "Unknown /services command: "+verb+".")
+}
+
+// unit runs verb on one unit in the service named name and says what it did. It uses the profile from the caller's session.
+func (c commands) unit(ctx context.Context, call *slash.Call, name, unit, verb string, pid int) (string, error) {
+	cfg := call.Config
+	if call.SessionID != "" {
+		store, err := c.sessions.Of(c.config)
+		if err != nil {
+			return "", err
+		}
+		session, err := store.Get(ctx, call.SessionID)
+		if err != nil {
+			return "", err
+		}
+		cfg = c.config.In(session.GetProfile())
+	}
+	acted, err := c.runner.ControlUnit(ctx, cfg, name, unit, verb, pid)
+	if err != nil {
+		return "", err
+	}
+	return acted.Said()
 }
 
 // wait blocks until the targeted services reach the desired state or the timeout expires.
@@ -231,11 +261,21 @@ func said(health server.Health, standings []runner.Standing) string {
 	return strings.Join(lines, "\n")
 }
 
-// line formats a single service status line including any unhealthy details.
+// line formats a service's status with any unhealthy details, and adds one more line for each separate process that the service runs.
 func line(standing runner.Standing) string {
 	said := "  " + standing.Name + " (" + standing.Title + "): " + standing.Said()
 	if why := standing.Unwell(); why != "" {
 		said += ". " + why
+	}
+	for _, unit := range standing.Units {
+		said += "\n    " + unit.Name + " (" + unit.Title
+		if unit.Profile != "" {
+			said += ", profile " + unit.Profile
+		}
+		said += "): " + strs.Filled(unit.Said, unit.State)
+		if unit.Unwell != "" {
+			said += ". " + unit.Unwell
+		}
 	}
 	return said
 }

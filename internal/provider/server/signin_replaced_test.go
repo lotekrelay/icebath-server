@@ -12,8 +12,8 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // TestAnAnswerToAReplacedSignInFindsItGone verifies what a client meets when a newer sign-in to the same provider replaces a sign-in
@@ -34,9 +34,9 @@ func TestAnAnswerToAReplacedSignInFindsItGone(t *testing.T) {
 			}}}
 	}
 	client, _, _ := signInClient(t, ways)
-	request := &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth}
+	request := &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth}
 	// asking reads stream up to its question and returns the sign-in's ID and the number of the question.
-	asking := func(stream providerv1connect.ProviderServiceStartSignInClientStream, which string) (string, int32) {
+	asking := func(stream signinv1connect.SignInServiceStartClientStream, which string) (string, int32) {
 		t.Helper()
 		var id string
 		for {
@@ -54,19 +54,19 @@ func TestAnAnswerToAReplacedSignInFindsItGone(t *testing.T) {
 		}
 	}
 
-	first, err := client.StartSignIn(ctx, request)
+	first, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer first.Close()
 	replaced, question := asking(first, "first")
-	second, err := client.StartSignIn(ctx, request)
+	second, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer second.Close()
 
-	var ended *providerv1.SignInStep
+	var ended *signinv1.Step
 	for ended == nil {
 		step, err := first.Receive()
 		if err != nil {
@@ -76,8 +76,8 @@ func TestAnAnswerToAReplacedSignInFindsItGone(t *testing.T) {
 			ended = step
 		}
 	}
-	if ended.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_REPLACED || !strings.Contains(ended.GetError(), "newer sign-in") ||
-		len(ended.GetAdvice()) == 0 || ended.GetAccount() != nil || ended.GetProvider() != nil {
+	if ended.GetFailure() != signinv1.Failure_FAILURE_REPLACED || !strings.Contains(ended.GetError(), "newer sign-in") ||
+		len(ended.GetAdvice()) == 0 || ended.GetSignIn() != nil {
 		t.Fatalf("the replaced sign-in ended with %v, want the step that says a newer sign-in replaced it, with advice and without an "+
 			"account", ended)
 	}
@@ -86,16 +86,16 @@ func TestAnAnswerToAReplacedSignInFindsItGone(t *testing.T) {
 		t.Fatalf("after its last step the replaced sign-in sent %v, %v, want the end of its stream", step, err)
 	}
 
-	for what, late := range map[string]*providerv1.AnswerSignInRequest{
+	for what, late := range map[string]*signinv1.AnswerRequest{
 		"an answer to its question": {Profile: "default", Id: replaced, Question: question, Text: "eu"},
 		"a pasted address":          {Profile: "default", Id: replaced, Pasted: "http://127.0.0.1:1455/callback?code=late&state=late"},
 	} {
-		if _, err := client.AnswerSignIn(ctx, late); connect.CodeOf(err) != connect.CodeNotFound {
+		if _, err := client.Answer(ctx, late); connect.CodeOf(err) != connect.CodeNotFound {
 			t.Errorf("%s sent to the replaced sign-in = %v, want NotFound", what, err)
 		}
 	}
-	if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: replaced}); err != nil {
-		t.Errorf("CancelSignIn(%s) after the replacement = %v, want it to succeed and change nothing", replaced, err)
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: replaced}); err != nil {
+		t.Errorf("Cancel(%s) after the replacement = %v, want it to succeed and change nothing", replaced, err)
 	}
 
 	// Cancelling the replaced sign-in left the newer sign-in running, which asks its own question under its own ID.
@@ -103,11 +103,11 @@ func TestAnAnswerToAReplacedSignInFindsItGone(t *testing.T) {
 	if newer == "" || newer == replaced {
 		t.Fatalf("the newer sign-in runs under the ID %q, want an ID other than %q", newer, replaced)
 	}
-	if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: newer}); err != nil {
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: newer}); err != nil {
 		t.Fatal(err)
 	}
-	if cancelled := last(t, second); cancelled.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_CANCELLED ||
-		cancelled.GetAccount() != nil {
+	if cancelled := last(t, second); cancelled.GetFailure() != signinv1.Failure_FAILURE_CANCELLED ||
+		cancelled.GetSignIn() != nil {
 		t.Errorf("the newer sign-in ended with %v after its cancel, want the step that says it was cancelled", cancelled)
 	}
 }

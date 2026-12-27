@@ -58,7 +58,6 @@ type receipts struct {
 	dispatch                                                       server.Receipts[*kanbanv1.DispatchResponse]
 	gc                                                             server.Receipts[*kanbanv1.GcResponse]
 	repair                                                         server.Receipts[*kanbanv1.RepairResponse]
-	command                                                        server.Receipts[*kanbanv1.CommandResponse]
 	heartbeat                                                      server.Receipts[*kanbanv1.TaskResponse]
 }
 
@@ -89,7 +88,8 @@ func (s *service) Mount(services *connect.Server) {
 }
 
 // Guards keeps to the user the calls that set the folders a task's work writes without asking, read or write files anywhere on the
-// server's computer, rewrite the board database, change how the board plans work, or run board commands.
+// server's computer, rewrite the board database, or change how the board plans work. /kanban holds every verb that changes a board the
+// same way (Verbs.Run).
 func (s *service) Guards() map[string]string {
 	return map[string]string{
 		kanbanv1connect.KanbanServiceSaveBoardProcedure:     server.CanLower,
@@ -101,7 +101,6 @@ func (s *service) Guards() map[string]string {
 		kanbanv1connect.KanbanServiceImportBoardProcedure:   server.CanLower,
 		kanbanv1connect.KanbanServiceRepairProcedure:        server.CanLower,
 		kanbanv1connect.KanbanServiceOrchestrationProcedure: server.CanLower,
-		kanbanv1connect.KanbanServiceCommandProcedure:       server.CanLower,
 	}
 }
 
@@ -902,24 +901,4 @@ func (s *service) Events(ctx context.Context, request *kanbanv1.EventsRequest) (
 		cursor = max(cursor, at.Newest)
 	}
 	return eventsOf(Batch{Events: events, Cursor: cursor, History: at.History}), nil
-}
-
-func (s *service) Command(ctx context.Context, request *kanbanv1.CommandRequest) (*kanbanv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	key := request.GetRequestId()
-	scope := scoped(cfg.Profile(), request.GetBoard(), request.GetSession())
-	return s.kept.command.Once(ctx, scope, key, func() (*kanbanv1.CommandResponse, error) {
-		said, err := s.verbs.Run(lasting(ctx, key), From{Profile: cfg.Profile(), Session: request.GetSession()}, request.GetBoard(),
-			request.GetWords())
-		if err == nil {
-			return &kanbanv1.CommandResponse{Ok: true, Output: said}, nil
-		}
-		if failure, ok := errors.AsType[*connect.Error](err); ok {
-			return &kanbanv1.CommandResponse{Output: failure.Message()}, nil
-		}
-		return &kanbanv1.CommandResponse{Output: err.Error()}, nil
-	})
 }

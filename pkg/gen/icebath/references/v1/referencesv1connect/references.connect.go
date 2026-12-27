@@ -31,6 +31,11 @@ const (
 	// ReferencesServiceReferenceProcedure is the procedure name of the ReferencesService's Reference
 	// RPC.
 	ReferencesServiceReferenceProcedure = "/icebath.references.v1.ReferencesService/Reference"
+	// ReferencesServicePreviewProcedure is the procedure name of the ReferencesService's Preview RPC.
+	ReferencesServicePreviewProcedure = "/icebath.references.v1.ReferencesService/Preview"
+	// ReferencesServicePreviewersProcedure is the procedure name of the ReferencesService's Previewers
+	// RPC.
+	ReferencesServicePreviewersProcedure = "/icebath.references.v1.ReferencesService/Previewers"
 	// ReferencesServicePullRequestProcedure is the procedure name of the ReferencesService's
 	// PullRequest RPC.
 	ReferencesServicePullRequestProcedure = "/icebath.references.v1.ReferencesService/PullRequest"
@@ -63,6 +68,22 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
+	referencesServicePreviewSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_references_v1_references_proto.Services().ByName("ReferencesService").Methods().ByName("Preview"),
+			Procedure:        ReferencesServicePreviewProcedure,
+			IdempotencyLevel: connect.IdempotencyNoSideEffects,
+		}
+	})
+	referencesServicePreviewersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_references_v1_references_proto.Services().ByName("ReferencesService").Methods().ByName("Previewers"),
+			Procedure:        ReferencesServicePreviewersProcedure,
+			IdempotencyLevel: connect.IdempotencyNoSideEffects,
+		}
+	})
 	referencesServicePullRequestSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -90,6 +111,11 @@ type ReferencesServiceClient interface {
 	// Writes a path as the reference that attaches it, quoted the way references are read back, for a client that inserts a dropped
 	// or picked file or folder into a message.
 	Reference(context.Context, *v1.ReferenceRequest) (*v1.ReferenceResponse, error)
+	// Previews the item a link points to, such as a pull request or an issue, as one card: what it is, its title, state, people, labels, a
+	// short excerpt, and what else its source says about it. Previewers says which links have a preview.
+	Preview(context.Context, *v1.PreviewRequest) (*v1.PreviewResponse, error)
+	// Lists the services that support link previews, in registration order, each with the hosts in its links.
+	Previewers(context.Context, *v1.PreviewersRequest) (*v1.PreviewersResponse, error)
 	// Previews a GitHub pull request a link points to: title, state, branches, author, change counts and a short excerpt.
 	PullRequest(context.Context, *v1.PullRequestRequest) (*v1.PullRequestResponse, error)
 	// Previews a Linear issue a link points to: title, state, priority, team, assignee, labels and a short excerpt.
@@ -112,6 +138,11 @@ type ReferencesServiceHandler interface {
 	// Writes a path as the reference that attaches it, quoted the way references are read back, for a client that inserts a dropped
 	// or picked file or folder into a message.
 	Reference(context.Context, *v1.ReferenceRequest) (*v1.ReferenceResponse, error)
+	// Previews the item a link points to, such as a pull request or an issue, as one card: what it is, its title, state, people, labels, a
+	// short excerpt, and what else its source says about it. Previewers says which links have a preview.
+	Preview(context.Context, *v1.PreviewRequest) (*v1.PreviewResponse, error)
+	// Lists the services that support link previews, in registration order, each with the hosts in its links.
+	Previewers(context.Context, *v1.PreviewersRequest) (*v1.PreviewersResponse, error)
 	// Previews a GitHub pull request a link points to: title, state, branches, author, change counts and a short excerpt.
 	PullRequest(context.Context, *v1.PullRequestRequest) (*v1.PullRequestResponse, error)
 	// Previews a Linear issue a link points to: title, state, priority, team, assignee, labels and a short excerpt.
@@ -126,6 +157,8 @@ func RegisterReferencesServiceHandler(server *connect.Server, svc ReferencesServ
 		connect.Method{Spec: referencesServiceCompleteSpec(), Handler: adapter.complete},
 		connect.Method{Spec: referencesServicePrefixesSpec(), Handler: adapter.prefixes},
 		connect.Method{Spec: referencesServiceReferenceSpec(), Handler: adapter.reference},
+		connect.Method{Spec: referencesServicePreviewSpec(), Handler: adapter.preview},
+		connect.Method{Spec: referencesServicePreviewersSpec(), Handler: adapter.previewers},
 		connect.Method{Spec: referencesServicePullRequestSpec(), Handler: adapter.pullRequest},
 		connect.Method{Spec: referencesServiceIssueSpec(), Handler: adapter.issue},
 	)
@@ -144,6 +177,14 @@ func (UnimplementedReferencesServiceHandler) Prefixes(context.Context, *v1.Prefi
 
 func (UnimplementedReferencesServiceHandler) Reference(context.Context, *v1.ReferenceRequest) (*v1.ReferenceResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.references.v1.ReferencesService.Reference is not implemented")
+}
+
+func (UnimplementedReferencesServiceHandler) Preview(context.Context, *v1.PreviewRequest) (*v1.PreviewResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.references.v1.ReferencesService.Preview is not implemented")
+}
+
+func (UnimplementedReferencesServiceHandler) Previewers(context.Context, *v1.PreviewersRequest) (*v1.PreviewersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.references.v1.ReferencesService.Previewers is not implemented")
 }
 
 func (UnimplementedReferencesServiceHandler) PullRequest(context.Context, *v1.PullRequestRequest) (*v1.PullRequestResponse, error) {
@@ -177,6 +218,22 @@ func (c *referencesServiceClient) Prefixes(ctx context.Context, req *v1.Prefixes
 func (c *referencesServiceClient) Reference(ctx context.Context, req *v1.ReferenceRequest) (*v1.ReferenceResponse, error) {
 	var res v1.ReferenceResponse
 	if err := c.client.CallUnary(ctx, referencesServiceReferenceSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *referencesServiceClient) Preview(ctx context.Context, req *v1.PreviewRequest) (*v1.PreviewResponse, error) {
+	var res v1.PreviewResponse
+	if err := c.client.CallUnary(ctx, referencesServicePreviewSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *referencesServiceClient) Previewers(ctx context.Context, req *v1.PreviewersRequest) (*v1.PreviewersResponse, error) {
+	var res v1.PreviewersResponse
+	if err := c.client.CallUnary(ctx, referencesServicePreviewersSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -230,6 +287,30 @@ func (h referencesServiceHandler) reference(ctx context.Context, _ connect.Spec,
 		return err
 	}
 	res, err := h.svc.Reference(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h referencesServiceHandler) preview(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PreviewRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Preview(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h referencesServiceHandler) previewers(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PreviewersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Previewers(ctx, &req)
 	if err != nil {
 		return err
 	}

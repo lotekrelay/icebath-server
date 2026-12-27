@@ -30,15 +30,9 @@ const (
 	// SecurityGuidanceServiceWatchProcedure is the procedure name of the SecurityGuidanceService's
 	// Watch RPC.
 	SecurityGuidanceServiceWatchProcedure = "/icebath.plugins.securityguidance.v1.SecurityGuidanceService/Watch"
-	// SecurityGuidanceServiceRuleProcedure is the procedure name of the SecurityGuidanceService's Rule
-	// RPC.
-	SecurityGuidanceServiceRuleProcedure = "/icebath.plugins.securityguidance.v1.SecurityGuidanceService/Rule"
 	// SecurityGuidanceServiceScanProcedure is the procedure name of the SecurityGuidanceService's Scan
 	// RPC.
 	SecurityGuidanceServiceScanProcedure = "/icebath.plugins.securityguidance.v1.SecurityGuidanceService/Scan"
-	// SecurityGuidanceServiceCommandProcedure is the procedure name of the SecurityGuidanceService's
-	// Command RPC.
-	SecurityGuidanceServiceCommandProcedure = "/icebath.plugins.securityguidance.v1.SecurityGuidanceService/Command"
 )
 
 var (
@@ -58,28 +52,12 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
-	securityGuidanceServiceRuleSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_securityguidance_v1_securityguidance_proto.Services().ByName("SecurityGuidanceService").Methods().ByName("Rule"),
-			Procedure:        SecurityGuidanceServiceRuleProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	securityGuidanceServiceScanSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
 			Schema:           v1.File_icebath_plugins_securityguidance_v1_securityguidance_proto.Services().ByName("SecurityGuidanceService").Methods().ByName("Scan"),
 			Procedure:        SecurityGuidanceServiceScanProcedure,
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
-	securityGuidanceServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_securityguidance_v1_securityguidance_proto.Services().ByName("SecurityGuidanceService").Methods().ByName("Command"),
-			Procedure:        SecurityGuidanceServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
 )
@@ -93,12 +71,8 @@ type SecurityGuidanceServiceClient interface {
 	// overrides one, or a match count. A message is sent only when it differs from the one before. The stream ends when the client
 	// closes it.
 	Watch(context.Context, *v1.StatusRequest) (SecurityGuidanceServiceWatchClientStream, error)
-	// Enables or disables a single security pattern for a profile and returns the pattern after the change.
-	Rule(context.Context, *v1.RuleRequest) (*v1.RuleResponse, error)
 	// Scans a file on the server's computer, or inline text, for matching security patterns and returns corresponding reminders.
 	Scan(context.Context, *v1.ScanRequest) (*v1.ScanResponse, error)
-	// Executes the words that follow /security-guidance in a typed slash command, and returns the formatted answer.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewSecurityGuidanceServiceClient constructs a client for the
@@ -138,12 +112,8 @@ type SecurityGuidanceServiceHandler interface {
 	// overrides one, or a match count. A message is sent only when it differs from the one before. The stream ends when the client
 	// closes it.
 	Watch(context.Context, *v1.StatusRequest, SecurityGuidanceServiceWatchServerStream) error
-	// Enables or disables a single security pattern for a profile and returns the pattern after the change.
-	Rule(context.Context, *v1.RuleRequest) (*v1.RuleResponse, error)
 	// Scans a file on the server's computer, or inline text, for matching security patterns and returns corresponding reminders.
 	Scan(context.Context, *v1.ScanRequest) (*v1.ScanResponse, error)
-	// Executes the words that follow /security-guidance in a typed slash command, and returns the formatted answer.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterSecurityGuidanceServiceHandler registers svc as the
@@ -153,9 +123,7 @@ func RegisterSecurityGuidanceServiceHandler(server *connect.Server, svc Security
 	server.Register(
 		connect.Method{Spec: securityGuidanceServiceStatusSpec(), Handler: adapter.status},
 		connect.Method{Spec: securityGuidanceServiceWatchSpec(), Handler: adapter.watch},
-		connect.Method{Spec: securityGuidanceServiceRuleSpec(), Handler: adapter.rule},
 		connect.Method{Spec: securityGuidanceServiceScanSpec(), Handler: adapter.scan},
-		connect.Method{Spec: securityGuidanceServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -186,16 +154,8 @@ func (UnimplementedSecurityGuidanceServiceHandler) Watch(context.Context, *v1.St
 	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.securityguidance.v1.SecurityGuidanceService.Watch is not implemented")
 }
 
-func (UnimplementedSecurityGuidanceServiceHandler) Rule(context.Context, *v1.RuleRequest) (*v1.RuleResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.securityguidance.v1.SecurityGuidanceService.Rule is not implemented")
-}
-
 func (UnimplementedSecurityGuidanceServiceHandler) Scan(context.Context, *v1.ScanRequest) (*v1.ScanResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.securityguidance.v1.SecurityGuidanceService.Scan is not implemented")
-}
-
-func (UnimplementedSecurityGuidanceServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.securityguidance.v1.SecurityGuidanceService.Command is not implemented")
 }
 
 type securityGuidanceServiceClient struct {
@@ -218,25 +178,9 @@ func (c *securityGuidanceServiceClient) Watch(ctx context.Context, req *v1.Statu
 	return SecurityGuidanceServiceWatchClientStream{stream: stream}, nil
 }
 
-func (c *securityGuidanceServiceClient) Rule(ctx context.Context, req *v1.RuleRequest) (*v1.RuleResponse, error) {
-	var res v1.RuleResponse
-	if err := c.client.CallUnary(ctx, securityGuidanceServiceRuleSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
 func (c *securityGuidanceServiceClient) Scan(ctx context.Context, req *v1.ScanRequest) (*v1.ScanResponse, error) {
 	var res v1.ScanResponse
 	if err := c.client.CallUnary(ctx, securityGuidanceServiceScanSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *securityGuidanceServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, securityGuidanceServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -266,36 +210,12 @@ func (h securityGuidanceServiceHandler) watch(ctx context.Context, _ connect.Spe
 	return h.svc.Watch(ctx, &req, SecurityGuidanceServiceWatchServerStream{stream: stream})
 }
 
-func (h securityGuidanceServiceHandler) rule(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.RuleRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Rule(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
 func (h securityGuidanceServiceHandler) scan(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.ScanRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}
 	res, err := h.svc.Scan(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h securityGuidanceServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -5,9 +5,9 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/secrets"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/server"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/slash"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/vault"
+	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
 )
 
 func Register(registries *plugins.Registries) {
@@ -15,7 +15,7 @@ func Register(registries *plugins.Registries) {
 	packages.Register(registries.Packages)
 	store := secrets.Register(registries.Secrets, registries.Packages)
 	vault.Register(registries.Vault)
-	slash.Register(registries.Slash, server.Register(registries.Server, registries.Config, store))
+	slash.Register(registries.Slash, secretsserver.New(registries.Config, store.Host()))
 	registerSecurity(registries.Security, store)
 	registerBackup(registries.Backup)
 }

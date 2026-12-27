@@ -64,7 +64,7 @@ func (r Received) took() bool {
 // each write.
 type journal struct {
 	cfg *config.Config
-	// Carrier each write raises hooks.ChangedWebhookDeliveries on, nil when nothing listens
+	// The carrier on which each write raises changedDeliveries, nil when nothing listens
 	changes *hooks.Changes
 }
 
@@ -95,7 +95,7 @@ func (j journal) change(ctx context.Context, change func(all []Received) []Recei
 	if err := j.write(ctx, change); err != nil {
 		return err
 	}
-	j.changes.Raise(hooks.Change{Topic: hooks.ChangedWebhookDeliveries, Profile: j.cfg.Profile()})
+	j.changes.Raise(hooks.Change{Topic: changedDeliveries, Profile: j.cfg.Profile()})
 	return nil
 }
 

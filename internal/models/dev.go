@@ -172,7 +172,7 @@ func (m *Models) holdDisk(cfg *config.Config, r *devRegistry, target string) {
 		return
 	}
 	cachePath, tagPath := devCacheFiles(cfg, target)
-	disk, info, loaded := loadDev(cachePath, tagPath)
+	disk, info, loaded := loadDev(cachePath, tagPath, m.providers.APIOfPackage)
 	if disk == nil {
 		return
 	}
@@ -264,7 +264,7 @@ func (m *Models) fetchRegistry(cfg *config.Config, r *devRegistry, target, where
 	held := r.data
 	r.mu.Unlock()
 	cachePath, tagPath := devCacheFiles(cfg, target)
-	data, raw, etag, err := fetchDev(cfg, target, tagPath, held != nil)
+	data, raw, etag, err := fetchDev(cfg, target, tagPath, held != nil, m.providers.APIOfPackage)
 	// Write the disk cache before acquiring the mutex so disk I/O does not block readers.
 	if err == nil {
 		if err := fsx.Write(cachePath, raw, 0o600); err != nil {
@@ -314,7 +314,8 @@ const (
 var errNotModified = errors.New("models.dev registry not modified")
 
 // fetchDev downloads and parses the registry, using a stored ETag when conditional is true.
-func fetchDev(cfg *config.Config, target, tagPath string, conditional bool) (*devCatalog, []byte, string, error) {
+func fetchDev(cfg *config.Config, target, tagPath string, conditional bool, apis func(name string) provider.APIMode) (*devCatalog, []byte, string,
+	error) {
 	headers := map[string]string{"Accept": "application/json", "User-Agent": provider.UserAgent("icebath")}
 	if conditional {
 		if tag, err := os.ReadFile(tagPath); err == nil && strings.TrimSpace(string(tag)) != "" {
@@ -337,7 +338,7 @@ func fetchDev(cfg *config.Config, target, tagPath string, conditional bool) (*de
 		return nil, nil, "", fmt.Errorf("models.dev returned HTTP status %d.", reply.status)
 	}
 	raw := bytes.TrimPrefix(reply.body, []byte("\xef\xbb\xbf"))
-	data, err := parseDev(raw)
+	data, err := parseDev(raw, apis)
 	if err != nil || data == nil || len(data.providers) == 0 {
 		return nil, nil, "", errors.New("models.dev returned an empty or unreadable model list.")
 	}
@@ -345,14 +346,14 @@ func fetchDev(cfg *config.Config, target, tagPath string, conditional bool) (*de
 }
 
 // loadDev reads the shared disk registry cache, quarantining corrupt or empty files so they are refetched.
-func loadDev(path, tag string) (*devCatalog, os.FileInfo, bool) {
+func loadDev(path, tag string, apis func(name string) provider.APIMode) (*devCatalog, os.FileInfo, bool) {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil, false
 	}
 	var data *devCatalog
 	if err == nil {
-		data, err = parseDev(raw)
+		data, err = parseDev(raw, apis)
 	}
 	if err == nil && data != nil && len(data.providers) > 0 {
 		info, statErr := os.Stat(path)
@@ -368,8 +369,9 @@ func loadDev(path, tag string) (*devCatalog, os.FileInfo, bool) {
 	return nil, nil, false
 }
 
-// parseDev decodes a models.dev JSON payload directly into trimmed, pre-parsed provider facts without retaining unused fields.
-func parseDev(raw []byte) (*devCatalog, error) {
+// parseDev decodes a models.dev JSON payload directly into trimmed, pre-parsed provider facts without retaining unused fields. The apis
+// function returns the API format for an AI SDK package, and is called once for each package.
+func parseDev(raw []byte, apis func(name string) provider.APIMode) (*devCatalog, error) {
 	raw = bytes.TrimSpace(bytes.TrimPrefix(raw, []byte("\xef\xbb\xbf")))
 	if len(raw) == 0 || raw[0] != '{' {
 		return nil, errors.New("models.dev payload is not a JSON object")
@@ -399,6 +401,15 @@ func parseDev(raw []byte) (*devCatalog, error) {
 		}
 		return items
 	}
+	packages := map[string]provider.APIMode{}
+	speaks := func(name string) provider.APIMode {
+		api, asked := packages[name]
+		if !asked {
+			api = apis(name)
+			packages[strings.Clone(name)] = api
+		}
+		return api
+	}
 	providers := make(map[string]*devProvider, len(top))
 	for pid, rawProv := range top {
 		rawProv = bytes.TrimSpace(rawProv)
@@ -412,7 +423,7 @@ func parseDev(raw []byte) (*devCatalog, error) {
 		ids := slices.Sorted(maps.Keys(prov.Models))
 		rows := make([]provider.Facts, 0, len(ids))
 		for _, id := range ids {
-			rows = append(rows, prov.Models[id].facts(id, intern, internSlice))
+			rows = append(rows, prov.Models[id].facts(id, intern, internSlice, speaks))
 		}
 		slices.SortStableFunc(rows, func(a, b provider.Facts) int { return b.Released.Compare(a.Released) })
 		byID := make(map[string]int, len(rows))
@@ -459,7 +470,8 @@ type devModelJSON struct {
 	} `json:"experimental"`
 }
 
-func (m devModelJSON) facts(id string, intern func(string) string, internSlice func([]string) []string) provider.Facts {
+func (m devModelJSON) facts(id string, intern func(string) string, internSlice func([]string) []string,
+	apis func(name string) provider.APIMode) provider.Facts {
 	facts := provider.Facts{
 		ID:        strings.Clone(id),
 		Title:     strings.Clone(string(m.Name)),
@@ -476,7 +488,7 @@ func (m devModelJSON) facts(id string, intern func(string) string, internSlice f
 	}
 	facts.Kind = intern(outputKind(string(m.Type), &facts))
 	if m.Provider != nil {
-		if api := provider.APIOfPackage(string(m.Provider.NPM)); api != "" {
+		if api := apis(string(m.Provider.NPM)); api != "" {
 			facts.APIs = []provider.APIMode{api}
 		}
 	}

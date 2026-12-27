@@ -142,6 +142,20 @@ func (g Given) All(name string) []string {
 	return out
 }
 
+// Pairs returns the <name>=<value> values of the named repeatable option by name, or a usage error for a value that is not such a pair. The
+// last value of a name wins.
+func (g Given) Pairs(name string) (map[string]string, error) {
+	out := map[string]string{}
+	for _, pair := range g.All(name) {
+		key, value, ok := strings.Cut(pair, "=")
+		if key = strings.TrimSpace(key); !ok || key == "" {
+			return nil, g.Wrong("--" + name + " takes a name and a value joined by =.")
+		}
+		out[key] = strings.TrimSpace(value)
+	}
+	return out, nil
+}
+
 // One returns the single positional word, or a usage error using why when zero or multiple words were provided.
 func (g Given) One(why string) (string, error) {
 	if len(g.Words) != 1 {

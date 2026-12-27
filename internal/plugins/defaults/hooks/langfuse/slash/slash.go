@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
@@ -16,9 +15,6 @@ import (
 )
 
 const usage = "/langfuse [status | on | off | test | flush]"
-
-// flushLimit bounds manual /langfuse flush commands.
-const flushLimit = 30 * time.Second
 
 type commands struct {
 	config *config.Config
@@ -59,8 +55,8 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	case "status", "show":
 		return traces.Said(c.traces.Standing(profile)), nil
 	case "on", "off":
-		// Tracing sends every turn off this computer, so turning it on is refused to a sender who may not lower a protection
-		// (tools.GuardOf), as LangfuseService.Switch is. Turning it off is always allowed.
+		// Tracing sends every turn off this computer, so turning it on is refused to a sender who may not lower a protection (tools.GuardOf). A
+		// ConfigService write to the setting follows the same rule. Turning it off is always allowed.
 		if why := tools.GuardOf(ctx); verb == "on" && why != "" {
 			return "", errors.New("Langfuse tracing sends every turn off this computer, so it was not turned on. " + why)
 		}
@@ -72,8 +68,6 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		}
 		return said, nil
 	case "flush", "send":
-		ctx, cancel := context.WithTimeout(ctx, flushLimit)
-		defer cancel()
 		said, failed := c.traces.Flushed(ctx, profile.Profile())
 		if failed {
 			return "", errors.New(said)

@@ -1,0 +1,44 @@
+{
+  "packages": {
+    "libdave": {
+      "version": "1.2.2",
+      "artifacts": {
+        "darwin-arm64": {
+          "url": "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/libdave-macOS-ARM64-boringssl.zip",
+          "sha256": "800e3b48879394f71c768af3b00fbf41ea7aa7b5e2971601dd3f2855886b7be4",
+          "size": 1129593
+        },
+        "darwin-x64": {
+          "url": "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/libdave-macOS-X64-boringssl.zip",
+          "sha256": "f5f8cbbc852846804e9124c19d04ac64e9b02d0e4a4de3048dba479a5a062e0f",
+          "size": 1238121
+        },
+        "linux-arm64": {
+          "url": "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/libdave-Linux-ARM64-boringssl.zip",
+          "sha256": "8e33063ef1509b03e1e777aa3bf6e97bbecccc0b9e52cc92b14e6827aad3c3cd",
+          "size": 3536950
+        },
+        "linux-arm64-musl": {
+          "url": "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/libdave-Linux-ARM64-boringssl.zip",
+          "sha256": "8e33063ef1509b03e1e777aa3bf6e97bbecccc0b9e52cc92b14e6827aad3c3cd",
+          "size": 3536950
+        },
+        "linux-x64": {
+          "url": "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/libdave-Linux-X64-boringssl.zip",
+          "sha256": "e9688ba3a1b0908e5e7aa037f400a2f59c69c98677a83a857ed0f2849c338312",
+          "size": 3923845
+        },
+        "linux-x64-musl": {
+          "url": "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/libdave-Linux-X64-boringssl.zip",
+          "sha256": "e9688ba3a1b0908e5e7aa037f400a2f59c69c98677a83a857ed0f2849c338312",
+          "size": 3923845
+        },
+        "win32-x64": {
+          "url": "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/libdave-Windows-X64-boringssl.zip",
+          "sha256": "65ff3b5c2f0575b31521fee40ee6375c2cef877bb75ac6ea02fa9a7cc464d81a",
+          "size": 984034
+        }
+      }
+    }
+  }
+}

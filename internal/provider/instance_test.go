@@ -149,6 +149,84 @@ func TestAddRefusesAServerKindWithoutItsAddress(t *testing.T) {
 	}
 }
 
+// TestAddReusesTheProviderAtTheAddress verifies that adding a kind again at an existing provider's address answers with that
+// provider, also when the address uses another name for this computer, and whether or not the kind has its own address. Another port,
+// another kind and a separate name add another provider each.
+func TestAddReusesTheProviderAtTheAddress(t *testing.T) {
+	cfg, p, _ := setup(t)
+	p.Register(ownSpecs{})
+	for _, kind := range []string{"selfhost", "acme"} {
+		first, err := p.Add(cfg, kind, "", "Rack", "http://127.0.0.1:8080/v1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, address := range []string{"http://127.0.0.1:8080/v1/", "http://localhost:8080/v1"} {
+			if again, err := p.Add(cfg, kind, "", "", address); err != nil || again.ID != first.ID {
+				t.Errorf("Add(%s) at %s = %q, %v, want the existing provider %q", kind, address, again.ID, err, first.ID)
+			}
+		}
+		if other, err := p.Add(cfg, kind, "", "", "http://127.0.0.1:8081/v1"); err != nil || other.ID == first.ID {
+			t.Errorf("Add(%s) at another port = %q, %v, want another provider", kind, other.ID, err)
+		}
+		if named, err := p.Add(cfg, kind, kind+"-two", "", "http://127.0.0.1:8080/v1"); err != nil || named.ID != kind+"-two" {
+			t.Errorf("Add(%s) under a separate name = %q, %v, want it added", kind, named.ID, err)
+		}
+	}
+}
+
+// TestAddTellsServersApartByTheirAddress verifies which addresses belong to a provider's existing server: any letter case, a trailing
+// slash, spaces around it, and every name of this computer with the same port and path, given or implied. Another scheme, port, path or
+// host is another server, a separate name always adds a provider, and an empty address never reuses a provider.
+func TestAddTellsServersApartByTheirAddress(t *testing.T) {
+	for _, c := range []struct {
+		written, address string
+		same             bool
+	}{
+		{"http://127.0.0.1:8080/v1", "http://127.0.0.1:8080/v1//", true},
+		{"http://127.0.0.1:8080/v1", "  http://127.0.0.1:8080/v1 ", true},
+		{"http://127.0.0.1:8080/v1", "HTTP://LocalHost:8080/V1", true},
+		{"http://127.0.0.1:8080/v1", "http://LocalHost:8080/V1", true},
+		{"http://127.0.0.1:8080/v1", "http://[::1]:8080/v1/", true},
+		{"http://localhost:8080/v1", "http://[::1]:8080/v1", true},
+		{"http://[::1]:8080/v1", "http://127.0.0.1:8080/v1", true},
+		{"http://localhost:8080/v1/", "http://127.0.0.1:8080/v1", true},
+		{"http://localhost/v1", "http://127.0.0.1:80/v1", true},
+		{"https://gpu.example.test/v1", "https://GPU.example.test/v1/", true},
+		{"http://127.0.0.1:8080/v1", "http://localhost:8081/v1", false},
+		{"http://127.0.0.1:8080/v1", "http://localhost/v1", false},
+		{"http://127.0.0.1:8080/v1", "http://localhost:8080/v2", false},
+		{"http://127.0.0.1:8080/v1", "http://localhost:8080", false},
+		{"http://127.0.0.1:8080/v1", "https://localhost:8080/v1", false},
+		{"http://127.0.0.1:8080/v1?pool=a", "http://localhost:8080/v1?pool=b", false},
+		{"http://127.0.0.1:8080/v1", "http://192.168.1.5:8080/v1", false},
+		{"https://gpu.example.test/v1", "https://gpu2.example.test/v1", false},
+	} {
+		for _, kind := range []string{"selfhost", "acme"} {
+			cfg, p, _ := setup(t)
+			p.Register(ownSpecs{})
+			first, err := p.Add(cfg, kind, "", "", c.written)
+			if err != nil {
+				t.Fatal(err)
+			}
+			again, err := p.Add(cfg, kind, "", "", c.address)
+			if err != nil || (again.ID == first.ID) != c.same {
+				t.Errorf("Add of %s at %s beside %s = %q, %v, want the same provider %t", kind, c.address, c.written, again.ID, err, c.same)
+			}
+			if named, err := p.Add(cfg, kind, "rack", "", c.written); err != nil || named.ID != "rack" {
+				t.Errorf("Add of %s at %s as rack = %q, %v, want a provider of that name", kind, c.written, named.ID, err)
+			}
+		}
+	}
+	cfg, p, _ := setup(t)
+	first, err := p.Add(cfg, "acme", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, err := p.Add(cfg, "acme", "", "", " "); err != nil || again.ID == first.ID {
+		t.Errorf("Add without an address = %q, %v, want another provider than %q", again.ID, err, first.ID)
+	}
+}
+
 // TestKeptNamesOnlyFilesOfTheKeysFolder verifies that Kept takes a file directly in the keys folder of a profile, and nothing outside it.
 func TestKeptNamesOnlyFilesOfTheKeysFolder(t *testing.T) {
 	dir := t.TempDir()

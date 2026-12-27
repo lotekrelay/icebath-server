@@ -4,16 +4,17 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	onepasswordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/config"
-	onepasswordserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/server"
+	onepasswordsecrets "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/secrets"
 	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath/v2/internal/secrets"
+	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/slash/views"
-	onepasswordv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/onepassword/v1"
+	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -37,11 +38,11 @@ const tokenless = "A service account token is never typed in chat. Save or repla
 	onepasswordconfig.TokenHelp
 
 type commands struct {
-	verbs *onepasswordserver.Verbs
+	verbs *secretsserver.Verbs
 }
 
-// Register adds /onepassword to registry. verbs are what OnePasswordService does.
-func Register(registry *slash.Registry, verbs *onepasswordserver.Verbs) {
+// Register adds /onepassword to registry. verbs are what SecretService does.
+func Register(registry *slash.Registry, verbs *secretsserver.Verbs) {
 	c := commands{verbs: verbs}
 	registry.Register(slash.Commands{{
 		Name:        onepasswordconfig.Name,
@@ -51,7 +52,7 @@ func Register(registry *slash.Registry, verbs *onepasswordserver.Verbs) {
 		LocalOnly:   true,
 		Sessionless: true,
 		ReadOnly:    true,
-		// Setting 1Password up changes the secrets loaded into the profile, which OnePasswordService holds to CanLower.
+		// Setting 1Password up changes the secrets loaded into the profile, which SecretService holds to CanLower.
 		Who: []slash.Who{{Verbs: []string{"setup"}, Callers: slash.Clients, Grant: server.CanLower,
 			Because: "changes the secrets loaded into this profile"}},
 	}})
@@ -83,6 +84,9 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	given, err := slash.Parse(onepasswordconfig.Name, verb, usage, slash.Options{}, rest, words)
 	if err != nil {
 		return slash.Answered("", err)
+	}
+	if away := cfg.Away(); away != nil {
+		return "", errors.New(away.Error())
 	}
 	return slash.Answered(c.verb(ctx, cfg, verb, given))
 }
@@ -117,44 +121,32 @@ func (c commands) verb(ctx context.Context, cfg *config.Config, verb string, giv
 
 // status says the 1Password settings of cfg's profile, op, the account op is signed in to and the mapped variables.
 func (c commands) status(ctx context.Context, cfg *config.Config) (string, error) {
-	state, err := c.verbs.State(ctx, &onepasswordv1.StateRequest{Profile: cfg.Profile()})
+	source, err := c.verbs.Source(ctx, cfg, onepasswordconfig.Name)
 	if err != nil {
 		return "", err
 	}
-	on := "Off"
-	if state.GetEnabled() {
-		on = "On"
-	}
 	set := "not set"
-	if state.GetTokenSet() {
+	if source.GetTokenSet() {
 		set = "set"
 	}
-	program := "Not found. Install it from " + state.GetDocs() + "."
-	if state.GetBinary() != "" {
-		program = state.GetBinary() + ", " + state.GetVersion()
+	lines := []string{"**1Password**: " + strs.OnOff(source.GetEnabled()), "- Token: " + source.GetTokenEnv() + ", " + set}
+	for _, fact := range source.GetFacts() {
+		lines = append(lines, "- "+fact.GetLabel()+": "+fact.GetValue())
 	}
-	lines := []string{"**1Password**: " + on, "- Account: " + strs.Filled(state.GetAccount(), "The account op uses by default"),
-		"- Token: " + state.GetTokenEnv() + ", " + set, "- Program: " + program}
-	if state.GetSession() != "" {
-		lines = append(lines, "- op is signed in as "+state.GetSession())
+	lines = append(lines, "- Keys file: "+source.GetEnvPath())
+	for _, binding := range source.GetBindings() {
+		lines = append(lines, "- "+binding.GetVariable()+" from "+binding.GetReference())
 	}
-	override := "Off"
-	if state.GetOverride() {
-		override = "On"
-	}
-	lines = append(lines, "- Override existing: "+override, "- Cache: "+strs.Span(time.Duration(state.GetCacheTtl())*time.Second),
-		"- Keys file: "+state.GetEnvPath())
-	for _, reference := range state.GetReferences() {
-		lines = append(lines, "- "+reference.GetEnv()+" from "+reference.GetReference())
-	}
-	switch {
-	case state.GetBinary() == "":
-	case !state.GetTokenSet() && state.GetSession() == "":
+	switch needs := source.GetNeeds(); {
+	case needs == onepasswordsecrets.NeedsProgram:
+	case needs == onepasswordsecrets.NeedsSignIn:
 		lines = append(lines, "op is not signed in and no service account token is set, so 1Password loads nothing. Sign op in, or save a "+
 			"token from your icebath client.")
-	case len(state.GetReferences()) == 0:
+	case needs == onepasswordsecrets.NeedsVariables:
 		lines = append(lines, "No variable is mapped yet. Map one with /secrets set "+onepasswordconfig.Name+" <VARIABLE> <op reference>.")
-	case !state.GetEnabled():
+	case source.GetError() != "":
+		lines = append(lines, strings.TrimSpace("The last load failed. "+strs.Full(source.GetError())+" "+source.GetRemedy()))
+	case !source.GetEnabled():
 		lines = append(lines, "Turn it on with /secrets on "+onepasswordconfig.Name+", or set it up with /onepassword setup.")
 	}
 	return strings.Join(lines, "\n"), nil
@@ -162,34 +154,48 @@ func (c commands) status(ctx context.Context, cfg *config.Config) (string, error
 
 // accounts says the 1Password accounts op knows on the computer icebath runs on.
 func (c commands) accounts(ctx context.Context, cfg *config.Config) (string, error) {
-	listed, err := c.verbs.Accounts(ctx, &onepasswordv1.AccountsRequest{Profile: cfg.Profile()})
-	switch {
-	case err != nil:
+	form, err := c.verbs.SetupForm(ctx, cfg, onepasswordconfig.Name, nil)
+	if err != nil {
 		return "", err
-	case listed.GetError() != "":
-		return "", errors.New(strs.Full(listed.GetError()))
-	case len(listed.GetAccounts()) == 0:
-		return listed.GetRemedy(), nil
 	}
-	lines := []string{"Accounts op knows:"}
-	for _, account := range listed.GetAccounts() {
-		lines = append(lines, "- "+account.GetAddress()+" ("+account.GetEmail()+")")
+	for _, field := range form.GetFields() {
+		if field.GetKey() != onepasswordconfig.Account {
+			continue
+		}
+		switch refusal := field.GetRefusal(); {
+		case refusal.GetKind() == string(secrets.BinaryMissing):
+			return refusal.GetRemedy(), nil
+		case refusal != nil:
+			return "", errors.New(said(refusal))
+		case len(field.GetChoices()) == 0:
+			return field.GetNote(), nil
+		}
+		lines := []string{"Accounts op knows:"}
+		for _, account := range field.GetChoices() {
+			lines = append(lines, "- "+account.GetTitle()+" ("+account.GetAbout()+")")
+		}
+		return strings.Join(append(lines, "Set 1Password up with one with /onepassword setup <account>."), "\n"), nil
 	}
-	return strings.Join(append(lines, "Set 1Password up with one with /onepassword setup <account>."), "\n"), nil
+	return "", errors.New("1Password did not offer any accounts.")
+}
+
+// said says why 1Password refused and what to do about it.
+func said(refusal *secretsv1.Refusal) string {
+	return strings.TrimSpace(refusal.GetText() + " " + refusal.GetRemedy())
 }
 
 // setup signs op in with the saved token, or else with account or op's default account, and turns 1Password on once op signed in.
 func (c commands) setup(ctx context.Context, cfg *config.Config, account string) (string, error) {
-	set, err := c.verbs.Setup(ctx, &onepasswordv1.SetupRequest{Profile: cfg.Profile(), Account: account})
+	set, err := c.verbs.Setup(ctx, cfg, onepasswordconfig.Name, map[string]string{onepasswordconfig.Account: account})
 	if err != nil {
 		return "", err
 	}
-	if remedy := set.GetRemedy(); remedy != "" {
-		return "", errors.New(remedy)
+	if refusal := set.GetRefusal(); refusal != nil {
+		return "", errors.New(said(refusal))
 	}
-	said := "1Password is on, signed in as " + set.GetIdentity() + "."
+	signed := "1Password is on, signed in as " + set.GetIdentity() + "."
 	if set.GetEnvToken() {
-		said = "1Password is on, signed in as " + set.GetIdentity() + " with the token in " + set.GetTokenEnv() + "."
+		signed = "1Password is on, signed in as " + set.GetIdentity() + " with the token in " + set.GetTokenEnv() + "."
 	}
-	return said + " Map variables with /secrets set " + onepasswordconfig.Name + " <VARIABLE> <op reference>.", nil
+	return signed + " Map variables with /secrets set " + onepasswordconfig.Name + " <VARIABLE> <op reference>.", nil
 }

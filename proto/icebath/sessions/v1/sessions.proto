@@ -103,9 +103,14 @@ service SessionService {
   rpc Import(ImportRequest) returns (ImportResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Exports sessions to files, returns every file to the client with output "-", or uploads a trace to Hugging Face, streaming
-  // step-by-step progress. The request is refused with InvalidArgument when its options do not fit together.
+  // Exports sessions to files, returns every file to the client with output "-", or uploads a trace or a trajectory to a
+  // destination (Destinations), streaming step-by-step progress. The request is refused with InvalidArgument when its options do not fit together.
   rpc Save(SaveRequest) returns (stream SaveResponse);
+  // Lists the places sessions and trajectories can be uploaded to, with the fields each asks for, so a client can show a form.
+  // SaveRequest and a trajectory file's upload (TrajectoriesService.Upload) take a place's name and the values for its fields.
+  rpc Destinations(DestinationsRequest) returns (DestinationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
   // Imports missing sessions from a JSONL export into a profile, streaming progress: a file on the server's computer (path), or an
   // export a client sent from its own computer with Upload or UploadPart (upload).
   rpc Restore(RestoreRequest) returns (stream RestoreResponse);
@@ -1303,13 +1308,14 @@ message SaveRequest {
   bool raw = 7;
   // Includes continuation sessions in the same file (applies to "md", "qmd" and "trajectory").
   bool lineage = 8;
-  // Uploads the newest matching trace or trajectory to Hugging Face instead of writing a file, with token or else the profile's token.
-  // Another format is refused with InvalidArgument.
-  bool upload = 9;
-  // Makes the Hugging Face dataset an upload creates public. It is private otherwise.
-  bool public = 10;
-  // Hugging Face write token for an upload. Empty uses the profile's token.
-  string token = 11;
+  // Uploads the newest matching trace or trajectory to this destination (Destination.name) instead of writing a file. Empty writes files.
+  // A destination that is not known or does not take the format is refused with InvalidArgument.
+  string destination = 9;
+  // Values of the destination's fields by UploadField.key. A toggle is on with "true". A field left out takes the value the profile keeps,
+  // and an upload without a needed value fails.
+  map<string, string> values = 10;
+  // Saves the values given for fields with keeps set in the profile's keys file before the upload, so later uploads can leave them out.
+  bool keep = 11;
   // Deletes a single saved session after verifying its "md" or "qmd" output. Without one session in one of those formats it is refused
   // with InvalidArgument.
   bool delete_after = 12;
@@ -1322,8 +1328,47 @@ message SaveRequest {
   bool dry_run = 15;
   // Base directory for relative output paths when the session has no working directory.
   string base = 16;
-  // Saves token as the profile's Hugging Face token in its keys file before the upload, so later uploads need no token.
-  bool keep_token = 17;
+}
+
+message DestinationsRequest {
+  // Target profile. UploadField.saved in the answer is about this profile's saved values. Defaults to the active profile when empty.
+  string profile = 1;
+}
+
+message DestinationsResponse {
+  repeated Destination destinations = 1;
+}
+
+// A place that accepts uploaded sessions or trajectories, such as a dataset on a model hub.
+message Destination {
+  // Name for SaveRequest.destination and for a trajectory file's upload.
+  string name = 1;
+  // Title and description for a person.
+  string title = 2;
+  string about = 3;
+  // Export formats it takes: "trace", "trajectory" or both.
+  repeated string formats = 4;
+  // Fields to fill in for an upload there, in the order to ask.
+  repeated UploadField fields = 5;
+}
+
+// One thing an upload asks for, such as a credential or whether what it makes is public.
+message UploadField {
+  // The value's key in the request.
+  string key = 1;
+  // Title and description for a person.
+  string title = 2;
+  string about = 3;
+  // Value that must never be shown.
+  bool secret = 4;
+  // Value that is on or off, sent as "true" or left out.
+  bool toggle = 5;
+  // No upload goes without a value.
+  bool needed = 6;
+  // The profile keeps a value. An upload without a value for this field uses it.
+  bool saved = 7;
+  // A value given with keep set is saved for later uploads.
+  bool keeps = 8;
 }
 
 // Streaming progress, file data, dry-run matches, or completion status for Save.

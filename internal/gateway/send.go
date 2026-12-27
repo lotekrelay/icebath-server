@@ -239,8 +239,8 @@ type sending struct {
 	from    progress
 	// aside returns the attachments that were not sent to the caller in progress.missed, instead of telling the chat about them.
 	aside bool
-	// mentions are participants named natively on the first message of the post, whether or not the chat has seen them.
-	mentions []Mention
+	// people are mentioned where the text has their names, whether or not the chat has seen them.
+	people []Person
 }
 
 // errNothingLeft ends a post whose text was empty once its attachments were dropped, so nothing would reach the chat.
@@ -321,7 +321,7 @@ func (g *Gateway) postSealed(ctx context.Context, link *Link, chat Chat, text st
 	files, drop := g.voiceNotes(ctx, link, sealed.files, false)
 	defer drop()
 	parts := link.split(chat, text)
-	calls := g.calls(ctx, link, chat, text)
+	calls := g.calls(ctx, link, chat, text, how.people...)
 	mode := link.Config.GetString(gatewayconfig.ReplyMode(link.Platform.Name))
 	quoted := made.Voice > 0 || made.Parts > 0 || made.Rich
 	// Quote the target message on the first post, or on every post when QuoteAll is configured.
@@ -332,34 +332,14 @@ func (g *Gateway) postSealed(ctx context.Context, link *Link, chat Chat, text st
 		quoted = true
 		return how.reply
 	}
-	// Explicit mentions ride only the first message of the post, since WhatsApp notifies the people named on every message that carries
-	// them, so a post resumed after part of it landed carries none.
-	extra := how.mentions
-	if made.landed() {
-		extra = nil
-	}
-	naming := func(found []Mention) []Mention {
-		if len(extra) == 0 {
-			return found
-		}
-		out := slices.Clone(found)
-		for _, mention := range extra {
-			if !slices.ContainsFunc(out, func(known Mention) bool { return known.Person.ID == mention.Person.ID }) {
-				out = append(out, mention)
-			}
-		}
-		return out
-	}
 	var sent Sent
 	send := func(out Outgoing) error {
 		out.Silent, out.Role, out.Private, out.To = how.quiet, how.role, how.private, how.to
-		out.Mentions = naming(out.Mentions)
 		made.tried = true
 		posted, err := conn.Send(ctx, chat, out)
 		if err != nil {
 			return link.sayErr(err)
 		}
-		extra = nil
 		sent.IDs = append(sent.IDs, posted.IDs...)
 		if posted.Thread != "" && chat.Thread == "" {
 			chat.Thread, made.Thread = posted.Thread, posted.Thread
@@ -410,10 +390,12 @@ func (g *Gateway) postSealed(ctx context.Context, link *Link, chat Chat, text st
 		} else {
 			was := quoted
 			made.tried = true
-			ids, err := g.filed(ctx, link, conn, chat, text, Outgoing{Reply: quote(), Silent: how.quiet, Role: how.role, Private: how.private,
-				To: how.to, Mentions: naming(nil)})
+			// The file does not mention anybody, so the message sent with it does.
+			line := naming(how.people, how.people)
+			ids, err := g.filed(ctx, link, conn, chat, text, Outgoing{Text: line, Reply: quote(), Silent: how.quiet, Role: how.role,
+				Private: how.private, To: how.to, Mentions: g.calls(ctx, link, chat, line, how.people...)})
 			if err == nil {
-				sent.IDs, parts, made.Filed, extra = append(sent.IDs, ids...), nil, true, nil
+				sent.IDs, parts, made.Filed = append(sent.IDs, ids...), nil, true
 			} else {
 				quoted = was
 			}
@@ -428,13 +410,13 @@ func (g *Gateway) postSealed(ctx context.Context, link *Link, chat Chat, text st
 			was := quoted
 			made.tried = true
 			posted, done, err := richer.Rich(ctx, chat, "", text, Outgoing{Reply: quote(), Silent: how.quiet, Role: how.role,
-				Private: how.private, To: how.to, Mentions: naming(calls)})
+				Private: how.private, To: how.to, Mentions: calls})
 			switch {
 			case done && err != nil:
 				// Delivery status is unknown; fail so the retry path handles it without duplicating.
 				return sent, made, link.sayErr(err)
 			case done:
-				sent.IDs, parts, made.Rich, extra = append(sent.IDs, posted.IDs...), nil, true, nil
+				sent.IDs, parts, made.Rich = append(sent.IDs, posted.IDs...), nil, true
 				if posted.Thread != "" && chat.Thread == "" {
 					chat.Thread, made.Thread = posted.Thread, posted.Thread
 				}
@@ -877,7 +859,9 @@ func (g *Gateway) jobPlan(ctx context.Context, link *Link, chat Chat, home bool,
 	if delivery.Spread && !origin {
 		plan.mirror = false
 	}
-	inChat := link.Config.GetString(gatewayconfig.JobSurface(link.Platform.Name)) == gatewayconfig.SurfaceChannel
+	// A place only one person sees keeps its result, since the chat around it, and a thread opened there, have other people in them.
+	secluded := link.secluded(chat)
+	inChat := !secluded && link.Config.GetString(gatewayconfig.JobSurface(link.Platform.Name)) == gatewayconfig.SurfaceChannel
 	// Posting in the chat itself is what makes a result continuable there, so the chat the job came from is seeded even with mirroring
 	// off.
 	if !plan.mirror && !(inChat && origin) {
@@ -891,7 +875,7 @@ func (g *Gateway) jobPlan(ctx context.Context, link *Link, chat Chat, home bool,
 		return plan
 	}
 	fresh := origin && link.Config.GetBool(gatewayconfig.FreshThread(link.Platform.Name))
-	if chat.Thread != "" && !fresh {
+	if secluded || chat.Thread != "" && !fresh {
 		return plan
 	}
 	conn, err := link.connection()

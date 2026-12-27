@@ -165,16 +165,21 @@ func (l *Link) Served(address string) {
 // ServedOwn records the address of the link's own listener, bound at bound as Serve returned it, for path: http://<host>:<port><path>.
 // A listener on every interface is named by this computer's host name, which a tunnel or proxy in front of it forwards to.
 func (l *Link) ServedOwn(bound, path string) {
+	l.Served(ownAddress(bound, path))
+}
+
+// ownAddress returns the address of path on a listener bound at bound, or "" when bound is not a host and a port.
+func ownAddress(bound, path string) string {
 	host, port, err := net.SplitHostPort(strings.TrimSpace(bound))
 	if err != nil {
-		return
+		return ""
 	}
 	if ip := net.ParseIP(host); host == "" || ip != nil && ip.IsUnspecified() {
 		if host, err = os.Hostname(); err != nil || host == "" {
 			host = "localhost"
 		}
 	}
-	l.Served("http://" + net.JoinHostPort(host, port) + "/" + strings.TrimLeft(path, "/"))
+	return "http://" + net.JoinHostPort(host, port) + "/" + strings.TrimLeft(path, "/")
 }
 
 // webhook returns the webhook address link recorded, or "" when it recorded none or a newer link replaced it.

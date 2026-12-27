@@ -293,7 +293,7 @@ func TestCollectionSkipsAMarkItCannotReadAndKeepsTheOthers(t *testing.T) {
 	}
 }
 
-func TestMarksOfAStoreThatIsGoneAreRemovedNotArchived(t *testing.T) {
+func TestMarksOfAStoreThatIsGoneAreRemoved(t *testing.T) {
 	s, wd := fresh(t)
 	leftMark := filepath.Join(s.base, marksDir, "1-left", "objects")
 	if err := os.MkdirAll(leftMark, 0o700); err != nil {
@@ -307,10 +307,7 @@ func TestMarksOfAStoreThatIsGoneAreRemovedNotArchived(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(s.base, marksDir, "1-left")); !os.IsNotExist(err) {
 		t.Fatalf("stale mark folder still exists: %v", err)
 	}
-	if matches, err := filepath.Glob(filepath.Join(s.base, "legacy-*", marksDir)); err != nil || len(matches) != 0 {
-		t.Fatalf("marks folder was archived into legacy: %v, %v", matches, err)
-	}
-	if matches, err := filepath.Glob(filepath.Join(s.base, "legacy-*", "stray.txt")); err != nil || len(matches) != 1 {
-		t.Fatalf("stray file was not archived into legacy: %v, %v", matches, err)
+	if _, err := os.Lstat(filepath.Join(s.base, "stray.txt")); err != nil {
+		t.Fatalf("a file that is not a checkpoint's was moved or removed: %v", err)
 	}
 }

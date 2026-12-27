@@ -71,6 +71,22 @@ func Register(registry *transport.Registry, cfg *config.Config, providers *provi
 	registry.Register(&registrant{builder: chat.NewBuilder(registry, cfg, providers, m), providers: providers})
 }
 
+// Formats describes the API format this transport serves.
+func (r *registrant) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeGeminiNative, Title: "Gemini generateContent",
+		About: "Used by Google AI Studio and Vertex AI", Order: 40, Exchanges: true, Envelope: "request", Capped: true, Carried: carried,
+		Traits: traits()}}
+}
+
+// traits returns the generateContent facts used by the code below the transports.
+func traits() provider.Traits {
+	return provider.Traits{Paths: []string{"generatecontent", "streamgeneratecontent"}, Packages: []string{"@ai-sdk/google"},
+		Names: []string{"gemini", "google-generative-ai"}, Reasoning: provider.GeminiFields}
+}
+
+// carried lists the extra_body fields that requests to an address serving only generateContent carry.
+var carried = []string{"thinking_config", "thinkingConfig", "max_output_tokens"}
+
 func (r *registrant) Factories() map[provider.APIMode]provider.Factory {
 	return map[provider.APIMode]provider.Factory{
 		provider.ModeGeminiNative: func(route provider.Route) (provider.Client, error) {
@@ -245,7 +261,7 @@ func (c *client) build(ctx context.Context, request *provider.Request, known *tr
 	if len(native) > 0 {
 		layer(generate, native, generateBody(asked, provider.Facts{}, jsonSchema, false, provider.Schemas{}))
 	}
-	if tier := facts.AskedTier(generate); usual || tier != "" && facts.TierRefused(provider.ModeGeminiNative, tier) {
+	if tier := facts.AskedTier(generate); usual || tier != "" && facts.TierRefused(traits(), tier) {
 		generate = facts.WithoutTier(generate)
 	}
 	generate = facts.ApplyRefused(generate)
@@ -283,7 +299,7 @@ func (c *client) header(ctx context.Context, request *provider.Request, built *c
 	for name, value := range headersOf(request.Extra) {
 		h.Set(name, value)
 	}
-	if err := transport.Extra(h, built.Call().Config, built.Refused().Spec, c.route, built.Settings(), transport.Affinity(ctx, request), false); err != nil {
+	if err := transport.Extra(h, built.Call().Config, built.Refused().Spec, c.route, built.Settings(), transport.Affinity(ctx, request)); err != nil {
 		return nil, err
 	}
 	form := c.route.KeyForm()
@@ -518,7 +534,7 @@ func (c *client) asks(extra map[string]any, native bool) map[string]any {
 	asked := map[string]any{}
 	if nested, ok := extra["extra_body"].(map[string]any); ok {
 		for key, value := range nested {
-			if !native || key == "thinking_config" || key == "thinkingConfig" || key == "max_output_tokens" {
+			if !native || slices.Contains(carried, key) {
 				asked[key] = value
 			}
 		}

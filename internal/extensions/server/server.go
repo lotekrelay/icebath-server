@@ -41,7 +41,6 @@ type service struct {
 	packed    server.Receipts[*extensionsv1.InstallPackResponse]
 	unpacked  server.Receipts[*extensionsv1.RemovePackResponse]
 	moved     server.Receipts[*extensionsv1.UpdateAllResponse]
-	completed server.Receipts[*extensionsv1.CompleteSignInResponse]
 }
 
 // Register mounts the extension RPC service and returns a Verbs handler for slash commands.
@@ -61,14 +60,12 @@ func (s *service) Offers() server.Offers {
 	return server.Offers{
 		Features: []string{
 			WidgetsFeature,
-			"extension_signin_remote",
 			"extension_events_ready",
 		},
 	}
 }
 
-// Guards restricts extension mutations, pack changes, project approvals, idle task toggles, and OAuth sign-in actions to callers
-// permitted to lower protections.
+// Guards restricts extension mutations, pack changes, project approvals, and idle task toggles to callers permitted to lower protections.
 func (s *service) Guards() map[string]string {
 	return map[string]string{
 		extensionsv1connect.ExtensionServiceInstallProcedure:           server.CanLower,
@@ -85,11 +82,6 @@ func (s *service) Guards() map[string]string {
 		extensionsv1connect.ExtensionServiceForgetProjectProcedure:     server.CanLower,
 		extensionsv1connect.ExtensionServiceSetProjectSettingProcedure: server.CanLower,
 		extensionsv1connect.ExtensionServicePauseIdleTaskProcedure:     server.CanLower,
-		extensionsv1connect.ExtensionServiceSignInProcedure:            server.CanLower,
-		extensionsv1connect.ExtensionServiceCompleteSignInProcedure:    server.CanLower,
-		extensionsv1connect.ExtensionServiceCancelSignInProcedure:      server.CanLower,
-		extensionsv1connect.ExtensionServiceRefreshSignInProcedure:     server.CanLower,
-		extensionsv1connect.ExtensionServiceSignOutProcedure:           server.CanLower,
 	}
 }
 

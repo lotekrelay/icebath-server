@@ -74,21 +74,37 @@ func invalid(err error) error {
 	if _, ok := errors.AsType[*connect.Error](err); ok {
 		return err
 	}
+	if failed, ok := errors.AsType[*access.LinkError](err); ok {
+		code := connect.CodeFailedPrecondition
+		switch failed.Fault {
+		case access.LinkAway:
+			code = connect.CodeUnavailable
+		case access.LinkForbidden:
+			code = connect.CodePermissionDenied
+		case access.LinkUnknown:
+			code = connect.CodeInvalidArgument
+		}
+		return server.Refuse(code, err)
+	}
 	return connect.NewError(connect.CodeInvalidArgument, err.Error())
 }
 
 // person converts an access.Person to its protobuf representation.
 func person(p access.Person, origin accessv1.Origin) *accessv1.Person {
-	out := &accessv1.Person{Platform: p.Platform, User: p.User, Name: p.Name, Aliases: p.Aliases, Origin: origin}
+	out := &accessv1.Person{Platform: p.Platform, User: p.User, Name: p.Name, Aliases: p.Aliases, Origin: origin, Through: p.Through}
 	if !p.At.IsZero() {
 		out.At = timestamppb.New(p.At)
 	}
 	return out
 }
 
-// granted returns how a stored approval came about: added by the owner by ID, or approved from a pairing request.
+// granted returns how a person came to reach the bot: linked by a chat app that keeps its own record, added by the owner by ID, or
+// approved from a pairing request.
 func granted(p access.Person) accessv1.Origin {
-	if p.Added {
+	switch {
+	case p.Through != "":
+		return accessv1.Origin_ORIGIN_LINKED
+	case p.Added:
 		return accessv1.Origin_ORIGIN_ADDED
 	}
 	return accessv1.Origin_ORIGIN_APPROVED
@@ -135,6 +151,15 @@ func (s *service) List(ctx context.Context, request *accessv1.ListRequest) (*acc
 	for _, p := range approved {
 		add(p.Platform, false)
 		response.Approved = append(response.Approved, person(p, granted(p)))
+	}
+	// Accounts a chat app links itself follow the approvals icebath stores.
+	linked, unread := s.access.Linked(ctx, cfg)
+	for _, p := range linked {
+		add(p.Platform, false)
+		response.Approved = append(response.Approved, person(p, granted(p)))
+	}
+	for _, problem := range unread {
+		response.Problems = append(response.Problems, problem.Why)
 	}
 	for _, p := range blocked {
 		add(p.Platform, false)
@@ -222,11 +247,11 @@ func (s *service) Revoke(ctx context.Context, request *accessv1.PersonRequest) (
 		}
 		// A user removed only from the allowlist settings has no stored approval, so no approval time either.
 		origin := granted(revoked.Person)
-		if revoked.Person.At.IsZero() {
+		if revoked.Person.At.IsZero() && revoked.Person.Through == "" {
 			origin = accessv1.Origin_ORIGIN_LISTED
 		}
 		return &accessv1.RevokeResponse{Person: person(revoked.Person, origin), Settings: revoked.Settings,
-			Still: revoked.Still}, nil
+			Still: revoked.Still, Links: revoked.Links, Problems: revoked.Problems}, nil
 	})
 }
 

@@ -50,7 +50,6 @@ type service struct {
 	bridges map[string]*bridge
 	// Answers of the requests that carried a request ID, kept per RPC so a request sent again gets its first answer
 	gitInstalls  server.Receipts[*mcpv1.GitInstallResponse]
-	callbacks    server.Receipts[*mcpv1.CallbackResponse]
 	reloads      server.Receipts[*mcpv1.ReloadResponse]
 	responses    server.Receipts[*mcpv1.RespondResponse]
 	retries      server.Receipts[*mcpv1.RetryResponse]
@@ -98,9 +97,8 @@ func (s *service) Mount(services *connect.Server) {
 	mcpv1connect.RegisterMcpServiceHandler(services, s)
 }
 
-// Guards keeps adding and turning on tool servers, their credentials and their filters to the user. A probe runs the command of the
-// server settings it is given, or of a saved server that is turned off, and a sign-in connects to the settings it is given and saves the
-// tokens it gets, so both are kept to the user as well.
+// Guards keeps adding and turning on tool servers, their credentials and their filters to the user. A probe runs the command in the server
+// settings it is given, or the command in a saved server's settings while that server is turned off, so it is kept to the user as well.
 func (s *service) Guards() map[string]string {
 	return map[string]string{
 		mcpv1connect.McpServiceSaveProcedure:          server.CanLower,
@@ -112,7 +110,6 @@ func (s *service) Guards() map[string]string {
 		mcpv1connect.McpServiceSetValueProcedure:      server.CanLower,
 		mcpv1connect.McpServiceSetFilterProcedure:     server.CanLower,
 		mcpv1connect.McpServiceProbeProcedure:         server.CanLower,
-		mcpv1connect.McpServiceLoginProcedure:         server.CanLower,
 		mcpv1connect.McpServiceAddProcedure:           server.CanLower,
 		mcpv1connect.McpServiceSetToolsProcedure:      server.CanLower,
 		mcpv1connect.McpServiceReconnectProcedure:     server.CanLower,
@@ -151,7 +148,7 @@ func (s *service) scope(ctx context.Context, profile, session string) (*config.C
 	return cfg, nil
 }
 
-// own resolves the profile name for requests scoped to that profile's sign-ins and connections.
+// own resolves the profile name for requests scoped to that profile's connections.
 func (s *service) own(ctx context.Context, profile string) (string, error) {
 	cfg, err := server.Profile(ctx, s.config, profile)
 	if err != nil {
@@ -296,18 +293,6 @@ func redacted(out *mcpv1.Server) *mcpv1.Server {
 	}
 	out.Settings = encode(settings)
 	return out
-}
-
-func (s *service) Logout(ctx context.Context, request *mcpv1.LogoutRequest) (*mcpv1.LogoutResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	cleared, err := s.manager.Logout(cfg, request.GetName(), request.GetAll())
-	if err != nil && len(cleared) == 0 {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error())
-	}
-	return &mcpv1.LogoutResponse{Cleared: cleared}, nil
 }
 
 func specs(list []mcp.EnvSpec) []*mcpv1.EnvSpec {
@@ -661,78 +646,6 @@ func (s *service) GitInstall(ctx context.Context, request *mcpv1.GitInstallReque
 		}
 		return response, nil
 	})
-}
-
-func (s *service) Login(ctx context.Context, request *mcpv1.LoginRequest, stream mcpv1connect.McpServiceLoginServerStream) error {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return err
-	}
-	settings, err := table(request.GetSettings())
-	if err != nil {
-		return err
-	}
-	var signin *mcptools.Signin
-	if settings != nil {
-		signin, err = s.manager.LoginWith(cfg, request.GetName(), settings, request.GetFlow(), request.GetClientRedirect())
-	} else {
-		signin, err = s.manager.Login(cfg, request.GetName(), request.GetFlow(), request.GetClientRedirect())
-	}
-	if err != nil {
-		return connect.NewError(connect.CodeFailedPrecondition, err.Error())
-	}
-	if err := stream.Send(&mcpv1.LoginEvent{Id: signin.ID}); err != nil {
-		signin.Cancel(err)
-		return err
-	}
-	link, code, err := signin.Prepared(ctx)
-	if err == nil && link != "" {
-		if err := stream.Send(&mcpv1.LoginEvent{Id: signin.ID, Link: link, Code: code, Redirect: signin.Login.Redirect(), Note: signin.Login.Note()}); err != nil {
-			signin.Cancel(err)
-			return err
-		}
-	}
-	select {
-	case <-signin.Done:
-	case <-ctx.Done():
-		signin.Cancel(errors.New("Sign-in canceled."))
-		<-signin.Done
-	}
-	event := &mcpv1.LoginEvent{Id: signin.ID, Done: true, Tools: int32(signin.Tools), NoToken: signin.NoToken, Listed: summaries(signin.Listed),
-		DiscoveryError: signin.Discovery}
-	if signin.Err != nil {
-		event.Error = signin.Reason()
-	}
-	return stream.Send(event)
-}
-
-// Callback hands the address the browser was sent back to over to a sign-in once per request ID.
-func (s *service) Callback(ctx context.Context, request *mcpv1.CallbackRequest) (*mcpv1.CallbackResponse, error) {
-	profile, err := s.own(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.callbacks.Once(ctx, scoped(profile, request.GetId()), request.GetRequestId(), func() (*mcpv1.CallbackResponse, error) {
-		signin, ok := s.manager.Signin(profile, request.GetId())
-		if !ok {
-			return nil, connect.NewError(connect.CodeNotFound, "Sign-in session has expired or finished.")
-		}
-		if err := signin.Login.Deliver(request.GetPasted()); err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
-		}
-		return &mcpv1.CallbackResponse{}, nil
-	})
-}
-
-func (s *service) CancelLogin(ctx context.Context, request *mcpv1.CancelLoginRequest) (*mcpv1.CancelLoginResponse, error) {
-	profile, err := s.own(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	if signin, ok := s.manager.Signin(profile, request.GetId()); ok {
-		signin.Cancel(errors.New("Sign-in canceled by user."))
-	}
-	return &mcpv1.CancelLoginResponse{}, nil
 }
 
 // Reload reconnects the profile's MCP servers once per request ID.

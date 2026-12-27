@@ -114,6 +114,7 @@ func (wires) Voices(*config.Config) []speech.Voice              { return nil }
 func (wires) Recognizers(*config.Config) []speech.Recognizer    { return nil }
 func (wires) Engines(*config.Config) []speech.Engine            { return nil }
 func (wires) ChatApps(*config.Config) []config.Option           { return nil }
+func (wires) AudioLimit(*config.Config, string) int             { return 0 }
 func (w wires) VoiceFormat(_ *config.Config, app string) string { return w[app] }
 
 // speaking initializes a test speech instance and profile directory.
@@ -318,7 +319,7 @@ func TestVoiceMessagesOfTheChats(t *testing.T) {
 	if err := cfg.Set(speechconfig.TTSProvider, "lark"); err != nil {
 		t.Fatal(err)
 	}
-	for app, marked := range map[string]bool{"pigeon": true, "wire": true, "telegram": true, "testapp": false} {
+	for app, marked := range map[string]bool{"pigeon": true, "wire": true, "testapp": false} {
 		job := sp.Job(cfg)
 		job.Platform = app
 		made := job.TextToSpeech(ctx, speech.Call{Text: "It is noon."})
@@ -326,7 +327,7 @@ func TestVoiceMessagesOfTheChats(t *testing.T) {
 			t.Errorf("TextToSpeech(%s) MediaTag=%q, err=%v", app, made.MediaTag, made.Error)
 		}
 		// Ogg Opus is generated directly when supported by the platform.
-		if ogg := strings.HasSuffix(made.FilePath, ".ogg"); ogg != (app == "pigeon" || app == "telegram") || made.VoiceCompatible != ogg {
+		if ogg := strings.HasSuffix(made.FilePath, ".ogg"); ogg != (app == "pigeon") || made.VoiceCompatible != ogg {
 			t.Errorf("TextToSpeech(%s) FilePath=%q, VoiceCompatible=%v", app, made.FilePath, made.VoiceCompatible)
 		}
 		for _, path := range made.FilePaths {

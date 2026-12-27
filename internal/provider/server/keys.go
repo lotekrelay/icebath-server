@@ -1,15 +1,12 @@
 package server
 
 import (
-	"context"
 	"strings"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
 )
 
 // keyWays returns the ways a provider kind that takes keys is connected by besides its own sign-ins: an API key the user pastes, and
@@ -72,17 +69,4 @@ func askVariable(spec provider.Spec) func(p *credentials.Prompter) (credentials.
 		}
 		return credentials.Signed{Fields: map[string]any{providerconfig.KeyEnv: name}}, nil
 	}
-}
-
-// browserElsewhere reports whether the user's browser is on another computer than the server: the request says so, or, unless the
-// client says it shares the server's computer, the request came from another computer, or an in-process client runs in a remote
-// session with no browser of its own.
-func browserElsewhere(ctx context.Context, request *providerv1.StartSignInRequest) bool {
-	switch {
-	case request.GetRemote():
-		return true
-	case request.GetHere():
-		return false
-	}
-	return server.Elsewhere(ctx) || server.Own(ctx) && credentials.Remote()
 }

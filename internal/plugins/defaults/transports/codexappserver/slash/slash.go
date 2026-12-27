@@ -13,11 +13,12 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/appserver"
 	codexappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/config"
 	codexappserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/server"
+	codexsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/signin"
 	codexapptransport "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/transport"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -27,10 +28,12 @@ const usage = "[on|off [<provider>] [here] | status | account | extras | install
 type commands struct {
 	codex     *codexapptransport.Codex
 	providers *provider.Registry
+	// Runs the sign-ins the way SignInService does.
+	signIns *signin.SignIns
 }
 
-func Register(registry *slash.Registry, codex *codexapptransport.Codex, providers *provider.Registry) {
-	registry.Register(commands{codex: codex, providers: providers})
+func Register(registry *slash.Registry, codex *codexapptransport.Codex, providers *provider.Registry, signIns *signin.SignIns) {
+	registry.Register(commands{codex: codex, providers: providers, signIns: signIns})
 }
 
 func (c commands) Commands(*config.Config) []slash.Command {
@@ -82,10 +85,14 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		if limited {
 			return "", errors.New("Installing Codex is not available in this chat. Run /codex install from a client on this computer.")
 		}
-		// Installing the Codex program puts a program on this computer that runs for the agent, as CodexAppService.Install, which needs a
-		// caller allowed to lower a protection, so guarded senders are refused (tools.GuardOf).
-		if why := tools.GuardOf(ctx); why != "" {
+		// Installing the Codex program puts a program on this computer that runs for the agent. PackageService.Install makes the same
+		// check.
+		if why := slash.Guard(ctx); why != "" {
 			return "", errors.New(why)
+		}
+		ctx, err := slash.Demand(ctx, server.CanLower, "/codex install")
+		if err != nil {
+			return "", err
 		}
 		program, err := c.codex.Install(ctx, call.Config)
 		if err != nil {
@@ -102,10 +109,16 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 			return "", errors.New("Toggling the Codex app for the entire profile is not available in this chat. Run /codex " + verb +
 				" here for this session only, or use a client on this computer.")
 		}
-		// Enabling the Codex app delegates command execution and approvals to its own sandbox, so guarded senders are rejected
-		// (tools.GuardOf). Disabling it to return to icebath approvals is always permitted.
-		if why := tools.GuardOf(ctx); verb == "on" && why != "" {
-			return "", errors.New(why)
+		// Enabling the Codex app delegates command execution and approvals to its own sandbox, which CodexAppService.Use holds too.
+		// Disabling it to return to icebath approvals is always permitted.
+		if verb == "on" {
+			if why := slash.Guard(ctx); why != "" {
+				return "", errors.New(why)
+			}
+			var err error
+			if ctx, err = slash.Demand(ctx, server.CanLower, "/codex on"); err != nil {
+				return "", err
+			}
 		}
 		if name == "" {
 			if name = c.provider(call.Config); name == "" {
@@ -126,22 +139,35 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		if !local {
 			return "", errors.New("Codex sign-in is unavailable in this chat. Run /codex signin from a client on this computer.")
 		}
-		signing, err := c.codex.SignIn(ctx, call.Config, len(rest) == 1 || server.Elsewhere(ctx))
+		// A sign-in saves the account's tokens for the agent. SignInService.Start makes the same check.
+		ctx, err := slash.Lowering(ctx, "/codex signin", "saves an account the agent uses")
 		if err != nil {
 			return "", err
 		}
-		if signing.Code != "" {
-			return fmt.Sprintf("Open %s and enter code %s to finish signing Codex in.", signing.URL, signing.Code), nil
+		request := signin.Request{Subject: codexsignin.Subject, Elsewhere: server.Elsewhere(ctx)}
+		if len(rest) == 1 {
+			request.Method = codexsignin.Device
 		}
-		return "Open " + signing.URL + " in a local browser to finish signing Codex in.", nil
+		begun, err := c.signIns.Begin(ctx, call.Config, request, nil)
+		if err != nil {
+			return "", err
+		}
+		link, code := begun.Link()
+		if code != "" {
+			call.OpenLink(ctx, link, false)
+			return fmt.Sprintf("Open %s and enter code %s to finish signing Codex in.", link, code), nil
+		}
+		call.OpenLink(ctx, link, true)
+		return "Open " + link + " in a local browser to finish signing Codex in.", nil
 	case verb == "signout" && len(rest) == 0:
 		if !local {
 			return "", errors.New("Codex sign-out is unavailable in this chat. Run /codex signout from a client on this computer.")
 		}
-		if err := c.codex.SignOut(ctx, call.Config); err != nil {
-			return "", err
+		done, err := c.signIns.SignOut(ctx, call.Config, codexsignin.Subject, false)
+		if err != nil {
+			return "", signin.Plain(err)
 		}
-		return "Codex is signed out. Sessions using Codex's own account cannot continue until signed in again with /codex signin.", nil
+		return done.GetSaid(), nil
 	}
 	return slash.Answered("", given.Wrong("Unknown /codex command: "+strings.Join(given.Words, " ")+"."))
 }

@@ -216,6 +216,10 @@ func (w *reviewWire) Factories() map[provider.APIMode]provider.Factory {
 	}}
 }
 
+func (w *reviewWire) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeAnthropicMessages, Capped: true}}
+}
+
 type reviewCall struct {
 	wire  *reviewWire
 	route provider.Route

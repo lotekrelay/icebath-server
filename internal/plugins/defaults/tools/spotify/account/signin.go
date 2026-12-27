@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
@@ -17,40 +16,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/web"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
-
-// In-progress Spotify browser OAuth PKCE sign-in session
-type Signing struct {
-	ID       string
-	Profile  string
-	Link     string
-	Redirect string
-	callback *credentials.Callback
-	cancel   context.CancelFunc
-	done     chan struct{}
-	// Final credentials or error, populated before done is closed
-	signin Signin
-	err    error
-}
-
-// Returns a channel closed when the sign-in completes, fails, or is canceled
-func (s *Signing) Done() <-chan struct{} {
-	return s.done
-}
-
-// Returns the completed credentials or error after Done closes
-func (s *Signing) Result() (Signin, error) {
-	return s.signin, s.err
-}
-
-// Submits a pasted browser redirect URL for headless or remote sign-in flows
-func (s *Signing) Deliver(pasted string) error {
-	return s.callback.Deliver(pasted)
-}
-
-// Cancels the in-progress sign-in flow
-func (s *Signing) Cancel() {
-	s.cancel()
-}
 
 // Validates redirect as an explicit loopback IP URL with a port, returning a user-facing error if invalid
 func Unusable(redirect string) string {
@@ -82,73 +47,45 @@ func Unready(cfg *config.Config) string {
 	return Unusable(redirect)
 }
 
-// Starts a PKCE browser sign-in flow for cfg's profile, canceling any conflicting listener first
-func (a *Accounts) SignIn(cfg *config.Config) (*Signing, error) {
+// Runs a PKCE browser sign-in for cfg's profile through p, and stores the tokens it gets. Tokens obtained are stored even when p.Ctx ends
+// meanwhile, since the code they came from is used up.
+func (a *Accounts) SignIn(p *credentials.Prompter, cfg *config.Config) (Signin, error) {
 	if why := Unready(cfg); why != "" {
-		return nil, credentials.Failed(Provider, "signin_unready", why, false, nil)
+		return Signin{}, credentials.Failed(Provider, "signin_unready", why, false, nil)
 	}
-	profile := cfg.Profile()
-	clientID := strings.TrimSpace(cfg.GetString(spotifyconfig.ClientID))
 	redirect := strings.TrimSpace(cfg.GetString(spotifyconfig.Redirect))
-	// Cancel any existing flow for this profile or using the same callback port
-	a.mu.Lock()
-	var stopped []string
-	for name, running := range a.running {
-		if name == profile || running.Redirect == redirect {
-			stopped = append(stopped, name)
-		}
-	}
-	a.mu.Unlock()
-	for _, name := range stopped {
-		a.Stop(name)
-	}
-	callback, err := credentials.ListenOn(redirect, "Spotify", "spotify_callback_busy", filepath.Join(Dir(cfg), Certs))
+	callback, err := p.ListenOn(redirect, "Spotify", "spotify_callback_busy", filepath.Join(Dir(cfg), Certs))
 	if err != nil {
-		return nil, err
+		return Signin{}, err
 	}
+	defer callback.Close()
 	verifier, challenge := credentials.PKCE(64)
 	state := strs.Token(24)
 	// The listener refuses a return or a pasted address with another sign-in's state, or none, from before the link is handed out.
 	callback.Expect(state)
-	scopes := strings.Join(Scopes(cfg), " ")
-	accounts := accountsBase(cfg)
-	query := url.Values{"client_id": {clientID}, "response_type": {"code"}, "redirect_uri": {redirect}, "scope": {scopes}, "state": {state},
-		"code_challenge_method": {"S256"}, "code_challenge": {challenge}}
-	wait := cfg.GetDuration(spotifyconfig.SigninTimeout)
-	ctx, cancel := context.WithTimeout(context.Background(), wait+time.Minute)
-	s := &Signing{ID: strs.Token(12), Profile: profile, Link: accounts + "/authorize?" + query.Encode(), Redirect: redirect, callback: callback,
-		cancel: cancel, done: make(chan struct{})}
-	a.mu.Lock()
-	a.running[profile] = s
-	a.mu.Unlock()
-	go func() {
-		defer close(s.done)
-		defer cancel()
-		defer a.forget(s)
-		s.signin, s.err = a.finish(ctx, cfg, s, wait, state, Signin{ClientID: clientID, Redirect: redirect, Accounts: accounts, Asked: scopes},
-			verifier)
-	}()
-	return s, nil
-}
-
-// Awaits the OAuth callback, exchanges the authorization code for tokens, and stores the credentials
-func (a *Accounts) finish(ctx context.Context, cfg *config.Config, s *Signing, wait time.Duration, state string, signin Signin,
-	verifier string) (Signin, error) {
-	code, err := s.callback.Wait(ctx, wait, state, Provider)
+	signin := Signin{ClientID: strings.TrimSpace(cfg.GetString(spotifyconfig.ClientID)), Redirect: redirect, Accounts: accountsBase(cfg),
+		Asked: strings.Join(Scopes(cfg), " ")}
+	query := url.Values{"client_id": {signin.ClientID}, "response_type": {"code"}, "redirect_uri": {redirect}, "scope": {signin.Asked},
+		"state": {state}, "code_challenge_method": {"S256"}, "code_challenge": {challenge}}
+	p.Tunnel(redirect)
+	p.Instructions(signin.Accounts+"/authorize?"+query.Encode(), "")
+	code, err := callback.Wait(p.Ctx, p.Wait(cfg.GetDuration(spotifyconfig.SigninTimeout)), state, Provider)
 	if err != nil {
 		return Signin{}, err
 	}
-	payload, err := token(ctx, cfg, signin.Accounts, url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {signin.Redirect},
-		"client_id": {signin.ClientID}, "code_verifier": {verifier}}, "finish the sign-in")
+	payload, err := token(p.Ctx, cfg, signin.Accounts, url.Values{"grant_type": {"authorization_code"}, "code": {code},
+		"redirect_uri": {redirect}, "client_id": {signin.ClientID}, "code_verifier": {verifier}}, "finish the sign-in")
 	if err != nil {
+		if p.Ctx.Err() != nil {
+			return Signin{}, errors.Join(credentials.ErrCancelled, p.Ctx.Err())
+		}
 		return Signin{}, err
 	}
 	signin = made(signin, payload)
-	user, name, err := a.me(ctx, cfg, signin)
-	if err != nil {
+	ctx := context.WithoutCancel(p.Ctx)
+	if signin.User, signin.Name, err = a.me(ctx, cfg, signin); err != nil {
 		return Signin{}, err
 	}
-	signin.User, signin.Name = user, name
 	release, err := locked(ctx, cfg)
 	if err != nil {
 		return Signin{}, err
@@ -185,58 +122,6 @@ func (a *Accounts) me(ctx context.Context, cfg *config.Config, signin Signin) (s
 		return "", "", nil
 	}
 	return who.ID, who.Name, nil
-}
-
-// Returns the active sign-in flow for profile, optionally matching id
-func (a *Accounts) Signing(profile, id string) (*Signing, bool) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	s, ok := a.running[profile]
-	if !ok || id != "" && s.ID != id {
-		return nil, false
-	}
-	return s, true
-}
-
-// Cancels an active sign-in flow for profile and waits briefly for its listener to close
-func (a *Accounts) Stop(profile string) {
-	a.mu.Lock()
-	s := a.running[profile]
-	delete(a.running, profile)
-	a.mu.Unlock()
-	if s == nil {
-		return
-	}
-	s.cancel()
-	timer := time.NewTimer(5 * time.Second)
-	defer timer.Stop()
-	select {
-	case <-s.done:
-	case <-timer.C:
-	}
-}
-
-// Removes a completed sign-in flow unless replaced by a newer one
-func (a *Accounts) forget(s *Signing) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.running[s.Profile] == s {
-		delete(a.running, s.Profile)
-	}
-}
-
-// Cancels all active sign-in flows on shutdown
-func (a *Accounts) Close() error {
-	a.mu.Lock()
-	running := make([]*Signing, 0, len(a.running))
-	for _, s := range a.running {
-		running = append(running, s)
-	}
-	a.mu.Unlock()
-	for _, s := range running {
-		s.cancel()
-	}
-	return nil
 }
 
 // Formats a sign-in error into a user-facing message

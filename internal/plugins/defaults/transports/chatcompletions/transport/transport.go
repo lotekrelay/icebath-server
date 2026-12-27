@@ -55,6 +55,13 @@ func (r *registrant) Rebuild(route provider.Route) bool {
 	return route.Mode == provider.ModeChatCompletions && r.pool.Reset()
 }
 
+// Formats describes the API format this transport serves.
+func (r *registrant) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeChatCompletions, Title: "OpenAI chat completions",
+		About: "Accepted by most providers and local servers", Order: 10, Exchanges: true, Marks: transport.Marks{Planned: true},
+		CutAsStop: true, AnswersInReasoning: true, Traits: chat.Traits()}}
+}
+
 func (r *registrant) Factories() map[provider.APIMode]provider.Factory {
 	return map[provider.APIMode]provider.Factory{
 		provider.ModeChatCompletions: func(route provider.Route) (provider.Client, error) {
@@ -257,8 +264,8 @@ func unsupportedStreaming(failure *provider.APIError) bool {
 func (c *client) stream(ctx context.Context, p *chat.Built, fn provider.StreamFunc) (*provider.Response, bool, error) {
 	body := maps.Clone(p.Body())
 	body["stream"] = true
-	// Omit stream_options when refused by the endpoint, disallowed by model facts, or targeting native Gemini.
-	if _, refused := c.r.refused.Load(c.base()); !refused && !p.NativeGemini() && p.Facts().Sends("stream_options") {
+	// Omit stream_options when refused by the endpoint, disallowed by model facts, or the address serves only another format.
+	if _, refused := c.r.refused.Load(c.base()); !refused && !p.Foreign() && p.Facts().Sends("stream_options") {
 		body["stream_options"] = map[string]any{"include_usage": true}
 	} else {
 		delete(body, "stream_options")

@@ -38,8 +38,6 @@ const (
 	McpServiceEnableProcedure = "/icebath.plugins.mcp.v1.McpService/Enable"
 	// McpServiceGetProcedure is the procedure name of the McpService's Get RPC.
 	McpServiceGetProcedure = "/icebath.plugins.mcp.v1.McpService/Get"
-	// McpServiceLogoutProcedure is the procedure name of the McpService's Logout RPC.
-	McpServiceLogoutProcedure = "/icebath.plugins.mcp.v1.McpService/Logout"
 	// McpServiceProbeProcedure is the procedure name of the McpService's Probe RPC.
 	McpServiceProbeProcedure = "/icebath.plugins.mcp.v1.McpService/Probe"
 	// McpServiceSetFilterProcedure is the procedure name of the McpService's SetFilter RPC.
@@ -62,12 +60,6 @@ const (
 	McpServiceGitInstallProcedure = "/icebath.plugins.mcp.v1.McpService/GitInstall"
 	// McpServiceAddProcedure is the procedure name of the McpService's Add RPC.
 	McpServiceAddProcedure = "/icebath.plugins.mcp.v1.McpService/Add"
-	// McpServiceLoginProcedure is the procedure name of the McpService's Login RPC.
-	McpServiceLoginProcedure = "/icebath.plugins.mcp.v1.McpService/Login"
-	// McpServiceCallbackProcedure is the procedure name of the McpService's Callback RPC.
-	McpServiceCallbackProcedure = "/icebath.plugins.mcp.v1.McpService/Callback"
-	// McpServiceCancelLoginProcedure is the procedure name of the McpService's CancelLogin RPC.
-	McpServiceCancelLoginProcedure = "/icebath.plugins.mcp.v1.McpService/CancelLogin"
 	// McpServiceReloadProcedure is the procedure name of the McpService's Reload RPC.
 	McpServiceReloadProcedure = "/icebath.plugins.mcp.v1.McpService/Reload"
 	// McpServiceWatchProcedure is the procedure name of the McpService's Watch RPC.
@@ -150,14 +142,6 @@ var (
 			StreamType:       connect.StreamTypeUnary,
 			Schema:           v1.File_icebath_plugins_mcp_v1_mcp_proto.Services().ByName("McpService").Methods().ByName("Get"),
 			Procedure:        McpServiceGetProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	mcpServiceLogoutSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_mcp_v1_mcp_proto.Services().ByName("McpService").Methods().ByName("Logout"),
-			Procedure:        McpServiceLogoutProcedure,
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
@@ -246,29 +230,6 @@ var (
 			StreamType: connect.StreamTypeServer,
 			Schema:     v1.File_icebath_plugins_mcp_v1_mcp_proto.Services().ByName("McpService").Methods().ByName("Add"),
 			Procedure:  McpServiceAddProcedure,
-		}
-	})
-	mcpServiceLoginSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeServer,
-			Schema:     v1.File_icebath_plugins_mcp_v1_mcp_proto.Services().ByName("McpService").Methods().ByName("Login"),
-			Procedure:  McpServiceLoginProcedure,
-		}
-	})
-	mcpServiceCallbackSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_mcp_v1_mcp_proto.Services().ByName("McpService").Methods().ByName("Callback"),
-			Procedure:        McpServiceCallbackProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	mcpServiceCancelLoginSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_mcp_v1_mcp_proto.Services().ByName("McpService").Methods().ByName("CancelLogin"),
-			Procedure:        McpServiceCancelLoginProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
 	mcpServiceReloadSpec = sync.OnceValue(func() connect.Spec {
@@ -392,8 +353,6 @@ type McpServiceClient interface {
 	Enable(context.Context, *v1.EnableRequest) (*v1.EnableResponse, error)
 	// Returns one server, and with probe connects to it once to list its tools.
 	Get(context.Context, *v1.GetRequest) (*v1.GetResponse, error)
-	// Clears the saved OAuth sign-in of one server or of every server, keeping their settings.
-	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
 	// Connects to a server once to list its tools, prompts and resources, and says which tools its filter lets the agent use.
 	Probe(context.Context, *v1.ProbeRequest) (*v1.ProbeResponse, error)
 	// Replaces a server's include or exclude tool filter with the list given.
@@ -424,15 +383,9 @@ type McpServiceClient interface {
 	// Adds a server in one step: checks the name and the command or address, probes an address and asks for a token when it refuses one,
 	// installs a catalog entry with its values, signs in to a server that signs in with OAuth before anything is saved, turns on the tools
 	// asked for, and saves. A failure, and the end of the stream before the last event, undoes everything the call did, so no half-added
-	// server and no orphaned value stays. A sign-in sends a login event first, which the client finishes through Callback or CancelLogin.
+	// server and no orphaned value stays. A sign-in sends a sign_in event first, which is a SignInService step. SignInService.Answer and
+	// SignInService.Cancel take its ID.
 	Add(context.Context, *v1.AddRequest) (McpServiceAddClientStream, error)
-	// Starts a sign-in to a server and streams its link or device code, then how it ended.
-	Login(context.Context, *v1.LoginRequest) (McpServiceLoginClientStream, error)
-	// Finishes a sign-in with the address the browser was sent back to. A request sent again with the same request_id gets the first
-	// answer and does nothing twice.
-	Callback(context.Context, *v1.CallbackRequest) (*v1.CallbackResponse, error)
-	// Cancels a sign-in under way.
-	CancelLogin(context.Context, *v1.CancelLoginRequest) (*v1.CancelLoginResponse, error)
 	// Reconnects the profile's MCP servers. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Reload(context.Context, *v1.ReloadRequest) (*v1.ReloadResponse, error)
 	// Streams the connection prompts of a session, or of every session, and starts the profile's servers connecting: every prompt open
@@ -495,26 +448,6 @@ func (s McpServiceAddClientStream) Receive() (*v1.AddEvent, error) {
 // Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
 // stream abandoned before io.EOF.
 func (s McpServiceAddClientStream) Close() error {
-	return s.stream.Close()
-}
-
-// McpServiceLoginClientStream is the client stream for the McpService's Login RPC.
-type McpServiceLoginClientStream struct {
-	stream connect.ClientStream
-}
-
-// Receive returns the next response message from the server.
-func (s McpServiceLoginClientStream) Receive() (*v1.LoginEvent, error) {
-	var res v1.LoginEvent
-	if err := s.stream.Receive(&res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
-// stream abandoned before io.EOF.
-func (s McpServiceLoginClientStream) Close() error {
 	return s.stream.Close()
 }
 
@@ -590,8 +523,6 @@ type McpServiceHandler interface {
 	Enable(context.Context, *v1.EnableRequest) (*v1.EnableResponse, error)
 	// Returns one server, and with probe connects to it once to list its tools.
 	Get(context.Context, *v1.GetRequest) (*v1.GetResponse, error)
-	// Clears the saved OAuth sign-in of one server or of every server, keeping their settings.
-	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
 	// Connects to a server once to list its tools, prompts and resources, and says which tools its filter lets the agent use.
 	Probe(context.Context, *v1.ProbeRequest) (*v1.ProbeResponse, error)
 	// Replaces a server's include or exclude tool filter with the list given.
@@ -622,15 +553,9 @@ type McpServiceHandler interface {
 	// Adds a server in one step: checks the name and the command or address, probes an address and asks for a token when it refuses one,
 	// installs a catalog entry with its values, signs in to a server that signs in with OAuth before anything is saved, turns on the tools
 	// asked for, and saves. A failure, and the end of the stream before the last event, undoes everything the call did, so no half-added
-	// server and no orphaned value stays. A sign-in sends a login event first, which the client finishes through Callback or CancelLogin.
+	// server and no orphaned value stays. A sign-in sends a sign_in event first, which is a SignInService step. SignInService.Answer and
+	// SignInService.Cancel take its ID.
 	Add(context.Context, *v1.AddRequest, McpServiceAddServerStream) error
-	// Starts a sign-in to a server and streams its link or device code, then how it ended.
-	Login(context.Context, *v1.LoginRequest, McpServiceLoginServerStream) error
-	// Finishes a sign-in with the address the browser was sent back to. A request sent again with the same request_id gets the first
-	// answer and does nothing twice.
-	Callback(context.Context, *v1.CallbackRequest) (*v1.CallbackResponse, error)
-	// Cancels a sign-in under way.
-	CancelLogin(context.Context, *v1.CancelLoginRequest) (*v1.CancelLoginResponse, error)
 	// Reconnects the profile's MCP servers. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Reload(context.Context, *v1.ReloadRequest) (*v1.ReloadResponse, error)
 	// Streams the connection prompts of a session, or of every session, and starts the profile's servers connecting: every prompt open
@@ -682,7 +607,6 @@ func RegisterMcpServiceHandler(server *connect.Server, svc McpServiceHandler) {
 		connect.Method{Spec: mcpServiceRemoveSpec(), Handler: adapter.remove},
 		connect.Method{Spec: mcpServiceEnableSpec(), Handler: adapter.enable},
 		connect.Method{Spec: mcpServiceGetSpec(), Handler: adapter.get},
-		connect.Method{Spec: mcpServiceLogoutSpec(), Handler: adapter.logout},
 		connect.Method{Spec: mcpServiceProbeSpec(), Handler: adapter.probe},
 		connect.Method{Spec: mcpServiceSetFilterSpec(), Handler: adapter.setFilter},
 		connect.Method{Spec: mcpServiceSetToolsSpec(), Handler: adapter.setTools},
@@ -694,9 +618,6 @@ func RegisterMcpServiceHandler(server *connect.Server, svc McpServiceHandler) {
 		connect.Method{Spec: mcpServiceInstallConfigSpec(), Handler: adapter.installConfig},
 		connect.Method{Spec: mcpServiceGitInstallSpec(), Handler: adapter.gitInstall},
 		connect.Method{Spec: mcpServiceAddSpec(), Handler: adapter.add},
-		connect.Method{Spec: mcpServiceLoginSpec(), Handler: adapter.login},
-		connect.Method{Spec: mcpServiceCallbackSpec(), Handler: adapter.callback},
-		connect.Method{Spec: mcpServiceCancelLoginSpec(), Handler: adapter.cancelLogin},
 		connect.Method{Spec: mcpServiceReloadSpec(), Handler: adapter.reload},
 		connect.Method{Spec: mcpServiceWatchSpec(), Handler: adapter.watch},
 		connect.Method{Spec: mcpServiceRespondSpec(), Handler: adapter.respond},
@@ -725,21 +646,6 @@ func (s McpServiceAddServerStream) SendHeaders() error {
 
 // Send sends a response message to the client.
 func (s McpServiceAddServerStream) Send(res *v1.AddEvent) error {
-	return s.stream.Send(res)
-}
-
-// McpServiceLoginServerStream is the server stream for the McpService's Login RPC.
-type McpServiceLoginServerStream struct {
-	stream connect.ServerStream
-}
-
-// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
-func (s McpServiceLoginServerStream) SendHeaders() error {
-	return s.stream.SendHeaders()
-}
-
-// Send sends a response message to the client.
-func (s McpServiceLoginServerStream) Send(res *v1.LoginEvent) error {
 	return s.stream.Send(res)
 }
 
@@ -813,10 +719,6 @@ func (UnimplementedMcpServiceHandler) Get(context.Context, *v1.GetRequest) (*v1.
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.mcp.v1.McpService.Get is not implemented")
 }
 
-func (UnimplementedMcpServiceHandler) Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.mcp.v1.McpService.Logout is not implemented")
-}
-
 func (UnimplementedMcpServiceHandler) Probe(context.Context, *v1.ProbeRequest) (*v1.ProbeResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.mcp.v1.McpService.Probe is not implemented")
 }
@@ -859,18 +761,6 @@ func (UnimplementedMcpServiceHandler) GitInstall(context.Context, *v1.GitInstall
 
 func (UnimplementedMcpServiceHandler) Add(context.Context, *v1.AddRequest, McpServiceAddServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.mcp.v1.McpService.Add is not implemented")
-}
-
-func (UnimplementedMcpServiceHandler) Login(context.Context, *v1.LoginRequest, McpServiceLoginServerStream) error {
-	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.mcp.v1.McpService.Login is not implemented")
-}
-
-func (UnimplementedMcpServiceHandler) Callback(context.Context, *v1.CallbackRequest) (*v1.CallbackResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.mcp.v1.McpService.Callback is not implemented")
-}
-
-func (UnimplementedMcpServiceHandler) CancelLogin(context.Context, *v1.CancelLoginRequest) (*v1.CancelLoginResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.mcp.v1.McpService.CancelLogin is not implemented")
 }
 
 func (UnimplementedMcpServiceHandler) Reload(context.Context, *v1.ReloadRequest) (*v1.ReloadResponse, error) {
@@ -985,14 +875,6 @@ func (c *mcpServiceClient) Get(ctx context.Context, req *v1.GetRequest) (*v1.Get
 	return &res, nil
 }
 
-func (c *mcpServiceClient) Logout(ctx context.Context, req *v1.LogoutRequest) (*v1.LogoutResponse, error) {
-	var res v1.LogoutResponse
-	if err := c.client.CallUnary(ctx, mcpServiceLogoutSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
 func (c *mcpServiceClient) Probe(ctx context.Context, req *v1.ProbeRequest) (*v1.ProbeResponse, error) {
 	var res v1.ProbeResponse
 	if err := c.client.CallUnary(ctx, mcpServiceProbeSpec(), req, &res); err != nil {
@@ -1079,30 +961,6 @@ func (c *mcpServiceClient) Add(ctx context.Context, req *v1.AddRequest) (McpServ
 		return McpServiceAddClientStream{}, err
 	}
 	return McpServiceAddClientStream{stream: stream}, nil
-}
-
-func (c *mcpServiceClient) Login(ctx context.Context, req *v1.LoginRequest) (McpServiceLoginClientStream, error) {
-	stream, err := c.client.CallServerStream(ctx, mcpServiceLoginSpec(), req)
-	if err != nil {
-		return McpServiceLoginClientStream{}, err
-	}
-	return McpServiceLoginClientStream{stream: stream}, nil
-}
-
-func (c *mcpServiceClient) Callback(ctx context.Context, req *v1.CallbackRequest) (*v1.CallbackResponse, error) {
-	var res v1.CallbackResponse
-	if err := c.client.CallUnary(ctx, mcpServiceCallbackSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *mcpServiceClient) CancelLogin(ctx context.Context, req *v1.CancelLoginRequest) (*v1.CancelLoginResponse, error) {
-	var res v1.CancelLoginResponse
-	if err := c.client.CallUnary(ctx, mcpServiceCancelLoginSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
 }
 
 func (c *mcpServiceClient) Reload(ctx context.Context, req *v1.ReloadRequest) (*v1.ReloadResponse, error) {
@@ -1295,18 +1153,6 @@ func (h mcpServiceHandler) get(ctx context.Context, _ connect.Spec, stream conne
 	return stream.Send(res)
 }
 
-func (h mcpServiceHandler) logout(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.LogoutRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Logout(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
 func (h mcpServiceHandler) probe(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.ProbeRequest
 	if err := stream.Receive(&req); err != nil {
@@ -1433,38 +1279,6 @@ func (h mcpServiceHandler) add(ctx context.Context, _ connect.Spec, stream conne
 		return err
 	}
 	return h.svc.Add(ctx, &req, McpServiceAddServerStream{stream: stream})
-}
-
-func (h mcpServiceHandler) login(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.LoginRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	return h.svc.Login(ctx, &req, McpServiceLoginServerStream{stream: stream})
-}
-
-func (h mcpServiceHandler) callback(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CallbackRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Callback(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h mcpServiceHandler) cancelLogin(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CancelLoginRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.CancelLogin(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
 }
 
 func (h mcpServiceHandler) reload(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {

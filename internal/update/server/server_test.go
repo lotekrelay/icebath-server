@@ -14,14 +14,14 @@ import (
 func TestAnUpdateFromAClientIsRecordedAsTheClients(t *testing.T) {
 	ctx := t.Context()
 	for _, o := range []*updatev1.Options{nil, {}, {Yes: true}} {
-		if got := options(ctx, o, byClient).By; got != "client" {
+		if got := options(ctx, o, ByClient).By; got != "client" {
 			t.Errorf("options(%v).By = %q, want client", o, got)
 		}
 	}
-	if got := options(ctx, &updatev1.Options{By: "chat"}, byClient).By; got != "chat" {
+	if got := options(ctx, &updatev1.Options{By: "chat"}, ByClient).By; got != "chat" {
 		t.Errorf("options with By chat = %q, want chat", got)
 	}
-	said := Shown(update.Receipt{ID: "u1", Outcome: "success", By: options(ctx, nil, byClient).By, Started: time.Now()})
+	said := Shown(update.Receipt{ID: "u1", Outcome: "success", By: options(ctx, nil, ByClient).By, Started: time.Now()})
 	if !strings.HasPrefix(said, "Update u1, success, started ") || !strings.HasSuffix(strings.SplitN(said, "\n", 2)[0], " by client.") {
 		t.Fatalf("receipt = %q, want it started by client", said)
 	}

@@ -58,30 +58,17 @@ func TestResendActsOncePerRequestID(t *testing.T) {
 	}
 }
 
-// TestBotCommandsActOncePerRequestID verifies that Command sent again with the same request ID gets the first output and sends the
-// message it names once, while another request ID and a request with no request ID each send it again.
-func TestBotCommandsActOncePerRequestID(t *testing.T) {
-	v, client := watched(t)
-	ctx := t.Context()
-	command := func(id string) *botsv1.CommandResponse {
-		t.Helper()
-		answer, err := client.Command(ctx, &botsv1.CommandRequest{Profile: profiles.Default, Words: "send default Hello there.",
-			RequestId: id})
-		if err != nil || !answer.GetOk() {
-			t.Fatalf("/bots send with request ID %q = %v, %v, want the message sent", id, answer, err)
+// TestSlashBotsSendsAMessageEachTimeItRuns verifies that /bots send, run for a client, sends the message it names and answers with the new
+// message each time it runs.
+func TestSlashBotsSendsAMessageEachTimeItRuns(t *testing.T) {
+	v, _ := watched(t)
+	last := ""
+	for sent := 1; sent <= 2; sent++ {
+		said, ok, err := v.Run(t.Context(), From{Profile: profiles.Default}, "send default Hello there.")
+		if err != nil || !ok || said == last || delivered(t, v) != sent {
+			t.Fatalf("/bots send = %q, %v, %v with %d messages kept, want %d and a different answer", said, ok, err, delivered(t, v), sent)
 		}
-		return answer
-	}
-	first, again := command("command-a"), command("command-a")
-	if !proto.Equal(first, again) || delivered(t, v) != 1 {
-		t.Fatalf("Command sent twice with command-a = %v then %v with %d messages kept, want the first output twice and one message",
-			first, again, delivered(t, v))
-	}
-	if other := command("command-b"); other.GetOutput() == first.GetOutput() || delivered(t, v) != 2 {
-		t.Errorf("Command with command-b = %v with %d messages kept, want a second message", other, delivered(t, v))
-	}
-	if bare := command(""); bare.GetOutput() == first.GetOutput() || delivered(t, v) != 3 {
-		t.Errorf("Command with no request ID = %v with %d messages kept, want a third message", bare, delivered(t, v))
+		last = said
 	}
 }
 

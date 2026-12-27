@@ -196,6 +196,14 @@ func Register(registry *transport.Registry, creds *credentials.Registry, catalog
 // Mount is a no-op; registration on the server ensures Close runs on shutdown.
 func (r *registrant) Mount(*connect.Server) {}
 
+// Formats describes the Agent Client Protocol. A provider kind that runs a program always uses it, regardless of its settings, so the
+// settings do not offer it.
+func (r *registrant) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeACP, Title: "Agent Client Protocol",
+		About: "Run another agent as a program on this computer", Order: 70,
+		Traits: provider.Traits{Fixed: true, Agent: true, Reasoning: provider.ChatFields, Tier: func(string) map[string]any { return nil }}}}
+}
+
 func (r *registrant) Factories() map[provider.APIMode]provider.Factory {
 	return map[provider.APIMode]provider.Factory{
 		provider.ModeACP: func(route provider.Route) (provider.Client, error) { return &client{r: r, route: route}, nil },

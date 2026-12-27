@@ -65,6 +65,13 @@ func Own(ctx context.Context) bool {
 	return ok && info.PeerAddr == ""
 }
 
+// Requested reports whether ctx carries a call a client made to one of the server's RPCs. It returns false for work the server started
+// itself, such as a loop's wakeup or a scheduled job, and for a chat app's message.
+func Requested(ctx context.Context) bool {
+	_, ok := connect.CallInfoForServerContext(ctx)
+	return ok
+}
+
 // Yolo reports whether the calling window disables confirmation prompts. The yolo header is
 // always ignored on connections from agent-spawned processes.
 func Yolo(ctx context.Context) bool {

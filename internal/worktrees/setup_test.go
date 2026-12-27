@@ -208,7 +208,7 @@ func TestClaimNeverTakesOverWhatExists(t *testing.T) {
 }
 
 // TestSubagentTreesNeverCollide verifies creating two subagent worktrees with the same ID produces distinct folders and branches without
-// disturbing the first tree's files.
+// disturbing the first tree's files, and says what each is for.
 func TestSubagentTreesNeverCollide(t *testing.T) {
 	s := newScratch(t)
 	ctx := t.Context()
@@ -234,6 +234,11 @@ func TestSubagentTreesNeverCollide(t *testing.T) {
 	}
 	if first.Branch == second.Branch {
 		t.Errorf("second tree reused branch %s", first.Branch)
+	}
+	for _, tree := range []*Tree{first, second} {
+		if found, ok := w.Purposes(cfg).Of(tree.Path); !ok || found.Kind != KindSubagent || found.Owner != "sa-0-1a2b3c4d" {
+			t.Errorf("the purpose of %s = %+v, %v, want the subagent it was made for", tree.Path, found, ok)
+		}
 	}
 	data, err := os.ReadFile(notePath)
 	if err != nil || string(data) != "keep me\n" {

@@ -328,9 +328,15 @@ func (d *Driver) selfChecks(ctx context.Context, cfg *config.Config, binary stri
 	return config.Truthy(obj["ok"]), checks, true
 }
 
+// wanted reports whether the check called name runs: include names it or names none, and skip does not name it.
+func wanted(name string, include, skip []string) bool {
+	return (len(include) == 0 || slices.Contains(include, name)) && !slices.Contains(skip, name)
+}
+
 // fallback builds a schema v1 health report from the driver's other answers when the driver has no readable health report: its
-// version, its MCP permission and app listing tools, and its own doctor command.
-func (d *Driver) fallback(ctx context.Context, cfg *config.Config, binary, reason string) (map[string]any, error) {
+// version, its MCP permission and app listing tools, and its own doctor command. The report has the checks include and skip leave, and
+// its verdict comes from those checks alone.
+func (d *Driver) fallback(ctx context.Context, cfg *config.Config, binary, reason string, include, skip []string) (map[string]any, error) {
 	platform := runtime.GOOS
 	status, version := d.versionCheck(ctx, cfg, binary)
 	p, err := d.probe(ctx, cfg, binary)
@@ -386,18 +392,27 @@ func (d *Driver) fallback(ctx context.Context, cfg *config.Config, binary, reaso
 	}
 	checks := []any{}
 	statuses := map[string]any{}
-	failed := false
+	failed, warned := false, false
 	for _, r := range rows {
+		if !wanted(r.name, include, skip) {
+			continue
+		}
 		r.found["name"] = r.name
 		checks = append(checks, r.found)
 		statuses[r.name] = r.found["status"]
 		failed = failed || r.found["status"] == "fail"
+		warned = warned || r.found["status"] == "warn"
+	}
+	// The ok flag of the driver's own doctor command covers all of its checks, so it does not speak for a part of them.
+	sound := !selfRead || selfOK
+	if len(include) > 0 || len(skip) > 0 {
+		sound = !warned
 	}
 	overall := "degraded"
-	switch tcc := statuses["tcc_accessibility"]; {
-	case statuses["binary_version"] != "pass":
+	switch tcc, printed := statuses["tcc_accessibility"], statuses["binary_version"]; {
+	case printed != "pass" && printed != nil:
 		overall = "failed"
-	case (tcc == "pass" || tcc == "skip" || tcc == nil) && !failed && (!selfRead || selfOK):
+	case (tcc == "pass" || tcc == "skip" || tcc == nil) && !failed && sound:
 		overall = "ok"
 	}
 	driver := version
@@ -446,38 +461,40 @@ func staleGrantGuard(r map[string]any) {
 	}
 }
 
-// staleUnitGuard adds failed checks for Linux service or autostart files pointing to removed versions.
-func staleUnitGuard(r map[string]any) {
+// staleUnitGuard adds failed checks, of those include and skip leave, for Linux service or autostart files pointing to removed versions.
+func staleUnitGuard(r map[string]any, include, skip []string) {
 	if !linux {
 		return
 	}
 	for _, u := range staleUnits("") {
 		checks, ok := r["checks"].([]any)
-		if !ok {
+		name := "service file " + u.unit
+		if !ok || !wanted(name, include, skip) {
 			continue
 		}
-		r["checks"] = append(checks, map[string]any{"name": "service file " + u.unit, "status": "fail", "message": fmt.Sprintf(prunedUnitMsg, u.exec),
+		r["checks"] = append(checks, map[string]any{"name": name, "status": "fail", "message": fmt.Sprintf(prunedUnitMsg, u.exec),
 			"hint": fmt.Sprintf(prunedUnitHint, u.kind)})
 		degrade(r)
 	}
 }
 
-// daemonGuard checks whether configured Linux cua-driver serve sockets are listening.
-func (d *Driver) daemonGuard(ctx context.Context, cfg *config.Config, r map[string]any, binary string) {
+// daemonGuard checks whether configured Linux cua-driver serve sockets are listening, for the services include and skip leave.
+func (d *Driver) daemonGuard(ctx context.Context, cfg *config.Config, r map[string]any, binary string, include, skip []string) {
 	checks, ok := r["checks"].([]any)
 	if !linux || !ok {
 		return
 	}
 	for _, u := range units("") {
-		if !u.serve {
+		name := "service " + u.unit
+		if !u.serve || !wanted(name, include, skip) {
 			continue
 		}
 		shown := cmp.Or(u.socket, "the default socket")
 		switch d.serving(ctx, cfg, binary, u.socket) {
 		case computerusev1.Serving_SERVING_UP:
-			checks = append(checks, map[string]any{"name": "service " + u.unit, "status": "pass", "message": "cua-driver serve is listening on " + shown + "."})
+			checks = append(checks, map[string]any{"name": name, "status": "pass", "message": "cua-driver serve is listening on " + shown + "."})
 		case computerusev1.Serving_SERVING_DOWN:
-			checks = append(checks, map[string]any{"name": "service " + u.unit, "status": "fail", "message": fmt.Sprintf(deadDaemonMsg, u.unit, shown),
+			checks = append(checks, map[string]any{"name": name, "status": "fail", "message": fmt.Sprintf(deadDaemonMsg, u.unit, shown),
 				"hint": fmt.Sprintf(deadDaemonHint, u.unit, u.unit)})
 			degrade(r)
 		}
@@ -508,7 +525,8 @@ type unhealthy struct {
 func (e *unhealthy) Error() string { return e.text }
 
 // health runs the driver's health report, or builds one from its other answers when the driver has no readable report, and adds
-// icebath's own checks of displays, macOS grants and Linux services. It returns the report and the program that gave it.
+// icebath's own checks of displays, macOS grants and Linux services. include and skip limit every one of them. It returns the report and
+// the program that gave it.
 func (d *Driver) health(ctx context.Context, cfg *config.Config, include, skip []string) (map[string]any, string, error) {
 	binary, err := d.Command(cfg, "")
 	if err != nil {
@@ -520,7 +538,7 @@ func (d *Driver) health(ctx context.Context, cfg *config.Config, include, skip [
 	}
 	r, err := d.healthReport(ctx, cfg, binary, include, skip)
 	if denied, ok := errors.AsType[*unavailable](err); ok {
-		r, err = d.fallback(ctx, cfg, binary, denied.msg)
+		r, err = d.fallback(ctx, cfg, binary, denied.msg, include, skip)
 	}
 	if spawn, ok := errors.AsType[*spawnError](err); ok {
 		// User-facing output shows the configured reference rather than the expanded path.
@@ -538,9 +556,63 @@ func (d *Driver) health(ctx context.Context, cfg *config.Config, include, skip [
 	}
 	displayGuard(r)
 	staleGrantGuard(r)
-	staleUnitGuard(r)
-	d.daemonGuard(ctx, cfg, r, binary)
+	staleUnitGuard(r, include, skip)
+	d.daemonGuard(ctx, cfg, r, binary, include, skip)
+	if r["fallback"] == true && len(checksOf(r)) == 0 {
+		// No check that ran is left to say how the driver fares.
+		r["overall"] = ""
+	}
 	return r, binary, nil
+}
+
+// Placed says where the health checks of r ran as a sentence, or "" when the report does not say.
+func Placed(r *computerusev1.DoctorResponse) string {
+	env := r.GetEnvironment()
+	if env == nil {
+		return ""
+	}
+	said := "The checks ran inside the icebath server with the environment computer use sessions use"
+	if r.GetDriver() != cuconfig.Cua {
+		said = "The checks ran in the extension that provides the driver"
+	}
+	said += ", which can differ from a client's shell. Wayland display: " + env.GetWaylandDisplay()
+	if x11 := env.GetX11Display(); x11 != "" {
+		said += ", X11 display: " + x11
+	}
+	if env.GetNativeWayland() {
+		said += ", connecting to Wayland directly"
+	}
+	return said + "."
+}
+
+// Mismatched says which version to trust when the program and its health report give different ones, or "" when they agree.
+func Mismatched(r *computerusev1.DoctorResponse) string {
+	if !r.GetVersionMismatch() {
+		return ""
+	}
+	return fmt.Sprintf("The program says it is %s, and its health report says %s. Trust the program: on Windows the health report can give "+
+		"a cached version.", r.GetProgramVersion(), r.GetReportVersion())
+}
+
+// Who returns the checked driver's name, with the version and the operating system from the report.
+func Who(r *computerusev1.DoctorResponse) string {
+	who := r.GetDriver()
+	if who == cuconfig.Cua {
+		who = "cua-driver"
+	}
+	if version := cmp.Or(r.GetProgramVersion(), r.GetReportVersion()); version != "" && version != "?" {
+		who += " " + version
+	}
+	if platform := r.GetPlatform(); platform != "" {
+		who += " on " + System(platform)
+	}
+	return who
+}
+
+// Differ reports whether the version a program prints and the version its health report gives are both known and not the same.
+func Differ(program, report string) bool {
+	program, report = tokenOf(program), tokenOf(report)
+	return program != "" && report != "" && program != report
 }
 
 // identify fills in the program the checks ran and the versions it and its health report give, flagging two different versions.
@@ -551,8 +623,7 @@ func (d *Driver) identify(ctx context.Context, cfg *config.Config, binary string
 	if v := r["driver_version"]; config.Truthy(v) {
 		response.ReportVersion = show(v)
 	}
-	program, reported := tokenOf(response.ProgramVersion), tokenOf(response.ReportVersion)
-	response.Program, response.VersionMismatch = d.Shown(cfg, binary), program != "" && reported != "" && program != reported
+	response.Program, response.VersionMismatch = d.Shown(cfg, binary), Differ(response.ProgramVersion, response.ReportVersion)
 }
 
 // environment says where the health checks ran when the driver sees a Wayland display on Linux. The checks run inside the icebath

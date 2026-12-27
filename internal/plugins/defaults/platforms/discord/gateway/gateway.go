@@ -102,6 +102,7 @@ func Register(registry *gateway.Registry, sounds *speech.Speech, listed *skills.
 		Title:        "Discord",
 		About:        "Your Discord bot",
 		VoiceFormat:  "ogg",
+		AudioLimit:   plainUpload,
 		Limit:        messageLimit,
 		Render:       func(markdown string) string { return markup.Render(markdown, markup.Discord) },
 		Buttons:      true,
@@ -127,6 +128,10 @@ func Register(registry *gateway.Registry, sounds *speech.Speech, listed *skills.
 			return connect(ctx, link, registry, sounds, listed, commands, offered)
 		},
 	})
+	registry.Register(gateway.Preparation{App: discordconfig.Name, Options: materialOptions,
+		Build: func(ctx context.Context, cfg *config.Config, ask gateway.MaterialAsk) (gateway.Material, error) {
+			return material(ctx, cfg, ask, listed, commands), nil
+		}})
 }
 
 // bot manages a Discord gateway connection for a profile.
@@ -1304,6 +1309,9 @@ func (b *bot) mentions() *discordgo.MessageAllowedMentions {
 	return allowed
 }
 
+// plainUpload is the maximum attachment size everywhere, without server boosts.
+const plainUpload = 10 << 20
+
 // uploadLimit returns the maximum attachment size for the guild's boost tier: 50 MiB at tier 2, 100 MiB at tier 3, and 10 MiB without
 // boosts, at tier 1, for an unknown tier and outside a server.
 func (b *bot) uploadLimit(place gateway.Chat) int64 {
@@ -1315,7 +1323,7 @@ func (b *bot) uploadLimit(place gateway.Chat) int64 {
 			return 100 << 20
 		}
 	}
-	return 10 << 20
+	return plainUpload
 }
 
 // Edit updates a previously sent message or ephemeral command reply.

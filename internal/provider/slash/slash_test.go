@@ -2,7 +2,9 @@ package slash
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,8 +12,11 @@ import (
 	providerserver "github.com/lotekrelay/icebath/v2/internal/provider/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/status"
+	"github.com/lotekrelay/icebath/v2/internal/surface"
+	"github.com/lotekrelay/icebath/v2/internal/tools"
 	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
+	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 )
 
 // recording is a ProviderService that records what the verbs ask of it.
@@ -20,6 +25,7 @@ type recording struct {
 	added     []*providerv1.AddRequest
 	connected []*providerv1.ConnectRequest
 	limits    []*providerv1.SetLimitRequest
+	loaded    []string
 }
 
 func (r *recording) Add(_ context.Context, request *providerv1.AddRequest) (*providerv1.AddResponse, error) {
@@ -104,5 +110,83 @@ func TestProvidersMakesChangesAndOpensTheView(t *testing.T) {
 	}
 	if call.UiAction == nil || call.UiAction.Target != "providers" || call.UiAction.Argument != "acme" {
 		t.Fatalf("search words opened %+v, want the providers view on them", call.UiAction)
+	}
+}
+
+func (r *recording) Load(_ context.Context, request *providerv1.LoadRequest) (*providerv1.LoadResponse, error) {
+	r.loaded = append(r.loaded, "load "+request.GetModel()+" of "+request.GetProfile())
+	return &providerv1.LoadResponse{Job: &runnerv1.Job{Id: "job-1"}}, nil
+}
+
+func (r *recording) Unload(_ context.Context, request *providerv1.UnloadRequest) (*providerv1.UnloadResponse, error) {
+	r.loaded = append(r.loaded, "unload "+request.GetModel()+" of "+request.GetProfile())
+	return &providerv1.UnloadResponse{Said: "Unloaded."}, nil
+}
+
+// TestLoadingAModelIsForCommandAdminsOfTheChatsProfile verifies that /providers load and unload are refused to a sender whose chat app
+// limits their commands and to a chat sender who names another profile, before the provider is asked, while a command admin in a chat loads
+// a model of the chat's own profile and an icebath client one of any profile.
+func TestLoadingAModelIsForCommandAdminsOfTheChatsProfile(t *testing.T) {
+	service := &recording{}
+	var registry slash.Registry
+	Register(&registry, quiet{}, providerserver.NewVerbs(service))
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	t.Cleanup(func() { cfg.Close() })
+	for _, name := range []string{"default", "work"} {
+		if err := os.MkdirAll(cfg.ProfileDir(name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	command := registry.Commands(nil)[0]
+	chat := tools.WithAuthor(context.Background(), tools.Author{ID: "u1", Name: "Ann"})
+	for _, verb := range []string{"load", "unload"} {
+		for _, c := range []struct {
+			name string
+			ctx  context.Context
+			call slash.Call
+			want string
+		}{
+			{"a limited sender", chat, slash.Call{Platform: "telegram", Commands: []string{"providers"}, Argument: verb + " acme model-a"},
+				"Only command admins can run /providers " + verb},
+			{"a chat sender naming another profile", chat, slash.Call{Platform: "telegram", Argument: "@work " + verb + " acme model-a"},
+				"acts only on the profile of this chat"},
+			{"a chat sender's command in a local session", chat, slash.Call{Platform: surface.Local, Argument: "@work " + verb + " acme model-a"},
+				"acts only on the profile of this chat"},
+		} {
+			call := c.call
+			call.Config = cfg.In("default")
+			if said, err := command.Run(c.ctx, &call); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("/providers %s from %s = %q, %v, want it refused with %q", call.Argument, c.name, said, err, c.want)
+			}
+		}
+		if len(service.loaded) > 0 {
+			t.Fatalf("a refused /providers %s reached the provider: %q", verb, service.loaded)
+		}
+		for _, c := range []struct {
+			ctx  context.Context
+			call slash.Call
+		}{
+			{chat, slash.Call{Platform: "telegram", Argument: verb + " acme model-a"}},
+			{chat, slash.Call{Platform: "telegram", Argument: "@default " + verb + " acme model-a"}},
+			{context.Background(), slash.Call{Platform: surface.Local, Argument: "@work " + verb + " acme model-a"}},
+		} {
+			call := c.call
+			call.Config = cfg.In("default")
+			if _, err := command.Run(c.ctx, &call); err != nil {
+				t.Errorf("/providers %s on %s = %v, want it run", call.Argument, call.Platform, err)
+			}
+		}
+		want := []string{verb + " model-a of default", verb + " model-a of default", verb + " model-a of work"}
+		if !slices.Equal(service.loaded, want) {
+			t.Errorf("the provider was asked to %q, want %q", service.loaded, want)
+		}
+		service.loaded = nil
 	}
 }

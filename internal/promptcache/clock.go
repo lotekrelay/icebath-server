@@ -296,7 +296,7 @@ func (k *clock) window(live Witness) *Window {
 func (k *clock) diverged(sent *provider.Sent) string {
 	var current []Piece
 	if sent != nil {
-		current = Pieces(sent.Body)
+		current = Pieces(sent)
 	}
 	if current == nil {
 		k.answered = nil

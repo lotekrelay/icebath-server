@@ -9,21 +9,18 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/nemorelay/v1/nemorelayv1connect"
 )
 
-// TestOnlyWhatReadsIsOpenToAnAgent verifies that an agent process may read NeMo Relay's state, its changes and the runtime's log, and
-// nothing that writes, starts or validates.
+// TestOnlyWhatReadsIsOpenToAnAgent verifies that an agent process may read NeMo Relay's state and its changes, and nothing that writes,
+// starts or validates, and that Switch and Save are reported as CanLower demands to the approvals guard.
 func TestOnlyWhatReadsIsOpenToAnAgent(t *testing.T) {
-	want := []string{nemorelayv1connect.NemoRelayServiceLogProcedure, nemorelayv1connect.NemoRelayServiceStatusProcedure,
-		nemorelayv1connect.NemoRelayServiceWatchProcedure}
+	want := []string{nemorelayv1connect.NemoRelayServiceStatusProcedure, nemorelayv1connect.NemoRelayServiceWatchProcedure}
 	if got := slices.Sorted(slices.Values((&service{}).Reads())); !slices.Equal(got, want) {
 		t.Fatalf("Reads() = %v, want %v", got, want)
 	}
-}
-
-// TestReinstallingTheRelayRuntimeIsGuarded verifies that reinstalling the NeMo Relay runtime, which downloads and runs its programs
-// again, needs CanLower, the switch, plugins file and plugin keep being held in their handlers.
-func TestReinstallingTheRelayRuntimeIsGuarded(t *testing.T) {
-	want := map[string]string{nemorelayv1connect.NemoRelayServiceReinstallProcedure: server.CanLower}
-	if got := (&service{}).Guards(); !maps.Equal(got, want) {
-		t.Fatalf("Guards() = %v, want %v", got, want)
+	demands := map[string]string{
+		nemorelayv1connect.NemoRelayServiceSwitchProcedure: server.CanLower,
+		nemorelayv1connect.NemoRelayServiceSaveProcedure:   server.CanLower,
+	}
+	if got := (&service{}).Demands(); !maps.Equal(got, demands) {
+		t.Fatalf("Demands() = %v, want %v", got, demands)
 	}
 }

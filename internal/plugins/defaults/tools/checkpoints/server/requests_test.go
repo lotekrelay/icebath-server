@@ -58,9 +58,8 @@ func sentOnce[T proto.Message](t *testing.T, what string, send func(id string) (
 	}
 }
 
-// TestStoreChangesAnswerARepeatOnce verifies, for pruning, clearing and clearing the legacy archives of the checkpoint store, that a
-// request sent again with the same request ID gets the first answer and deletes nothing again, and that another request ID and none
-// delete again.
+// TestStoreChangesAnswerARepeatOnce verifies, for pruning and clearing the checkpoint store, that a request sent again with the same
+// request ID gets the first answer and deletes nothing again, and that another request ID and none delete again.
 func TestStoreChangesAnswerARepeatOnce(t *testing.T) {
 	cfg := newProfile(t)
 	ctx := t.Context()
@@ -92,24 +91,6 @@ func TestStoreChangesAnswerARepeatOnce(t *testing.T) {
 	sentOnce(t, "Prune", func(id string) (*checkpointsv1.PruneResponse, error) {
 		return s.Prune(ctx, &checkpointsv1.PruneRequest{Confirmed: []string{hash}, RequestId: id})
 	}, func() int { return -projects() }, lost)
-
-	base := checkpoints.Open(cfg).Status(ctx).Base
-	legacy := filepath.Join(base, "legacy-a")
-	// archived leaves a checkpoint archive of the format before the current one.
-	archived := func() {
-		t.Helper()
-		must(os.MkdirAll(legacy, 0o755))
-		must(os.WriteFile(filepath.Join(legacy, "archive.txt"), []byte("old\n"), 0o644))
-	}
-	archived()
-	sentOnce(t, "ClearLegacy", func(id string) (*checkpointsv1.ClearLegacyResponse, error) {
-		return s.ClearLegacy(ctx, &checkpointsv1.ClearLegacyRequest{RequestId: id})
-	}, func() int {
-		if _, err := os.Stat(legacy); os.IsNotExist(err) {
-			return 1
-		}
-		return 0
-	}, archived)
 
 	sentOnce(t, "Clear", func(id string) (*checkpointsv1.ClearResponse, error) {
 		return s.Clear(ctx, &checkpointsv1.ClearRequest{RequestId: id})

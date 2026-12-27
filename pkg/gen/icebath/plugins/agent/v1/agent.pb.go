@@ -292,7 +292,7 @@ const (
 	RemedyKind_REMEDY_KIND_RETRY_AT RemedyKind = 1
 	// Send the last message again now: line "/retry".
 	RemedyKind_REMEDY_KIND_RETRY RemedyKind = 2
-	// Sign in to the provider again: ProviderService.StartSignIn for provider. Line "/providers <provider>" shows its accounts.
+	// Sign in to the provider again: SignInService.Start for provider. Line "/providers <provider>" shows its accounts.
 	RemedyKind_REMEDY_KIND_SIGN_IN RemedyKind = 3
 	// Change the provider's API key: ProviderService.Connect for provider with the new key, or "/providers connect <provider> key <key>".
 	// Line "/providers <provider>" shows its accounts.
@@ -324,7 +324,7 @@ const (
 	// Rotate accounts for every session of the profile: ProviderService.SetOnExhausted with provider and policy "rotate" in the
 	// session's profile, then WaitAccount with provider and now true.
 	RemedyKind_REMEDY_KIND_ROTATE_ALWAYS RemedyKind = 17
-	// Sign in to another account of the provider: ProviderService.StartSignIn for provider. Line "/providers <provider>" shows its
+	// Sign in to another account at the provider: SignInService.Start for provider. Line "/providers <provider>" shows its
 	// accounts.
 	RemedyKind_REMEDY_KIND_ADD_ACCOUNT RemedyKind = 18
 	// Connect a provider to the profile, which has none ready: line "/providers".
@@ -15866,8 +15866,10 @@ func (x *RosterResponse) GetSessions() []*RosterSession {
 }
 
 type CommandRequest struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Session for the command. Empty runs a command that does not need a session (icebath.slash.v1.Command.needs_session) with the profile
+	// and folder below, and refuses any other.
+	SessionId string `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	// Target profile name. Empty means the window's profile, else the server's active profile. Sessions in other profiles are not matched.
 	Profile string `protobuf:"bytes,2,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Slash command as typed, with or without the leading slash, such as "/compact keep the API notes".
@@ -15877,11 +15879,12 @@ type CommandRequest struct {
 	// Surface the client claims the session for, such as "webapp" or "desktop". A command that runs and changes the session claims it
 	// for this surface, as a sent message does. A read-only, blocked or refused command claims nothing.
 	Surface string `protobuf:"bytes,5,opt,name=surface,proto3" json:"surface,omitempty"`
-	// Working folder for resolving project-scoped commands, or empty to use the session folder.
+	// Working folder for resolving project-scoped commands and the relative paths in the line, or empty to use the session folder.
 	Folder string `protobuf:"bytes,6,opt,name=folder,proto3" json:"folder,omitempty"`
 	// Posts command output to the session as a notice when true.
 	Notify bool `protobuf:"varint,7,opt,name=notify,proto3" json:"notify,omitempty"`
-	// Idempotency key for a command a client may send again after a lost response.
+	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+	// first one and does nothing twice. Empty sends every request as a new one.
 	RequestId     string `protobuf:"bytes,8,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -15975,9 +15978,9 @@ func (x *CommandRequest) GetRequestId() string {
 
 type CommandResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Outcome: "ran" (the command ran and output holds what it said), "failed" (the command refused or failed and output explains why),
-	// "blocked" (a pre_command hook stopped or handled it and output holds the hook's note), or "unknown" (no such command and output
-	// suggests the nearest ones).
+	// Outcome: "ran" (the command ran and output holds its answer), "misused" (the line broke the command's usage, so it did nothing and
+	// output holds the usage), "failed" (the command refused or failed and output explains why), "blocked" (a pre_command hook stopped or
+	// handled it and output holds the hook's note), or "unknown" (no such command and output suggests the nearest ones).
 	Outcome string `protobuf:"bytes,1,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	// Canonical name of the command that ran, without the slash, or empty for "unknown".
 	Command string `protobuf:"bytes,2,opt,name=command,proto3" json:"command,omitempty"`
@@ -15992,7 +15995,9 @@ type CommandResponse struct {
 	// Session that replaced this one when the command ended it and started a new session, as /new does, or empty otherwise.
 	Renewed string `protobuf:"bytes,7,opt,name=renewed,proto3" json:"renewed,omitempty"`
 	// Caller-scoped UI action when the command opens a view or triggers a client action.
-	UiAction      *v11.UiAction `protobuf:"bytes,8,opt,name=ui_action,json=uiAction,proto3" json:"ui_action,omitempty"`
+	UiAction *v11.UiAction `protobuf:"bytes,8,opt,name=ui_action,json=uiAction,proto3" json:"ui_action,omitempty"`
+	// The session's new working folder when the command moved it, such as with /cd or /projects switch, or empty otherwise.
+	Folder        string `protobuf:"bytes,9,opt,name=folder,proto3" json:"folder,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -16081,6 +16086,13 @@ func (x *CommandResponse) GetUiAction() *v11.UiAction {
 		return x.UiAction
 	}
 	return nil
+}
+
+func (x *CommandResponse) GetFolder() string {
+	if x != nil {
+		return x.Folder
+	}
+	return ""
 }
 
 type InjectRequest struct {
@@ -21950,7 +21962,7 @@ const file_icebath_plugins_agent_v1_agent_proto_rawDesc = "" +
 	"\x06folder\x18\x06 \x01(\tR\x06folder\x12\x16\n" +
 	"\x06notify\x18\a \x01(\bR\x06notify\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\b \x01(\tR\trequestId\"\x80\x02\n" +
+	"request_id\x18\b \x01(\tR\trequestId\"\x98\x02\n" +
 	"\x0fCommandResponse\x12\x18\n" +
 	"\aoutcome\x18\x01 \x01(\tR\aoutcome\x12\x18\n" +
 	"\acommand\x18\x02 \x01(\tR\acommand\x12\x1a\n" +
@@ -21959,7 +21971,8 @@ const file_icebath_plugins_agent_v1_agent_proto_rawDesc = "" +
 	"\x06queued\x18\x05 \x01(\bR\x06queued\x12\x1a\n" +
 	"\breleased\x18\x06 \x01(\bR\breleased\x12\x18\n" +
 	"\arenewed\x18\a \x01(\tR\arenewed\x127\n" +
-	"\tui_action\x18\b \x01(\v2\x1a.icebath.slash.v1.UiActionR\buiAction\"\xa9\x01\n" +
+	"\tui_action\x18\b \x01(\v2\x1a.icebath.slash.v1.UiActionR\buiAction\x12\x16\n" +
+	"\x06folder\x18\t \x01(\tR\x06folder\"\xa9\x01\n" +
 	"\rInjectRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x18\n" +

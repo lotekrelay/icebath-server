@@ -68,6 +68,9 @@ type Step struct {
 	// Path to full failure log file, if any.
 	Log string    `json:"log,omitempty"`
 	At  time.Time `json:"at"`
+	// Why the step failed, for the receiver of a run in progress. It is nil for a success, for a failure that only Detail describes, and in
+	// a receipt read from disk.
+	Failure *InstallError `json:"-"`
 }
 
 type receiptKey struct{}
@@ -97,10 +100,15 @@ func receiptOf(ctx context.Context) *Receipt {
 
 // step records the outcome of one program or Python set, and tells the receiver of the run.
 func (r *Receipt) step(name string, ok bool, detail, log string) {
+	r.record(Step{Name: name, OK: ok, Detail: detail, Log: log})
+}
+
+// record keeps step, made now, and tells the receiver of the run.
+func (r *Receipt) record(step Step) {
 	if r == nil {
 		return
 	}
-	step := Step{Name: name, OK: ok, Detail: detail, Log: log, At: time.Now().UTC()}
+	step.At = time.Now().UTC()
 	r.mu.Lock()
 	r.Steps = append(r.Steps, step)
 	r.mu.Unlock()
@@ -110,13 +118,13 @@ func (r *Receipt) step(name string, ok bool, detail, log string) {
 	}
 }
 
-// failed records a failed step and its associated log path if err is an InstallError.
+// failed records a failed step, with its log path and the failure itself if err is an InstallError.
 func (r *Receipt) failed(name string, err error) {
-	log := ""
+	step := Step{Name: name, Detail: err.Error()}
 	if ie, ok := errors.AsType[*InstallError](err); ok {
-		log = ie.Log
+		step.Log, step.Failure = ie.Log, ie
 	}
-	r.step(name, false, err.Error(), log)
+	r.record(step)
 }
 
 // warn records a problem that did not fail the run, and tells the receiver of the run.

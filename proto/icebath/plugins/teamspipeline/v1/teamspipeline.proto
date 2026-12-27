@@ -5,6 +5,9 @@ package icebath.plugins.teamspipeline.v1;
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
+// Summarizes Microsoft Teams meetings: the state of a profile's pipeline, its meeting jobs and its Microsoft Graph subscriptions.
+// ConfigService.Set of teams_pipeline.enabled turns it on and off.
+// WebhooksService.Renew renews its subscriptions under the owner key teams_pipeline.
 service TeamsPipelineService {
   // Returns Microsoft Teams meeting pipeline status and configuration errors.
   rpc Status(ProfileRequest) returns (StatusResponse) {
@@ -32,23 +35,6 @@ service TeamsPipelineService {
   // no cursor and holds the pipeline as it is.
   rpc Watch(JobsRequest) returns (stream WatchResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Enables or disables the Teams meeting pipeline. Enabling needs a connection allowed to lower a protection (CanLower).
-  rpc Switch(SwitchRequest) returns (StatusResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Renews expiring Microsoft Graph subscriptions and creates missing ones.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Maintain(MaintainRequest) returns (SaidResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Executes /teams-pipeline words on the server, as the slash command does.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Command(CommandRequest) returns (SaidResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -93,40 +79,6 @@ message RunRequest {
   string request_id = 4;
 }
 
-// Asks to renew the profile's expiring Microsoft Graph subscriptions and create missing ones.
-message MaintainRequest {
-  // Profile name; defaults to the active profile when empty.
-  string profile = 1;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 2;
-}
-
-// Turns the pipeline on or off.
-message SwitchRequest {
-  // Profile name; defaults to the active profile when empty.
-  string profile = 1;
-  // True enables meeting summaries, false disables them.
-  bool on = 2;
-}
-
-// Runs /teams-pipeline words.
-message CommandRequest {
-  // Profile name; defaults to the active profile when empty.
-  string profile = 1;
-  // The words after /teams-pipeline, such as "jobs failed".
-  string line = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
-}
-
-// A plain answer.
-message SaidResponse {
-  // What happened, in sentences.
-  string said = 1;
-}
-
 // Microsoft Graph change-notification subscription.
 message Subscription {
   // Microsoft Graph subscription ID.
@@ -134,7 +86,7 @@ message Subscription {
   // Graph resource the subscription watches, and the change types it reports.
   string resource = 2;
   string change = 3;
-  // Subscription state: active, expired, or missing_remote.
+  // Subscription state: active, expired, missing (no longer at Microsoft Graph), or removed (Microsoft Graph removed it).
   string status = 4;
   // When it expires, when it was last renewed, and when its last notification arrived.
   google.protobuf.Timestamp expires = 5;
@@ -206,7 +158,7 @@ message Standing {
 message StatusResponse {
   // The pipeline's state.
   Standing standing = 1;
-  // The state in sentences, as /teams-pipeline status says it, or what a Switch call did.
+  // The state in sentences, as /teams-pipeline status says it.
   string said = 2;
 }
 

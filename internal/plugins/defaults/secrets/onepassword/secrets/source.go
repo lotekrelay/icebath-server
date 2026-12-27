@@ -39,6 +39,7 @@ func (s *Store) Spec() secrets.Spec {
 	return secrets.Spec{Name: onepasswordconfig.Name, Label: "1Password", Short: "1Password", Shape: secrets.Mapped, Scheme: "op",
 		Example: "op://Private/OpenAI/credential", Find: "Use 'Copy Secret Reference' on a field in 1Password.",
 		TokenSetting: onepasswordconfig.TokenSetting, TokenEnv: onepasswordconfig.DefaultTokenEnv,
+		TokenHelp: onepasswordconfig.TokenHelp, Docs: onepasswordconfig.Docs,
 		Hints: map[secrets.Failure]string{secrets.AuthFailed: authRemedy, secrets.AuthExpired: authRemedy, secrets.BinaryMissing: InstallHint,
 			secrets.NotConfigured: emptyHint}}
 }
@@ -69,45 +70,60 @@ func Pinned(cfg *config.Config) (read, written string) {
 	return read, strings.TrimSpace(cast.ToString(cfg.Written(onepasswordconfig.Binary)))
 }
 
+// Short descriptions that Needs returns for the things the store is missing.
+const (
+	NeedsProgram   = "Needs op CLI"
+	NeedsSignIn    = "Needs sign-in"
+	NeedsVariables = "Needs variables"
+)
+
 // Needs reports missing prerequisites for 1Password: the op binary, authentication, and at least one valid reference.
 func (s *Store) Needs(ctx context.Context, f secrets.Fetch) (string, string) {
 	cfg := f.Config
 	pinned, shown := Pinned(cfg)
 	op := Find(pinned, SearchPath(f.Env))
 	if op == "" {
-		return "Needs op CLI", Missing(shown)
+		return NeedsProgram, Missing(shown)
 	}
 	if strings.TrimSpace(f.Env[s.TokenEnv(cfg)]) == "" {
-		if !s.signedIn(ctx, op, strings.TrimSpace(cfg.GetString(onepasswordconfig.Account)), f.Env, f.Fresh) {
-			return "Needs sign-in", "op is not signed in and no service account token is configured."
+		if _, ok := s.signedIn(ctx, op, strings.TrimSpace(cfg.GetString(onepasswordconfig.Account)), f.Env, f.Fresh); !ok {
+			return NeedsSignIn, "op is not signed in and no service account token is configured."
 		}
 	}
 	if valid, _ := Validate(References(cfg), nil); len(valid) == 0 {
-		return "Needs variables", "No variables are configured yet."
+		return NeedsVariables, "No variables are configured yet."
 	}
 	return "", ""
 }
 
-// Describe says the op program, the account op signs in to and the store's own settings, giving a setting written as a ${NAME}
-// reference as written.
+// Describe says the op program, the account op signs in to, who it is signed in as without a token and the store's own settings,
+// giving a setting written as a ${NAME} reference as written.
 func (s *Store) Describe(ctx context.Context, f secrets.Fetch) []secrets.Fact {
 	cfg := f.Config
 	pinned, shown := Pinned(cfg)
-	program := Missing(shown)
+	program := "Not found. Install it from " + onepasswordconfig.Docs + "."
+	if shown != "" {
+		program = Missing(shown)
+	}
+	account, identity := strings.TrimSpace(cfg.GetString(onepasswordconfig.Account)), ""
 	if op := Find(pinned, SearchPath(f.Env)); op != "" {
 		program = op + ", " + secrets.Version(ctx, op, nil)
+		// Needs has just asked op again for a fresh state, so its answer is used here.
+		if strings.TrimSpace(f.Env[s.TokenEnv(cfg)]) == "" {
+			identity, _ = s.signedIn(ctx, op, account, f.Env, false)
+		}
 	}
-	account := strings.TrimSpace(cfg.GetString(onepasswordconfig.Account))
-	override := "Off"
-	if cfg.GetBool(onepasswordconfig.Override) {
-		override = "On"
-	}
-	return []secrets.Fact{
+	facts := []secrets.Fact{
 		{Label: "Program", Value: program},
 		{Label: "Account", Value: secrets.AsWritten(cfg, onepasswordconfig.Account, cmp.Or(account, "The account op uses by default"))},
-		{Label: "Override existing", Value: secrets.AsWritten(cfg, onepasswordconfig.Override, override)},
-		{Label: "Cache", Value: secrets.AsWritten(cfg, onepasswordconfig.CacheTTL, strs.Span(cfg.GetDuration(onepasswordconfig.CacheTTL)))},
 	}
+	if identity != "" {
+		facts = append(facts, secrets.Fact{Label: "Signed in as", Value: identity})
+	}
+	return append(facts,
+		secrets.Fact{Label: "Override existing", Value: secrets.AsWritten(cfg, onepasswordconfig.Override,
+			strs.OnOff(cfg.GetBool(onepasswordconfig.Override)))},
+		secrets.Fact{Label: "Cache", Value: secrets.AsWritten(cfg, onepasswordconfig.CacheTTL, strs.Span(cfg.GetDuration(onepasswordconfig.CacheTTL)))})
 }
 
 func (s *Store) Fetch(ctx context.Context, f secrets.Fetch) secrets.Result {

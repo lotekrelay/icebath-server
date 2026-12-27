@@ -66,7 +66,7 @@ func (l landers) kind(v migrate.Provider) (provider.Spec, string) {
 		return provider.Spec{}, "Cannot identify provider: it has neither an address nor a known kind."
 	}
 	for _, spec := range specs {
-		if spec.BaseURL == "" && spec.ProcessCommand == "" && spec.Mode != provider.ModeACP {
+		if spec.BaseURL == "" && spec.ProcessCommand == "" && !l.providers.Traits(spec.Mode).Agent {
 			return spec, ""
 		}
 	}
@@ -188,21 +188,6 @@ func (l landers) plan(_ context.Context, cfg *config.Config, thing migrate.Thing
 	return fit
 }
 
-// mode maps an external API identifier to an icebath APIMode.
-func mode(api string) provider.APIMode {
-	switch strings.ToLower(api) {
-	case "openai", "chat", "chat_completions", "openai-completions", "completions":
-		return provider.ModeChatCompletions
-	case "responses", "openai-responses":
-		return provider.ModeCodexResponses
-	case "anthropic", "anthropic-messages", "messages":
-		return provider.ModeAnthropicMessages
-	case "gemini", "google-generative-ai":
-		return provider.ModeGeminiNative
-	}
-	return ""
-}
-
 // rollback removes a newly added provider or account if post-landing validation fails.
 func (l landers) rollback(ctx context.Context, cfg *config.Config, landed migrate.Landed) {
 	if landed.Did == migrate.Added {
@@ -245,7 +230,7 @@ func (l landers) land(ctx context.Context, cfg *config.Config, thing migrate.Thi
 		}
 		instance, landed.Did = added, migrate.Added
 		base := providerconfig.Key + "." + instance.ID + "."
-		if m := mode(v.API); m != "" && spec.Own() {
+		if m := l.providers.APINamed(v.API); m != "" && spec.Own() {
 			if err := cfg.Change(base+providerconfig.APIMode, string(m)); err != nil {
 				return migrate.Landed{}, err
 			}

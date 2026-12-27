@@ -31,8 +31,8 @@ func curated(t *testing.T) (*service, *config.Config, *skills.Scope) {
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
 	t.Setenv(config.ManagedSystemEnv, "")
 	cfg := config.New(filepath.Join(dir, "icebath"))
-	curatorconfig.Register(cfg)
 	skillsconfig.Register(cfg, func(*config.Config) []config.Option { return nil }, func() []config.Option { return nil })
+	curatorconfig.Register(cfg)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}

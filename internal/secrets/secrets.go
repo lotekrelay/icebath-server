@@ -1,5 +1,4 @@
-// Package secrets loads API keys and environment variables from external secret stores
-// such as Bitwarden Secrets Manager and 1Password.
+// Package secrets loads API keys and environment variables from the external secret stores plugins register.
 package secrets
 
 import (
@@ -96,8 +95,8 @@ func ActionOf(judged string) (secretsv1.Action, string) {
 // Fact is one thing a store says about itself, such as the program it runs or the server it reaches.
 type Fact struct{ Label, Value string }
 
-// Describer is implemented by stores that say more about themselves than the state every store shares: the program they run, the
-// account or server they reach and their own settings. Describe loads no secret.
+// Describer is implemented by stores that say more about themselves than the state every store shares: the program they run, the account or
+// server they reach, who they are signed in as and their own settings. Describe never loads a secret.
 type Describer interface {
 	Describe(ctx context.Context, fetch Fetch) []Fact
 }
@@ -122,9 +121,14 @@ type Spec struct {
 	Scheme, Example, Find string
 	// TokenSetting and TokenEnv identify the setting and env var holding the store's credential, which cannot be overwritten.
 	TokenSetting, TokenEnv string
+	// TokenHelp says where to make the token and what it looks like, and Docs links to the guide for the store or its program.
+	TokenHelp, Docs string
 	// Hints overrides default failure remedies, with {name} and {token_env} expanded.
 	Hints map[Failure]string
 }
+
+// HasToken reports whether the store signs in with a token kept in a variable.
+func (s Spec) HasToken() bool { return s.TokenSetting != "" || s.TokenEnv != "" }
 
 // Fetch provides inputs for a single store fetch.
 type Fetch struct {
@@ -457,7 +461,7 @@ func (h *Secrets) CredentialEnv(cfg *config.Config) []string {
 	var names []string
 	for _, source := range h.all(cfg) {
 		spec := source.Spec()
-		if spec.TokenSetting == "" && spec.TokenEnv == "" {
+		if !spec.HasToken() {
 			continue
 		}
 		if name := strings.TrimSpace(h.TokenEnv(cfg, spec)); name != "" && !slices.Contains(names, name) {

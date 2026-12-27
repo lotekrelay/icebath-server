@@ -24,12 +24,11 @@ type service struct {
 	verbs  *Verbs
 
 	// Answers of the requests that carried a request ID, one Receipts for each call that takes one
-	saved    server.Receipts[*peersv1.SaveResponse]
-	removed  server.Receipts[*peersv1.RemoveResponse]
-	ran      server.Receipts[*peersv1.RunResponse]
-	stopped  server.Receipts[*peersv1.StopResponse]
-	forgot   server.Receipts[*peersv1.ForgetResponse]
-	commands server.Receipts[*peersv1.CommandResponse]
+	saved   server.Receipts[*peersv1.SaveResponse]
+	removed server.Receipts[*peersv1.RemoveResponse]
+	ran     server.Receipts[*peersv1.RunResponse]
+	stopped server.Receipts[*peersv1.StopResponse]
+	forgot  server.Receipts[*peersv1.ForgetResponse]
 }
 
 // scoped joins the profile a request acts for and the objects it names into the scope its request ID is kept under.
@@ -65,8 +64,8 @@ func (s *service) Mount(services *connect.Server) {
 }
 
 // Guards keeps saving a peer to the user: it saves the key of another icebath server and the address that key is sent to, so a changed
-// address sends the saved key there, as BitwardenService.Setup and McpService.SaveKey are kept. /peers add and set run through Command
-// are held in the verbs themselves.
+// address sends the saved key there, as SecretService.Setup and McpService.SaveKey are kept. /peers add and set are held in the verbs
+// themselves.
 func (s *service) Guards() map[string]string {
 	return map[string]string{
 		peersv1connect.PeersServiceSaveProcedure: server.CanLower,
@@ -316,24 +315,5 @@ func (s *service) Forget(ctx context.Context, request *peersv1.ForgetRequest) (*
 			return nil, failed(err)
 		}
 		return &peersv1.ForgetResponse{Forgot: forgot}, nil
-	})
-}
-
-func (s *service) Command(ctx context.Context, request *peersv1.CommandRequest) (*peersv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	key := request.GetRequestId()
-	return s.commands.Once(ctx, cfg.Profile(), key, func() (*peersv1.CommandResponse, error) {
-		said, ok, err := s.verbs.Run(lasting(ctx, key), From{Config: cfg}, request.GetWords())
-		if refusal, refused := errors.AsType[*connect.Error](err); refused {
-			// A refusal of the caller's standing (server.Demand) says its words without its code.
-			return &peersv1.CommandResponse{Ok: ok, Output: refusal.Message()}, nil
-		}
-		if err != nil {
-			return &peersv1.CommandResponse{Ok: ok, Output: err.Error()}, nil
-		}
-		return &peersv1.CommandResponse{Ok: ok, Output: said}, nil
 	})
 }

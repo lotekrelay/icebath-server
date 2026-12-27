@@ -16,6 +16,7 @@ import (
 	doctorserver "github.com/lotekrelay/icebath/v2/internal/doctor/server"
 	"github.com/lotekrelay/icebath/v2/internal/extensions"
 	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/slash/views"
 	extensionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/v1"
@@ -27,9 +28,16 @@ type Verbs struct {
 	service *service
 	checks  *doctor.Doctor
 	doctor  *doctorserver.Verbs
-	mu      sync.Mutex
+	// Runs the sign-ins, and is the same host SignInService uses.
+	host *signin.SignIns
+	mu   sync.Mutex
 	// Pending confirmation tokens keyed by profile, verb, and target.
 	waiting map[string]waiting
+}
+
+// SigningIn sets the host that runs the sign-ins to extensions' OAuth clients.
+func (v *Verbs) SigningIn(host *signin.SignIns) {
+	v.host = host
 }
 
 // waiting stores a pending confirmation token and its expiration time.

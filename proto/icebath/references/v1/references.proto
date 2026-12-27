@@ -4,7 +4,7 @@ package icebath.references.v1;
 
 import "icebath/options/v1/options.proto";
 
-// Completes @-references in session prompts and previews the pull requests and issues that links point to.
+// Completes @-references in session prompts and previews the items links point to, such as pull requests and issues.
 service ReferencesService {
   // Autocompletes an @-reference token in a session prompt with matching prefixes or prefix values (e.g., workspace paths after @file:).
   rpc Complete(CompleteRequest) returns (CompleteResponse) {
@@ -18,6 +18,16 @@ service ReferencesService {
   // Writes a path as the reference that attaches it, quoted the way references are read back, for a client that inserts a dropped
   // or picked file or folder into a message.
   rpc Reference(ReferenceRequest) returns (ReferenceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Previews the item a link points to, such as a pull request or an issue, as one card: what it is, its title, state, people, labels, a
+  // short excerpt, and what else its source says about it. Previewers says which links have a preview.
+  rpc Preview(PreviewRequest) returns (PreviewResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists the services that support link previews, in registration order, each with the hosts in its links.
+  rpc Previewers(PreviewersRequest) returns (PreviewersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Previews a GitHub pull request a link points to: title, state, branches, author, change counts and a short excerpt.
@@ -88,6 +98,119 @@ message PrefixesResponse {
   repeated Prefix prefixes = 1;
   // Indicates whether @-reference expansion is enabled in profile settings.
   bool enabled = 2;
+}
+
+// Asks for the preview of the item a link points to.
+message PreviewRequest {
+  // Target profile, which lends the credentials its previewers need. Empty means the window's profile, or else the server's active profile.
+  string profile = 1;
+  // Pasted link, such as "https://github.com/octocat/hello-world/pull/12", with or without its scheme. The short form of a link, such as
+  // "octocat/hello-world#12", and the reference that attaches the item, such as "@pr:octocat/hello-world#12", also work.
+  string link = 2;
+}
+
+// How far along an item is, in the same terms for every source.
+enum Stage {
+  // The source did not say.
+  STAGE_UNSPECIFIED = 0;
+  // Its author still prepares it, such as a draft pull request.
+  STAGE_DRAFT = 1;
+  // Nobody started on it, such as an issue in the backlog.
+  STAGE_WAITING = 2;
+  // In progress or in review, such as an open pull request.
+  STAGE_ACTIVE = 3;
+  // Finished, such as a merged pull request or a completed issue.
+  STAGE_DONE = 4;
+  // Closed without being finished.
+  STAGE_DROPPED = 5;
+}
+
+// One more thing a source says about an item, which not every kind of item has.
+message Fact {
+  // Stable name, such as "additions", "base_branch" or "priority".
+  string name = 1;
+  // Name for a person, such as "Lines added".
+  string title = 2;
+  // Value for a person, such as "12", "main" or "Urgent".
+  string value = 3;
+  // The value as a number, such as a count or a priority's rank. Absent when the value does not have a number.
+  optional int64 number = 4;
+}
+
+// One label on an item.
+message Label {
+  // Label name, such as "bug".
+  string name = 1;
+  // Color people gave the label at its source, such as "#5e6ad2", or empty when the source did not say.
+  string color = 2;
+}
+
+// Preview of the item a link points to.
+message PreviewResponse {
+  // Previewer that answered, by its name in PreviewersResponse, such as "github".
+  string source = 1;
+  // Name of its service for a person, such as "GitHub".
+  string source_title = 2;
+  // Kind of the item, such as "pull_request" or "issue".
+  string kind = 3;
+  // The kind's name for a person, such as "Pull request".
+  string kind_title = 4;
+  // Short name people call the item by, such as "octocat/hello-world#12" or "ENG-12". It differs from the link's when the item moved.
+  string name = 5;
+  // Title of the item.
+  string title = 6;
+  // State in the source's words, such as "Merged" or "In Review".
+  string state = 7;
+  // How far along the item is, for a client that shows items from every source in the same way.
+  Stage stage = 8;
+  // Who made the item, or empty when the source did not say.
+  string author = 9;
+  // Who works on the item.
+  repeated string assignees = 10;
+  // The item's labels, in the order its source lists them.
+  repeated Label labels = 11;
+  // Plain-text excerpt of the description with markup removed, at most 280 characters.
+  string excerpt = 12;
+  // Link to the item at its source.
+  string url = 13;
+  // True when only some people can open the item.
+  bool private = 14;
+  // Last update time from the source (RFC 3339).
+  string updated_at = 15;
+  // True when a rate limit kept the lookup from going out and the last known preview answered instead.
+  bool stale = 16;
+  // Other facts from the source about the item, in the order to show them, such as a pull request's branches and change counts.
+  repeated Fact facts = 17;
+  // Reference that attaches the item to a message, such as "@pr:octocat/hello-world#12".
+  string reference = 18;
+}
+
+// Asks which links have a preview.
+message PreviewersRequest {
+  // Target profile name. Empty means the window's profile, or else the server's active profile.
+  string profile = 1;
+}
+
+// One service that supports link previews.
+message Previewer {
+  // Stable name, such as "github".
+  string name = 1;
+  // Name of the service for a person, such as "GitHub".
+  string title = 2;
+  // Items it previews, such as "GitHub pull requests".
+  string about = 3;
+  // Link it previews, such as "https://github.com/owner/repo/pull/12".
+  string example = 4;
+  // Hosts in its links, so a client asks for a preview only when a link goes to one of them.
+  repeated string hosts = 5;
+  // Anything the profile must still set before its links have a preview, in a sentence, or empty when nothing is missing.
+  string lacks = 6;
+}
+
+// Services that support link previews.
+message PreviewersResponse {
+  // Previewers in registration order.
+  repeated Previewer previewers = 1;
 }
 
 // Asks for the preview of a GitHub pull request.

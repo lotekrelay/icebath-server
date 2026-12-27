@@ -3,14 +3,14 @@ syntax = "proto3";
 package icebath.plugins.computeruse.v1;
 
 import "google/protobuf/struct.proto";
-import "icebath/plugins/computeruse/v1/computeruse.proto";
 
 // Computer use driver provided by an extension, registered under the grant "computer_use" and selected by name as the computer use
 // driver. An extension built with extensionsdk registers it as an extensionsdk.Kind whose Spec is this message and whose Serve answers
 // the requests below. Its manifest lists "computer_use" under grants.kinds. The name "cua" is reserved for the built-in driver.
 // The extension answers DriverOpen (returns DriverOpened), DriverClose (returns DriverClosed), DriverCapture (returns DriverScreen),
 // DriverAct (returns DriverOutcome) and DriverList (returns DriverListing). It answers DriverCheck (returns DriverReady) when checks is
-// set, and DriverDoctor (returns DriverReport) when doctor is set. An action the driver cannot perform returns DriverOutcome with ok
+// set, DriverDoctor (returns DriverReport) when doctor is set, DriverDescribe (returns DriverState) when describes is set, and
+// DriverGrant (returns DriverState) when grants is set. An action the driver cannot perform returns DriverOutcome with ok
 // false and code "unsupported_action" instead of failing the call. A request naming a handle the driver does not know, as after the
 // extension restarted, fails with the UNKNOWN error code: icebath then opens a new session and repeats captures, listings, focus_app
 // and wait, while other actions report code "driver_restarted" so the agent captures again.
@@ -27,6 +27,10 @@ message Driver {
   bool checks = 5;
   // True if the driver answers DriverDoctor with its own health report.
   bool doctor = 6;
+  // True if the driver answers DriverDescribe with its version, the facts it has to tell and the permissions it needs.
+  bool describes = 7;
+  // True if the driver answers DriverGrant by asking the system for a permission. A driver with it sets describes too.
+  bool grants = 8;
 }
 
 // Opens a driver session for one icebath session.
@@ -233,7 +237,7 @@ message DriverDoctor {
   repeated string skip = 2;
 }
 
-// The driver's own health report, in the Verdict and Check that ComputerUseService.Doctor returns.
+// The driver's own health report. ComputerUseService.Doctor returns it, and /doctor gives a finding for each of its checks.
 message DriverReport {
   // Overall verdict, VERDICT_UNAVAILABLE when the checks could not run.
   Verdict verdict = 1;
@@ -245,4 +249,148 @@ message DriverReport {
   repeated string fixes = 4;
   // The driver's version, or empty when unknown.
   string version = 5;
+  // The driver's own word for the verdict, such as "ok", kept for a verdict that Verdict does not have.
+  string reported = 6;
+  // The operating system the checks ran on, in Go's spelling, such as "linux", or empty when unknown.
+  string platform = 7;
+  // The version the health report itself gives, when the driver reads it apart from version. Empty otherwise.
+  string report_version = 8;
+  // Path to the program the checks ran, or empty when the driver runs no program.
+  string program = 9;
+  // True when the checks were built from the driver's other answers because no health report could be read.
+  bool synthesized = 10;
+  // Why no health report could be read, given with synthesized.
+  string synthesized_reason = 11;
+  // Where the checks ran, given on Linux when the driver sees a Wayland display.
+  Environment environment = 12;
+}
+
+// Where a driver's health checks ran on Linux with a Wayland display, which can differ from a client's shell. The built-in driver's
+// checks run inside the icebath server with the environment computer use sessions use, and an extension driver's run in its extension.
+message Environment {
+  // Wayland display the driver sees, such as "wayland-0".
+  string wayland_display = 1;
+  // X11 display the driver sees, such as ":0", or empty when none is set.
+  string x11_display = 2;
+  // True when the driver connects to Wayland directly instead of through X11.
+  bool native_wayland = 3;
+}
+
+// How a driver fares across its health checks.
+enum Verdict {
+  // Not stated, such as a verdict word icebath does not know.
+  VERDICT_UNSPECIFIED = 0;
+  // The driver works.
+  VERDICT_OK = 1;
+  // The driver works in part: some checks failed.
+  VERDICT_DEGRADED = 2;
+  // The driver does not work.
+  VERDICT_FAILED = 3;
+  // The checks could not run.
+  VERDICT_UNAVAILABLE = 4;
+}
+
+// One health check.
+message Check {
+  // Name of the check, such as "tcc_accessibility" or "service cua-driver.service".
+  string name = 1;
+  // The check's outcome.
+  CheckStatus status = 2;
+  // The status word the driver gave, such as "pass", kept for a status icebath does not know.
+  string reported = 3;
+  // The check's findings in words.
+  string detail = 4;
+  // How to fix a failed check, or empty.
+  string fix = 5;
+  // Measurements the check took, by name, as text, such as "display_count".
+  map<string, string> data = 6;
+}
+
+// How one health check came out.
+enum CheckStatus {
+  // A status word icebath does not know, which Check.reported keeps.
+  CHECK_STATUS_UNSPECIFIED = 0;
+  // The check passed.
+  CHECK_STATUS_PASS = 1;
+  // A problem that does not stop the driver.
+  CHECK_STATUS_WARN = 2;
+  // The check failed.
+  CHECK_STATUS_FAIL = 3;
+  // The check did not run, and detail says why.
+  CHECK_STATUS_SKIP = 4;
+}
+
+// Asks what the driver has to tell about itself, and which permissions it needs. It asks the system for nothing.
+message DriverDescribe {}
+
+// Asks the system for a permission the driver lacks, which may show the user a prompt. The answer comes once the request ends.
+message DriverGrant {
+  // Name of the permission, one of DriverState.permissions. Empty asks for each one the driver lacks.
+  string permission = 1;
+}
+
+// A driver's report about itself.
+message DriverState {
+  // The driver's version, or empty when unknown.
+  string version = 1;
+  // Other facts from the driver, in the order to show them.
+  repeated Fact facts = 2;
+  // Permissions that the driver needs on this computer. Empty when it does not need any.
+  repeated Permission permissions = 3;
+  // Why the permissions are not known, or why a request for one failed, or empty.
+  string problem = 4;
+}
+
+// One thing a driver tells about itself, such as whether its program meets what icebath needs or whether a background service answers.
+message Fact {
+  // Stable name, such as "contract" or "service cua-driver.service".
+  string name = 1;
+  // Name for a person, such as "Runtime contract".
+  string title = 2;
+  // Value of the fact, for a person, such as "Answers on the default socket".
+  string value = 3;
+  // Whether that is well.
+  FactState state = 4;
+  // How to fix it, in a sentence or two, or empty.
+  string fix = 5;
+}
+
+// Whether a fact about a driver is well.
+enum FactState {
+  // A plain fact, neither well nor not.
+  FACT_STATE_UNSPECIFIED = 0;
+  // It meets the driver's needs.
+  FACT_STATE_GOOD = 1;
+  // It keeps the driver from working fully.
+  FACT_STATE_BAD = 2;
+  // The driver could not tell.
+  FACT_STATE_UNKNOWN = 3;
+}
+
+// One system permission that a driver needs.
+message Permission {
+  // Stable name, which Grant takes, such as "accessibility".
+  string name = 1;
+  // Name for a person, in the system's own spelling, such as "Accessibility".
+  string title = 2;
+  // Abilities that the permission gives the driver, in a sentence.
+  string about = 3;
+  // Whether the driver has it.
+  PermissionState state = 4;
+  // How to grant it, in a sentence or two, or empty when it is granted.
+  string how = 5;
+  // True if Grant asks the system for it.
+  bool grantable = 6;
+}
+
+// Whether a driver has a permission.
+enum PermissionState {
+  // Not stated.
+  PERMISSION_STATE_UNSPECIFIED = 0;
+  // The driver has the permission.
+  PERMISSION_STATE_GRANTED = 1;
+  // The driver does not have the permission.
+  PERMISSION_STATE_DENIED = 2;
+  // Not known, such as when the driver is not installed or did not report the permission.
+  PERMISSION_STATE_UNKNOWN = 3;
 }

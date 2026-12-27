@@ -747,9 +747,10 @@ func tool(python, name string) (string, bool, error) {
 	return "", false, nil
 }
 
-// generation reuses or builds a matching venv generation under root and updates active.json.
+// generation reuses or builds a matching venv generation under root and updates active.json. With fresh set it builds a new one although
+// the selected generation matches.
 func (h *Packages) generation(ctx context.Context, cfg *config.Config, name, root string, inputs, record map[string]any,
-	build func(generation, python string) (string, error), explicit bool, executable string, r Reporter) (string, error) {
+	build func(generation, python string) (string, error), explicit bool, executable string, fresh bool, r Reporter) (string, error) {
 	l := h.lock()
 	target := CurrentTarget()
 	full := maps.Clone(inputs)
@@ -768,7 +769,7 @@ func (h *Packages) generation(ctx context.Context, cfg *config.Config, name, roo
 		return hex.EncodeToString(sum[:])
 	}
 	current := func(python string) (string, bool, error) {
-		if python == "" {
+		if python == "" || fresh {
 			return "", false, nil
 		}
 		record, err := selected(root)
@@ -998,7 +999,7 @@ func (h *Packages) environmentAt(ctx context.Context, cfg *config.Config, root s
 		return h.buildProject(ctx, cfg, generation, python, opts.Explicit, opts.Timeout, false, opts.Report)
 	}
 	inputs := map[string]any{"requirements": requirements}
-	return h.generation(ctx, cfg, opts.Name, root, inputs, maps.Clone(inputs), build, opts.Explicit, opts.Executable, opts.Report)
+	return h.generation(ctx, cfg, opts.Name, root, inputs, maps.Clone(inputs), build, opts.Explicit, opts.Executable, false, opts.Report)
 }
 
 // projectEnvironment makes an isolated environment of a project's locked dependencies current at root. The project is never
@@ -1065,7 +1066,7 @@ func (h *Packages) projectEnvironment(ctx context.Context, cfg *config.Config, r
 		return e.executable(), nil
 	}
 	inputs := map[string]any{"project": project, "manifests": manifests, "extras": extras, "groups": groups}
-	return h.generation(ctx, cfg, opts.Name, root, inputs, maps.Clone(inputs), build, opts.Explicit, opts.Executable, opts.Report)
+	return h.generation(ctx, cfg, opts.Name, root, inputs, maps.Clone(inputs), build, opts.Explicit, opts.Executable, false, opts.Report)
 }
 
 // sideProject generates a minimal pyproject.toml for resolving side environment requirements.

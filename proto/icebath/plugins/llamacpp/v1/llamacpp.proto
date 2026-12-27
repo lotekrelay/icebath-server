@@ -3,10 +3,14 @@ syntax = "proto3";
 package icebath.plugins.llamacpp.v1;
 
 import "icebath/options/v1/options.proto";
+import "icebath/runner/v1/runner.proto";
 
-// Manages local llama.cpp models on the server's computer: the engine ladder, the server lifecycle, the local models folder, the
-// catalog, Hugging Face search, the discovery of other llama.cpp servers, and background jobs. The /llamacpp slash command runs the
-// same verbs, so a verb does and says the same through either.
+// Manages local llama.cpp models on the server's computer: the engine ladder, the local models folder, the catalog, Hugging Face search
+// and the search for other llama.cpp servers. The /llamacpp slash command runs the same verbs, so a verb does and says the same through
+// either. RunnerService does the work that is the same for every service: Control starts, stops and restarts the server as the unit
+// "server" in the service "local-models", and its jobs calls list, follow, stop, resume and remove that service's background jobs.
+// ProviderService loads and unloads a model (Load, Unload) and adds a server that Servers found (Add, with Other.spec, Other.title and
+// Other.address).
 service LocalModelsService {
   // Returns the computer's hardware, the engine ladder, the server state, the local models and the background jobs.
   rpc Overview(OverviewRequest) returns (OverviewResponse) {
@@ -58,12 +62,6 @@ service LocalModelsService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Adds a llama.cpp server Servers found to the profile as a model provider. A server the profile already has is refused. A request
-  // sent again with the same request_id gets the first answer and does nothing twice.
-  rpc AddServer(AddServerRequest) returns (ActionResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
   // Starts a background job that installs the best compatible llama.cpp engine from the engine ladder, and answers with the job. A
   // request sent again with the same request_id gets the first answer and does nothing twice.
   rpc Install(InstallRequest) returns (JobResponse) {
@@ -92,61 +90,14 @@ service LocalModelsService {
   rpc Check(ModelRequest) returns (JobResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Starts a background job that loads a model into the local llama.cpp server, starting the server when it is stopped, and answers
-  // with the job. A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Load(ModelRequest) returns (JobResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Unloads a model from the local llama.cpp server. A request sent again with the same request_id gets the first answer and does
-  // nothing twice.
-  rpc Unload(ModelRequest) returns (ActionResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
   // Unloads a model and deletes its files from the local models folder. A request sent again with the same request_id gets the first
   // answer and does nothing twice.
   rpc Delete(ModelRequest) returns (ActionResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Starts a background job that starts the local llama.cpp server, and answers with the job. A request sent again with the same
-  // request_id gets the first answer and does nothing twice.
-  rpc Start(StartRequest) returns (JobResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Stops the local llama.cpp server.
-  rpc Stop(StopRequest) returns (ActionResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
   // Clears the startup failure of an engine so the next server start tries it again.
   rpc Retry(RetryRequest) returns (ActionResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Lists active and recently ended background jobs, oldest first.
-  rpc Jobs(JobsRequest) returns (JobsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Streams a job each time it changes, starting with how it is now, until it is done, failed or paused, and then ends. A job this
-  // server does not hold answers NotFound: jobs live in the server's memory, so a restart forgets them.
-  rpc Follow(JobRequest) returns (stream Job) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Streams what Jobs answers at once, then again each time a job starts, moves, pauses or ends. A message is sent only when it differs
-  // from the one before.
-  rpc WatchJobs(JobsRequest) returns (stream JobsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Pauses a running job. A download, use or install job keeps its partial downloads and pauses, and any other job stops. Resume starts
-  // either again. A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Pause(PauseRequest) returns (ActionResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Starts a paused or failed job again under the same ID and answers with it: a download fetches the build it was given, a use job
-  // prepares its model, and an install, check, load or serve job does its work again. Job.resumable says which jobs it takes. A request
-  // sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Resume(ResumeRequest) returns (JobResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
 }
@@ -290,42 +241,6 @@ message Model {
   string entry = 13;
 }
 
-// A background job of the local models feature.
-message Job {
-  // Job ID, what JobRequest.id takes.
-  string id = 1;
-  // What the job does: install, download, use, check, load or serve.
-  string kind = 2;
-  // What the job works on, as shown to a person.
-  string title = 3;
-  // Model ID or Hugging Face repository the job works on, empty for an install or serve job.
-  string model = 4;
-  // Current step of the job.
-  string phase = 5;
-  // More about the current step, or the outcome once the job ends.
-  string detail = 6;
-  // Bytes or units done so far.
-  int64 done = 7;
-  // Bytes or units in all, 0 when unknown.
-  int64 total = 8;
-  // Transfer rate in bytes per second, 0 when unknown.
-  double rate = 9;
-  // Estimated seconds remaining, 0 when unknown.
-  int64 left_seconds = 10;
-  // Job state: running, paused, done or failed.
-  string state = 11;
-  // Why the job failed, or empty.
-  string error = 12;
-  // Unix seconds when the job started.
-  int64 started_unix = 13;
-  // Unix seconds when the job ended, 0 while it runs.
-  int64 ended_unix = 14;
-  // Pause takes the job and keeps its partial downloads.
-  bool pausable = 15;
-  // Resume takes the job: it paused, or it failed or stopped and can run again.
-  bool resumable = 16;
-}
-
 // The overview of local models.
 message OverviewResponse {
   // GPUs of the server's computer, discrete first.
@@ -369,8 +284,8 @@ message OverviewResponse {
   bool enabled = 19;
   // Default model ID for new sessions when the profile's default provider is icebath's own llama.cpp server, else empty.
   string primary = 20;
-  // Active and recently ended background jobs, oldest first.
-  repeated Job jobs = 21;
+  // Active and recently ended background jobs, newest first: the RunnerService.Jobs list for the service "local-models".
+  repeated icebath.runner.v1.Job jobs = 21;
   // Why the server's supervision is unhealthy, or empty when it is healthy.
   string unready = 22;
 }
@@ -525,23 +440,15 @@ message Other {
   bool keyed = 6;
   // Provider of the profile at this address, or empty when the profile has none.
   string provider = 7;
+  // Provider kind and title ProviderService.Add takes, with address as its base_url, to add the server to a profile.
+  string spec = 8;
+  string title = 9;
 }
 
 // The other llama.cpp servers.
 message ServersResponse {
   // Servers found.
   repeated Other servers = 1;
-}
-
-// Asks to add a discovered server as a model provider.
-message AddServerRequest {
-  // Profile the provider is added to. Empty: the calling window's profile.
-  string profile = 1;
-  // Port of a server Servers found.
-  int32 port = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
 }
 
 // Asks to install an engine.
@@ -579,21 +486,6 @@ message ModelRequest {
   string request_id = 3;
 }
 
-// Asks to start the server.
-message StartRequest {
-  // Profile whose settings the server starts with. Empty: the calling window's profile.
-  string profile = 1;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 2;
-}
-
-// Asks to stop the server.
-message StopRequest {
-  // Profile the request comes from. Empty: the calling window's profile.
-  string profile = 1;
-}
-
 // Asks to try an engine again.
 message RetryRequest {
   // Profile the request comes from. Empty: the calling window's profile.
@@ -602,52 +494,10 @@ message RetryRequest {
   string backend = 2;
 }
 
-// Asks for the background jobs.
-message JobsRequest {
-  // Profile the request comes from. Empty: the calling window's profile.
-  string profile = 1;
-}
-
-// The background jobs.
-message JobsResponse {
-  // Active and recently ended jobs, oldest first.
-  repeated Job jobs = 1;
-}
-
-// Names a background job.
-message JobRequest {
-  // Profile the request comes from. Empty: the calling window's profile.
-  string profile = 1;
-  // Job ID.
-  string id = 2;
-}
-
-// Asks to pause a running background job.
-message PauseRequest {
-  // Profile the request comes from. Empty: the calling window's profile.
-  string profile = 1;
-  // Job ID.
-  string id = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
-}
-
-// Asks to start a paused or failed background job again.
-message ResumeRequest {
-  // Profile the request comes from, whose settings the resumed job runs with. Empty: the calling window's profile.
-  string profile = 1;
-  // Job ID.
-  string id = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
-}
-
-// A background job a call started or changed.
+// A background job a call started.
 message JobResponse {
-  // The job as it is once the call returns.
-  Job job = 1;
+  // The job as it is once the call returns. RunnerService.FollowJob follows it.
+  icebath.runner.v1.Job job = 1;
 }
 
 // The outcome of an action.

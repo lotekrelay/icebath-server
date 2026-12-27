@@ -11,7 +11,6 @@ import (
 	securityguidanceconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/guidance"
 	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
 	securityguidancev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/securityguidance/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/securityguidance/v1/securityguidancev1connect"
 )
@@ -22,23 +21,17 @@ type service struct {
 	verbs    *Verbs
 }
 
-// Register mounts the SecurityGuidance RPC service and returns the shared command verb handler.
+// Register mounts the SecurityGuidance RPC service, says what a change to the disabled patterns does and returns the shared command verb
+// handler.
 func Register(registry *server.Registry, cfg *config.Config, g *guidance.Guidance) *Verbs {
 	verbs := &Verbs{config: cfg, guidance: g}
 	registry.Register(&service{config: cfg, guidance: g, verbs: verbs})
+	cfg.Guard(securityguidanceconfig.RulesOff, config.Guard{Noted: verbs.ruled})
 	return verbs
 }
 
 func (s *service) Mount(services *connect.Server) {
 	securityguidancev1connect.RegisterSecurityGuidanceServiceHandler(services, s)
-}
-
-// Guards keeps turning the guidance or one of its rules down to the user.
-func (s *service) Guards() map[string]string {
-	return map[string]string{
-		securityguidancev1connect.SecurityGuidanceServiceRuleProcedure:    server.CanLower,
-		securityguidancev1connect.SecurityGuidanceServiceCommandProcedure: server.CanLower,
-	}
 }
 
 // code returns the Connect code an RPC answers with for an error from Verbs.
@@ -59,14 +52,18 @@ func (s *service) Status(ctx context.Context, request *securityguidancev1.Status
 
 // status builds the status of cfg's profile.
 func (s *service) status(cfg *config.Config) *securityguidancev1.StatusResponse {
-	standings := s.guidance.Standings(cfg)
-	active, _ := guidance.Counted(standings)
-	mode := guidance.Mode(cfg)
-	response := &securityguidancev1.StatusResponse{Enabled: guidance.On(cfg), Mode: mode, Repeat: cfg.GetBool(securityguidanceconfig.Repeat),
-		Overrides: guidance.Overrides(cfg), Said: s.verbs.said(cfg, standings), Active: int32(active), Response: modes()[mode]}
-	for _, standing := range standings {
-		response.Rules = append(response.Rules, rule(standing))
-	}
+	var response *securityguidancev1.StatusResponse
+	// The status reads several settings, some of them twice, and Config.Steady reads them all from one state.
+	cfg.Steady(func() {
+		standings := s.guidance.Standings(cfg)
+		active, _ := guidance.Counted(standings)
+		mode := guidance.Mode(cfg)
+		response = &securityguidancev1.StatusResponse{Enabled: guidance.On(cfg), Mode: mode, Repeat: cfg.GetBool(securityguidanceconfig.Repeat),
+			Overrides: guidance.Overrides(cfg), Said: s.verbs.said(cfg, standings), Active: int32(active), Response: modes()[mode]}
+		for _, standing := range standings {
+			response.Rules = append(response.Rules, rule(standing))
+		}
+	})
 	return response
 }
 
@@ -117,18 +114,6 @@ func (s *service) Watch(ctx context.Context, request *securityguidancev1.StatusR
 	}
 }
 
-func (s *service) Rule(ctx context.Context, request *securityguidancev1.RuleRequest) (*securityguidancev1.RuleResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	standing, said, err := s.verbs.Rule(cfg, request.GetName(), request.GetOn())
-	if err != nil {
-		return nil, server.Refuse(code(err), err)
-	}
-	return &securityguidancev1.RuleResponse{Rule: rule(standing), Said: said}, nil
-}
-
 func (s *service) Scan(ctx context.Context, request *securityguidancev1.ScanRequest) (*securityguidancev1.ScanResponse, error) {
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {
@@ -150,17 +135,4 @@ func (s *service) Scan(ctx context.Context, request *securityguidancev1.ScanRequ
 		response.Guidance = guidance.Text(scanned.Findings)
 	}
 	return response, nil
-}
-
-// Command executes a /security-guidance command string for the requested profile.
-func (s *service) Command(ctx context.Context, request *securityguidancev1.CommandRequest) (*securityguidancev1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	said, err := slash.Answered(s.verbs.Run(ctx, From{Profile: cfg.Profile(), Cwd: request.GetCwd()}, request.GetLine()))
-	if err != nil {
-		return nil, server.Refuse(code(err), err)
-	}
-	return &securityguidancev1.CommandResponse{Said: said}, nil
 }

@@ -10,6 +10,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lotekrelay/icebath/v2/internal/projects"
+	"github.com/lotekrelay/icebath/v2/internal/worktrees"
+	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	projectsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/projects/v1"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 )
@@ -20,10 +22,11 @@ const (
 	HomeLabel = "Home"
 )
 
-// Lane ID markers: a main checkout lane is <repo>::branch::<branch> and the task board lane is <repo>::kanban.
+// Lane ID markers: a main checkout lane is <repo>::branch::<branch>, and the lane that all of one owner's worktrees share is
+// <repo>::owner::<owner>.
 const (
 	branchMarker = "::branch::"
-	kanbanMarker = "::kanban"
+	ownerMarker  = "::owner::"
 )
 
 // trunkBranch is the label of a main checkout lane whose branch was never recorded.
@@ -52,6 +55,9 @@ type Input struct {
 	Found []projects.Found
 	// Resolve places a folder in git; nil places every folder by path alone.
 	Resolve func(path string) (Checkout, bool)
+	// Purpose says why the worktree at or above path was made, and returns false when nobody said. A nil Purpose means every purpose is
+	// unknown.
+	Purpose func(path string) (worktrees.Purposed, bool)
 	// Junk flags repository roots that never become automatic projects, and Plain flags non-git folders that stay unscoped.
 	Junk, Plain func(path string) bool
 	// Exists keeps deleted folders from becoming phantom automatic projects; nil keeps everything.
@@ -77,7 +83,9 @@ type Tree struct {
 type placement struct {
 	repo, repoLabel           string
 	lane, laneLabel, lanePath string
-	main, kanban, git         bool
+	main, git                 bool
+	// purpose is what the lane's worktrees were made for.
+	purpose worktrees.Purpose
 }
 
 // at returns a session's activity time in nanoseconds, falling back to its start time.
@@ -120,20 +128,24 @@ func cwd(s *sessionsv1.Session) string    { return strings.TrimSpace(s.GetDirect
 func branch(s *sessionsv1.Session) string { return strings.TrimSpace(s.GetGitBranch()) }
 func root(s *sessionsv1.Session) string   { return strings.TrimSpace(s.GetGitRoot()) }
 
-func placed(repo, lane, label, path string, main, kanban, git bool) *placement {
-	return &placement{repo: repo, repoLabel: cmp.Or(base(repo), repo), lane: lane, laneLabel: label, lanePath: path, main: main,
-		kanban: kanban, git: git}
+func placed(repo, lane, label, path string, main, git bool) *placement {
+	return &placement{repo: repo, repoLabel: cmp.Or(base(repo), repo), lane: lane, laneLabel: label, lanePath: path, main: main, git: git}
 }
 
 // trunk places a session on its repository's main checkout lane; an unrecorded branch folds into the trunk lane.
 func trunk(repo, b string) *placement {
 	b = cmp.Or(strings.TrimSpace(b), trunkBranch)
-	return placed(repo, repo+branchMarker+b, b, repo, true, false, true)
+	return placed(repo, repo+branchMarker+b, b, repo, true, true)
 }
 
-// board places a session on the lane collecting its repository's task board worktrees.
-func board(repo, dir string) *placement {
-	return placed(repo, repo+kanbanMarker, "kanban", dir, false, true, true)
+// purposed places a session on its worktree's lane, or on the one lane for all the owner's worktrees when those are shown together.
+func purposed(repo string, tree worktrees.Purposed) *placement {
+	where := placed(repo, tree.Path, cmp.Or(base(tree.Path), tree.Path), tree.Path, false, true)
+	if tree.Shared {
+		where = placed(repo, repo+ownerMarker+tree.Owner, cmp.Or(tree.Title, tree.Owner), renamed(tree.Path, ""), false, true)
+	}
+	where.purpose = tree.Purpose
+	return where
 }
 
 // builder holds the per-build caches of one tree build.
@@ -166,34 +178,36 @@ func heuristic(path string) *placement {
 	if name == "" {
 		return nil
 	}
-	if dir := kanbanOf(path); dir != "" {
-		return board(renamed(dir, ""), dir)
-	}
 	if m := suffixed().FindStringSubmatch(name); m != nil {
-		return placed(renamed(path, m[1]), path, m[2], path, false, false, true)
+		return placed(renamed(path, m[1]), path, m[2], path, false, true)
 	}
 	// Without any git knowledge the lane is the folder itself, which clients must never switch branches in.
-	return placed(path, path+branchMarker+trunkBranch, name, path, true, false, false)
+	return placed(path, path+branchMarker+trunkBranch, name, path, true, false)
 }
 
-// place puts a folder on its repository and lane: a live git probe first, then the recorded root, then a deleted worktree's
-// sibling repository, then the path alone.
+// place puts a folder on its repository and lane: a live git probe first, then what a deleted worktree was made for, then the recorded
+// root, then a deleted worktree's sibling repository, then the path alone.
 func (b *builder) place(dir, br, recorded string) *placement {
+	tree, told := b.Purpose(dir)
 	if b.Resolve != nil {
 		if found, ok := b.Resolve(dir); ok && found.Repo != "" && found.Tree != "" {
 			switch {
 			case key(found.Tree) == key(found.Repo) || found.Main:
 				return trunk(found.Repo, br)
-			case kanbanOf(found.Tree) != "":
-				return board(found.Repo, kanbanOf(found.Tree))
+			case told && key(fsx.Resolved(tree.Path)) == key(fsx.Resolved(found.Tree)):
+				return purposed(found.Repo, tree)
 			}
-			return placed(found.Repo, found.Tree, cmp.Or(base(found.Tree), found.Tree), found.Tree, false, false, true)
+			return placed(found.Repo, found.Tree, cmp.Or(base(found.Tree), found.Tree), found.Tree, false, true)
 		}
 	}
-	if recorded != "" {
-		if dir := kanbanOf(dir); dir != "" {
-			return board(recorded, dir)
+	if told {
+		repo := cmp.Or(recorded, tree.Repo)
+		if tree.Shared {
+			return purposed(repo, tree)
 		}
+		return trunk(repo, br)
+	}
+	if recorded != "" {
 		return trunk(recorded, br)
 	}
 	if b.Resolve != nil {
@@ -229,14 +243,14 @@ func (b *builder) repoOf(s *sessionsv1.Session) string {
 	return root(s)
 }
 
-// laneOrder pins trunk lanes first and the task board lane last, ordering the rest by recency and then label.
+// laneOrder pins trunk lanes first and the lanes that collect an owner's worktrees last, ordering the rest by recency and then label.
 func laneOrder(a, b *projectsv1.TreeLane, recency map[*projectsv1.TreeLane]int64) int {
 	rank := func(l *projectsv1.TreeLane) (int, int) {
 		first, last := 1, 0
 		if l.GetMain() && slices.Contains(trunks, strings.ToLower(l.GetLabel())) {
 			first = 0
 		}
-		if l.GetKanban() {
+		if l.GetShared() {
 			last = 1
 		}
 		return first, last
@@ -323,7 +337,7 @@ func (b *builder) repos(sessions []*sessionsv1.Session, unplaced bool) []*projec
 		got, ok := lanes[id]
 		if !ok {
 			got = &laned{where: where, lane: &projectsv1.TreeLane{Id: where.lane, Label: where.laneLabel, Path: where.lanePath, Main: where.main,
-				Kanban: where.kanban, Git: where.git}}
+				Kind: where.purpose.Kind, Owner: where.purpose.Owner, Shared: where.purpose.Shared, Git: where.git}}
 			lanes[id] = got
 			order = append(order, id)
 		}
@@ -537,6 +551,9 @@ func (b *builder) auto(unowned []*sessionsv1.Session) ([]*bucket, []*sessionsv1.
 // (always shown, even empty), automatic projects from leftover sessions, and discovered repositories without sessions.
 func Build(in Input) Tree {
 	b := &builder{Input: in, memo: map[[3]string]*placement{}}
+	if in.Purpose == nil {
+		b.Purpose = func(string) (worktrees.Purposed, bool) { return worktrees.Purposed{}, false }
+	}
 	if in.Junk == nil {
 		b.Junk = func(string) bool { return false }
 	}

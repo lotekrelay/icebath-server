@@ -8,6 +8,7 @@ package batchv1
 
 import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -333,7 +334,7 @@ func (x *Usage) GetCost() float64 {
 	return 0
 }
 
-// One batch run over a dataset.
+// One batch run over a dataset, which icebath.runner.v1.Job carries as its record.
 type Batch struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Options the batch runs with.
@@ -367,9 +368,12 @@ type Batch struct {
 	Compressed   string `protobuf:"bytes,18,opt,name=compressed,proto3" json:"compressed,omitempty"`
 	// Compression job ID for this batch's trajectories.
 	Compression string `protobuf:"bytes,19,opt,name=compression,proto3" json:"compression,omitempty"`
-	// What can be done to the batch at the moment, each named after the RPC that does it: "stop" (Stop) while it runs in this instance,
-	// "continue" (Continue) while it is not running and has rows left to run, and "remove" (Remove) unless it runs in another instance.
-	Actions       []string `protobuf:"bytes,20,rep,name=actions,proto3" json:"actions,omitempty"`
+	// What can be done to the batch at the moment: "stop" (RunnerService.StopJob) while it runs in this instance, "continue"
+	// (RunnerService.ResumeJob) while it is not running and has rows left to run, and "remove" (RunnerService.RemoveJob) unless it runs in
+	// another instance.
+	Actions []string `protobuf:"bytes,20,rep,name=actions,proto3" json:"actions,omitempty"`
+	// Model for the rows: the model in options, or the model from the first completed row when options has none. Empty until one is known.
+	Model         string `protobuf:"bytes,21,opt,name=model,proto3" json:"model,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -542,6 +546,13 @@ func (x *Batch) GetActions() []string {
 		return x.Actions
 	}
 	return nil
+}
+
+func (x *Batch) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
 }
 
 // Result state for a single dataset row.
@@ -1017,8 +1028,8 @@ func (x *Chance) GetPercent() int32 {
 	return 0
 }
 
-// Asks for a profile's batches (List, Watch).
-type ListRequest struct {
+// Asks for the choices for starting a batch.
+type StartOptionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile name; defaults to the active profile when empty.
 	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
@@ -1026,20 +1037,20 @@ type ListRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListRequest) Reset() {
-	*x = ListRequest{}
+func (x *StartOptionsRequest) Reset() {
+	*x = StartOptionsRequest{}
 	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListRequest) String() string {
+func (x *StartOptionsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListRequest) ProtoMessage() {}
+func (*StartOptionsRequest) ProtoMessage() {}
 
-func (x *ListRequest) ProtoReflect() protoreflect.Message {
+func (x *StartOptionsRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1051,45 +1062,43 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
-func (*ListRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use StartOptionsRequest.ProtoReflect.Descriptor instead.
+func (*StartOptionsRequest) Descriptor() ([]byte, []int) {
 	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *ListRequest) GetProfile() string {
+func (x *StartOptionsRequest) GetProfile() string {
 	if x != nil {
 		return x.Profile
 	}
 	return ""
 }
 
-// A profile's batches and what starting one offers.
-type ListResponse struct {
+// The choices for starting a batch.
+type StartOptionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Batches, newest first.
-	Batches []*Batch `protobuf:"bytes,1,rep,name=batches,proto3" json:"batches,omitempty"`
 	// Toolset distributions a batch can sample from.
-	Distributions []*Distribution `protobuf:"bytes,2,rep,name=distributions,proto3" json:"distributions,omitempty"`
+	Distributions []*Distribution `protobuf:"bytes,1,rep,name=distributions,proto3" json:"distributions,omitempty"`
 	// Default batch options from settings.
-	Defaults      *Options `protobuf:"bytes,3,opt,name=defaults,proto3" json:"defaults,omitempty"`
+	Defaults      *Options `protobuf:"bytes,2,opt,name=defaults,proto3" json:"defaults,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListResponse) Reset() {
-	*x = ListResponse{}
+func (x *StartOptionsResponse) Reset() {
+	*x = StartOptionsResponse{}
 	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListResponse) String() string {
+func (x *StartOptionsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListResponse) ProtoMessage() {}
+func (*StartOptionsResponse) ProtoMessage() {}
 
-func (x *ListResponse) ProtoReflect() protoreflect.Message {
+func (x *StartOptionsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1101,26 +1110,19 @@ func (x *ListResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListResponse.ProtoReflect.Descriptor instead.
-func (*ListResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use StartOptionsResponse.ProtoReflect.Descriptor instead.
+func (*StartOptionsResponse) Descriptor() ([]byte, []int) {
 	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *ListResponse) GetBatches() []*Batch {
-	if x != nil {
-		return x.Batches
-	}
-	return nil
-}
-
-func (x *ListResponse) GetDistributions() []*Distribution {
+func (x *StartOptionsResponse) GetDistributions() []*Distribution {
 	if x != nil {
 		return x.Distributions
 	}
 	return nil
 }
 
-func (x *ListResponse) GetDefaults() *Options {
+func (x *StartOptionsResponse) GetDefaults() *Options {
 	if x != nil {
 		return x.Defaults
 	}
@@ -1128,30 +1130,30 @@ func (x *ListResponse) GetDefaults() *Options {
 }
 
 // Names one batch.
-type NameRequest struct {
+type GetRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile name; defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Batch name (Options.name).
+	// Batch name (Options.name), which is also its job ID.
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NameRequest) Reset() {
-	*x = NameRequest{}
+func (x *GetRequest) Reset() {
+	*x = GetRequest{}
 	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NameRequest) String() string {
+func (x *GetRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NameRequest) ProtoMessage() {}
+func (*GetRequest) ProtoMessage() {}
 
-func (x *NameRequest) ProtoReflect() protoreflect.Message {
+func (x *GetRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1163,86 +1165,21 @@ func (x *NameRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NameRequest.ProtoReflect.Descriptor instead.
-func (*NameRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetRequest.ProtoReflect.Descriptor instead.
+func (*GetRequest) Descriptor() ([]byte, []int) {
 	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *NameRequest) GetProfile() string {
+func (x *GetRequest) GetProfile() string {
 	if x != nil {
 		return x.Profile
 	}
 	return ""
 }
 
-func (x *NameRequest) GetName() string {
+func (x *GetRequest) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-// Names one batch to stop, continue or remove.
-type ChangeRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Batch name (Options.name).
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChangeRequest) Reset() {
-	*x = ChangeRequest{}
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChangeRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChangeRequest) ProtoMessage() {}
-
-func (x *ChangeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChangeRequest.ProtoReflect.Descriptor instead.
-func (*ChangeRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *ChangeRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *ChangeRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *ChangeRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
 	}
 	return ""
 }
@@ -1250,19 +1187,23 @@ func (x *ChangeRequest) GetRequestId() string {
 // One batch in detail.
 type GetResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The batch.
-	Batch *Batch `protobuf:"bytes,1,opt,name=batch,proto3" json:"batch,omitempty"`
+	// The batch's background job, the same one RunnerService lists.
+	Job *v1.Job `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
+	// The batch's options.
+	Options *Options `protobuf:"bytes,2,opt,name=options,proto3" json:"options,omitempty"`
 	// Statistics of its trajectories; unset until it has some.
-	Statistics *Statistics `protobuf:"bytes,2,opt,name=statistics,proto3" json:"statistics,omitempty"`
+	Statistics *Statistics `protobuf:"bytes,3,opt,name=statistics,proto3" json:"statistics,omitempty"`
 	// Trailing log lines in chronological order.
-	Log           []string `protobuf:"bytes,3,rep,name=log,proto3" json:"log,omitempty"`
+	Log []string `protobuf:"bytes,4,rep,name=log,proto3" json:"log,omitempty"`
+	// The batch in full, which is also the record in job.
+	Batch         *Batch `protobuf:"bytes,5,opt,name=batch,proto3" json:"batch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetResponse) Reset() {
 	*x = GetResponse{}
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[12]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1274,7 +1215,7 @@ func (x *GetResponse) String() string {
 func (*GetResponse) ProtoMessage() {}
 
 func (x *GetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[12]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1287,12 +1228,19 @@ func (x *GetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResponse.ProtoReflect.Descriptor instead.
 func (*GetResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{12}
+	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *GetResponse) GetBatch() *Batch {
+func (x *GetResponse) GetJob() *v1.Job {
 	if x != nil {
-		return x.Batch
+		return x.Job
+	}
+	return nil
+}
+
+func (x *GetResponse) GetOptions() *Options {
+	if x != nil {
+		return x.Options
 	}
 	return nil
 }
@@ -1311,12 +1259,19 @@ func (x *GetResponse) GetLog() []string {
 	return nil
 }
 
+func (x *GetResponse) GetBatch() *Batch {
+	if x != nil {
+		return x.Batch
+	}
+	return nil
+}
+
 // Asks for a page of a batch's rows.
 type RowsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile name; defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Batch name (Options.name).
+	// Batch name (Options.name), which is also its job ID.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional state filter; empty returns all rows.
 	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
@@ -1330,7 +1285,7 @@ type RowsRequest struct {
 
 func (x *RowsRequest) Reset() {
 	*x = RowsRequest{}
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[13]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1342,7 +1297,7 @@ func (x *RowsRequest) String() string {
 func (*RowsRequest) ProtoMessage() {}
 
 func (x *RowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[13]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1355,7 +1310,7 @@ func (x *RowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RowsRequest.ProtoReflect.Descriptor instead.
 func (*RowsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{13}
+	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RowsRequest) GetProfile() string {
@@ -1406,7 +1361,7 @@ type RowsResponse struct {
 
 func (x *RowsResponse) Reset() {
 	*x = RowsResponse{}
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[14]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1418,7 +1373,7 @@ func (x *RowsResponse) String() string {
 func (*RowsResponse) ProtoMessage() {}
 
 func (x *RowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[14]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1431,7 +1386,7 @@ func (x *RowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RowsResponse.ProtoReflect.Descriptor instead.
 func (*RowsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{14}
+	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RowsResponse) GetRows() []*Row {
@@ -1464,7 +1419,7 @@ type StartRequest struct {
 
 func (x *StartRequest) Reset() {
 	*x = StartRequest{}
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[15]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1476,7 +1431,7 @@ func (x *StartRequest) String() string {
 func (*StartRequest) ProtoMessage() {}
 
 func (x *StartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[15]
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1489,7 +1444,7 @@ func (x *StartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartRequest.ProtoReflect.Descriptor instead.
 func (*StartRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{15}
+	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *StartRequest) GetProfile() string {
@@ -1513,30 +1468,32 @@ func (x *StartRequest) GetRequestId() string {
 	return ""
 }
 
-// The batch a Start or Continue call started.
-type BatchResponse struct {
+// The batch a Start call started.
+type StartResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The batch as it stands after the call.
-	Batch         *Batch `protobuf:"bytes,1,opt,name=batch,proto3" json:"batch,omitempty"`
+	// The batch's background job after the call. RunnerService.FollowJob follows it.
+	Job *v1.Job `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
+	// The batch in full, which is also the record in job.
+	Batch         *Batch `protobuf:"bytes,2,opt,name=batch,proto3" json:"batch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BatchResponse) Reset() {
-	*x = BatchResponse{}
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[16]
+func (x *StartResponse) Reset() {
+	*x = StartResponse{}
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BatchResponse) String() string {
+func (x *StartResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BatchResponse) ProtoMessage() {}
+func (*StartResponse) ProtoMessage() {}
 
-func (x *BatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[16]
+func (x *StartResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1547,69 +1504,30 @@ func (x *BatchResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BatchResponse.ProtoReflect.Descriptor instead.
-func (*BatchResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{16}
+// Deprecated: Use StartResponse.ProtoReflect.Descriptor instead.
+func (*StartResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{15}
 }
 
-func (x *BatchResponse) GetBatch() *Batch {
+func (x *StartResponse) GetJob() *v1.Job {
+	if x != nil {
+		return x.Job
+	}
+	return nil
+}
+
+func (x *StartResponse) GetBatch() *Batch {
 	if x != nil {
 		return x.Batch
 	}
 	return nil
 }
 
-// Outcome of a Stop or Remove call.
-type ChangeResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Status summary message.
-	Message       string `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChangeResponse) Reset() {
-	*x = ChangeResponse{}
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChangeResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChangeResponse) ProtoMessage() {}
-
-func (x *ChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_batch_v1_batch_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChangeResponse.ProtoReflect.Descriptor instead.
-func (*ChangeResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *ChangeResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
 var File_icebath_plugins_batch_v1_batch_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_batch_v1_batch_proto_rawDesc = "" +
 	"\n" +
-	"$icebath/plugins/batch/v1/batch.proto\x12\x18icebath.plugins.batch.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\"\x8a\x05\n" +
+	"$icebath/plugins/batch/v1/batch.proto\x12\x18icebath.plugins.batch.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\x1a\x1eicebath/runner/v1/runner.proto\"\x8a\x05\n" +
 	"\aOptions\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\adataset\x18\x02 \x01(\tR\adataset\x12\x1d\n" +
@@ -1650,7 +1568,7 @@ const file_icebath_plugins_batch_v1_batch_proto_rawDesc = "" +
 	"cacheWrite\x12\x1c\n" +
 	"\treasoning\x18\x05 \x01(\x03R\treasoning\x12\x1b\n" +
 	"\tapi_calls\x18\x06 \x01(\x03R\bapiCalls\x12\x12\n" +
-	"\x04cost\x18\a \x01(\x01R\x04cost\"\x8e\x05\n" +
+	"\x04cost\x18\a \x01(\x01R\x04cost\"\xa4\x05\n" +
 	"\x05Batch\x12;\n" +
 	"\aoptions\x18\x01 \x01(\v2!.icebath.plugins.batch.v1.OptionsR\aoptions\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x124\n" +
@@ -1674,7 +1592,8 @@ const file_icebath_plugins_batch_v1_batch_proto_rawDesc = "" +
 	"compressed\x18\x12 \x01(\tR\n" +
 	"compressed\x12 \n" +
 	"\vcompression\x18\x13 \x01(\tR\vcompression\x12\x18\n" +
-	"\aactions\x18\x14 \x03(\tR\aactions\"\xb9\x03\n" +
+	"\aactions\x18\x14 \x03(\tR\aactions\x12\x14\n" +
+	"\x05model\x18\x15 \x01(\tR\x05model\"\xb9\x03\n" +
 	"\x03Row\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x05R\x05index\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12\x18\n" +
@@ -1715,27 +1634,24 @@ const file_icebath_plugins_batch_v1_batch_proto_rawDesc = "" +
 	"\x03own\x18\x04 \x01(\bR\x03own\">\n" +
 	"\x06Chance\x12\x1a\n" +
 	"\btoolsets\x18\x01 \x01(\tR\btoolsets\x12\x18\n" +
-	"\apercent\x18\x02 \x01(\x05R\apercent\"'\n" +
-	"\vListRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xd6\x01\n" +
-	"\fListResponse\x129\n" +
-	"\abatches\x18\x01 \x03(\v2\x1f.icebath.plugins.batch.v1.BatchR\abatches\x12L\n" +
-	"\rdistributions\x18\x02 \x03(\v2&.icebath.plugins.batch.v1.DistributionR\rdistributions\x12=\n" +
-	"\bdefaults\x18\x03 \x01(\v2!.icebath.plugins.batch.v1.OptionsR\bdefaults\";\n" +
-	"\vNameRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\\\n" +
-	"\rChangeRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\apercent\x18\x02 \x01(\x05R\apercent\"/\n" +
+	"\x13StartOptionsRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xa3\x01\n" +
+	"\x14StartOptionsResponse\x12L\n" +
+	"\rdistributions\x18\x01 \x03(\v2&.icebath.plugins.batch.v1.DistributionR\rdistributions\x12=\n" +
+	"\bdefaults\x18\x02 \x01(\v2!.icebath.plugins.batch.v1.OptionsR\bdefaults\":\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"\x9c\x01\n" +
-	"\vGetResponse\x125\n" +
-	"\x05batch\x18\x01 \x01(\v2\x1f.icebath.plugins.batch.v1.BatchR\x05batch\x12D\n" +
+	"GetRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x83\x02\n" +
+	"\vGetResponse\x12(\n" +
+	"\x03job\x18\x01 \x01(\v2\x16.icebath.runner.v1.JobR\x03job\x12;\n" +
+	"\aoptions\x18\x02 \x01(\v2!.icebath.plugins.batch.v1.OptionsR\aoptions\x12D\n" +
 	"\n" +
-	"statistics\x18\x02 \x01(\v2$.icebath.plugins.batch.v1.StatisticsR\n" +
+	"statistics\x18\x03 \x01(\v2$.icebath.plugins.batch.v1.StatisticsR\n" +
 	"statistics\x12\x10\n" +
-	"\x03log\x18\x03 \x03(\tR\x03log\"\x7f\n" +
+	"\x03log\x18\x04 \x03(\tR\x03log\x125\n" +
+	"\x05batch\x18\x05 \x01(\v2\x1f.icebath.plugins.batch.v1.BatchR\x05batch\"\x7f\n" +
 	"\vRowsRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -1749,20 +1665,15 @@ const file_icebath_plugins_batch_v1_batch_proto_rawDesc = "" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12;\n" +
 	"\aoptions\x18\x02 \x01(\v2!.icebath.plugins.batch.v1.OptionsR\aoptions\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"F\n" +
-	"\rBatchResponse\x125\n" +
-	"\x05batch\x18\x01 \x01(\v2\x1f.icebath.plugins.batch.v1.BatchR\x05batch\"*\n" +
-	"\x0eChangeResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage2\x93\x06\n" +
-	"\fBatchService\x12Z\n" +
-	"\x04List\x12%.icebath.plugins.batch.v1.ListRequest\x1a&.icebath.plugins.batch.v1.ListResponse\"\x03\x90\x02\x01\x12]\n" +
-	"\x05Watch\x12%.icebath.plugins.batch.v1.ListRequest\x1a&.icebath.plugins.batch.v1.ListResponse\"\x03\x90\x02\x010\x01\x12X\n" +
-	"\x03Get\x12%.icebath.plugins.batch.v1.NameRequest\x1a%.icebath.plugins.batch.v1.GetResponse\"\x03\x90\x02\x01\x12Z\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\"p\n" +
+	"\rStartResponse\x12(\n" +
+	"\x03job\x18\x01 \x01(\v2\x16.icebath.runner.v1.JobR\x03job\x125\n" +
+	"\x05batch\x18\x02 \x01(\v2\x1f.icebath.plugins.batch.v1.BatchR\x05batch2\x9a\x03\n" +
+	"\fBatchService\x12r\n" +
+	"\fStartOptions\x12-.icebath.plugins.batch.v1.StartOptionsRequest\x1a..icebath.plugins.batch.v1.StartOptionsResponse\"\x03\x90\x02\x01\x12W\n" +
+	"\x03Get\x12$.icebath.plugins.batch.v1.GetRequest\x1a%.icebath.plugins.batch.v1.GetResponse\"\x03\x90\x02\x01\x12Z\n" +
 	"\x04Rows\x12%.icebath.plugins.batch.v1.RowsRequest\x1a&.icebath.plugins.batch.v1.RowsResponse\"\x03\x90\x02\x01\x12a\n" +
-	"\x05Start\x12&.icebath.plugins.batch.v1.StartRequest\x1a'.icebath.plugins.batch.v1.BatchResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12b\n" +
-	"\x04Stop\x12'.icebath.plugins.batch.v1.ChangeRequest\x1a(.icebath.plugins.batch.v1.ChangeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12e\n" +
-	"\bContinue\x12'.icebath.plugins.batch.v1.ChangeRequest\x1a'.icebath.plugins.batch.v1.BatchResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12d\n" +
-	"\x06Remove\x12'.icebath.plugins.batch.v1.ChangeRequest\x1a(.icebath.plugins.batch.v1.ChangeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xf8\x01\n" +
+	"\x05Start\x12&.icebath.plugins.batch.v1.StartRequest\x1a'.icebath.plugins.batch.v1.StartResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xf8\x01\n" +
 	"\x1ccom.icebath.plugins.batch.v1B\n" +
 	"BatchProtoP\x01ZIgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1;batchv1\xa2\x02\x03IPB\xaa\x02\x18Icebath.Plugins.Batch.V1\xca\x02\x18Icebath\\Plugins\\Batch\\V1\xe2\x02$Icebath\\Plugins\\Batch\\V1\\GPBMetadata\xea\x02\x1bIcebath::Plugins::Batch::V1b\x06proto3"
 
@@ -1778,7 +1689,7 @@ func file_icebath_plugins_batch_v1_batch_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_batch_v1_batch_proto_rawDescData
 }
 
-var file_icebath_plugins_batch_v1_batch_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_icebath_plugins_batch_v1_batch_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_icebath_plugins_batch_v1_batch_proto_goTypes = []any{
 	(*Options)(nil),               // 0: icebath.plugins.batch.v1.Options
 	(*Usage)(nil),                 // 1: icebath.plugins.batch.v1.Usage
@@ -1788,58 +1699,51 @@ var file_icebath_plugins_batch_v1_batch_proto_goTypes = []any{
 	(*Statistics)(nil),            // 5: icebath.plugins.batch.v1.Statistics
 	(*Distribution)(nil),          // 6: icebath.plugins.batch.v1.Distribution
 	(*Chance)(nil),                // 7: icebath.plugins.batch.v1.Chance
-	(*ListRequest)(nil),           // 8: icebath.plugins.batch.v1.ListRequest
-	(*ListResponse)(nil),          // 9: icebath.plugins.batch.v1.ListResponse
-	(*NameRequest)(nil),           // 10: icebath.plugins.batch.v1.NameRequest
-	(*ChangeRequest)(nil),         // 11: icebath.plugins.batch.v1.ChangeRequest
-	(*GetResponse)(nil),           // 12: icebath.plugins.batch.v1.GetResponse
-	(*RowsRequest)(nil),           // 13: icebath.plugins.batch.v1.RowsRequest
-	(*RowsResponse)(nil),          // 14: icebath.plugins.batch.v1.RowsResponse
-	(*StartRequest)(nil),          // 15: icebath.plugins.batch.v1.StartRequest
-	(*BatchResponse)(nil),         // 16: icebath.plugins.batch.v1.BatchResponse
-	(*ChangeResponse)(nil),        // 17: icebath.plugins.batch.v1.ChangeResponse
-	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
+	(*StartOptionsRequest)(nil),   // 8: icebath.plugins.batch.v1.StartOptionsRequest
+	(*StartOptionsResponse)(nil),  // 9: icebath.plugins.batch.v1.StartOptionsResponse
+	(*GetRequest)(nil),            // 10: icebath.plugins.batch.v1.GetRequest
+	(*GetResponse)(nil),           // 11: icebath.plugins.batch.v1.GetResponse
+	(*RowsRequest)(nil),           // 12: icebath.plugins.batch.v1.RowsRequest
+	(*RowsResponse)(nil),          // 13: icebath.plugins.batch.v1.RowsResponse
+	(*StartRequest)(nil),          // 14: icebath.plugins.batch.v1.StartRequest
+	(*StartResponse)(nil),         // 15: icebath.plugins.batch.v1.StartResponse
+	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
+	(*v1.Job)(nil),                // 17: icebath.runner.v1.Job
 }
 var file_icebath_plugins_batch_v1_batch_proto_depIdxs = []int32{
 	0,  // 0: icebath.plugins.batch.v1.Batch.options:type_name -> icebath.plugins.batch.v1.Options
-	18, // 1: icebath.plugins.batch.v1.Batch.started:type_name -> google.protobuf.Timestamp
-	18, // 2: icebath.plugins.batch.v1.Batch.ended:type_name -> google.protobuf.Timestamp
+	16, // 1: icebath.plugins.batch.v1.Batch.started:type_name -> google.protobuf.Timestamp
+	16, // 2: icebath.plugins.batch.v1.Batch.ended:type_name -> google.protobuf.Timestamp
 	1,  // 3: icebath.plugins.batch.v1.Batch.usage:type_name -> icebath.plugins.batch.v1.Usage
-	18, // 4: icebath.plugins.batch.v1.Row.started:type_name -> google.protobuf.Timestamp
-	18, // 5: icebath.plugins.batch.v1.Row.ended:type_name -> google.protobuf.Timestamp
+	16, // 4: icebath.plugins.batch.v1.Row.started:type_name -> google.protobuf.Timestamp
+	16, // 5: icebath.plugins.batch.v1.Row.ended:type_name -> google.protobuf.Timestamp
 	1,  // 6: icebath.plugins.batch.v1.Row.usage:type_name -> icebath.plugins.batch.v1.Usage
 	4,  // 7: icebath.plugins.batch.v1.Statistics.tools:type_name -> icebath.plugins.batch.v1.ToolStat
 	1,  // 8: icebath.plugins.batch.v1.Statistics.usage:type_name -> icebath.plugins.batch.v1.Usage
 	7,  // 9: icebath.plugins.batch.v1.Distribution.chances:type_name -> icebath.plugins.batch.v1.Chance
-	2,  // 10: icebath.plugins.batch.v1.ListResponse.batches:type_name -> icebath.plugins.batch.v1.Batch
-	6,  // 11: icebath.plugins.batch.v1.ListResponse.distributions:type_name -> icebath.plugins.batch.v1.Distribution
-	0,  // 12: icebath.plugins.batch.v1.ListResponse.defaults:type_name -> icebath.plugins.batch.v1.Options
-	2,  // 13: icebath.plugins.batch.v1.GetResponse.batch:type_name -> icebath.plugins.batch.v1.Batch
+	6,  // 10: icebath.plugins.batch.v1.StartOptionsResponse.distributions:type_name -> icebath.plugins.batch.v1.Distribution
+	0,  // 11: icebath.plugins.batch.v1.StartOptionsResponse.defaults:type_name -> icebath.plugins.batch.v1.Options
+	17, // 12: icebath.plugins.batch.v1.GetResponse.job:type_name -> icebath.runner.v1.Job
+	0,  // 13: icebath.plugins.batch.v1.GetResponse.options:type_name -> icebath.plugins.batch.v1.Options
 	5,  // 14: icebath.plugins.batch.v1.GetResponse.statistics:type_name -> icebath.plugins.batch.v1.Statistics
-	3,  // 15: icebath.plugins.batch.v1.RowsResponse.rows:type_name -> icebath.plugins.batch.v1.Row
-	0,  // 16: icebath.plugins.batch.v1.StartRequest.options:type_name -> icebath.plugins.batch.v1.Options
-	2,  // 17: icebath.plugins.batch.v1.BatchResponse.batch:type_name -> icebath.plugins.batch.v1.Batch
-	8,  // 18: icebath.plugins.batch.v1.BatchService.List:input_type -> icebath.plugins.batch.v1.ListRequest
-	8,  // 19: icebath.plugins.batch.v1.BatchService.Watch:input_type -> icebath.plugins.batch.v1.ListRequest
-	10, // 20: icebath.plugins.batch.v1.BatchService.Get:input_type -> icebath.plugins.batch.v1.NameRequest
-	13, // 21: icebath.plugins.batch.v1.BatchService.Rows:input_type -> icebath.plugins.batch.v1.RowsRequest
-	15, // 22: icebath.plugins.batch.v1.BatchService.Start:input_type -> icebath.plugins.batch.v1.StartRequest
-	11, // 23: icebath.plugins.batch.v1.BatchService.Stop:input_type -> icebath.plugins.batch.v1.ChangeRequest
-	11, // 24: icebath.plugins.batch.v1.BatchService.Continue:input_type -> icebath.plugins.batch.v1.ChangeRequest
-	11, // 25: icebath.plugins.batch.v1.BatchService.Remove:input_type -> icebath.plugins.batch.v1.ChangeRequest
-	9,  // 26: icebath.plugins.batch.v1.BatchService.List:output_type -> icebath.plugins.batch.v1.ListResponse
-	9,  // 27: icebath.plugins.batch.v1.BatchService.Watch:output_type -> icebath.plugins.batch.v1.ListResponse
-	12, // 28: icebath.plugins.batch.v1.BatchService.Get:output_type -> icebath.plugins.batch.v1.GetResponse
-	14, // 29: icebath.plugins.batch.v1.BatchService.Rows:output_type -> icebath.plugins.batch.v1.RowsResponse
-	16, // 30: icebath.plugins.batch.v1.BatchService.Start:output_type -> icebath.plugins.batch.v1.BatchResponse
-	17, // 31: icebath.plugins.batch.v1.BatchService.Stop:output_type -> icebath.plugins.batch.v1.ChangeResponse
-	16, // 32: icebath.plugins.batch.v1.BatchService.Continue:output_type -> icebath.plugins.batch.v1.BatchResponse
-	17, // 33: icebath.plugins.batch.v1.BatchService.Remove:output_type -> icebath.plugins.batch.v1.ChangeResponse
-	26, // [26:34] is the sub-list for method output_type
-	18, // [18:26] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	2,  // 15: icebath.plugins.batch.v1.GetResponse.batch:type_name -> icebath.plugins.batch.v1.Batch
+	3,  // 16: icebath.plugins.batch.v1.RowsResponse.rows:type_name -> icebath.plugins.batch.v1.Row
+	0,  // 17: icebath.plugins.batch.v1.StartRequest.options:type_name -> icebath.plugins.batch.v1.Options
+	17, // 18: icebath.plugins.batch.v1.StartResponse.job:type_name -> icebath.runner.v1.Job
+	2,  // 19: icebath.plugins.batch.v1.StartResponse.batch:type_name -> icebath.plugins.batch.v1.Batch
+	8,  // 20: icebath.plugins.batch.v1.BatchService.StartOptions:input_type -> icebath.plugins.batch.v1.StartOptionsRequest
+	10, // 21: icebath.plugins.batch.v1.BatchService.Get:input_type -> icebath.plugins.batch.v1.GetRequest
+	12, // 22: icebath.plugins.batch.v1.BatchService.Rows:input_type -> icebath.plugins.batch.v1.RowsRequest
+	14, // 23: icebath.plugins.batch.v1.BatchService.Start:input_type -> icebath.plugins.batch.v1.StartRequest
+	9,  // 24: icebath.plugins.batch.v1.BatchService.StartOptions:output_type -> icebath.plugins.batch.v1.StartOptionsResponse
+	11, // 25: icebath.plugins.batch.v1.BatchService.Get:output_type -> icebath.plugins.batch.v1.GetResponse
+	13, // 26: icebath.plugins.batch.v1.BatchService.Rows:output_type -> icebath.plugins.batch.v1.RowsResponse
+	15, // 27: icebath.plugins.batch.v1.BatchService.Start:output_type -> icebath.plugins.batch.v1.StartResponse
+	24, // [24:28] is the sub-list for method output_type
+	20, // [20:24] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_batch_v1_batch_proto_init() }
@@ -1854,7 +1758,7 @@ func file_icebath_plugins_batch_v1_batch_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_batch_v1_batch_proto_rawDesc), len(file_icebath_plugins_batch_v1_batch_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

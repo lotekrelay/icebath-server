@@ -41,7 +41,7 @@ func (h *Packages) UseExtra(ctx context.Context, cfg *config.Config, name string
 		return "", err
 	}
 	if python, found := h.ExtraPython(e.Name); found && (standing == Current || standing == Outdated) {
-		h.uses(cfg, e.Name)
+		h.Use(cfg, e.Name)
 		return python, nil
 	}
 	if !h.LazyAllowed(cfg) {
@@ -54,7 +54,7 @@ func (h *Packages) UseExtra(ctx context.Context, cfg *config.Config, name string
 	if err != nil {
 		return "", err
 	}
-	h.uses(cfg, e.Name)
+	h.Use(cfg, e.Name)
 	return python, nil
 }
 

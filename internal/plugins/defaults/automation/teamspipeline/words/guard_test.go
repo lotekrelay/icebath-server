@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"connectrpc.com/connect/v2"
+
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	pipelineconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/config"
 	"github.com/lotekrelay/icebath/v2/internal/server"
@@ -14,8 +16,8 @@ import (
 )
 
 // TestTurningSummariesOnIsKeptToTheUser verifies that /teams-pipeline on, which sends every Teams transcript to the summary model, is
-// refused to a guarded sender and to a client run through TeamsPipelineService.Command without CanLower, leaving summaries off, while
-// turning them off stays open.
+// refused to a guarded sender and to a client without CanLower, with the refusal's own code, leaving summaries off, while turning them off
+// stays open.
 func TestTurningSummariesOnIsKeptToTheUser(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -32,7 +34,8 @@ func TestTurningSummariesOnIsKeptToTheUser(t *testing.T) {
 		t.Fatal("a refused /teams-pipeline on turned summaries on")
 	}
 	servertest.Ticketed(t, cfg)("default", server.PurposeNativeHTTP, server.ScopeProfile, func(ctx context.Context) {
-		if said, err := Run(ctx, nil, cfg, "on", "tui"); err == nil || !strings.Contains(err.Error(), "does not allow") {
+		if said, err := Run(ctx, nil, cfg, "on", "tui"); connect.CodeOf(err) != connect.CodePermissionDenied ||
+			!strings.HasPrefix(err.Error(), "permission_denied: This connection's ticket ") || !strings.Contains(err.Error(), "does not allow") {
 			t.Errorf("/teams-pipeline on through a ticket without CanLower = %q, %v, want it refused", said, err)
 		}
 	})

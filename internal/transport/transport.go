@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"net/http"
 	"sync"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
@@ -138,6 +139,59 @@ func (r *Registry) Shedder(key string, carrier []byte) Shedder {
 	return nil
 }
 
+// Compactor is implemented by registrants for API formats that let the provider summarize a session as part of a normal request.
+type Compactor interface {
+	// Compacts returns the request fields that turn provider compaction on for route, or nil when settings, facts or the provider rule it out.
+	// Trigger is the token count at which icebath summarizes and window is the model's context window, each 0 when unknown.
+	Compacts(settings *config.Config, route provider.Route, facts provider.Facts, trigger, window int) map[string]any
+	// Refused reports whether err says that the provider refused those fields, and returns the request field to stop sending.
+	Refused(err error) (field string, refused bool)
+}
+
+// compactor returns the Compactor serving route's API mode, or nil if that API format does not support compaction.
+func (r *Registry) compactor(route provider.Route) Compactor {
+	if r == nil {
+		return nil
+	}
+	found, _ := r.serving(wired(route, r.addressed(route)...).Mode).(Compactor)
+	return found
+}
+
+// Compacts returns the request fields that turn provider compaction on for route, or nil when the provider does not compact it.
+func (r *Registry) Compacts(settings *config.Config, route provider.Route, facts provider.Facts, trigger, window int) map[string]any {
+	found := r.compactor(route)
+	if found == nil {
+		return nil
+	}
+	return found.Compacts(settings, route, facts, trigger, window)
+}
+
+// RefusedCompaction reports whether err says that route's provider refused the compaction fields, and returns the request field to stop
+// sending.
+func (r *Registry) RefusedCompaction(route provider.Route, err error) (field string, refused bool) {
+	found := r.compactor(route)
+	if found == nil {
+		return "", false
+	}
+	return found.Refused(err)
+}
+
+// Prober is implemented by registrants for API formats that proxies and cloud routes often serve without a model list. A check on one
+// of these routes sends the smallest request instead.
+type Prober interface {
+	// Probe returns the address and body of the smallest request to route.Model on route and adds the headers the format requires to
+	// header, which holds the credential and the headers that go out with every request.
+	Probe(route provider.Route, spec provider.Spec, header http.Header) (address string, body []byte)
+	// Accepted reports whether an answer to the probe proves that the request reached the API with a working key.
+	Accepted(status int, answer []byte) bool
+}
+
+// Prober returns the Prober serving mode, or nil if that API format does not support probing.
+func (r *Registry) Prober(mode provider.APIMode) Prober {
+	found, _ := r.serving(mode).(Prober)
+	return found
+}
+
 func (r *Registry) Client(route provider.Route) (provider.Client, error) {
 	client, err := r.wrapped(route)
 	if err != nil {
@@ -259,7 +313,7 @@ func (r *Registry) make(route provider.Route) (provider.Client, error) {
 	if root != nil || route.Token != nil {
 		made = &exchanged{root: root, factory: factory, client: made}
 	}
-	var client provider.Client = &looping{client: &recorded{client: &scrubbed{client: &shaped{client: made}}}}
+	var client provider.Client = &looping{client: &recorded{client: &scrubbed{client: &shaped{client: made}}, format: r.Described(route.Mode)}}
 	if r.host == nil {
 		return client, nil
 	}

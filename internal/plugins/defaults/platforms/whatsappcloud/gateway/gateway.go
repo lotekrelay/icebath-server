@@ -116,6 +116,7 @@ func Register(registry *gateway.Registry) {
 		Requires: []string{cloudconfig.AccessToken, cloudconfig.PhoneNumberID},
 		Connect:  connect,
 	})
+	registry.Register(gateway.Preparation{App: cloudconfig.Name, Options: materialOptions, Build: material})
 }
 
 // number manages a profile's WhatsApp Business Cloud API connection.
@@ -345,18 +346,32 @@ func (n *number) Describe(_ context.Context, id string) (gateway.Chat, error) {
 
 // Menu registers slash commands with WhatsApp conversational automation within platform limits.
 func (n *number) Menu(ctx context.Context, commands []gateway.Command) error {
-	listed := []map[string]any{}
+	listed, _ := offered(commands)
+	return n.call(ctx, http.MethodPost, "/"+n.id+"/conversational_automation", map[string]any{"commands": listed}, nil)
+}
+
+// listing is one entry in WhatsApp's command list.
+type listing struct {
+	Name  string `json:"command_name"`
+	About string `json:"command_description"`
+}
+
+// offered returns the command list WhatsApp takes for commands, and the names of those that do not fit in it.
+func offered(commands []gateway.Command) (listed []listing, left []string) {
+	listed = []listing{}
 	for _, command := range commands {
 		name := strings.TrimPrefix(strings.TrimSpace(command.Name), "/")
-		if name == "" || len([]rune(name)) > commandName || strings.ContainsFunc(name, unicode.IsSpace) {
+		if name == "" {
 			continue
 		}
-		about := strs.Fit(strs.Line(strs.Filled(command.Help, command.Usage, "/"+name)), commandAbout, "...")
-		if listed = append(listed, map[string]any{"command_name": name, "command_description": about}); len(listed) == mostCommands {
-			break
+		if len(listed) == mostCommands || len([]rune(name)) > commandName || strings.ContainsFunc(name, unicode.IsSpace) {
+			left = append(left, name)
+			continue
 		}
+		listed = append(listed, listing{Name: name,
+			About: strs.Fit(strs.Line(strs.Filled(command.Help, command.Usage, "/"+name)), commandAbout, "...")})
 	}
-	return n.call(ctx, http.MethodPost, "/"+n.id+"/conversational_automation", map[string]any{"commands": listed}, nil)
+	return listed, left
 }
 
 // recipient normalizes a formatted phone number to bare digits, leaving non-numeric IDs unchanged.

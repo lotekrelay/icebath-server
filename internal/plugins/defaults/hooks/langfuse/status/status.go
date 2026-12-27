@@ -3,7 +3,6 @@ package status
 import (
 	"context"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -40,7 +39,6 @@ func (r report) Sections(ctx context.Context, ask status.Ask) []status.Section {
 	if ask.Depth == status.Brief {
 		return []status.Section{{Name: status.Extensions, Rows: []status.Row{row}}}
 	}
-	share := strconv.FormatFloat(standing.Sample*100, 'f', -1, 64) + "%"
 	secret := status.Row{Label: "Secret key", Secret: standing.Secret}
 	if standing.Secret == "" {
 		secret.Mark = status.Off
@@ -49,16 +47,9 @@ func (r report) Sections(ctx context.Context, ask status.Ask) []status.Section {
 		status.Row{Label: "Address", Value: standing.Shown},
 		status.Row{Label: "Public key", Value: strings.TrimSpace(standing.Public)},
 		secret,
-		status.Row{Label: "Content", Value: strs.Full(traces.Carried(standing.Capture))},
-		status.Row{Label: "Sample rate", Value: share},
-		status.Row{Label: "Include user IDs", Value: yes(standing.EndUser)},
-		status.Row{Label: "Images", Value: yes(standing.Media)},
 	)
-	if standing.Environment != "" {
-		row.Rows = append(row.Rows, status.Row{Label: "Environment", Value: standing.Environment})
-	}
-	if standing.Release != "" {
-		row.Rows = append(row.Rows, status.Row{Label: "Release", Value: standing.Release})
+	for _, fact := range traces.Facts(standing.Target) {
+		row.Rows = append(row.Rows, status.Row{Label: fact.Name, Value: fact.Value})
 	}
 	for _, problem := range standing.Problems {
 		row.Notes = append(row.Notes, problem)
@@ -96,12 +87,4 @@ func (r report) Sections(ctx context.Context, ask status.Ask) []status.Section {
 		row.Rows = append(row.Rows, reach)
 	}
 	return []status.Section{{Name: status.Extensions, Rows: []status.Row{row}}}
-}
-
-// yes formats a boolean as Yes or No.
-func yes(on bool) string {
-	if on {
-		return "Yes"
-	}
-	return "No"
 }

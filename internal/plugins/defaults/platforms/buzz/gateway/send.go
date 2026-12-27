@@ -77,8 +77,15 @@ func (a *account) Thread(_ context.Context, chat gateway.Chat, under, _ string) 
 	return chat, nil
 }
 
-// members returns cached or queried member public keys for channel id, excluding this account.
+// members returns the member public keys roster knows for channel id, whether or not Buzz could be asked for all of them.
 func (a *account) members(ctx context.Context, id string) []string {
+	keys, _ := a.roster(ctx, id)
+	return keys
+}
+
+// roster returns cached or queried member public keys for channel id, excluding this account. When Buzz refuses to list both the members
+// and the messages, the error comes with the public keys for the people who wrote there.
+func (a *account) roster(ctx context.Context, id string) ([]string, error) {
 	a.mu.Lock()
 	self, held := a.self, a.rosters[id]
 	var keys []string
@@ -88,9 +95,14 @@ func (a *account) members(ctx context.Context, id string) []string {
 		}
 	}
 	a.mu.Unlock()
+	var unasked error
 	if time.Since(held.at) >= rosterFor {
 		held = roster{at: time.Now()}
-		if result, err := a.run(ctx, []string{"channels", "members", "--channel", id}, nil); err == nil && result.code == 0 {
+		result, err := a.run(ctx, []string{"channels", "members", "--channel", id}, nil)
+		if err == nil && result.code != 0 {
+			err = failure(result, "")
+		}
+		if unasked = err; err == nil {
 			var rows []any
 			if jsonDecoder([]byte(result.out)).Decode(&rows) == nil {
 				for _, row := range rows {
@@ -103,6 +115,7 @@ func (a *account) members(ctx context.Context, id string) []string {
 		}
 		if len(held.keys) == 0 {
 			if events, err := a.listed(ctx, "messages", "get", "--channel", id, "--limit", strconv.Itoa(fetchLimit)); err == nil {
+				unasked = nil
 				for _, event := range events {
 					held.keys = append(append(held.keys, strings.ToLower(text(event["pubkey"]))), mentions(event)...)
 				}
@@ -116,7 +129,7 @@ func (a *account) members(ctx context.Context, id string) []string {
 	}
 	keys = append(keys, held.keys...)
 	slices.Sort(keys)
-	return slices.DeleteFunc(slices.Compact(keys), func(key string) bool { return key == "" || key == self })
+	return slices.DeleteFunc(slices.Compact(keys), func(key string) bool { return key == "" || key == self }), unasked
 }
 
 // called resolves @displayName mentions in content to unique channel member public keys, matching longest names first.

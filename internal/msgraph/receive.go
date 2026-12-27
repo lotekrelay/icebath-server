@@ -390,7 +390,7 @@ func (g *Graph) lifecycle(parent context.Context, cfg *config.Config, news []gra
 	if !removed {
 		return
 	}
-	if _, err := g.Keep(ctx, cfg, false); err != nil {
+	if _, err := g.Keep(ctx, cfg, "", false); err != nil {
 		log.Warn().Err(err).Str("profile", cfg.Profile()).Msg("Failed to recreate removed Graph subscription; scheduling retry")
 		g.Wake()
 	}

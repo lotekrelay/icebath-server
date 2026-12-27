@@ -3,11 +3,14 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"strings"
 	"sync"
 
 	"connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
@@ -22,6 +25,8 @@ import (
 type service struct {
 	verbs  *Verbs
 	config *config.Config
+	// How the Install requests that carried a request ID ended
+	installed server.Receipts[*packagesv1.Done]
 }
 
 // Register adds PackageService to host.
@@ -45,6 +50,13 @@ func (s *service) Guards() map[string]string {
 		packagesv1connect.PackageServicePinProcedure:         server.CanLower,
 		packagesv1connect.PackageServiceCleanProcedure:       server.CanLower,
 		packagesv1connect.PackageServiceEnvironmentProcedure: server.CanLower,
+	}
+}
+
+// Demands lists Verify, whose handler holds repairing the shared uv cache to CanLower.
+func (s *service) Demands() map[string]string {
+	return map[string]string{
+		packagesv1connect.PackageServiceVerifyProcedure: server.CanLower,
 	}
 }
 
@@ -89,6 +101,13 @@ func (r *stream) emit(event *packagesv1.Event) {
 	if r.err == nil {
 		r.err = r.send(event)
 	}
+}
+
+// lost returns why sending stopped, or nil while the stream takes events.
+func (r *stream) lost() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.err
 }
 
 // Line sends one log line.
@@ -141,8 +160,8 @@ func stepOf(step packages.Step) *packagesv1.Step {
 	return &packagesv1.Step{Name: step.Name, Ok: step.OK, Detail: step.Detail, Log: step.Log, At: timestamppb.New(step.At)}
 }
 
-// finish sends the final Done event, translating known errors into user-facing messages.
-func (s *service) finish(r *stream, ok bool, err error) error {
+// done says how the job of r ended, translating known errors into user-facing messages.
+func (s *service) done(r *stream, ok bool, err error) *packagesv1.Done {
 	done := &packagesv1.Done{Ok: ok, Result: r.result}
 	if err != nil {
 		message, known := s.verbs.packages.Failed(err)
@@ -152,20 +171,28 @@ func (s *service) finish(r *stream, ok bool, err error) error {
 		done.Ok, done.Error = false, message
 	}
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	done.Failed = r.failed
-	failed := r.err
-	r.mu.Unlock()
-	if failed != nil {
+	return done
+}
+
+// finish sends the final Done event.
+func (s *service) finish(r *stream, ok bool, err error) error {
+	done := s.done(r, ok, err)
+	if failed := r.lost(); failed != nil {
 		return failed
 	}
 	return r.send(&packagesv1.Event{Kind: &packagesv1.Event_Done{Done: done}})
 }
 
-// run executes a streaming job with the requested profile config.
-func (s *service) run(ctx context.Context, profile string, send func(*packagesv1.Event) error,
+// run executes a streaming job on names, or on no program in particular when there are none, with the requested profile config.
+func (s *service) run(ctx context.Context, profile string, names []string, send func(*packagesv1.Event) error,
 	job func(cfg *config.Config, r *stream) (bool, error)) error {
 	cfg, err := server.Profile(ctx, s.config, profile)
 	if err != nil {
+		return err
+	}
+	if err := s.verbs.packages.Allowed(ctx, cfg, names); err != nil {
 		return err
 	}
 	r := &stream{send: send}
@@ -225,12 +252,48 @@ func (s *service) refusal(err error) error {
 	return err
 }
 
-// Install installs programs for the profile.
+// lasting returns ctx without its cancellation when the request has a request ID. The install then finishes even after its caller went
+// away, and a repeated request reads how the install ended.
+func lasting(ctx context.Context, id string) context.Context {
+	if id == "" {
+		return ctx
+	}
+	return context.WithoutCancel(ctx)
+}
+
+// asked returns the scope the request ID of request is kept under: the profile and everything the request asks for, so the same ID
+// sent with other programs, another target or another profile is a request of its own.
+func asked(profile string, request proto.Message) string {
+	// A request a handler was given decoded from the wire marshals again without fail.
+	data, _ := proto.MarshalOptions{Deterministic: true}.Marshal(request)
+	sum := sha256.Sum256(data)
+	return profile + "\x00" + hex.EncodeToString(sum[:])
+}
+
+// Install installs programs for the profile. A request sent again with the request ID of an earlier one that asked for the same waits
+// for that one and gets its final event alone.
 func (s *service) Install(ctx context.Context, request *packagesv1.InstallRequest, out packagesv1connect.PackageServiceInstallServerStream) error {
-	return s.run(ctx, request.GetProfile(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
-		return s.verbs.packages.Install(ctx, cfg, packages.InstallArgs{Names: request.GetNames(), Without: request.GetWithout(),
-			Target: request.GetTarget(), Trust: request.GetTrust()}, r)
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return err
+	}
+	if err := s.verbs.packages.Allowed(ctx, cfg, request.GetNames()); err != nil {
+		return err
+	}
+	id := request.GetRequestId()
+	r := &stream{send: out.Send}
+	done, err := s.installed.Once(ctx, asked(cfg.Profile(), request), id, func() (*packagesv1.Done, error) {
+		ok, err := s.verbs.packages.Install(lasting(ctx, id), cfg, packages.InstallArgs{Names: request.GetNames(), Without: request.GetWithout(),
+			Target: request.GetTarget(), Trust: request.GetTrust(), Again: request.GetAgain()}, r)
+		return s.done(r, ok, err), nil
 	})
+	if err != nil {
+		return err
+	}
+	if failed := r.lost(); failed != nil {
+		return failed
+	}
+	return out.Send(&packagesv1.Event{Kind: &packagesv1.Event_Done{Done: done}})
 }
 
 // Remove removes programs from the profile.
@@ -238,14 +301,14 @@ func (s *service) Remove(ctx context.Context, request *packagesv1.RemoveRequest,
 	if len(request.GetNames()) == 0 {
 		return connect.NewError(connect.CodeInvalidArgument, "Name the programs to remove.")
 	}
-	return s.run(ctx, request.GetProfile(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
+	return s.run(ctx, request.GetProfile(), request.GetNames(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
 		return s.verbs.packages.Remove(ctx, cfg, request.GetNames(), r)
 	})
 }
 
 // Check checks programs and reinstalls the broken ones.
 func (s *service) Check(ctx context.Context, request *packagesv1.CheckRequest, out packagesv1connect.PackageServiceCheckServerStream) error {
-	return s.run(ctx, request.GetProfile(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
+	return s.run(ctx, request.GetProfile(), request.GetNames(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
 		return s.verbs.packages.Check(ctx, cfg, request.GetNames(), r)
 	})
 }
@@ -260,7 +323,7 @@ func (s *service) Updates(ctx context.Context, request *packagesv1.UpdatesReques
 	if err != nil {
 		return nil, s.refusal(err)
 	}
-	out := &packagesv1.UpdatesResponse{Sets: plan.Sets, Environments: plan.Environments, Node: plan.Node, Held: plan.Held}
+	out := &packagesv1.UpdatesResponse{Sets: plan.Sets, Environments: plan.Environments, Held: plan.Held}
 	for _, newer := range plan.Packages {
 		out.Programs = append(out.Programs, &packagesv1.Newer{Name: newer.Name, Pinned: newer.Pinned, Newest: newer.Newest, Rebuilt: newer.Rebuilt,
 			Failure: newer.Failure})
@@ -273,7 +336,7 @@ func (s *service) Update(ctx context.Context, request *packagesv1.UpdateRequest,
 	if err := Wide(ctx); err != nil {
 		return err
 	}
-	return s.run(ctx, request.GetProfile(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
+	return s.run(ctx, request.GetProfile(), request.GetNames(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
 		return s.verbs.packages.Update(ctx, cfg, request.GetNames(), r)
 	})
 }
@@ -286,7 +349,7 @@ func (s *service) Pin(ctx context.Context, request *packagesv1.PinRequest, out p
 	if err := Wide(ctx); err != nil {
 		return err
 	}
-	return s.run(ctx, request.GetProfile(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
+	return s.run(ctx, request.GetProfile(), []string{request.GetName()}, out.Send, func(cfg *config.Config, r *stream) (bool, error) {
 		return s.verbs.packages.Pin(ctx, cfg, request.GetName(), request.GetVersion(), r)
 	})
 }
@@ -296,7 +359,7 @@ func (s *service) Clean(ctx context.Context, request *packagesv1.CleanRequest, o
 	if err := Wide(ctx); err != nil {
 		return err
 	}
-	return s.run(ctx, request.GetProfile(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
+	return s.run(ctx, request.GetProfile(), nil, out.Send, func(cfg *config.Config, r *stream) (bool, error) {
 		return s.verbs.packages.Clean(ctx, cfg, r)
 	})
 }
@@ -404,7 +467,7 @@ func (s *service) Environment(ctx context.Context, request *packagesv1.Environme
 	if err := Environmental(options); err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, err.Error())
 	}
-	return s.run(ctx, request.GetProfile(), out.Send, func(cfg *config.Config, r *stream) (bool, error) {
+	return s.run(ctx, request.GetProfile(), nil, out.Send, func(cfg *config.Config, r *stream) (bool, error) {
 		options.Report = r
 		python, err := s.verbs.packages.Environment(ctx, cfg, options)
 		if err != nil {
@@ -440,8 +503,8 @@ var founds = sync.OnceValue(func() map[packages.Found]packagesv1.Found {
 
 // Resolve reports where a command resolves for the profile and every place checked.
 func (s *service) Resolve(ctx context.Context, request *packagesv1.ResolveRequest) (*packagesv1.ResolveResponse, error) {
-	if strings.TrimSpace(request.GetCommand()) == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "Give a command to resolve.")
+	if strings.TrimSpace(request.GetCommand()) == "" && strings.TrimSpace(request.GetProgram()) == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "Give a command or a program to resolve.")
 	}
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {

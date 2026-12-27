@@ -246,7 +246,7 @@ const (
 const (
 	ReasoningCode    = "code"       // Code block.
 	ReasoningQuote   = "blockquote" // Blockquote.
-	ReasoningSubtext = "subtext"    // Small subtext (e.g., Discord -# prefix).
+	ReasoningSubtext = "subtext"    // Small type, for apps that show it.
 )
 
 // Live status line modes.

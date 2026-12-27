@@ -44,8 +44,6 @@ const (
 	UpdateServiceWatchProcedure = "/icebath.update.v1.UpdateService/Watch"
 	// UpdateServiceSettleProcedure is the procedure name of the UpdateService's Settle RPC.
 	UpdateServiceSettleProcedure = "/icebath.update.v1.UpdateService/Settle"
-	// UpdateServiceCommandProcedure is the procedure name of the UpdateService's Command RPC.
-	UpdateServiceCommandProcedure = "/icebath.update.v1.UpdateService/Command"
 	// UpdateServiceFleetProcedure is the procedure name of the UpdateService's Fleet RPC.
 	UpdateServiceFleetProcedure = "/icebath.update.v1.UpdateService/Fleet"
 	// UpdateServiceRestartProcedure is the procedure name of the UpdateService's Restart RPC.
@@ -136,14 +134,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	updateServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_update_v1_update_proto.Services().ByName("UpdateService").Methods().ByName("Command"),
-			Procedure:        UpdateServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	updateServiceFleetSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -200,9 +190,6 @@ type UpdateServiceClient interface {
 	// Executes pending post-update or interrupted follow-up steps. A request sent again with the same request_id gets the first answer and
 	// does nothing twice.
 	Settle(context.Context, *v1.SettleRequest) (*v1.SettleResponse, error)
-	// Executes a /update slash command and returns its output. A request sent again with the same request_id gets the first answer and does
-	// nothing twice, also from the server that takes the settings folder over after the command restarted this one.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Lists every live icebath process and whether it runs the build installed on disk.
 	Fleet(context.Context, *v1.FleetRequest) (*v1.FleetResponse, error)
 	// Restarts service-managed servers that still run an older build than the one installed on disk, and names the servers to restart by hand.
@@ -291,9 +278,6 @@ type UpdateServiceHandler interface {
 	// Executes pending post-update or interrupted follow-up steps. A request sent again with the same request_id gets the first answer and
 	// does nothing twice.
 	Settle(context.Context, *v1.SettleRequest) (*v1.SettleResponse, error)
-	// Executes a /update slash command and returns its output. A request sent again with the same request_id gets the first answer and does
-	// nothing twice, also from the server that takes the settings folder over after the command restarted this one.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Lists every live icebath process and whether it runs the build installed on disk.
 	Fleet(context.Context, *v1.FleetRequest) (*v1.FleetResponse, error)
 	// Restarts service-managed servers that still run an older build than the one installed on disk, and names the servers to restart by hand.
@@ -321,7 +305,6 @@ func RegisterUpdateServiceHandler(server *connect.Server, svc UpdateServiceHandl
 		connect.Method{Spec: updateServiceReceiptSpec(), Handler: adapter.receipt},
 		connect.Method{Spec: updateServiceWatchSpec(), Handler: adapter.watch},
 		connect.Method{Spec: updateServiceSettleSpec(), Handler: adapter.settle},
-		connect.Method{Spec: updateServiceCommandSpec(), Handler: adapter.command},
 		connect.Method{Spec: updateServiceFleetSpec(), Handler: adapter.fleet},
 		connect.Method{Spec: updateServiceRestartSpec(), Handler: adapter.restart},
 		connect.Method{Spec: updateServiceRestartServerSpec(), Handler: adapter.restartServer},
@@ -399,10 +382,6 @@ func (UnimplementedUpdateServiceHandler) Watch(context.Context, *v1.WatchRequest
 
 func (UnimplementedUpdateServiceHandler) Settle(context.Context, *v1.SettleRequest) (*v1.SettleResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.update.v1.UpdateService.Settle is not implemented")
-}
-
-func (UnimplementedUpdateServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.update.v1.UpdateService.Command is not implemented")
 }
 
 func (UnimplementedUpdateServiceHandler) Fleet(context.Context, *v1.FleetRequest) (*v1.FleetResponse, error) {
@@ -496,14 +475,6 @@ func (c *updateServiceClient) Watch(ctx context.Context, req *v1.WatchRequest) (
 func (c *updateServiceClient) Settle(ctx context.Context, req *v1.SettleRequest) (*v1.SettleResponse, error) {
 	var res v1.SettleResponse
 	if err := c.client.CallUnary(ctx, updateServiceSettleSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *updateServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, updateServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -641,18 +612,6 @@ func (h updateServiceHandler) settle(ctx context.Context, _ connect.Spec, stream
 		return err
 	}
 	res, err := h.svc.Settle(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h updateServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -68,6 +68,12 @@ func TestRemediesApplied(t *testing.T) {
 
 // TestFactsOfTheRoute checks APIMode selection, compaction thresholds, and endpoint path mapping.
 func TestFactsOfTheRoute(t *testing.T) {
+	registry := &provider.Registry{}
+	registry.Describe(func() map[provider.APIMode]provider.Traits {
+		return map[provider.APIMode]provider.Traits{provider.ModeChatCompletions: {Paths: []string{"chat/completions"}},
+			provider.ModeCodexResponses: {Paths: []string{"responses"}}, provider.ModeAnthropicMessages: {Paths: []string{"messages"}},
+			provider.ModeACP: {Fixed: true}}
+	})
 	responses := provider.Facts{ID: "model-a", APIs: []provider.APIMode{provider.ModeCodexResponses}}
 	cases := []struct {
 		name                string
@@ -83,7 +89,7 @@ func TestFactsOfTheRoute(t *testing.T) {
 		{"ACP keeps route mode", responses, provider.ModeChatCompletions, provider.ModeACP, provider.ModeACP},
 	}
 	for _, c := range cases {
-		if got := c.facts.API(c.configured, c.current); got != c.want {
+		if got := registry.API(c.facts, c.configured, c.current); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
@@ -99,8 +105,62 @@ func TestFactsOfTheRoute(t *testing.T) {
 	}
 	for path, want := range map[string]provider.APIMode{"/v1/chat/completions": provider.ModeChatCompletions, "/responses": provider.ModeCodexResponses,
 		"/v1/messages": provider.ModeAnthropicMessages, "/embeddings": ""} {
-		if got := provider.APIOfEndpoint(path); got != want {
+		if got := registry.APIOfEndpoint(path); got != want {
 			t.Errorf("APIOfEndpoint(%q) = %q, want %q", path, got, want)
+		}
+	}
+}
+
+// TestKnownModesAreTheOnesASettingMayChoose verifies that a provider setting may choose a format that a transport describes and leaves
+// to the settings. It may also choose a format that a provider kind declares for itself or for one of its addresses while the transport is
+// missing. A format that only its provider kind decides, an unknown format and an empty format are not known, and neither is any format
+// without a registry.
+func TestKnownModesAreTheOnesASettingMayChoose(t *testing.T) {
+	registry := &provider.Registry{}
+	registry.Register(kinds{{Name: "kind-a", Mode: "declared"}, {Name: "kind-b", Mode: provider.ModeACP,
+		Endpoints: []provider.Endpoint{{Mode: "addressed"}}}})
+	known := func(when string, want map[string]bool) {
+		t.Helper()
+		for mode, each := range want {
+			if got := registry.KnownMode(mode); got != each {
+				t.Errorf("%s: KnownMode(%q) = %v, want %v", when, mode, got, each)
+			}
+		}
+	}
+	known("before a transport is described", map[string]bool{"declared": true, "addressed": true, string(provider.ModeACP): true,
+		string(provider.ModeChatCompletions): false, "": false})
+	registry.Describe(func() map[provider.APIMode]provider.Traits {
+		return map[provider.APIMode]provider.Traits{provider.ModeChatCompletions: {}, provider.ModeACP: {Fixed: true}}
+	})
+	known("with transports", map[string]bool{"declared": true, "addressed": true, string(provider.ModeACP): false,
+		string(provider.ModeChatCompletions): true, "nothing": false, "": false})
+	if (*provider.Registry)(nil).KnownMode("declared") {
+		t.Error("KnownMode without a registry = true, want false")
+	}
+}
+
+// TestFormatsAreFoundByWhatOtherProgramsCallThem verifies that a format is found by any name that another program's settings use for it, in
+// any letter case. When two formats share a name, the format with the API mode that sorts first wins. An unused name does not find a
+// format. A format without its own reasoning fields uses the chat completions fields.
+func TestFormatsAreFoundByWhatOtherProgramsCallThem(t *testing.T) {
+	registry := &provider.Registry{}
+	if got := registry.APINamed("messages"); got != "" {
+		t.Errorf("APINamed before a transport is described = %q, want an empty mode", got)
+	}
+	registry.Describe(func() map[provider.APIMode]provider.Traits {
+		return map[provider.APIMode]provider.Traits{"format-b": {Names: []string{"shared", "responses"}, Reasoning: provider.ResponsesFields},
+			"format-a": {Names: []string{"shared", "messages"}}}
+	})
+	for name, want := range map[string]provider.APIMode{"messages": "format-a", "Responses": "format-b", "SHARED": "format-a", "other": "",
+		"": ""} {
+		if got := registry.APINamed(name); got != want {
+			t.Errorf("APINamed(%q) = %q, want %q", name, got, want)
+		}
+	}
+	for mode, want := range map[provider.APIMode]provider.ReasoningFields{"format-a": provider.ChatFields, "format-b": provider.ResponsesFields,
+		"format-c": provider.ChatFields} {
+		if got := registry.Traits(mode).ReasoningFields(); got != want {
+			t.Errorf("reasoning fields of %s = %+v, want %+v", mode, got, want)
 		}
 	}
 }

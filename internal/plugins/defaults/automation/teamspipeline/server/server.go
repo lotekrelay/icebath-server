@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"time"
 
@@ -14,7 +13,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/pipeline"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/words"
 	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
 	teamspipelinev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/teamspipeline/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/teamspipeline/v1/teamspipelinev1connect"
 )
@@ -22,10 +20,8 @@ import (
 type service struct {
 	config *config.Config
 	teams  *pipeline.Pipeline
-	// Answers of the requests that carried a request ID, one Receipts for each call that takes one
-	ran       server.Receipts[*teamspipelinev1.JobResponse]
-	kept      server.Receipts[*teamspipelinev1.SaidResponse]
-	commanded server.Receipts[*teamspipelinev1.SaidResponse]
+	// Answers to the Run requests that carried a request ID
+	ran server.Receipts[*teamspipelinev1.JobResponse]
 }
 
 // lasting returns ctx without its cancellation when the request carries a request ID, so a request whose caller went away still
@@ -37,8 +33,15 @@ func lasting(ctx context.Context, id string) context.Context {
 	return context.WithoutCancel(ctx)
 }
 
+// Register mounts TeamsPipelineService and says what turning meeting summaries on or off does wherever the setting is written.
 func Register(registry *server.Registry, cfg *config.Config, teams *pipeline.Pipeline) {
 	registry.Register(&service{config: cfg, teams: teams})
+	cfg.Guard(pipelineconfig.Enabled, config.Guard{Noted: func(cfg *config.Config, key string, value any) (string, bool, error) {
+		if err := cfg.Set(key, value); err != nil {
+			return "", true, err
+		}
+		return words.Switched(teams, cfg), true, nil
+	}})
 }
 
 func (s *service) Mount(services *connect.Server) {
@@ -165,62 +168,5 @@ func (s *service) Run(ctx context.Context, request *teamspipelinev1.RunRequest) 
 			msg = err.Error()
 		}
 		return &teamspipelinev1.JobResponse{Job: Job(ran), Said: msg}, nil
-	})
-}
-
-func (s *service) Switch(ctx context.Context, request *teamspipelinev1.SwitchRequest) (*teamspipelinev1.StatusResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	// Turning meeting summaries on sends every Teams transcript to the summary model and runs the pipeline on them unattended, which a
-	// ConfigService write of the same switch needs CanLower for. Turning it off takes nothing away.
-	if request.GetOn() {
-		if err := server.Demand(ctx, server.CanLower, "Turning Teams meeting summaries on"); err != nil {
-			return nil, err
-		}
-	}
-	if err := cfg.Set(pipelineconfig.Enabled, request.GetOn()); err != nil {
-		return nil, server.Refuse(connect.CodeFailedPrecondition, err)
-	}
-	msg := "Teams meeting summaries disabled."
-	if request.GetOn() {
-		msg = "Teams meeting summaries enabled. Transcripts will be sent to the meeting-summary helper model."
-	}
-	return &teamspipelinev1.StatusResponse{Standing: Standing(s.teams.Standing(cfg)), Said: msg}, nil
-}
-
-func (s *service) Maintain(ctx context.Context, request *teamspipelinev1.MaintainRequest) (*teamspipelinev1.SaidResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	id := request.GetRequestId()
-	return s.kept.Once(ctx, cfg.Profile(), id, func() (*teamspipelinev1.SaidResponse, error) {
-		upkept, err := s.teams.Maintain(lasting(ctx, id), cfg, false)
-		if err != nil {
-			return nil, server.Refuse(connect.CodeFailedPrecondition, err)
-		}
-		return &teamspipelinev1.SaidResponse{Said: words.Upkept(upkept, false)}, nil
-	})
-}
-
-// Command executes /teams-pipeline words for a client, as a local session runs them.
-func (s *service) Command(ctx context.Context, request *teamspipelinev1.CommandRequest) (*teamspipelinev1.SaidResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	id := request.GetRequestId()
-	return s.commanded.Once(ctx, cfg.Profile(), id, func() (*teamspipelinev1.SaidResponse, error) {
-		output, err := words.Run(lasting(ctx, id), s.teams, cfg, request.GetLine(), surface.Local)
-		if _, refused := errors.AsType[*connect.Error](err); refused {
-			// A refusal of the caller's standing (server.Demand) keeps its own code and words.
-			return nil, err
-		}
-		if err != nil {
-			return nil, server.Refuse(connect.CodeFailedPrecondition, err)
-		}
-		return &teamspipelinev1.SaidResponse{Said: output}, nil
 	})
 }

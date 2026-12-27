@@ -296,19 +296,42 @@ func TestVoiceNotesNameTheirType(t *testing.T) {
 	}
 }
 
-// A chat app's upload limit and voice-message format come from its built-in entry, an unknown app takes the default limit, and the
-// chat app options list the apps with limits, then the voice-bubble apps.
+// playing is a registrant of two chat apps: courier, which states an audio limit and plays ogg voice messages, and plain, which states
+// neither.
+type playing struct{ Services }
+
+func (playing) ChatApps(*config.Config) []config.Option {
+	return []config.Option{{Value: "courier", Title: "Courier"}, {Value: "plain", Title: "Plain"}}
+}
+
+func (playing) VoiceFormat(_ *config.Config, app string) string {
+	if app == "courier" {
+		return "ogg"
+	}
+	return ""
+}
+
+func (playing) AudioLimit(_ *config.Config, app string) int {
+	if app == "courier" {
+		return 50 << 20
+	}
+	return 0
+}
+
+// A chat app gets the upload limit and voice-message format that it states, an app that does not state a limit takes the default, and the
+// chat app options list the registered apps after the entry for every other app.
 func TestDeliveryFollowsTheChatApp(t *testing.T) {
 	sp, cfg := testSpeechHost(t)
+	sp.Register(playing{})
 	j := sp.Job(cfg)
 	fill := speechconfig.DefaultFill
-	j.Platform = " Telegram "
-	want := Delivery{Platform: "telegram", MaxFileBytes: 50 << 20, SafetyRatio: fill, TargetBytes: int(float64(50<<20) * fill)}
+	j.Platform = " Courier "
+	want := Delivery{Platform: "courier", MaxFileBytes: 50 << 20, SafetyRatio: fill, TargetBytes: int(float64(50<<20) * fill)}
 	if got := j.delivery(); got != want {
-		t.Errorf("delivery(telegram) = %+v, want %+v", got, want)
+		t.Errorf("delivery(courier) = %+v, want %+v", got, want)
 	}
 	if got := j.noteFormat(); got != "ogg" {
-		t.Errorf("noteFormat(telegram) = %q, want ogg", got)
+		t.Errorf("noteFormat(courier) = %q, want ogg", got)
 	}
 	j.Platform = "acme"
 	want = Delivery{Platform: "acme", MaxFileBytes: 10 << 20, SafetyRatio: fill, TargetBytes: int(float64(10<<20) * fill)}
@@ -322,8 +345,7 @@ func TestDeliveryFollowsTheChatApp(t *testing.T) {
 	for _, option := range sp.chatApps() {
 		apps = append(apps, option.Value+"="+option.Title)
 	}
-	if want := []string{"default=Other apps", "discord=Discord", "telegram=Telegram", "feishu=Feishu", "matrix=Matrix", "signal=Signal",
-		"whatsapp=WhatsApp"}; !slices.Equal(apps, want) {
+	if want := []string{"default=Other apps", "courier=Courier", "plain=Plain"}; !slices.Equal(apps, want) {
 		t.Errorf("chatApps = %q, want %q", apps, want)
 	}
 }

@@ -14,7 +14,6 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
 	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
 )
 
@@ -249,7 +248,7 @@ func (f *flight) opened(asked bridge.ModelSend) (any, error) {
 		return nil, callbackFailure(fmt.Sprintf("Provider returned HTTP status %d.", response.StatusCode), map[string]any{
 			"status": response.StatusCode})
 	}
-	pieces, err := transport.NewPieces(response, m.exchange.Route.Mode == provider.ModeAnthropicMessages)
+	pieces, err := transport.NewPieces(response, m.exchange.Format)
 	if err != nil {
 		// Discard unreadable streams so chunk callbacks fail cleanly.
 		response.Body.Close()
@@ -326,8 +325,8 @@ func (f *flight) yielded(chunk json.RawMessage) (any, error) {
 			p.mu.Unlock()
 			return nil, refused
 		}
-		response := m.inPlace(nil, true)
-		pieces, err := transport.NewPieces(response, m.exchange.Route.Mode == provider.ModeAnthropicMessages)
+		response := m.inPlace(nil)
+		pieces, err := transport.NewPieces(response, m.exchange.Format)
 		if err != nil {
 			m.failure = err
 			p.mu.Unlock()

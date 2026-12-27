@@ -190,7 +190,7 @@ func (v *Verbs) Services(ctx context.Context, cfg *config.Config) *browserv1.Ser
 	for _, place := range v.host.Places(ctx, cfg) {
 		response.Services = append(response.Services, &browserv1.Service{Name: place.Name, Title: place.Title, About: place.About, State: place.State,
 			Ready: place.Ready, Section: place.Section, Chosen: place.Chosen, Keys: place.Keys, Group: place.Group, Watch: place.Watch,
-			Cost: place.Cost})
+			Cost: place.Cost, Address: browsertools.Masked(cfg, place.Address), Identity: place.Identity})
 	}
 	return response
 }

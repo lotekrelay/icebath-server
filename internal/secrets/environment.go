@@ -30,12 +30,12 @@ type Teller interface {
 	TellIn(profile, text string)
 }
 
-// scope caches fetched secret values and .op.env fills for a profile.
+// scope caches one profile's fetched secret values and its keys file fills.
 type scope struct {
 	mu     sync.Mutex
 	ready  bool
 	report Report
-	// fills stores variables from the profile's .op.env.
+	// fills stores the variables from the keys files that fill gaps (config.Layers).
 	fills map[string]string
 	// stamp, settled, and marked track the profile's secrets.stamp marker across processes.
 	stamp   string
@@ -210,7 +210,7 @@ func mark(c *config.Config) string {
 	return version
 }
 
-// scoped returns the fetched store report and .op.env fills for the profile, fetching if needed.
+// scoped returns the profile's fetched store report and its keys file fills, and fetches them if needed.
 func (h *Secrets) scoped(c *config.Config) (Report, map[string]string) {
 	// A profile a plugin runs elsewhere resolves none of its secret sources on this host: that backend writes the config naming them.
 	if c.Away() != nil {
@@ -275,7 +275,7 @@ func (h *Secrets) current(s *scope) bool {
 	return !s.replaced
 }
 
-// gaps returns fallback variables from .op.env and the binary-adjacent .env.
+// gaps returns the fallback variables from the keys files that plugins declare and from the .env beside the program.
 func gaps(c *config.Config) map[string]string {
 	_, fill := c.Layers()
 	return fill

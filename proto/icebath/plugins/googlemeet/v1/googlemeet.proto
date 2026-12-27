@@ -5,6 +5,8 @@ package icebath.plugins.googlemeet.v1;
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
+// Runs the bot that joins a profile's Google Meet calls. SignInService signs in the bot's Google account as the subject "google_meet" with
+// the kind "tool". The slash command /meet runs the same actions.
 service MeetService {
   // Returns current or latest call status and bot state for the profile.
   rpc Status(NodeRequest) returns (StatusResponse) {
@@ -39,52 +41,6 @@ service MeetService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Opens the bot browser to the Google sign-in page for manual authentication.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc SignIn(ProfileRequest) returns (SignInResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Closes the sign-in browser and reports whether Google authentication succeeded.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc SignedIn(ProfileRequest) returns (SignInResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Clears the bot's Google credentials so subsequent joins run as a guest.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc SignOut(ProfileRequest) returns (SignInResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Executes a local /meet slash command and returns its output.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Command(CommandRequest) returns (CommandResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-}
-
-message CommandRequest {
-  string profile = 1;
-  string line = 2;
-  // Originating session ID for default summary delivery.
-  string session = 3;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 4;
-}
-
-message CommandResponse {
-  string said = 1;
-}
-
-message ProfileRequest {
-  // Target profile name; defaults to the active profile if empty.
-  string profile = 1;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 2;
 }
 
 message NodeRequest {
@@ -265,10 +221,4 @@ message TranscriptResponse {
 message CallsResponse {
   repeated Call calls = 1;
   string node = 2;
-}
-
-message SignInResponse {
-  bool signed_in = 1;
-  string said = 2;
-  Standing standing = 3;
 }

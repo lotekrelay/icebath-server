@@ -28,6 +28,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
 	matrixconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/config"
 	"github.com/lotekrelay/icebath/v2/pkg/httpx"
@@ -66,6 +67,8 @@ func Register(registry *gateway.Registry, hosts *Hosts) {
 		VoiceFormat: "ogg",
 		Limit:       messageLimit,
 		Measure:     func(text string) int { return len(text) },
+		// Replies stay Markdown until the event is built, since its plain and formatted bodies are rendered apart.
+		Render: markup.Same,
 		// Profiles can lower the per-message split limit below Matrix's 64 KB ceiling.
 		LimitOf: func(cfg *config.Config) int { return cfg.GetInt(matrixconfig.Longest) },
 		Hint:    hint,

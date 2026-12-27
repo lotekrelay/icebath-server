@@ -14,6 +14,7 @@ import (
 	loopsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/loops/config"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
@@ -74,14 +75,14 @@ type LoopSpec struct {
 	Writable []string
 }
 
-// widens rejects a new loop or heartbeat specifying unattended writable folders when the sender carries a guard (tools.GuardOf),
-// matching Writable's restriction on existing entries, and holds a client to CanLower for them (server.Demand), as LoopsService.SetWritable
-// is, since LoopsService.SetLoop and SetHeartbeat set such folders too.
+// widens rejects a new loop or heartbeat specifying unattended writable folders when the sender carries a guard (slash.Guard), matching
+// Writable's restriction on existing entries. A client needs CanLower for such folders (server.Demand), the same as for
+// LoopsService.SetWritable, because LoopsService.SetLoop and SetHeartbeat set them too.
 func widens(ctx context.Context, kind string, folders []string) error {
 	if len(folders) == 0 {
 		return nil
 	}
-	if why := tools.GuardOf(ctx); why != "" {
+	if why := slash.Guard(ctx); why != "" {
 		return fmt.Errorf("Could not configure the %s because it specifies writable folders that skip approval. %s", kind, why)
 	}
 	return server.Demand(ctx, server.CanLower, "Setting a "+kind+" that changes files without asking")

@@ -70,6 +70,27 @@ func (c *Config) Refused(key string, value any) error {
 	return guard.Check(c, key, value)
 }
 
+// Frees reports whether a change to setting is one it declares free (Setting.Free), given the profile's current values. The change saves
+// value, the checked new value, or takes the setting out of the settings file when value is nil. A toggle set to a variable is not free,
+// because the variable can turn it on later.
+func (c *Config) Frees(setting Setting, value any) bool {
+	if value == nil {
+		value = setting.DefaultValue()
+	}
+	switch setting.Free {
+	case FreeAlways:
+		return true
+	case FreeOff:
+		checked, err := setting.Check(value)
+		on, plain := checked.(bool)
+		return err == nil && plain && !on
+	case FreeAdd:
+		next := texts(value)
+		return setting.Kind() == List && !slices.ContainsFunc(texts(c.Written(setting.Key)), func(held string) bool { return !slices.Contains(next, held) })
+	}
+	return false
+}
+
 // Replace overwrites all settings under the view's prefix in a single write.
 func (v View) Replace(value any) error {
 	if v.config == nil || v.bare {

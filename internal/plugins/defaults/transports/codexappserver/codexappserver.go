@@ -8,6 +8,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/security"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/server"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/signin"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/slash"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/status"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/tools"
@@ -22,7 +23,8 @@ func Register(registries *plugins.Registries) {
 		registries.Packages, registries.Terminal, registries.Server, registries.Models)
 	tools.Register(registries.Tools)
 	server.Register(registries.Server, registries.Config, codex, registries.Provider)
-	slash.Register(registries.Slash, codex, registries.Provider)
+	signin.Register(registries.SignIn, codex)
+	slash.Register(registries.Slash, codex, registries.Provider, registries.SignIn.Host())
 	doctor.Register(registries.Doctor, codex, registries.Provider, registries.Credentials)
 	status.Register(registries.Status, codex)
 	security.Register(registries.Security, codex)

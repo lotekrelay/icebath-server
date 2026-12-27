@@ -3,6 +3,7 @@ package onepassword
 import (
 	"cmp"
 	"context"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -14,13 +15,22 @@ import (
 
 type checks struct{}
 
-// registerSecurity registers security checks for the configured 1Password CLI binaries.
+// registerSecurity registers security checks for the configured 1Password CLI binaries and the 1Password keys file.
 func registerSecurity(registry *security.Registry) {
 	registry.Register(checks{})
 }
 
 func (checks) Checks(*config.Config) []security.Check {
-	return []security.Check{{Name: "onepassword.program", Title: "1Password CLI binary", Run: program}}
+	return []security.Check{
+		{Name: "onepassword.program", Title: "1Password CLI binary", Run: program},
+		{Name: "onepassword.keys", Title: "1Password keys file", Run: keys},
+	}
+}
+
+// keys checks whether others can read or change the profile's 1Password keys file, which holds the service account token.
+func keys(_ context.Context, cfg *config.Config) ([]security.Finding, error) {
+	return security.Exposed(cfg, filepath.Join(cfg.ProfileDir(cfg.Profile()), onepasswordconfig.KeysFile), "file",
+		"the 1Password environment variables for profile "+cfg.Profile())
 }
 
 // program checks each enabled 1Password op binary (configured path or first match on PATH via onepasswordsecrets.Find)

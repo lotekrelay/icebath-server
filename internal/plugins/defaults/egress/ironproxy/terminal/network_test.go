@@ -13,6 +13,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
 	"github.com/lotekrelay/icebath/v2/internal/secrets"
+	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
 	"github.com/lotekrelay/icebath/v2/internal/terminal/sandbox"
 )
 
@@ -113,10 +114,27 @@ func TestListenFactsFollowsWhereSandboxesReachTheProxy(t *testing.T) {
 	}
 }
 
-func TestPlanStartRespectsAutoInstallAndBitwardenValidation(t *testing.T) {
+// vault is an empty secret store that needs nothing.
+type vault struct{}
+
+func (v vault) Sources() []secrets.Source { return []secrets.Source{v} }
+
+func (vault) Spec() secrets.Spec {
+	return secrets.Spec{Name: "vault_a", Label: "Vault A", Short: "Vault A", Shape: secrets.Bulk}
+}
+
+func (vault) Fetch(context.Context, secrets.Fetch) secrets.Result { return secrets.Result{} }
+
+// TestPlanStartRespectsAutoInstallAndTheSecretStore verifies that a start is refused with Hide off, and otherwise takes the keys from the
+// environment or from the secret store in the settings. With that store off the start is refused, but with Fallback on it reads the
+// environment and says that it reads it.
+func TestPlanStartRespectsAutoInstallAndTheSecretStore(t *testing.T) {
 	cfg := config.New(t.TempDir())
 	sources := &secrets.New(cfg).Registry
-	ironconfig.Register(cfg)
+	cfg.Register(config.Sections{{Key: secretsconfig.Section("vault_a"), Parent: secretsconfig.Key, Title: "Vault A",
+		Settings: []config.Setting{{Key: secretsconfig.Of("vault_a", secretsconfig.Enabled), Title: "Load", Default: false}}}})
+	sources.Register(vault{})
+	ironconfig.Register(cfg, sources)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +143,7 @@ func TestPlanStartRespectsAutoInstallAndBitwardenValidation(t *testing.T) {
 	}
 	t.Cleanup(func() { cfg.Close() })
 
-	if _, refusal, _, _ := PlanStart(cfg, sources); refusal == "" {
+	if _, refusal, _, _ := PlanStart(t.Context(), cfg, sources); refusal == "" {
 		t.Fatal("expected refusal when Hide is disabled")
 	}
 
@@ -135,23 +153,31 @@ func TestPlanStartRespectsAutoInstallAndBitwardenValidation(t *testing.T) {
 	if err := cfg.Set(ironconfig.AutoInstall, false); err != nil {
 		t.Fatal(err)
 	}
-	start, refusal, _, notes := PlanStart(cfg, sources)
-	if refusal != "" || start.Install || start.Bitwarden || len(notes) != 0 {
-		t.Fatalf("env PlanStart = (%+v, %q, %v), want Install=false Bitwarden=false", start, refusal, notes)
+	start, refusal, _, notes := PlanStart(t.Context(), cfg, sources)
+	if refusal != "" || start.Install || start.Store != "" || len(notes) != 0 {
+		t.Fatalf("env PlanStart = (%+v, %q, %v), want it without an install or a store", start, refusal, notes)
 	}
 
-	if err := cfg.Set(ironconfig.Source, ironconfig.FromBitwarden); err != nil {
+	if err := cfg.Set(ironconfig.Source, "vault_a"); err != nil {
 		t.Fatal(err)
 	}
-	if _, refusal, hint, _ := PlanStart(cfg, sources); refusal == "" || hint == "" {
-		t.Fatalf("expected refusal and hint for unconfigured Bitwarden without fallback, got (%q, %q)", refusal, hint)
+	if _, refusal, hint, _ := PlanStart(t.Context(), cfg, sources); !strings.Contains(refusal, "Vault A is off") || hint == "" {
+		t.Fatalf("expected refusal and hint for a store that is off without fallback, got (%q, %q)", refusal, hint)
 	}
 
 	if err := cfg.Set(ironconfig.Fallback, true); err != nil {
 		t.Fatal(err)
 	}
-	start, refusal, _, notes = PlanStart(cfg, sources)
-	if refusal != "" || start.Bitwarden || !start.Fallback || len(notes) != 1 || !strings.Contains(notes[0], "Fallback") {
+	start, refusal, _, notes = PlanStart(t.Context(), cfg, sources)
+	if refusal != "" || start.Store != "" || !start.Fallback || len(notes) != 1 || !strings.Contains(notes[0], "Fallback") {
 		t.Fatalf("fallback PlanStart = (%+v, %q, %v)", start, refusal, notes)
+	}
+
+	if err := cfg.Set(secretsconfig.Of("vault_a", secretsconfig.Enabled), true); err != nil {
+		t.Fatal(err)
+	}
+	start, refusal, _, notes = PlanStart(t.Context(), cfg, sources)
+	if refusal != "" || start.Store != "vault_a" || len(notes) != 0 {
+		t.Fatalf("store PlanStart = (%+v, %q, %v), want the keys loaded from vault_a", start, refusal, notes)
 	}
 }

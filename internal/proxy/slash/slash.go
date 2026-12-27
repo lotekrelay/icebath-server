@@ -31,8 +31,8 @@ func (c commands) Commands(*config.Config) []slash.Command {
 	return []slash.Command{{Name: proxyconfig.Name, Usage: usage,
 		Help: "Show the sign-in proxy, start or stop it, or choose the provider sign-in it forwards with", Run: c.run, Values: c.upstreams,
 		// The proxy is a service for the whole server that shares the operator's sign-in with local apps, so only an icebath client
-		// connected for every profile turns it on or off or retargets it. Turning it on and retargeting it hold the caller as
-		// SignInProxyService.Start and Choose do, and turning it off, which only takes the sign-in away, as Stop does.
+		// connected for every profile turns it on or off or retargets it. ConfigService applies the same rule to writes to the proxy's
+		// settings. Turning it on and retargeting it lower a protection too, and turning it off only takes the sign-in away.
 		Who: []slash.Who{
 			{Verbs: []string{"start", "stop", "upstream"}, Callers: slash.Clients, Host: true,
 				Because: "changes the sign-in proxy for the whole server"},
@@ -84,7 +84,7 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 			if !ok {
 				return slash.Answered("", given.Wrong("/"+proxyconfig.Name+" start takes an upstream and the word confirm."))
 			}
-			// signin_proxy.enabled carries this consent, which ConfigService and SignInProxyService.Start ask for too.
+			// signin_proxy.enabled carries this consent, which ConfigService asks for too.
 			if !confirmed && !call.Config.GetBool(proxyconfig.Enabled) {
 				return "Turn the sign-in proxy on? " + proxyconfig.Notice + " Run /" + proxyconfig.Name + " start " +
 					strings.TrimSpace(upstream+" confirm") + " to turn it on.", nil

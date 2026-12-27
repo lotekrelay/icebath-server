@@ -36,8 +36,8 @@ func newCuratorFixture(t *testing.T) curatorFixture {
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
 	t.Setenv(config.ManagedSystemEnv, "")
 	cfg := config.New(filepath.Join(dir, "icebath"))
-	curatorconfig.Register(cfg)
 	skillsconfig.Register(cfg, func(*config.Config) []config.Option { return nil }, func() []config.Option { return nil })
+	curatorconfig.Register(cfg)
 	p := pause.New(cfg)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)

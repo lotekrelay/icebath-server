@@ -34,14 +34,6 @@ const (
 	NemoRelayServicePluginsProcedure = "/icebath.plugins.nemorelay.v1.NemoRelayService/Plugins"
 	// NemoRelayServiceSaveProcedure is the procedure name of the NemoRelayService's Save RPC.
 	NemoRelayServiceSaveProcedure = "/icebath.plugins.nemorelay.v1.NemoRelayService/Save"
-	// NemoRelayServiceKeepProcedure is the procedure name of the NemoRelayService's Keep RPC.
-	NemoRelayServiceKeepProcedure = "/icebath.plugins.nemorelay.v1.NemoRelayService/Keep"
-	// NemoRelayServiceRestartProcedure is the procedure name of the NemoRelayService's Restart RPC.
-	NemoRelayServiceRestartProcedure = "/icebath.plugins.nemorelay.v1.NemoRelayService/Restart"
-	// NemoRelayServiceReinstallProcedure is the procedure name of the NemoRelayService's Reinstall RPC.
-	NemoRelayServiceReinstallProcedure = "/icebath.plugins.nemorelay.v1.NemoRelayService/Reinstall"
-	// NemoRelayServiceLogProcedure is the procedure name of the NemoRelayService's Log RPC.
-	NemoRelayServiceLogProcedure = "/icebath.plugins.nemorelay.v1.NemoRelayService/Log"
 )
 
 var (
@@ -85,38 +77,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	nemoRelayServiceKeepSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_nemorelay_v1_nemorelay_proto.Services().ByName("NemoRelayService").Methods().ByName("Keep"),
-			Procedure:        NemoRelayServiceKeepProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	nemoRelayServiceRestartSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_nemorelay_v1_nemorelay_proto.Services().ByName("NemoRelayService").Methods().ByName("Restart"),
-			Procedure:        NemoRelayServiceRestartProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	nemoRelayServiceReinstallSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeServer,
-			Schema:           v1.File_icebath_plugins_nemorelay_v1_nemorelay_proto.Services().ByName("NemoRelayService").Methods().ByName("Reinstall"),
-			Procedure:        NemoRelayServiceReinstallProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	nemoRelayServiceLogSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_nemorelay_v1_nemorelay_proto.Services().ByName("NemoRelayService").Methods().ByName("Log"),
-			Procedure:        NemoRelayServiceLogProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
 )
 
 // NemoRelayServiceClient is a client for the icebath.plugins.nemorelay.v1.NemoRelayService service.
@@ -137,17 +97,6 @@ type NemoRelayServiceClient interface {
 	// Validates text as the profile's plugins file and, unless check is set, writes it and restarts a running runtime with it. Writing needs
 	// a caller that may lower a protection.
 	Save(context.Context, *v1.SaveRequest) (*v1.PluginsResponse, error)
-	// Keeps a plugin out of the profile or lets it run again, and restarts a running runtime without it or with it. Letting a plugin run
-	// needs a caller that may lower a protection.
-	Keep(context.Context, *v1.KeepRequest) (*v1.ChangeResponse, error)
-	// Restarts the profile's NeMo Relay runtime and waits until it runs again. A request sent again with the same request_id gets the
-	// first answer and does nothing twice.
-	Restart(context.Context, *v1.RestartRequest) (*v1.ChangeResponse, error)
-	// Reinstalls the runtime's Python environment from pinned dependencies, streaming progress steps. It needs a caller that may lower a
-	// protection, since it downloads and runs the runtime's programs again.
-	Reinstall(context.Context, *v1.ProfileRequest) (NemoRelayServiceReinstallClientStream, error)
-	// Returns trailing lines from the profile runtime's log file.
-	Log(context.Context, *v1.LogRequest) (*v1.LogResponse, error)
 }
 
 // NewNemoRelayServiceClient constructs a client for the
@@ -197,27 +146,6 @@ func (s NemoRelayServiceSwitchClientStream) Close() error {
 	return s.stream.Close()
 }
 
-// NemoRelayServiceReinstallClientStream is the client stream for the NemoRelayService's Reinstall
-// RPC.
-type NemoRelayServiceReinstallClientStream struct {
-	stream connect.ClientStream
-}
-
-// Receive returns the next response message from the server.
-func (s NemoRelayServiceReinstallClientStream) Receive() (*v1.SwitchEvent, error) {
-	var res v1.SwitchEvent
-	if err := s.stream.Receive(&res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
-// stream abandoned before io.EOF.
-func (s NemoRelayServiceReinstallClientStream) Close() error {
-	return s.stream.Close()
-}
-
 // NemoRelayServiceHandler is an implementation of the icebath.plugins.nemorelay.v1.NemoRelayService
 // service.
 type NemoRelayServiceHandler interface {
@@ -237,17 +165,6 @@ type NemoRelayServiceHandler interface {
 	// Validates text as the profile's plugins file and, unless check is set, writes it and restarts a running runtime with it. Writing needs
 	// a caller that may lower a protection.
 	Save(context.Context, *v1.SaveRequest) (*v1.PluginsResponse, error)
-	// Keeps a plugin out of the profile or lets it run again, and restarts a running runtime without it or with it. Letting a plugin run
-	// needs a caller that may lower a protection.
-	Keep(context.Context, *v1.KeepRequest) (*v1.ChangeResponse, error)
-	// Restarts the profile's NeMo Relay runtime and waits until it runs again. A request sent again with the same request_id gets the
-	// first answer and does nothing twice.
-	Restart(context.Context, *v1.RestartRequest) (*v1.ChangeResponse, error)
-	// Reinstalls the runtime's Python environment from pinned dependencies, streaming progress steps. It needs a caller that may lower a
-	// protection, since it downloads and runs the runtime's programs again.
-	Reinstall(context.Context, *v1.ProfileRequest, NemoRelayServiceReinstallServerStream) error
-	// Returns trailing lines from the profile runtime's log file.
-	Log(context.Context, *v1.LogRequest) (*v1.LogResponse, error)
 }
 
 // RegisterNemoRelayServiceHandler registers svc as the
@@ -260,10 +177,6 @@ func RegisterNemoRelayServiceHandler(server *connect.Server, svc NemoRelayServic
 		connect.Method{Spec: nemoRelayServiceSwitchSpec(), Handler: adapter._switch},
 		connect.Method{Spec: nemoRelayServicePluginsSpec(), Handler: adapter.plugins},
 		connect.Method{Spec: nemoRelayServiceSaveSpec(), Handler: adapter.save},
-		connect.Method{Spec: nemoRelayServiceKeepSpec(), Handler: adapter.keep},
-		connect.Method{Spec: nemoRelayServiceRestartSpec(), Handler: adapter.restart},
-		connect.Method{Spec: nemoRelayServiceReinstallSpec(), Handler: adapter.reinstall},
-		connect.Method{Spec: nemoRelayServiceLogSpec(), Handler: adapter.log},
 	)
 }
 
@@ -297,22 +210,6 @@ func (s NemoRelayServiceSwitchServerStream) Send(res *v1.SwitchEvent) error {
 	return s.stream.Send(res)
 }
 
-// NemoRelayServiceReinstallServerStream is the server stream for the NemoRelayService's Reinstall
-// RPC.
-type NemoRelayServiceReinstallServerStream struct {
-	stream connect.ServerStream
-}
-
-// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
-func (s NemoRelayServiceReinstallServerStream) SendHeaders() error {
-	return s.stream.SendHeaders()
-}
-
-// Send sends a response message to the client.
-func (s NemoRelayServiceReinstallServerStream) Send(res *v1.SwitchEvent) error {
-	return s.stream.Send(res)
-}
-
 // UnimplementedNemoRelayServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedNemoRelayServiceHandler struct{}
 
@@ -334,22 +231,6 @@ func (UnimplementedNemoRelayServiceHandler) Plugins(context.Context, *v1.Profile
 
 func (UnimplementedNemoRelayServiceHandler) Save(context.Context, *v1.SaveRequest) (*v1.PluginsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.nemorelay.v1.NemoRelayService.Save is not implemented")
-}
-
-func (UnimplementedNemoRelayServiceHandler) Keep(context.Context, *v1.KeepRequest) (*v1.ChangeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.nemorelay.v1.NemoRelayService.Keep is not implemented")
-}
-
-func (UnimplementedNemoRelayServiceHandler) Restart(context.Context, *v1.RestartRequest) (*v1.ChangeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.nemorelay.v1.NemoRelayService.Restart is not implemented")
-}
-
-func (UnimplementedNemoRelayServiceHandler) Reinstall(context.Context, *v1.ProfileRequest, NemoRelayServiceReinstallServerStream) error {
-	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.nemorelay.v1.NemoRelayService.Reinstall is not implemented")
-}
-
-func (UnimplementedNemoRelayServiceHandler) Log(context.Context, *v1.LogRequest) (*v1.LogResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.nemorelay.v1.NemoRelayService.Log is not implemented")
 }
 
 type nemoRelayServiceClient struct {
@@ -391,38 +272,6 @@ func (c *nemoRelayServiceClient) Plugins(ctx context.Context, req *v1.ProfileReq
 func (c *nemoRelayServiceClient) Save(ctx context.Context, req *v1.SaveRequest) (*v1.PluginsResponse, error) {
 	var res v1.PluginsResponse
 	if err := c.client.CallUnary(ctx, nemoRelayServiceSaveSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *nemoRelayServiceClient) Keep(ctx context.Context, req *v1.KeepRequest) (*v1.ChangeResponse, error) {
-	var res v1.ChangeResponse
-	if err := c.client.CallUnary(ctx, nemoRelayServiceKeepSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *nemoRelayServiceClient) Restart(ctx context.Context, req *v1.RestartRequest) (*v1.ChangeResponse, error) {
-	var res v1.ChangeResponse
-	if err := c.client.CallUnary(ctx, nemoRelayServiceRestartSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *nemoRelayServiceClient) Reinstall(ctx context.Context, req *v1.ProfileRequest) (NemoRelayServiceReinstallClientStream, error) {
-	stream, err := c.client.CallServerStream(ctx, nemoRelayServiceReinstallSpec(), req)
-	if err != nil {
-		return NemoRelayServiceReinstallClientStream{}, err
-	}
-	return NemoRelayServiceReinstallClientStream{stream: stream}, nil
-}
-
-func (c *nemoRelayServiceClient) Log(ctx context.Context, req *v1.LogRequest) (*v1.LogResponse, error) {
-	var res v1.LogResponse
-	if err := c.client.CallUnary(ctx, nemoRelayServiceLogSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -476,50 +325,6 @@ func (h nemoRelayServiceHandler) save(ctx context.Context, _ connect.Spec, strea
 		return err
 	}
 	res, err := h.svc.Save(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h nemoRelayServiceHandler) keep(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.KeepRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Keep(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h nemoRelayServiceHandler) restart(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.RestartRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Restart(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h nemoRelayServiceHandler) reinstall(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ProfileRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	return h.svc.Reinstall(ctx, &req, NemoRelayServiceReinstallServerStream{stream: stream})
-}
-
-func (h nemoRelayServiceHandler) log(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.LogRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Log(ctx, &req)
 	if err != nil {
 		return err
 	}

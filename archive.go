@@ -215,8 +215,8 @@ func (c *Client) SaveBackup(ctx context.Context, archive string, opts SaveOption
 }
 
 // errNoFile is what SaveSessions answers a request that makes no file on this computer.
-var errNoFile = errors.New("A dry run and an upload to Hugging Face write no file on this computer, so SaveSessions takes neither. Send " +
-	"SessionService.Save for them.")
+var errNoFile = errors.New("A dry run or an upload to a destination does not write a file on this computer, so SaveSessions takes neither. " +
+	"Send SessionService.Save for them.")
 
 // SaveSessions downloads the files a session export makes (SessionService.Save with its output "-", whatever request says) into a
 // folder on this computer: SaveOptions.Path, created when it is missing, or the default folder (Folders). Each file is written as
@@ -224,7 +224,7 @@ var errNoFile = errors.New("A dry run and an upload to Hugging Face write no fil
 // saved, also when the export failed after some of them, with the export's failure. A dry run and an upload save nothing here and are
 // refused: SessionService.Save answers them.
 func (c *Client) SaveSessions(ctx context.Context, request *sessionsv1.SaveRequest, opts SaveOptions) ([]SavedFile, error) {
-	if request.GetDryRun() || request.GetUpload() {
+	if request.GetDryRun() || request.GetDestination() != "" {
 		return nil, errNoFile
 	}
 	sent := &sessionsv1.SaveRequest{}

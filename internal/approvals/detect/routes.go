@@ -42,7 +42,6 @@ var controlRoutes = []string{
 	updatev1connect.UpdateServiceApplyProcedure,
 	updatev1connect.UpdateServiceChannelProcedure,
 	updatev1connect.UpdateServiceSettleProcedure,
-	updatev1connect.UpdateServiceCommandProcedure,
 	updatev1connect.UpdateServiceRestartProcedure,
 	updatev1connect.UpdateServiceRestartServerProcedure,
 	installv1connect.DaemonServiceInstallProcedure,

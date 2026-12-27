@@ -73,7 +73,13 @@ func (w *Worktrees) SubagentFor(ctx context.Context, cfg *config.Config, cwd, id
 		log.Warn().Err(err).Str("tree", name).Msg(fallback)
 		return nil
 	}
+	if err := w.Declare(repo, path, Purpose{Kind: KindSubagent, Owner: id}); err != nil {
+		log.Warn().Err(err).Str("tree", name).Msg("Could not record what a subagent worktree is for")
+	}
 	result, err := run(steps, repo, env, subagentGit, "worktree", "add", "-b", branch, "--", path, base)
+	if err != nil || result.Code != 0 {
+		w.Undeclare(path)
+	}
 	if err != nil {
 		cleanupFailedAdd(repo, path, branch, base)
 		left()

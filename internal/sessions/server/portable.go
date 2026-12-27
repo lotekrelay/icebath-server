@@ -21,7 +21,6 @@ import (
 	sessionsconfig "github.com/lotekrelay/icebath/v2/internal/sessions/config"
 	"github.com/lotekrelay/icebath/v2/internal/sessions/export"
 	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/internal/web"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1/sessionsv1connect"
@@ -174,14 +173,16 @@ func saveRefusal(request *sessionsv1.SaveRequest) string {
 	switch {
 	case !slices.Contains(export.Formats, format):
 		return "Export format " + strs.Typed(format) + " is not known. Choose " + strs.Or(export.Formats) + "."
-	case request.GetUpload() && format != export.FormatTrace && format != export.FormatTrajectory:
-		return "Only the trace and trajectory formats upload to Hugging Face. Choose one of them to upload."
+	case request.GetDestination() != "" && format != export.FormatTrace && format != export.FormatTrajectory:
+		return "Only the trace and trajectory formats can be uploaded. Choose one of them to upload."
 	case request.GetPrompts() && format != export.FormatMD && format != export.FormatJSONL:
 		return "Only the md and jsonl formats save just the messages a person wrote. Choose one of them for prompts."
 	case request.GetDeleteAfter() && (!page || strings.TrimSpace(request.GetSession()) == ""):
 		return "To delete a session after saving it, name one session and choose the md or qmd format."
-	case request.GetKeepToken() && strings.TrimSpace(request.GetToken()) == "":
-		return "Give the Hugging Face token to keep in token."
+	case request.GetDestination() == "" && (len(request.GetValues()) > 0 || request.GetKeep()):
+		return "Give an upload destination when you use values or keep."
+	case request.GetKeep() && len(request.GetValues()) == 0:
+		return "Give the values to keep in values."
 	}
 	return ""
 }
@@ -206,7 +207,7 @@ func (s *service) save(ctx context.Context, request *sessionsv1.SaveRequest, sen
 			return err
 		}
 	}
-	if !server.Here(ctx) && !request.GetUpload() && !request.GetDryRun() {
+	if !server.Here(ctx) && request.GetDestination() == "" && !request.GetDryRun() {
 		out := strings.TrimSpace(request.GetOutput())
 		if strings.TrimSpace(request.GetBase()) != "" || (out != "" && out != "-") {
 			return connect.NewError(connect.CodePermissionDenied, "A client on another computer gets the files of an export with output "+
@@ -217,18 +218,23 @@ func (s *service) save(ctx context.Context, request *sessionsv1.SaveRequest, sen
 	if err != nil {
 		return err
 	}
-	if request.GetKeepToken() {
-		if err := cfg.SaveEnv(export.TokenVariables[0], strings.TrimSpace(request.GetToken())); err != nil {
-			return connect.NewError(connect.CodeFailedPrecondition, "The Hugging Face token could not be kept in the profile's keys file, so "+
-				"nothing was uploaded. "+strs.Full(err.Error()))
+	format := cmp.Or(strings.TrimSpace(request.GetFormat()), export.FormatMD)
+	var upload *export.Upload
+	if request.GetDestination() != "" {
+		if upload, err = export.UploadTo(cfg, &s.sessions.Registry, request.GetDestination(), format, request.GetValues()); err != nil {
+			return invalid(err.Error())
+		}
+		if request.GetKeep() {
+			if err := upload.Keep(); err != nil {
+				return server.Refuse(connect.CodeFailedPrecondition, err)
+			}
 		}
 	}
-	r := export.Request{Format: cmp.Or(strings.TrimSpace(request.GetFormat()), export.FormatMD), Filter: request.GetFilter(),
+	r := export.Request{Format: format, Filter: request.GetFilter(),
 		Profile: cfg.Profile(), Prompts: request.GetPrompts(),
-		Redact: request.GetRedact(), Raw: request.GetRaw(), Lineage: request.GetLineage(), Upload: request.GetUpload(), Public: request.GetPublic(),
-		Token: cmp.Or(strings.TrimSpace(request.GetToken()), export.Token(cfg.Getenv)), Endpoint: cfg.Getenv("HF_ENDPOINT"),
+		Redact: request.GetRedact(), Raw: request.GetRaw(), Lineage: request.GetLineage(), Upload: upload,
 		Known: status.Secrets(cfg), Tools: s.tools, Config: cfg,
-		Client: web.Client(cfg, 0, true), DeleteAfter: request.GetDeleteAfter(), Force: request.GetForce(),
+		DeleteAfter: request.GetDeleteAfter(), Force: request.GetForce(),
 		Output: strings.TrimSpace(request.GetOutput()), Folder: export.Exports(cfg.ProfileDir(cfg.Profile())), DryRun: request.GetDryRun()}
 	base := strings.TrimSpace(request.GetBase())
 	if ref := strings.TrimSpace(request.GetSession()); ref != "" {
@@ -258,6 +264,26 @@ func (s *service) save(ctx context.Context, request *sessionsv1.SaveRequest, sen
 		return send(&sessionsv1.SaveResponse{Line: strs.Sentence(rpcerr.Reason(ctx, err)), Done: true, Failed: true})
 	}
 	return send(&sessionsv1.SaveResponse{Done: true})
+}
+
+// Destinations lists the places sessions and trajectories can be uploaded to and what each asks for. A saved secret is only said to be
+// there.
+func (s *service) Destinations(ctx context.Context, request *sessionsv1.DestinationsRequest) (*sessionsv1.DestinationsResponse, error) {
+	cfg, err := s.profileConfig(ctx, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	response := &sessionsv1.DestinationsResponse{}
+	for _, place := range s.sessions.Uploadings() {
+		at := place.Destination()
+		out := &sessionsv1.Destination{Name: at.Name, Title: at.Title, About: at.About, Formats: at.Kinds}
+		for _, field := range at.Fields {
+			out.Fields = append(out.Fields, &sessionsv1.UploadField{Key: field.Key, Title: field.Title, About: field.About, Secret: field.Secret,
+				Toggle: field.Toggle, Needed: field.Need, Saved: field.Saved(cfg) != "", Keeps: len(field.Variables) > 0})
+		}
+		response.Destinations = append(response.Destinations, out)
+	}
+	return response, nil
 }
 
 // Importers lists registered third-party session importers and their configured directories.

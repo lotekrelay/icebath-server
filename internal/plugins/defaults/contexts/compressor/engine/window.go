@@ -7,7 +7,6 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/lotekrelay/icebath/v2/internal/contexts"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 )
 
@@ -146,9 +145,9 @@ func (c *compressor) keepUsers(messages []*sessionsv1.Message, cut, headEnd, n i
 	return max(users[min(n, len(users))-1], headEnd+1)
 }
 
-// thinkingOnWire reports whether the active wire mode sends historical assistant reasoning blocks (e.g. Anthropic).
+// thinkingOnWire reports whether requests carry reasoning from every earlier reply.
 func (c *compressor) thinkingOnWire() bool {
-	return c.route.Mode == provider.ModeAnthropicMessages
+	return c.env != nil && c.env.Reasons
 }
 
 // budgetTokens estimates the token cost of a single message including tool calls, images, and optional reasoning.
@@ -210,7 +209,8 @@ func (c *compressor) pricer(messages []*sessionsv1.Message) func(int) int {
 	return c.pricerAt(messages, c.imageTokens())
 }
 
-// pricerAt returns a per-message token pricer charging reasoning on the latest assistant message (or all on Anthropic wires) and image per attachment.
+// pricerAt returns a per-message token pricer. It charges reasoning on the latest assistant message, or on every reply when requests
+// include it, and image for each attachment.
 func (c *compressor) pricerAt(messages []*sessionsv1.Message, image int) func(int) int {
 	newest := -1
 	for i := len(messages) - 1; i >= 0; i-- {

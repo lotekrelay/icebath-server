@@ -11,6 +11,7 @@ import (
 	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	anypb "google.golang.org/protobuf/types/known/anypb"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
@@ -75,7 +76,10 @@ type Service struct {
 	// Control verbs (ControlRequest.verb) that change the service as it stands: "restart" and "down" while it is wanted, "up" while it is
 	// not, and "once" unless it already runs once. A service of another instance (elsewhere) takes them with ControlRequest.pid set to its
 	// pid.
-	Verbs         []string `protobuf:"bytes,28,rep,name=verbs,proto3" json:"verbs,omitempty"`
+	Verbs []string `protobuf:"bytes,28,rep,name=verbs,proto3" json:"verbs,omitempty"`
+	// The service's own processes, by profile. A profile-scoped connection gets the processes for its profile and the processes that every
+	// profile shares.
+	Units         []*Unit `protobuf:"bytes,29,rep,name=units,proto3" json:"units,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -306,6 +310,133 @@ func (x *Service) GetVerbs() []string {
 	return nil
 }
 
+func (x *Service) GetUnits() []*Unit {
+	if x != nil {
+		return x.Units
+	}
+	return nil
+}
+
+// One process that belongs to a service and runs for one profile or for every profile, such as a profile's plugin runtime or a local
+// model server. Control starts, stops and restarts it apart from its service.
+type Unit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The unit's name within its service, which ControlRequest.unit takes, and its display title.
+	Name  string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// Profile that uses the unit. Empty when every profile shares it.
+	Profile string `protobuf:"bytes,3,opt,name=profile,proto3" json:"profile,omitempty"`
+	// Unit state: "stopped", "starting", "running", "waiting" (it ended and starts again automatically) or "failed" (it cannot start until
+	// something changes).
+	State string `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	// When the unit entered its state, unset when that is not known.
+	Since *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=since,proto3" json:"since,omitempty"`
+	// Process ID, 0 while no process runs.
+	Pid int32 `protobuf:"varint,6,opt,name=pid,proto3" json:"pid,omitempty"`
+	// State of the unit for a person, such as "Running on port 9090".
+	Said string `protobuf:"bytes,7,opt,name=said,proto3" json:"said,omitempty"`
+	// Why the unit does not work as wanted, empty when nothing is wrong.
+	Unwell string `protobuf:"bytes,8,opt,name=unwell,proto3" json:"unwell,omitempty"`
+	// Control verbs (ControlRequest.verb) that the unit takes in its current state. When the unit's service runs in another instance, set
+	// ControlRequest.pid to that service's pid, unless this instance lists the unit too.
+	Verbs         []string `protobuf:"bytes,9,rep,name=verbs,proto3" json:"verbs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Unit) Reset() {
+	*x = Unit{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Unit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Unit) ProtoMessage() {}
+
+func (x *Unit) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Unit.ProtoReflect.Descriptor instead.
+func (*Unit) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Unit) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Unit) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Unit) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *Unit) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Unit) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *Unit) GetPid() int32 {
+	if x != nil {
+		return x.Pid
+	}
+	return 0
+}
+
+func (x *Unit) GetSaid() string {
+	if x != nil {
+		return x.Said
+	}
+	return ""
+}
+
+func (x *Unit) GetUnwell() string {
+	if x != nil {
+		return x.Unwell
+	}
+	return ""
+}
+
+func (x *Unit) GetVerbs() []string {
+	if x != nil {
+		return x.Verbs
+	}
+	return nil
+}
+
 // Termination summary for a service run.
 type End struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -323,7 +454,7 @@ type End struct {
 
 func (x *End) Reset() {
 	*x = End{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[1]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -335,7 +466,7 @@ func (x *End) String() string {
 func (*End) ProtoMessage() {}
 
 func (x *End) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[1]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -348,7 +479,7 @@ func (x *End) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use End.ProtoReflect.Descriptor instead.
 func (*End) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{1}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *End) GetAt() *timestamppb.Timestamp {
@@ -380,7 +511,7 @@ func (x *End) GetCause() string {
 }
 
 // Asks for the background services (Services, WatchServices). A profile-scoped connection sees only the services that work on its
-// profile.
+// profile and those with a unit it reaches.
 type ServicesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -389,7 +520,7 @@ type ServicesRequest struct {
 
 func (x *ServicesRequest) Reset() {
 	*x = ServicesRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[2]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -401,7 +532,7 @@ func (x *ServicesRequest) String() string {
 func (*ServicesRequest) ProtoMessage() {}
 
 func (x *ServicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[2]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -414,7 +545,7 @@ func (x *ServicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServicesRequest.ProtoReflect.Descriptor instead.
 func (*ServicesRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{2}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{3}
 }
 
 // Background services of this instance and its peers.
@@ -428,7 +559,7 @@ type ServicesResponse struct {
 
 func (x *ServicesResponse) Reset() {
 	*x = ServicesResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[3]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -440,7 +571,7 @@ func (x *ServicesResponse) String() string {
 func (*ServicesResponse) ProtoMessage() {}
 
 func (x *ServicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[3]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -453,7 +584,7 @@ func (x *ServicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServicesResponse.ProtoReflect.Descriptor instead.
 func (*ServicesResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{3}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ServicesResponse) GetServices() []*Service {
@@ -463,25 +594,31 @@ func (x *ServicesResponse) GetServices() []*Service {
 	return nil
 }
 
-// Asks a background service to change state.
+// Asks a background service, or one of its units, to change state. The whole service takes a connection that reaches every profile and
+// may lower a protection. A unit takes any connection that reaches its profile, and one that may lower a protection for the verbs its
+// service says lower one.
 type ControlRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Service identifier (Service.name).
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Action verb: "up", "down", "once", or "restart".
 	Verb string `protobuf:"bytes,2,opt,name=verb,proto3" json:"verb,omitempty"`
-	// Target icebath PID (0 targets the responding instance; "up" and "down" apply across all local instances).
+	// Target icebath PID. 0 targets the responding instance. "up" and "down" for a whole service apply across all local instances.
 	Pid int32 `protobuf:"varint,3,opt,name=pid,proto3" json:"pid,omitempty"`
 	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
 	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// Profile with the unit to act on. Defaults to the active profile when empty. It counts only with a unit.
+	Profile string `protobuf:"bytes,5,opt,name=profile,proto3" json:"profile,omitempty"`
+	// The service's unit to act on (Unit.name). Empty acts on the whole service.
+	Unit          string `protobuf:"bytes,6,opt,name=unit,proto3" json:"unit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ControlRequest) Reset() {
 	*x = ControlRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[4]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -493,7 +630,7 @@ func (x *ControlRequest) String() string {
 func (*ControlRequest) ProtoMessage() {}
 
 func (x *ControlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[4]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -506,7 +643,7 @@ func (x *ControlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ControlRequest.ProtoReflect.Descriptor instead.
 func (*ControlRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{4}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ControlRequest) GetName() string {
@@ -537,18 +674,42 @@ func (x *ControlRequest) GetRequestId() string {
 	return ""
 }
 
-// Outcome of a Control call.
+func (x *ControlRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *ControlRequest) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+// Result of a Control call.
 type ControlResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// One-sentence action summary.
-	Done          string `protobuf:"bytes,1,opt,name=done,proto3" json:"done,omitempty"`
+	// One-sentence action summary, empty when refusal says why nothing was done.
+	Done string `protobuf:"bytes,1,opt,name=done,proto3" json:"done,omitempty"`
+	// The unit after the verb. Unset for a whole service and for a unit in another instance.
+	Unit *Unit `protobuf:"bytes,2,opt,name=unit,proto3" json:"unit,omitempty"`
+	// Why the service's checks did not let the unit start, and what to do about it. When done is set as well, it describes the work before
+	// the refusal, such as the stop in a restart.
+	Refusal string `protobuf:"bytes,3,opt,name=refusal,proto3" json:"refusal,omitempty"`
+	Hint    string `protobuf:"bytes,4,opt,name=hint,proto3" json:"hint,omitempty"`
+	// Notes for a person about how the unit started, such as where it read its keys.
+	Notes []string `protobuf:"bytes,5,rep,name=notes,proto3" json:"notes,omitempty"`
+	// Background job that does the work, unset when the work was done by the time of the answer. FollowJob follows it.
+	Job           *Job `protobuf:"bytes,6,opt,name=job,proto3" json:"job,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ControlResponse) Reset() {
 	*x = ControlResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[5]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -560,7 +721,7 @@ func (x *ControlResponse) String() string {
 func (*ControlResponse) ProtoMessage() {}
 
 func (x *ControlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[5]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,10 +734,918 @@ func (x *ControlResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ControlResponse.ProtoReflect.Descriptor instead.
 func (*ControlResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{5}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ControlResponse) GetDone() string {
+	if x != nil {
+		return x.Done
+	}
+	return ""
+}
+
+func (x *ControlResponse) GetUnit() *Unit {
+	if x != nil {
+		return x.Unit
+	}
+	return nil
+}
+
+func (x *ControlResponse) GetRefusal() string {
+	if x != nil {
+		return x.Refusal
+	}
+	return ""
+}
+
+func (x *ControlResponse) GetHint() string {
+	if x != nil {
+		return x.Hint
+	}
+	return ""
+}
+
+func (x *ControlResponse) GetNotes() []string {
+	if x != nil {
+		return x.Notes
+	}
+	return nil
+}
+
+func (x *ControlResponse) GetJob() *Job {
+	if x != nil {
+		return x.Job
+	}
+	return nil
+}
+
+// One background job in a service, such as a download, an installation, a compression or a run over a dataset.
+type Job struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Job ID, unique within its owner.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The job's service (Service.name), and its display title.
+	Owner      string `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	OwnerTitle string `protobuf:"bytes,3,opt,name=owner_title,json=ownerTitle,proto3" json:"owner_title,omitempty"`
+	// Kind of work, in the owner's own words, such as "download" or "compress".
+	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	// Title for a person: the thing the job works on.
+	Title string `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	// Job state: "running", "paused" (stopped, and its work so far is kept), "stopped", "done", "failed" or "cut" (the icebath process that ran
+	// it exited).
+	State string `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	// The job's current step, and more about it, or the outcome once the job ended.
+	Phase  string `protobuf:"bytes,7,opt,name=phase,proto3" json:"phase,omitempty"`
+	Detail string `protobuf:"bytes,8,opt,name=detail,proto3" json:"detail,omitempty"`
+	// Why the job failed. Empty when it did not fail.
+	Error string `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	// Progress: the amount done, the total (0 when unknown), and the unit for both: "bytes", "percent", or a plural noun such as
+	// "trajectories". The unit is empty when the job does not count anything.
+	Done  int64  `protobuf:"varint,10,opt,name=done,proto3" json:"done,omitempty"`
+	Total int64  `protobuf:"varint,11,opt,name=total,proto3" json:"total,omitempty"`
+	Unit  string `protobuf:"bytes,12,opt,name=unit,proto3" json:"unit,omitempty"`
+	// Units done a second and the estimated time left, 0 and unset when unknown.
+	Rate float64              `protobuf:"fixed64,13,opt,name=rate,proto3" json:"rate,omitempty"`
+	Left *durationpb.Duration `protobuf:"bytes,14,opt,name=left,proto3" json:"left,omitempty"`
+	// When the job started, and when it ended (unset while it runs).
+	Started *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=started,proto3" json:"started,omitempty"`
+	Ended   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=ended,proto3" json:"ended,omitempty"`
+	// StopJob takes the job. False for a job another icebath instance runs, which is stopped there.
+	Stoppable bool `protobuf:"varint,17,opt,name=stoppable,proto3" json:"stoppable,omitempty"`
+	// Stopping the job pauses it: it keeps what it did, and ResumeJob continues from there.
+	Pauses bool `protobuf:"varint,18,opt,name=pauses,proto3" json:"pauses,omitempty"`
+	// ResumeJob takes the job.
+	Resumable bool `protobuf:"varint,19,opt,name=resumable,proto3" json:"resumable,omitempty"`
+	// RemoveJob takes the job, stopping it first when it runs. False for a job another icebath instance runs.
+	Removable bool `protobuf:"varint,20,opt,name=removable,proto3" json:"removable,omitempty"`
+	// What only this kind of job has, such as the model a download fetches or the tokens a compression saved. A client that does not know
+	// the message in record still shows the whole job from its facts.
+	Facts []*Fact `protobuf:"bytes,21,rep,name=facts,proto3" json:"facts,omitempty"`
+	// Things that RemoveJob deletes besides the job's record, in words for a person, such as "its output files". Empty when everything the
+	// job made stays. A client asks before it removes a job that has it set.
+	Deletes string `protobuf:"bytes,22,opt,name=deletes,proto3" json:"deletes,omitempty"`
+	// The owner's own typed message for the job, with the same numbers as the facts. Its type depends on the owner:
+	//
+	//	"trajectories": icebath.trajectories.v1.Job
+	//	"batches": icebath.plugins.batch.v1.Batch
+	//	"local-models" and "lmstudio": icebath.provider.v1.ModelJob
+	Record        *anypb.Any `protobuf:"bytes,23,opt,name=record,proto3" json:"record,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Job) Reset() {
+	*x = Job{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Job) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Job) ProtoMessage() {}
+
+func (x *Job) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Job.ProtoReflect.Descriptor instead.
+func (*Job) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Job) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Job) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *Job) GetOwnerTitle() string {
+	if x != nil {
+		return x.OwnerTitle
+	}
+	return ""
+}
+
+func (x *Job) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *Job) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Job) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Job) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *Job) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
+func (x *Job) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *Job) GetDone() int64 {
+	if x != nil {
+		return x.Done
+	}
+	return 0
+}
+
+func (x *Job) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *Job) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *Job) GetRate() float64 {
+	if x != nil {
+		return x.Rate
+	}
+	return 0
+}
+
+func (x *Job) GetLeft() *durationpb.Duration {
+	if x != nil {
+		return x.Left
+	}
+	return nil
+}
+
+func (x *Job) GetStarted() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Started
+	}
+	return nil
+}
+
+func (x *Job) GetEnded() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Ended
+	}
+	return nil
+}
+
+func (x *Job) GetStoppable() bool {
+	if x != nil {
+		return x.Stoppable
+	}
+	return false
+}
+
+func (x *Job) GetPauses() bool {
+	if x != nil {
+		return x.Pauses
+	}
+	return false
+}
+
+func (x *Job) GetResumable() bool {
+	if x != nil {
+		return x.Resumable
+	}
+	return false
+}
+
+func (x *Job) GetRemovable() bool {
+	if x != nil {
+		return x.Removable
+	}
+	return false
+}
+
+func (x *Job) GetFacts() []*Fact {
+	if x != nil {
+		return x.Facts
+	}
+	return nil
+}
+
+func (x *Job) GetDeletes() string {
+	if x != nil {
+		return x.Deletes
+	}
+	return ""
+}
+
+func (x *Job) GetRecord() *anypb.Any {
+	if x != nil {
+		return x.Record
+	}
+	return nil
+}
+
+// One labelled fact about a job.
+type Fact struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Key that a program uses to find the fact, such as "model" or "metrics.tokens_saved".
+	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// Label for a person.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// The value: a text, a path, a number without separators, or "true".
+	Value string `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
+	// The value as a number, such as a count, a ratio or a cost. Absent when the value is not a number. A whole number above 2^53 is rounded
+	// here, and value has all its digits.
+	Number *float64 `protobuf:"fixed64,4,opt,name=number,proto3,oneof" json:"number,omitempty"`
+	// Unit for number: "bytes", "percent", "seconds", "USD", or a plural noun such as "tokens". Empty for a number without a unit, such as a
+	// ratio.
+	Unit          string `protobuf:"bytes,5,opt,name=unit,proto3" json:"unit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Fact) Reset() {
+	*x = Fact{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Fact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Fact) ProtoMessage() {}
+
+func (x *Fact) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Fact.ProtoReflect.Descriptor instead.
+func (*Fact) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Fact) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *Fact) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Fact) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *Fact) GetNumber() float64 {
+	if x != nil && x.Number != nil {
+		return *x.Number
+	}
+	return 0
+}
+
+func (x *Fact) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+// Asks for the background jobs (Jobs, WatchJobs).
+type JobsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name. Defaults to the active profile when empty.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// Lists only this service's jobs (Job.owner). Empty lists jobs from every service.
+	Owner         string `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobsRequest) Reset() {
+	*x = JobsRequest{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobsRequest) ProtoMessage() {}
+
+func (x *JobsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobsRequest.ProtoReflect.Descriptor instead.
+func (*JobsRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *JobsRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *JobsRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+// Background jobs a profile sees.
+type JobsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Jobs, newest first.
+	Jobs          []*Job `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobsResponse) Reset() {
+	*x = JobsResponse{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobsResponse) ProtoMessage() {}
+
+func (x *JobsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobsResponse.ProtoReflect.Descriptor instead.
+func (*JobsResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *JobsResponse) GetJobs() []*Job {
+	if x != nil {
+		return x.Jobs
+	}
+	return nil
+}
+
+// Identifies one background job.
+type JobRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name. Defaults to the active profile when empty.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// The job's service (Job.owner). Empty looks through every service.
+	Owner string `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	// Job ID (Job.id).
+	Id            string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobRequest) Reset() {
+	*x = JobRequest{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobRequest) ProtoMessage() {}
+
+func (x *JobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobRequest.ProtoReflect.Descriptor instead.
+func (*JobRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *JobRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *JobRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *JobRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// Asks to stop a job.
+type StopJobRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name. Defaults to the active profile when empty.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// The job's service (Job.owner). Empty looks through every service.
+	Owner string `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	// Job ID (Job.id).
+	Id string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+	// first one and does nothing twice. Empty sends every request as a new one.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopJobRequest) Reset() {
+	*x = StopJobRequest{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopJobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopJobRequest) ProtoMessage() {}
+
+func (x *StopJobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopJobRequest.ProtoReflect.Descriptor instead.
+func (*StopJobRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *StopJobRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *StopJobRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *StopJobRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *StopJobRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// Result of a StopJob call.
+type StopJobResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One-sentence action summary.
+	Done string `protobuf:"bytes,1,opt,name=done,proto3" json:"done,omitempty"`
+	// The job after the call. It can still run while it winds down, and WatchJobs and FollowJob report its end.
+	Job           *Job `protobuf:"bytes,2,opt,name=job,proto3" json:"job,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopJobResponse) Reset() {
+	*x = StopJobResponse{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopJobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopJobResponse) ProtoMessage() {}
+
+func (x *StopJobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopJobResponse.ProtoReflect.Descriptor instead.
+func (*StopJobResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *StopJobResponse) GetDone() string {
+	if x != nil {
+		return x.Done
+	}
+	return ""
+}
+
+func (x *StopJobResponse) GetJob() *Job {
+	if x != nil {
+		return x.Job
+	}
+	return nil
+}
+
+// Asks to run a job again.
+type ResumeJobRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name. Defaults to the active profile when empty.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// The job's service (Job.owner). Empty looks through every service.
+	Owner string `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	// Job ID (Job.id).
+	Id string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+	// first one and does nothing twice. Empty sends every request as a new one.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeJobRequest) Reset() {
+	*x = ResumeJobRequest{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeJobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeJobRequest) ProtoMessage() {}
+
+func (x *ResumeJobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeJobRequest.ProtoReflect.Descriptor instead.
+func (*ResumeJobRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ResumeJobRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *ResumeJobRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *ResumeJobRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ResumeJobRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// Result of a ResumeJob call.
+type ResumeJobResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One-sentence action summary.
+	Done string `protobuf:"bytes,1,opt,name=done,proto3" json:"done,omitempty"`
+	// The job, running again.
+	Job           *Job `protobuf:"bytes,2,opt,name=job,proto3" json:"job,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeJobResponse) Reset() {
+	*x = ResumeJobResponse{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeJobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeJobResponse) ProtoMessage() {}
+
+func (x *ResumeJobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeJobResponse.ProtoReflect.Descriptor instead.
+func (*ResumeJobResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ResumeJobResponse) GetDone() string {
+	if x != nil {
+		return x.Done
+	}
+	return ""
+}
+
+func (x *ResumeJobResponse) GetJob() *Job {
+	if x != nil {
+		return x.Job
+	}
+	return nil
+}
+
+// Asks to remove a job's record, stopping the job first when it runs.
+type RemoveJobRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name. Defaults to the active profile when empty.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// The job's service (Job.owner). Empty looks through every service.
+	Owner string `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	// Job ID (Job.id).
+	Id string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+	// first one and does nothing twice. Empty sends every request as a new one.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveJobRequest) Reset() {
+	*x = RemoveJobRequest{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveJobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveJobRequest) ProtoMessage() {}
+
+func (x *RemoveJobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveJobRequest.ProtoReflect.Descriptor instead.
+func (*RemoveJobRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *RemoveJobRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *RemoveJobRequest) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *RemoveJobRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RemoveJobRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// Result of a RemoveJob call.
+type RemoveJobResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One-sentence action summary.
+	Done          string `protobuf:"bytes,1,opt,name=done,proto3" json:"done,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveJobResponse) Reset() {
+	*x = RemoveJobResponse{}
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveJobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveJobResponse) ProtoMessage() {}
+
+func (x *RemoveJobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveJobResponse.ProtoReflect.Descriptor instead.
+func (*RemoveJobResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *RemoveJobResponse) GetDone() string {
 	if x != nil {
 		return x.Done
 	}
@@ -602,7 +1671,7 @@ type WaitRequest struct {
 
 func (x *WaitRequest) Reset() {
 	*x = WaitRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[6]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -614,7 +1683,7 @@ func (x *WaitRequest) String() string {
 func (*WaitRequest) ProtoMessage() {}
 
 func (x *WaitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[6]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -627,7 +1696,7 @@ func (x *WaitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitRequest.ProtoReflect.Descriptor instead.
 func (*WaitRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{6}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *WaitRequest) GetNames() []string {
@@ -678,7 +1747,7 @@ type WaitResponse struct {
 
 func (x *WaitResponse) Reset() {
 	*x = WaitResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[7]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -690,7 +1759,7 @@ func (x *WaitResponse) String() string {
 func (*WaitResponse) ProtoMessage() {}
 
 func (x *WaitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[7]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -703,7 +1772,7 @@ func (x *WaitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitResponse.ProtoReflect.Descriptor instead.
 func (*WaitResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{7}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WaitResponse) GetMet() bool {
@@ -759,7 +1828,7 @@ type Run struct {
 
 func (x *Run) Reset() {
 	*x = Run{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[8]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -771,7 +1840,7 @@ func (x *Run) String() string {
 func (*Run) ProtoMessage() {}
 
 func (x *Run) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[8]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -784,7 +1853,7 @@ func (x *Run) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Run.ProtoReflect.Descriptor instead.
 func (*Run) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{8}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Run) GetId() string {
@@ -926,7 +1995,7 @@ type Sending struct {
 
 func (x *Sending) Reset() {
 	*x = Sending{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[9]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -938,7 +2007,7 @@ func (x *Sending) String() string {
 func (*Sending) ProtoMessage() {}
 
 func (x *Sending) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[9]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -951,7 +2020,7 @@ func (x *Sending) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Sending.ProtoReflect.Descriptor instead.
 func (*Sending) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{9}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Sending) GetAddress() string {
@@ -1093,7 +2162,7 @@ type Attempt struct {
 
 func (x *Attempt) Reset() {
 	*x = Attempt{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[10]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1105,7 +2174,7 @@ func (x *Attempt) String() string {
 func (*Attempt) ProtoMessage() {}
 
 func (x *Attempt) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[10]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1118,7 +2187,7 @@ func (x *Attempt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Attempt.ProtoReflect.Descriptor instead.
 func (*Attempt) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{10}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Attempt) GetId() string {
@@ -1313,7 +2382,7 @@ func (x *Attempt) GetReason() string {
 // Asks the run ledger for attempts.
 type AttemptsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Exact-match filters for run, source, origin, and kind; empty matches all.
 	Run    string `protobuf:"bytes,2,opt,name=run,proto3" json:"run,omitempty"`
@@ -1336,7 +2405,7 @@ type AttemptsRequest struct {
 
 func (x *AttemptsRequest) Reset() {
 	*x = AttemptsRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[11]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1348,7 +2417,7 @@ func (x *AttemptsRequest) String() string {
 func (*AttemptsRequest) ProtoMessage() {}
 
 func (x *AttemptsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[11]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1361,7 +2430,7 @@ func (x *AttemptsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttemptsRequest.ProtoReflect.Descriptor instead.
 func (*AttemptsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{11}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *AttemptsRequest) GetProfile() string {
@@ -1448,7 +2517,7 @@ type AttemptsResponse struct {
 
 func (x *AttemptsResponse) Reset() {
 	*x = AttemptsResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[12]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1460,7 +2529,7 @@ func (x *AttemptsResponse) String() string {
 func (*AttemptsResponse) ProtoMessage() {}
 
 func (x *AttemptsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[12]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1473,7 +2542,7 @@ func (x *AttemptsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttemptsResponse.ProtoReflect.Descriptor instead.
 func (*AttemptsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{12}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *AttemptsResponse) GetAttempts() []*Attempt {
@@ -1493,7 +2562,7 @@ func (x *AttemptsResponse) GetTotal() int32 {
 // Asks which run made a session.
 type RunOfRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Session ID to resolve (works even if the session was later deleted).
 	Session       string `protobuf:"bytes,2,opt,name=session,proto3" json:"session,omitempty"`
@@ -1503,7 +2572,7 @@ type RunOfRequest struct {
 
 func (x *RunOfRequest) Reset() {
 	*x = RunOfRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[13]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1515,7 +2584,7 @@ func (x *RunOfRequest) String() string {
 func (*RunOfRequest) ProtoMessage() {}
 
 func (x *RunOfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[13]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1528,7 +2597,7 @@ func (x *RunOfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunOfRequest.ProtoReflect.Descriptor instead.
 func (*RunOfRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{13}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RunOfRequest) GetProfile() string {
@@ -1558,7 +2627,7 @@ type RunOfResponse struct {
 
 func (x *RunOfResponse) Reset() {
 	*x = RunOfResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[14]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1570,7 +2639,7 @@ func (x *RunOfResponse) String() string {
 func (*RunOfResponse) ProtoMessage() {}
 
 func (x *RunOfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[14]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1583,7 +2652,7 @@ func (x *RunOfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunOfResponse.ProtoReflect.Descriptor instead.
 func (*RunOfResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{14}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RunOfResponse) GetFound() bool {
@@ -1603,7 +2672,7 @@ func (x *RunOfResponse) GetAttempt() *Attempt {
 // Asks for the runs of a source and origin.
 type RunsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Filters for source and origin (e.g. scheduler source and job ID); empty matches all.
 	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
@@ -1617,7 +2686,7 @@ type RunsRequest struct {
 
 func (x *RunsRequest) Reset() {
 	*x = RunsRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[15]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1629,7 +2698,7 @@ func (x *RunsRequest) String() string {
 func (*RunsRequest) ProtoMessage() {}
 
 func (x *RunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[15]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1642,7 +2711,7 @@ func (x *RunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunsRequest.ProtoReflect.Descriptor instead.
 func (*RunsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{15}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *RunsRequest) GetProfile() string {
@@ -1693,7 +2762,7 @@ type RunSession struct {
 
 func (x *RunSession) Reset() {
 	*x = RunSession{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[16]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1705,7 +2774,7 @@ func (x *RunSession) String() string {
 func (*RunSession) ProtoMessage() {}
 
 func (x *RunSession) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[16]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1718,7 +2787,7 @@ func (x *RunSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunSession.ProtoReflect.Descriptor instead.
 func (*RunSession) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{16}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *RunSession) GetAttempt() *Attempt {
@@ -1746,7 +2815,7 @@ type RunsResponse struct {
 
 func (x *RunsResponse) Reset() {
 	*x = RunsResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[17]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1758,7 +2827,7 @@ func (x *RunsResponse) String() string {
 func (*RunsResponse) ProtoMessage() {}
 
 func (x *RunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[17]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1771,7 +2840,7 @@ func (x *RunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunsResponse.ProtoReflect.Descriptor instead.
 func (*RunsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{17}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *RunsResponse) GetRuns() []*RunSession {
@@ -1820,7 +2889,7 @@ type Queued struct {
 
 func (x *Queued) Reset() {
 	*x = Queued{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[18]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1832,7 +2901,7 @@ func (x *Queued) String() string {
 func (*Queued) ProtoMessage() {}
 
 func (x *Queued) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[18]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1845,7 +2914,7 @@ func (x *Queued) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Queued.ProtoReflect.Descriptor instead.
 func (*Queued) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{18}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *Queued) GetId() string {
@@ -1977,7 +3046,7 @@ func (x *Queued) GetShown() string {
 // Asks for a profile's queued deliveries.
 type DeliveriesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Optional run ID filter; empty matches all runs.
 	Run string `protobuf:"bytes,2,opt,name=run,proto3" json:"run,omitempty"`
@@ -1992,7 +3061,7 @@ type DeliveriesRequest struct {
 
 func (x *DeliveriesRequest) Reset() {
 	*x = DeliveriesRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[19]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2004,7 +3073,7 @@ func (x *DeliveriesRequest) String() string {
 func (*DeliveriesRequest) ProtoMessage() {}
 
 func (x *DeliveriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[19]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2017,7 +3086,7 @@ func (x *DeliveriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliveriesRequest.ProtoReflect.Descriptor instead.
 func (*DeliveriesRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{19}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DeliveriesRequest) GetProfile() string {
@@ -2059,7 +3128,7 @@ type DeliveriesResponse struct {
 
 func (x *DeliveriesResponse) Reset() {
 	*x = DeliveriesResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[20]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2071,7 +3140,7 @@ func (x *DeliveriesResponse) String() string {
 func (*DeliveriesResponse) ProtoMessage() {}
 
 func (x *DeliveriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[20]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2084,7 +3153,7 @@ func (x *DeliveriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliveriesResponse.ProtoReflect.Descriptor instead.
 func (*DeliveriesResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{20}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *DeliveriesResponse) GetDeliveries() []*Queued {
@@ -2097,7 +3166,7 @@ func (x *DeliveriesResponse) GetDeliveries() []*Queued {
 // Asks to send a delivery again.
 type ResendRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Delivery ID (Sending.id or Queued.id).
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
@@ -2110,7 +3179,7 @@ type ResendRequest struct {
 
 func (x *ResendRequest) Reset() {
 	*x = ResendRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[21]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2122,7 +3191,7 @@ func (x *ResendRequest) String() string {
 func (*ResendRequest) ProtoMessage() {}
 
 func (x *ResendRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[21]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2135,7 +3204,7 @@ func (x *ResendRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResendRequest.ProtoReflect.Descriptor instead.
 func (*ResendRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{21}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ResendRequest) GetProfile() string {
@@ -2170,7 +3239,7 @@ type ResendResponse struct {
 
 func (x *ResendResponse) Reset() {
 	*x = ResendResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[22]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2182,7 +3251,7 @@ func (x *ResendResponse) String() string {
 func (*ResendResponse) ProtoMessage() {}
 
 func (x *ResendResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[22]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2195,7 +3264,7 @@ func (x *ResendResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResendResponse.ProtoReflect.Descriptor instead.
 func (*ResendResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{22}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ResendResponse) GetDone() string {
@@ -2208,7 +3277,7 @@ func (x *ResendResponse) GetDone() string {
 // Asks to discard a delivery that waits for a try.
 type DropRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Delivery ID (Sending.id or Queued.id).
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
@@ -2221,7 +3290,7 @@ type DropRequest struct {
 
 func (x *DropRequest) Reset() {
 	*x = DropRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[23]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2233,7 +3302,7 @@ func (x *DropRequest) String() string {
 func (*DropRequest) ProtoMessage() {}
 
 func (x *DropRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[23]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2246,7 +3315,7 @@ func (x *DropRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DropRequest.ProtoReflect.Descriptor instead.
 func (*DropRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{23}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *DropRequest) GetProfile() string {
@@ -2281,7 +3350,7 @@ type DropResponse struct {
 
 func (x *DropResponse) Reset() {
 	*x = DropResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[24]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2293,7 +3362,7 @@ func (x *DropResponse) String() string {
 func (*DropResponse) ProtoMessage() {}
 
 func (x *DropResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[24]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2306,7 +3375,7 @@ func (x *DropResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DropResponse.ProtoReflect.Descriptor instead.
 func (*DropResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{24}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DropResponse) GetDone() string {
@@ -2319,7 +3388,7 @@ func (x *DropResponse) GetDone() string {
 // Asks for a profile's runs (List, Watch).
 type ListRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2327,7 +3396,7 @@ type ListRequest struct {
 
 func (x *ListRequest) Reset() {
 	*x = ListRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[25]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2339,7 +3408,7 @@ func (x *ListRequest) String() string {
 func (*ListRequest) ProtoMessage() {}
 
 func (x *ListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[25]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2352,7 +3421,7 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
 func (*ListRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{25}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListRequest) GetProfile() string {
@@ -2375,7 +3444,7 @@ type ListResponse struct {
 
 func (x *ListResponse) Reset() {
 	*x = ListResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[26]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2387,7 +3456,7 @@ func (x *ListResponse) String() string {
 func (*ListResponse) ProtoMessage() {}
 
 func (x *ListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[26]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2400,7 +3469,7 @@ func (x *ListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResponse.ProtoReflect.Descriptor instead.
 func (*ListResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{26}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListResponse) GetLive() []*Run {
@@ -2420,7 +3489,7 @@ func (x *ListResponse) GetRecent() []*Run {
 // Asks to stop a run.
 type CancelRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Run ID (Run.id).
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
@@ -2436,7 +3505,7 @@ type CancelRequest struct {
 
 func (x *CancelRequest) Reset() {
 	*x = CancelRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[27]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2448,7 +3517,7 @@ func (x *CancelRequest) String() string {
 func (*CancelRequest) ProtoMessage() {}
 
 func (x *CancelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[27]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2461,7 +3530,7 @@ func (x *CancelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelRequest.ProtoReflect.Descriptor instead.
 func (*CancelRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{27}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *CancelRequest) GetProfile() string {
@@ -2505,7 +3574,7 @@ type CancelResponse struct {
 
 func (x *CancelResponse) Reset() {
 	*x = CancelResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[28]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2517,7 +3586,7 @@ func (x *CancelResponse) String() string {
 func (*CancelResponse) ProtoMessage() {}
 
 func (x *CancelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[28]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2530,7 +3599,7 @@ func (x *CancelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelResponse.ProtoReflect.Descriptor instead.
 func (*CancelResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{28}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *CancelResponse) GetMessage() string {
@@ -2569,7 +3638,7 @@ type DeadTarget struct {
 
 func (x *DeadTarget) Reset() {
 	*x = DeadTarget{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[29]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2581,7 +3650,7 @@ func (x *DeadTarget) String() string {
 func (*DeadTarget) ProtoMessage() {}
 
 func (x *DeadTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[29]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2594,7 +3663,7 @@ func (x *DeadTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeadTarget.ProtoReflect.Descriptor instead.
 func (*DeadTarget) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{29}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *DeadTarget) GetKey() string {
@@ -2649,7 +3718,7 @@ func (x *DeadTarget) GetExpires() *timestamppb.Timestamp {
 // Asks for the delivery destinations marked gone.
 type DeadTargetsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2657,7 +3726,7 @@ type DeadTargetsRequest struct {
 
 func (x *DeadTargetsRequest) Reset() {
 	*x = DeadTargetsRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[30]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2669,7 +3738,7 @@ func (x *DeadTargetsRequest) String() string {
 func (*DeadTargetsRequest) ProtoMessage() {}
 
 func (x *DeadTargetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[30]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2682,7 +3751,7 @@ func (x *DeadTargetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeadTargetsRequest.ProtoReflect.Descriptor instead.
 func (*DeadTargetsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{30}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DeadTargetsRequest) GetProfile() string {
@@ -2703,7 +3772,7 @@ type DeadTargetsResponse struct {
 
 func (x *DeadTargetsResponse) Reset() {
 	*x = DeadTargetsResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[31]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2715,7 +3784,7 @@ func (x *DeadTargetsResponse) String() string {
 func (*DeadTargetsResponse) ProtoMessage() {}
 
 func (x *DeadTargetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[31]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2728,7 +3797,7 @@ func (x *DeadTargetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeadTargetsResponse.ProtoReflect.Descriptor instead.
 func (*DeadTargetsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{31}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *DeadTargetsResponse) GetTargets() []*DeadTarget {
@@ -2741,7 +3810,7 @@ func (x *DeadTargetsResponse) GetTargets() []*DeadTarget {
 // Asks to clear the gone mark of a delivery destination.
 type ReviveRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Registry key, or a delivery address that resolves to it.
 	Target string `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
@@ -2754,7 +3823,7 @@ type ReviveRequest struct {
 
 func (x *ReviveRequest) Reset() {
 	*x = ReviveRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[32]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2766,7 +3835,7 @@ func (x *ReviveRequest) String() string {
 func (*ReviveRequest) ProtoMessage() {}
 
 func (x *ReviveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[32]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2779,7 +3848,7 @@ func (x *ReviveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviveRequest.ProtoReflect.Descriptor instead.
 func (*ReviveRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{32}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ReviveRequest) GetProfile() string {
@@ -2814,7 +3883,7 @@ type ReviveResponse struct {
 
 func (x *ReviveResponse) Reset() {
 	*x = ReviveResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[33]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2826,7 +3895,7 @@ func (x *ReviveResponse) String() string {
 func (*ReviveResponse) ProtoMessage() {}
 
 func (x *ReviveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[33]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2839,7 +3908,7 @@ func (x *ReviveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviveResponse.ProtoReflect.Descriptor instead.
 func (*ReviveResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{33}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ReviveResponse) GetDone() string {
@@ -2865,7 +3934,7 @@ type Target struct {
 
 func (x *Target) Reset() {
 	*x = Target{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[34]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2877,7 +3946,7 @@ func (x *Target) String() string {
 func (*Target) ProtoMessage() {}
 
 func (x *Target) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[34]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2890,7 +3959,7 @@ func (x *Target) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Target.ProtoReflect.Descriptor instead.
 func (*Target) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{34}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *Target) GetKind() string {
@@ -2924,7 +3993,7 @@ func (x *Target) GetRest() string {
 // Asks for the delivery target kinds.
 type TargetsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2932,7 +4001,7 @@ type TargetsRequest struct {
 
 func (x *TargetsRequest) Reset() {
 	*x = TargetsRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[35]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2944,7 +4013,7 @@ func (x *TargetsRequest) String() string {
 func (*TargetsRequest) ProtoMessage() {}
 
 func (x *TargetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[35]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2957,7 +4026,7 @@ func (x *TargetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TargetsRequest.ProtoReflect.Descriptor instead.
 func (*TargetsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{35}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *TargetsRequest) GetProfile() string {
@@ -2978,7 +4047,7 @@ type TargetsResponse struct {
 
 func (x *TargetsResponse) Reset() {
 	*x = TargetsResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[36]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2990,7 +4059,7 @@ func (x *TargetsResponse) String() string {
 func (*TargetsResponse) ProtoMessage() {}
 
 func (x *TargetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[36]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3003,7 +4072,7 @@ func (x *TargetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TargetsResponse.ProtoReflect.Descriptor instead.
 func (*TargetsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{36}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *TargetsResponse) GetTargets() []*Target {
@@ -3016,7 +4085,7 @@ func (x *TargetsResponse) GetTargets() []*Target {
 // Asks to check delivery addresses.
 type CheckRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile when empty.
+	// Target profile name. Defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Comma-separated delivery addresses, such as the value a delivery setting holds.
 	Addresses     string `protobuf:"bytes,2,opt,name=addresses,proto3" json:"addresses,omitempty"`
@@ -3026,7 +4095,7 @@ type CheckRequest struct {
 
 func (x *CheckRequest) Reset() {
 	*x = CheckRequest{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[37]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3038,7 +4107,7 @@ func (x *CheckRequest) String() string {
 func (*CheckRequest) ProtoMessage() {}
 
 func (x *CheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[37]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3051,7 +4120,7 @@ func (x *CheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckRequest.ProtoReflect.Descriptor instead.
 func (*CheckRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{37}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *CheckRequest) GetProfile() string {
@@ -3086,7 +4155,7 @@ type CheckResponse struct {
 
 func (x *CheckResponse) Reset() {
 	*x = CheckResponse{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[38]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3098,7 +4167,7 @@ func (x *CheckResponse) String() string {
 func (*CheckResponse) ProtoMessage() {}
 
 func (x *CheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[38]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3111,7 +4180,7 @@ func (x *CheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResponse.ProtoReflect.Descriptor instead.
 func (*CheckResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{38}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *CheckResponse) GetProblem() string {
@@ -3155,7 +4224,7 @@ type Address struct {
 
 func (x *Address) Reset() {
 	*x = Address{}
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[39]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3167,7 +4236,7 @@ func (x *Address) String() string {
 func (*Address) ProtoMessage() {}
 
 func (x *Address) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_runner_v1_runner_proto_msgTypes[39]
+	mi := &file_icebath_runner_v1_runner_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3180,7 +4249,7 @@ func (x *Address) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Address.ProtoReflect.Descriptor instead.
 func (*Address) Descriptor() ([]byte, []int) {
-	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{39}
+	return file_icebath_runner_v1_runner_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *Address) GetKind() string {
@@ -3222,7 +4291,7 @@ var File_icebath_runner_v1_runner_proto protoreflect.FileDescriptor
 
 const file_icebath_runner_v1_runner_proto_rawDesc = "" +
 	"\n" +
-	"\x1eicebath/runner/v1/runner.proto\x12\x11icebath.runner.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\x1a\"icebath/sessions/v1/sessions.proto\"\x91\x06\n" +
+	"\x1eicebath/runner/v1/runner.proto\x12\x11icebath.runner.v1\x1a\x19google/protobuf/any.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\x1a\"icebath/sessions/v1/sessions.proto\"\xc0\x06\n" +
 	"\aService\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -3253,7 +4322,18 @@ const file_icebath_runner_v1_runner_proto_rawDesc = "" +
 	"\x06unwell\x18\x19 \x01(\tR\x06unwell\x12/\n" +
 	"\x05limit\x18\x1a \x01(\v2\x19.google.protobuf.DurationR\x05limit\x12\x16\n" +
 	"\x06health\x18\x1b \x01(\tR\x06health\x12\x14\n" +
-	"\x05verbs\x18\x1c \x03(\tR\x05verbs\"\x88\x01\n" +
+	"\x05verbs\x18\x1c \x03(\tR\x05verbs\x12-\n" +
+	"\x05units\x18\x1d \x03(\v2\x17.icebath.runner.v1.UnitR\x05units\"\xe6\x01\n" +
+	"\x04Unit\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
+	"\aprofile\x18\x03 \x01(\tR\aprofile\x12\x14\n" +
+	"\x05state\x18\x04 \x01(\tR\x05state\x120\n" +
+	"\x05since\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x10\n" +
+	"\x03pid\x18\x06 \x01(\x05R\x03pid\x12\x12\n" +
+	"\x04said\x18\a \x01(\tR\x04said\x12\x16\n" +
+	"\x06unwell\x18\b \x01(\tR\x06unwell\x12\x14\n" +
+	"\x05verbs\x18\t \x03(\tR\x05verbs\"\x88\x01\n" +
 	"\x03End\x12*\n" +
 	"\x02at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12+\n" +
 	"\x03ran\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x03ran\x12\x12\n" +
@@ -3261,14 +4341,90 @@ const file_icebath_runner_v1_runner_proto_rawDesc = "" +
 	"\x05cause\x18\x04 \x01(\tR\x05cause\"\x11\n" +
 	"\x0fServicesRequest\"J\n" +
 	"\x10ServicesResponse\x126\n" +
-	"\bservices\x18\x01 \x03(\v2\x1a.icebath.runner.v1.ServiceR\bservices\"i\n" +
+	"\bservices\x18\x01 \x03(\v2\x1a.icebath.runner.v1.ServiceR\bservices\"\x97\x01\n" +
 	"\x0eControlRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04verb\x18\x02 \x01(\tR\x04verb\x12\x10\n" +
 	"\x03pid\x18\x03 \x01(\x05R\x03pid\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"%\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\x12\x18\n" +
+	"\aprofile\x18\x05 \x01(\tR\aprofile\x12\x12\n" +
+	"\x04unit\x18\x06 \x01(\tR\x04unit\"\xc0\x01\n" +
 	"\x0fControlResponse\x12\x12\n" +
+	"\x04done\x18\x01 \x01(\tR\x04done\x12+\n" +
+	"\x04unit\x18\x02 \x01(\v2\x17.icebath.runner.v1.UnitR\x04unit\x12\x18\n" +
+	"\arefusal\x18\x03 \x01(\tR\arefusal\x12\x12\n" +
+	"\x04hint\x18\x04 \x01(\tR\x04hint\x12\x14\n" +
+	"\x05notes\x18\x05 \x03(\tR\x05notes\x12(\n" +
+	"\x03job\x18\x06 \x01(\v2\x16.icebath.runner.v1.JobR\x03job\"\xa2\x05\n" +
+	"\x03Job\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x1f\n" +
+	"\vowner_title\x18\x03 \x01(\tR\n" +
+	"ownerTitle\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x14\n" +
+	"\x05title\x18\x05 \x01(\tR\x05title\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\x12\x14\n" +
+	"\x05phase\x18\a \x01(\tR\x05phase\x12\x16\n" +
+	"\x06detail\x18\b \x01(\tR\x06detail\x12\x14\n" +
+	"\x05error\x18\t \x01(\tR\x05error\x12\x12\n" +
+	"\x04done\x18\n" +
+	" \x01(\x03R\x04done\x12\x14\n" +
+	"\x05total\x18\v \x01(\x03R\x05total\x12\x12\n" +
+	"\x04unit\x18\f \x01(\tR\x04unit\x12\x12\n" +
+	"\x04rate\x18\r \x01(\x01R\x04rate\x12-\n" +
+	"\x04left\x18\x0e \x01(\v2\x19.google.protobuf.DurationR\x04left\x124\n" +
+	"\astarted\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\astarted\x120\n" +
+	"\x05ended\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x05ended\x12\x1c\n" +
+	"\tstoppable\x18\x11 \x01(\bR\tstoppable\x12\x16\n" +
+	"\x06pauses\x18\x12 \x01(\bR\x06pauses\x12\x1c\n" +
+	"\tresumable\x18\x13 \x01(\bR\tresumable\x12\x1c\n" +
+	"\tremovable\x18\x14 \x01(\bR\tremovable\x12-\n" +
+	"\x05facts\x18\x15 \x03(\v2\x17.icebath.runner.v1.FactR\x05facts\x12\x18\n" +
+	"\adeletes\x18\x16 \x01(\tR\adeletes\x12,\n" +
+	"\x06record\x18\x17 \x01(\v2\x14.google.protobuf.AnyR\x06record\"\x80\x01\n" +
+	"\x04Fact\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05value\x18\x03 \x01(\tR\x05value\x12\x1b\n" +
+	"\x06number\x18\x04 \x01(\x01H\x00R\x06number\x88\x01\x01\x12\x12\n" +
+	"\x04unit\x18\x05 \x01(\tR\x04unitB\t\n" +
+	"\a_number\"=\n" +
+	"\vJobsRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
+	"\x05owner\x18\x02 \x01(\tR\x05owner\":\n" +
+	"\fJobsResponse\x12*\n" +
+	"\x04jobs\x18\x01 \x03(\v2\x16.icebath.runner.v1.JobR\x04jobs\"L\n" +
+	"\n" +
+	"JobRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
+	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"o\n" +
+	"\x0eStopJobRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
+	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\"O\n" +
+	"\x0fStopJobResponse\x12\x12\n" +
+	"\x04done\x18\x01 \x01(\tR\x04done\x12(\n" +
+	"\x03job\x18\x02 \x01(\v2\x16.icebath.runner.v1.JobR\x03job\"q\n" +
+	"\x10ResumeJobRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
+	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\"Q\n" +
+	"\x11ResumeJobResponse\x12\x12\n" +
+	"\x04done\x18\x01 \x01(\tR\x04done\x12(\n" +
+	"\x03job\x18\x02 \x01(\v2\x16.icebath.runner.v1.JobR\x03job\"q\n" +
+	"\x10RemoveJobRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
+	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\"'\n" +
+	"\x11RemoveJobResponse\x12\x12\n" +
 	"\x04done\x18\x01 \x01(\tR\x04done\"\x8e\x01\n" +
 	"\vWaitRequest\x12\x14\n" +
 	"\x05names\x18\x01 \x03(\tR\x05names\x12\x14\n" +
@@ -3474,7 +4630,7 @@ const file_icebath_runner_v1_runner_proto_rawDesc = "" +
 	"\x04rest\x18\x02 \x01(\tR\x04rest\x12\x14\n" +
 	"\x05shown\x18\x03 \x01(\tR\x05shown\x12\x18\n" +
 	"\aaddress\x18\x04 \x01(\tR\aaddress\x12\x18\n" +
-	"\aproblem\x18\x05 \x01(\tR\aproblem2\xc8\v\n" +
+	"\aproblem\x18\x05 \x01(\tR\aproblem2\xd3\x0f\n" +
 	"\rRunnerService\x12L\n" +
 	"\x04List\x12\x1e.icebath.runner.v1.ListRequest\x1a\x1f.icebath.runner.v1.ListResponse\"\x03\x90\x02\x01\x12O\n" +
 	"\x05Watch\x12\x1e.icebath.runner.v1.ListRequest\x1a\x1f.icebath.runner.v1.ListResponse\"\x03\x90\x02\x010\x01\x12R\n" +
@@ -3484,7 +4640,13 @@ const file_icebath_runner_v1_runner_proto_rawDesc = "" +
 	"\bServices\x12\".icebath.runner.v1.ServicesRequest\x1a#.icebath.runner.v1.ServicesResponse\"\x03\x90\x02\x01\x12_\n" +
 	"\rWatchServices\x12\".icebath.runner.v1.ServicesRequest\x1a#.icebath.runner.v1.ServicesResponse\"\x03\x90\x02\x010\x01\x12Y\n" +
 	"\aControl\x12!.icebath.runner.v1.ControlRequest\x1a\".icebath.runner.v1.ControlResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12P\n" +
-	"\x04Wait\x12\x1e.icebath.runner.v1.WaitRequest\x1a\x1f.icebath.runner.v1.WaitResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12X\n" +
+	"\x04Wait\x12\x1e.icebath.runner.v1.WaitRequest\x1a\x1f.icebath.runner.v1.WaitResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12L\n" +
+	"\x04Jobs\x12\x1e.icebath.runner.v1.JobsRequest\x1a\x1f.icebath.runner.v1.JobsResponse\"\x03\x90\x02\x01\x12S\n" +
+	"\tWatchJobs\x12\x1e.icebath.runner.v1.JobsRequest\x1a\x1f.icebath.runner.v1.JobsResponse\"\x03\x90\x02\x010\x01\x12I\n" +
+	"\tFollowJob\x12\x1d.icebath.runner.v1.JobRequest\x1a\x16.icebath.runner.v1.Job\"\x03\x90\x02\x010\x01\x12Y\n" +
+	"\aStopJob\x12!.icebath.runner.v1.StopJobRequest\x1a\".icebath.runner.v1.StopJobResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12_\n" +
+	"\tResumeJob\x12#.icebath.runner.v1.ResumeJobRequest\x1a$.icebath.runner.v1.ResumeJobResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12_\n" +
+	"\tRemoveJob\x12#.icebath.runner.v1.RemoveJobRequest\x1a$.icebath.runner.v1.RemoveJobResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12X\n" +
 	"\bAttempts\x12\".icebath.runner.v1.AttemptsRequest\x1a#.icebath.runner.v1.AttemptsResponse\"\x03\x90\x02\x01\x12O\n" +
 	"\x05RunOf\x12\x1f.icebath.runner.v1.RunOfRequest\x1a .icebath.runner.v1.RunOfResponse\"\x03\x90\x02\x01\x12L\n" +
 	"\x04Runs\x12\x1e.icebath.runner.v1.RunsRequest\x1a\x1f.icebath.runner.v1.RunsResponse\"\x03\x90\x02\x01\x12^\n" +
@@ -3508,129 +4670,166 @@ func file_icebath_runner_v1_runner_proto_rawDescGZIP() []byte {
 	return file_icebath_runner_v1_runner_proto_rawDescData
 }
 
-var file_icebath_runner_v1_runner_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_icebath_runner_v1_runner_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
 var file_icebath_runner_v1_runner_proto_goTypes = []any{
 	(*Service)(nil),               // 0: icebath.runner.v1.Service
-	(*End)(nil),                   // 1: icebath.runner.v1.End
-	(*ServicesRequest)(nil),       // 2: icebath.runner.v1.ServicesRequest
-	(*ServicesResponse)(nil),      // 3: icebath.runner.v1.ServicesResponse
-	(*ControlRequest)(nil),        // 4: icebath.runner.v1.ControlRequest
-	(*ControlResponse)(nil),       // 5: icebath.runner.v1.ControlResponse
-	(*WaitRequest)(nil),           // 6: icebath.runner.v1.WaitRequest
-	(*WaitResponse)(nil),          // 7: icebath.runner.v1.WaitResponse
-	(*Run)(nil),                   // 8: icebath.runner.v1.Run
-	(*Sending)(nil),               // 9: icebath.runner.v1.Sending
-	(*Attempt)(nil),               // 10: icebath.runner.v1.Attempt
-	(*AttemptsRequest)(nil),       // 11: icebath.runner.v1.AttemptsRequest
-	(*AttemptsResponse)(nil),      // 12: icebath.runner.v1.AttemptsResponse
-	(*RunOfRequest)(nil),          // 13: icebath.runner.v1.RunOfRequest
-	(*RunOfResponse)(nil),         // 14: icebath.runner.v1.RunOfResponse
-	(*RunsRequest)(nil),           // 15: icebath.runner.v1.RunsRequest
-	(*RunSession)(nil),            // 16: icebath.runner.v1.RunSession
-	(*RunsResponse)(nil),          // 17: icebath.runner.v1.RunsResponse
-	(*Queued)(nil),                // 18: icebath.runner.v1.Queued
-	(*DeliveriesRequest)(nil),     // 19: icebath.runner.v1.DeliveriesRequest
-	(*DeliveriesResponse)(nil),    // 20: icebath.runner.v1.DeliveriesResponse
-	(*ResendRequest)(nil),         // 21: icebath.runner.v1.ResendRequest
-	(*ResendResponse)(nil),        // 22: icebath.runner.v1.ResendResponse
-	(*DropRequest)(nil),           // 23: icebath.runner.v1.DropRequest
-	(*DropResponse)(nil),          // 24: icebath.runner.v1.DropResponse
-	(*ListRequest)(nil),           // 25: icebath.runner.v1.ListRequest
-	(*ListResponse)(nil),          // 26: icebath.runner.v1.ListResponse
-	(*CancelRequest)(nil),         // 27: icebath.runner.v1.CancelRequest
-	(*CancelResponse)(nil),        // 28: icebath.runner.v1.CancelResponse
-	(*DeadTarget)(nil),            // 29: icebath.runner.v1.DeadTarget
-	(*DeadTargetsRequest)(nil),    // 30: icebath.runner.v1.DeadTargetsRequest
-	(*DeadTargetsResponse)(nil),   // 31: icebath.runner.v1.DeadTargetsResponse
-	(*ReviveRequest)(nil),         // 32: icebath.runner.v1.ReviveRequest
-	(*ReviveResponse)(nil),        // 33: icebath.runner.v1.ReviveResponse
-	(*Target)(nil),                // 34: icebath.runner.v1.Target
-	(*TargetsRequest)(nil),        // 35: icebath.runner.v1.TargetsRequest
-	(*TargetsResponse)(nil),       // 36: icebath.runner.v1.TargetsResponse
-	(*CheckRequest)(nil),          // 37: icebath.runner.v1.CheckRequest
-	(*CheckResponse)(nil),         // 38: icebath.runner.v1.CheckResponse
-	(*Address)(nil),               // 39: icebath.runner.v1.Address
-	(*timestamppb.Timestamp)(nil), // 40: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),   // 41: google.protobuf.Duration
-	(*v1.Session)(nil),            // 42: icebath.sessions.v1.Session
+	(*Unit)(nil),                  // 1: icebath.runner.v1.Unit
+	(*End)(nil),                   // 2: icebath.runner.v1.End
+	(*ServicesRequest)(nil),       // 3: icebath.runner.v1.ServicesRequest
+	(*ServicesResponse)(nil),      // 4: icebath.runner.v1.ServicesResponse
+	(*ControlRequest)(nil),        // 5: icebath.runner.v1.ControlRequest
+	(*ControlResponse)(nil),       // 6: icebath.runner.v1.ControlResponse
+	(*Job)(nil),                   // 7: icebath.runner.v1.Job
+	(*Fact)(nil),                  // 8: icebath.runner.v1.Fact
+	(*JobsRequest)(nil),           // 9: icebath.runner.v1.JobsRequest
+	(*JobsResponse)(nil),          // 10: icebath.runner.v1.JobsResponse
+	(*JobRequest)(nil),            // 11: icebath.runner.v1.JobRequest
+	(*StopJobRequest)(nil),        // 12: icebath.runner.v1.StopJobRequest
+	(*StopJobResponse)(nil),       // 13: icebath.runner.v1.StopJobResponse
+	(*ResumeJobRequest)(nil),      // 14: icebath.runner.v1.ResumeJobRequest
+	(*ResumeJobResponse)(nil),     // 15: icebath.runner.v1.ResumeJobResponse
+	(*RemoveJobRequest)(nil),      // 16: icebath.runner.v1.RemoveJobRequest
+	(*RemoveJobResponse)(nil),     // 17: icebath.runner.v1.RemoveJobResponse
+	(*WaitRequest)(nil),           // 18: icebath.runner.v1.WaitRequest
+	(*WaitResponse)(nil),          // 19: icebath.runner.v1.WaitResponse
+	(*Run)(nil),                   // 20: icebath.runner.v1.Run
+	(*Sending)(nil),               // 21: icebath.runner.v1.Sending
+	(*Attempt)(nil),               // 22: icebath.runner.v1.Attempt
+	(*AttemptsRequest)(nil),       // 23: icebath.runner.v1.AttemptsRequest
+	(*AttemptsResponse)(nil),      // 24: icebath.runner.v1.AttemptsResponse
+	(*RunOfRequest)(nil),          // 25: icebath.runner.v1.RunOfRequest
+	(*RunOfResponse)(nil),         // 26: icebath.runner.v1.RunOfResponse
+	(*RunsRequest)(nil),           // 27: icebath.runner.v1.RunsRequest
+	(*RunSession)(nil),            // 28: icebath.runner.v1.RunSession
+	(*RunsResponse)(nil),          // 29: icebath.runner.v1.RunsResponse
+	(*Queued)(nil),                // 30: icebath.runner.v1.Queued
+	(*DeliveriesRequest)(nil),     // 31: icebath.runner.v1.DeliveriesRequest
+	(*DeliveriesResponse)(nil),    // 32: icebath.runner.v1.DeliveriesResponse
+	(*ResendRequest)(nil),         // 33: icebath.runner.v1.ResendRequest
+	(*ResendResponse)(nil),        // 34: icebath.runner.v1.ResendResponse
+	(*DropRequest)(nil),           // 35: icebath.runner.v1.DropRequest
+	(*DropResponse)(nil),          // 36: icebath.runner.v1.DropResponse
+	(*ListRequest)(nil),           // 37: icebath.runner.v1.ListRequest
+	(*ListResponse)(nil),          // 38: icebath.runner.v1.ListResponse
+	(*CancelRequest)(nil),         // 39: icebath.runner.v1.CancelRequest
+	(*CancelResponse)(nil),        // 40: icebath.runner.v1.CancelResponse
+	(*DeadTarget)(nil),            // 41: icebath.runner.v1.DeadTarget
+	(*DeadTargetsRequest)(nil),    // 42: icebath.runner.v1.DeadTargetsRequest
+	(*DeadTargetsResponse)(nil),   // 43: icebath.runner.v1.DeadTargetsResponse
+	(*ReviveRequest)(nil),         // 44: icebath.runner.v1.ReviveRequest
+	(*ReviveResponse)(nil),        // 45: icebath.runner.v1.ReviveResponse
+	(*Target)(nil),                // 46: icebath.runner.v1.Target
+	(*TargetsRequest)(nil),        // 47: icebath.runner.v1.TargetsRequest
+	(*TargetsResponse)(nil),       // 48: icebath.runner.v1.TargetsResponse
+	(*CheckRequest)(nil),          // 49: icebath.runner.v1.CheckRequest
+	(*CheckResponse)(nil),         // 50: icebath.runner.v1.CheckResponse
+	(*Address)(nil),               // 51: icebath.runner.v1.Address
+	(*timestamppb.Timestamp)(nil), // 52: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),   // 53: google.protobuf.Duration
+	(*anypb.Any)(nil),             // 54: google.protobuf.Any
+	(*v1.Session)(nil),            // 55: icebath.sessions.v1.Session
 }
 var file_icebath_runner_v1_runner_proto_depIdxs = []int32{
-	40, // 0: icebath.runner.v1.Service.since:type_name -> google.protobuf.Timestamp
-	40, // 1: icebath.runner.v1.Service.ready_since:type_name -> google.protobuf.Timestamp
-	1,  // 2: icebath.runner.v1.Service.last:type_name -> icebath.runner.v1.End
-	40, // 3: icebath.runner.v1.Service.next:type_name -> google.protobuf.Timestamp
-	41, // 4: icebath.runner.v1.Service.limit:type_name -> google.protobuf.Duration
-	40, // 5: icebath.runner.v1.End.at:type_name -> google.protobuf.Timestamp
-	41, // 6: icebath.runner.v1.End.ran:type_name -> google.protobuf.Duration
-	0,  // 7: icebath.runner.v1.ServicesResponse.services:type_name -> icebath.runner.v1.Service
-	41, // 8: icebath.runner.v1.WaitRequest.limit:type_name -> google.protobuf.Duration
-	0,  // 9: icebath.runner.v1.WaitResponse.services:type_name -> icebath.runner.v1.Service
-	40, // 10: icebath.runner.v1.Run.started:type_name -> google.protobuf.Timestamp
-	40, // 11: icebath.runner.v1.Run.ended:type_name -> google.protobuf.Timestamp
-	9,  // 12: icebath.runner.v1.Run.sent:type_name -> icebath.runner.v1.Sending
-	40, // 13: icebath.runner.v1.Sending.next:type_name -> google.protobuf.Timestamp
-	40, // 14: icebath.runner.v1.Attempt.scheduled:type_name -> google.protobuf.Timestamp
-	40, // 15: icebath.runner.v1.Attempt.claimed:type_name -> google.protobuf.Timestamp
-	40, // 16: icebath.runner.v1.Attempt.started:type_name -> google.protobuf.Timestamp
-	40, // 17: icebath.runner.v1.Attempt.finished:type_name -> google.protobuf.Timestamp
-	40, // 18: icebath.runner.v1.Attempt.progress:type_name -> google.protobuf.Timestamp
-	40, // 19: icebath.runner.v1.AttemptsRequest.before:type_name -> google.protobuf.Timestamp
-	10, // 20: icebath.runner.v1.AttemptsResponse.attempts:type_name -> icebath.runner.v1.Attempt
-	10, // 21: icebath.runner.v1.RunOfResponse.attempt:type_name -> icebath.runner.v1.Attempt
-	10, // 22: icebath.runner.v1.RunSession.attempt:type_name -> icebath.runner.v1.Attempt
-	42, // 23: icebath.runner.v1.RunSession.session:type_name -> icebath.sessions.v1.Session
-	16, // 24: icebath.runner.v1.RunsResponse.runs:type_name -> icebath.runner.v1.RunSession
-	40, // 25: icebath.runner.v1.Queued.next:type_name -> google.protobuf.Timestamp
-	40, // 26: icebath.runner.v1.Queued.created:type_name -> google.protobuf.Timestamp
-	40, // 27: icebath.runner.v1.Queued.updated:type_name -> google.protobuf.Timestamp
-	18, // 28: icebath.runner.v1.DeliveriesResponse.deliveries:type_name -> icebath.runner.v1.Queued
-	8,  // 29: icebath.runner.v1.ListResponse.live:type_name -> icebath.runner.v1.Run
-	8,  // 30: icebath.runner.v1.ListResponse.recent:type_name -> icebath.runner.v1.Run
-	8,  // 31: icebath.runner.v1.CancelResponse.run:type_name -> icebath.runner.v1.Run
-	40, // 32: icebath.runner.v1.DeadTarget.marked:type_name -> google.protobuf.Timestamp
-	40, // 33: icebath.runner.v1.DeadTarget.expires:type_name -> google.protobuf.Timestamp
-	29, // 34: icebath.runner.v1.DeadTargetsResponse.targets:type_name -> icebath.runner.v1.DeadTarget
-	34, // 35: icebath.runner.v1.TargetsResponse.targets:type_name -> icebath.runner.v1.Target
-	39, // 36: icebath.runner.v1.CheckResponse.addresses:type_name -> icebath.runner.v1.Address
-	25, // 37: icebath.runner.v1.RunnerService.List:input_type -> icebath.runner.v1.ListRequest
-	25, // 38: icebath.runner.v1.RunnerService.Watch:input_type -> icebath.runner.v1.ListRequest
-	27, // 39: icebath.runner.v1.RunnerService.Cancel:input_type -> icebath.runner.v1.CancelRequest
-	35, // 40: icebath.runner.v1.RunnerService.Targets:input_type -> icebath.runner.v1.TargetsRequest
-	37, // 41: icebath.runner.v1.RunnerService.Check:input_type -> icebath.runner.v1.CheckRequest
-	2,  // 42: icebath.runner.v1.RunnerService.Services:input_type -> icebath.runner.v1.ServicesRequest
-	2,  // 43: icebath.runner.v1.RunnerService.WatchServices:input_type -> icebath.runner.v1.ServicesRequest
-	4,  // 44: icebath.runner.v1.RunnerService.Control:input_type -> icebath.runner.v1.ControlRequest
-	6,  // 45: icebath.runner.v1.RunnerService.Wait:input_type -> icebath.runner.v1.WaitRequest
-	11, // 46: icebath.runner.v1.RunnerService.Attempts:input_type -> icebath.runner.v1.AttemptsRequest
-	13, // 47: icebath.runner.v1.RunnerService.RunOf:input_type -> icebath.runner.v1.RunOfRequest
-	15, // 48: icebath.runner.v1.RunnerService.Runs:input_type -> icebath.runner.v1.RunsRequest
-	19, // 49: icebath.runner.v1.RunnerService.Deliveries:input_type -> icebath.runner.v1.DeliveriesRequest
-	21, // 50: icebath.runner.v1.RunnerService.Resend:input_type -> icebath.runner.v1.ResendRequest
-	23, // 51: icebath.runner.v1.RunnerService.Drop:input_type -> icebath.runner.v1.DropRequest
-	30, // 52: icebath.runner.v1.RunnerService.DeadTargets:input_type -> icebath.runner.v1.DeadTargetsRequest
-	32, // 53: icebath.runner.v1.RunnerService.Revive:input_type -> icebath.runner.v1.ReviveRequest
-	26, // 54: icebath.runner.v1.RunnerService.List:output_type -> icebath.runner.v1.ListResponse
-	26, // 55: icebath.runner.v1.RunnerService.Watch:output_type -> icebath.runner.v1.ListResponse
-	28, // 56: icebath.runner.v1.RunnerService.Cancel:output_type -> icebath.runner.v1.CancelResponse
-	36, // 57: icebath.runner.v1.RunnerService.Targets:output_type -> icebath.runner.v1.TargetsResponse
-	38, // 58: icebath.runner.v1.RunnerService.Check:output_type -> icebath.runner.v1.CheckResponse
-	3,  // 59: icebath.runner.v1.RunnerService.Services:output_type -> icebath.runner.v1.ServicesResponse
-	3,  // 60: icebath.runner.v1.RunnerService.WatchServices:output_type -> icebath.runner.v1.ServicesResponse
-	5,  // 61: icebath.runner.v1.RunnerService.Control:output_type -> icebath.runner.v1.ControlResponse
-	7,  // 62: icebath.runner.v1.RunnerService.Wait:output_type -> icebath.runner.v1.WaitResponse
-	12, // 63: icebath.runner.v1.RunnerService.Attempts:output_type -> icebath.runner.v1.AttemptsResponse
-	14, // 64: icebath.runner.v1.RunnerService.RunOf:output_type -> icebath.runner.v1.RunOfResponse
-	17, // 65: icebath.runner.v1.RunnerService.Runs:output_type -> icebath.runner.v1.RunsResponse
-	20, // 66: icebath.runner.v1.RunnerService.Deliveries:output_type -> icebath.runner.v1.DeliveriesResponse
-	22, // 67: icebath.runner.v1.RunnerService.Resend:output_type -> icebath.runner.v1.ResendResponse
-	24, // 68: icebath.runner.v1.RunnerService.Drop:output_type -> icebath.runner.v1.DropResponse
-	31, // 69: icebath.runner.v1.RunnerService.DeadTargets:output_type -> icebath.runner.v1.DeadTargetsResponse
-	33, // 70: icebath.runner.v1.RunnerService.Revive:output_type -> icebath.runner.v1.ReviveResponse
-	54, // [54:71] is the sub-list for method output_type
-	37, // [37:54] is the sub-list for method input_type
-	37, // [37:37] is the sub-list for extension type_name
-	37, // [37:37] is the sub-list for extension extendee
-	0,  // [0:37] is the sub-list for field type_name
+	52, // 0: icebath.runner.v1.Service.since:type_name -> google.protobuf.Timestamp
+	52, // 1: icebath.runner.v1.Service.ready_since:type_name -> google.protobuf.Timestamp
+	2,  // 2: icebath.runner.v1.Service.last:type_name -> icebath.runner.v1.End
+	52, // 3: icebath.runner.v1.Service.next:type_name -> google.protobuf.Timestamp
+	53, // 4: icebath.runner.v1.Service.limit:type_name -> google.protobuf.Duration
+	1,  // 5: icebath.runner.v1.Service.units:type_name -> icebath.runner.v1.Unit
+	52, // 6: icebath.runner.v1.Unit.since:type_name -> google.protobuf.Timestamp
+	52, // 7: icebath.runner.v1.End.at:type_name -> google.protobuf.Timestamp
+	53, // 8: icebath.runner.v1.End.ran:type_name -> google.protobuf.Duration
+	0,  // 9: icebath.runner.v1.ServicesResponse.services:type_name -> icebath.runner.v1.Service
+	1,  // 10: icebath.runner.v1.ControlResponse.unit:type_name -> icebath.runner.v1.Unit
+	7,  // 11: icebath.runner.v1.ControlResponse.job:type_name -> icebath.runner.v1.Job
+	53, // 12: icebath.runner.v1.Job.left:type_name -> google.protobuf.Duration
+	52, // 13: icebath.runner.v1.Job.started:type_name -> google.protobuf.Timestamp
+	52, // 14: icebath.runner.v1.Job.ended:type_name -> google.protobuf.Timestamp
+	8,  // 15: icebath.runner.v1.Job.facts:type_name -> icebath.runner.v1.Fact
+	54, // 16: icebath.runner.v1.Job.record:type_name -> google.protobuf.Any
+	7,  // 17: icebath.runner.v1.JobsResponse.jobs:type_name -> icebath.runner.v1.Job
+	7,  // 18: icebath.runner.v1.StopJobResponse.job:type_name -> icebath.runner.v1.Job
+	7,  // 19: icebath.runner.v1.ResumeJobResponse.job:type_name -> icebath.runner.v1.Job
+	53, // 20: icebath.runner.v1.WaitRequest.limit:type_name -> google.protobuf.Duration
+	0,  // 21: icebath.runner.v1.WaitResponse.services:type_name -> icebath.runner.v1.Service
+	52, // 22: icebath.runner.v1.Run.started:type_name -> google.protobuf.Timestamp
+	52, // 23: icebath.runner.v1.Run.ended:type_name -> google.protobuf.Timestamp
+	21, // 24: icebath.runner.v1.Run.sent:type_name -> icebath.runner.v1.Sending
+	52, // 25: icebath.runner.v1.Sending.next:type_name -> google.protobuf.Timestamp
+	52, // 26: icebath.runner.v1.Attempt.scheduled:type_name -> google.protobuf.Timestamp
+	52, // 27: icebath.runner.v1.Attempt.claimed:type_name -> google.protobuf.Timestamp
+	52, // 28: icebath.runner.v1.Attempt.started:type_name -> google.protobuf.Timestamp
+	52, // 29: icebath.runner.v1.Attempt.finished:type_name -> google.protobuf.Timestamp
+	52, // 30: icebath.runner.v1.Attempt.progress:type_name -> google.protobuf.Timestamp
+	52, // 31: icebath.runner.v1.AttemptsRequest.before:type_name -> google.protobuf.Timestamp
+	22, // 32: icebath.runner.v1.AttemptsResponse.attempts:type_name -> icebath.runner.v1.Attempt
+	22, // 33: icebath.runner.v1.RunOfResponse.attempt:type_name -> icebath.runner.v1.Attempt
+	22, // 34: icebath.runner.v1.RunSession.attempt:type_name -> icebath.runner.v1.Attempt
+	55, // 35: icebath.runner.v1.RunSession.session:type_name -> icebath.sessions.v1.Session
+	28, // 36: icebath.runner.v1.RunsResponse.runs:type_name -> icebath.runner.v1.RunSession
+	52, // 37: icebath.runner.v1.Queued.next:type_name -> google.protobuf.Timestamp
+	52, // 38: icebath.runner.v1.Queued.created:type_name -> google.protobuf.Timestamp
+	52, // 39: icebath.runner.v1.Queued.updated:type_name -> google.protobuf.Timestamp
+	30, // 40: icebath.runner.v1.DeliveriesResponse.deliveries:type_name -> icebath.runner.v1.Queued
+	20, // 41: icebath.runner.v1.ListResponse.live:type_name -> icebath.runner.v1.Run
+	20, // 42: icebath.runner.v1.ListResponse.recent:type_name -> icebath.runner.v1.Run
+	20, // 43: icebath.runner.v1.CancelResponse.run:type_name -> icebath.runner.v1.Run
+	52, // 44: icebath.runner.v1.DeadTarget.marked:type_name -> google.protobuf.Timestamp
+	52, // 45: icebath.runner.v1.DeadTarget.expires:type_name -> google.protobuf.Timestamp
+	41, // 46: icebath.runner.v1.DeadTargetsResponse.targets:type_name -> icebath.runner.v1.DeadTarget
+	46, // 47: icebath.runner.v1.TargetsResponse.targets:type_name -> icebath.runner.v1.Target
+	51, // 48: icebath.runner.v1.CheckResponse.addresses:type_name -> icebath.runner.v1.Address
+	37, // 49: icebath.runner.v1.RunnerService.List:input_type -> icebath.runner.v1.ListRequest
+	37, // 50: icebath.runner.v1.RunnerService.Watch:input_type -> icebath.runner.v1.ListRequest
+	39, // 51: icebath.runner.v1.RunnerService.Cancel:input_type -> icebath.runner.v1.CancelRequest
+	47, // 52: icebath.runner.v1.RunnerService.Targets:input_type -> icebath.runner.v1.TargetsRequest
+	49, // 53: icebath.runner.v1.RunnerService.Check:input_type -> icebath.runner.v1.CheckRequest
+	3,  // 54: icebath.runner.v1.RunnerService.Services:input_type -> icebath.runner.v1.ServicesRequest
+	3,  // 55: icebath.runner.v1.RunnerService.WatchServices:input_type -> icebath.runner.v1.ServicesRequest
+	5,  // 56: icebath.runner.v1.RunnerService.Control:input_type -> icebath.runner.v1.ControlRequest
+	18, // 57: icebath.runner.v1.RunnerService.Wait:input_type -> icebath.runner.v1.WaitRequest
+	9,  // 58: icebath.runner.v1.RunnerService.Jobs:input_type -> icebath.runner.v1.JobsRequest
+	9,  // 59: icebath.runner.v1.RunnerService.WatchJobs:input_type -> icebath.runner.v1.JobsRequest
+	11, // 60: icebath.runner.v1.RunnerService.FollowJob:input_type -> icebath.runner.v1.JobRequest
+	12, // 61: icebath.runner.v1.RunnerService.StopJob:input_type -> icebath.runner.v1.StopJobRequest
+	14, // 62: icebath.runner.v1.RunnerService.ResumeJob:input_type -> icebath.runner.v1.ResumeJobRequest
+	16, // 63: icebath.runner.v1.RunnerService.RemoveJob:input_type -> icebath.runner.v1.RemoveJobRequest
+	23, // 64: icebath.runner.v1.RunnerService.Attempts:input_type -> icebath.runner.v1.AttemptsRequest
+	25, // 65: icebath.runner.v1.RunnerService.RunOf:input_type -> icebath.runner.v1.RunOfRequest
+	27, // 66: icebath.runner.v1.RunnerService.Runs:input_type -> icebath.runner.v1.RunsRequest
+	31, // 67: icebath.runner.v1.RunnerService.Deliveries:input_type -> icebath.runner.v1.DeliveriesRequest
+	33, // 68: icebath.runner.v1.RunnerService.Resend:input_type -> icebath.runner.v1.ResendRequest
+	35, // 69: icebath.runner.v1.RunnerService.Drop:input_type -> icebath.runner.v1.DropRequest
+	42, // 70: icebath.runner.v1.RunnerService.DeadTargets:input_type -> icebath.runner.v1.DeadTargetsRequest
+	44, // 71: icebath.runner.v1.RunnerService.Revive:input_type -> icebath.runner.v1.ReviveRequest
+	38, // 72: icebath.runner.v1.RunnerService.List:output_type -> icebath.runner.v1.ListResponse
+	38, // 73: icebath.runner.v1.RunnerService.Watch:output_type -> icebath.runner.v1.ListResponse
+	40, // 74: icebath.runner.v1.RunnerService.Cancel:output_type -> icebath.runner.v1.CancelResponse
+	48, // 75: icebath.runner.v1.RunnerService.Targets:output_type -> icebath.runner.v1.TargetsResponse
+	50, // 76: icebath.runner.v1.RunnerService.Check:output_type -> icebath.runner.v1.CheckResponse
+	4,  // 77: icebath.runner.v1.RunnerService.Services:output_type -> icebath.runner.v1.ServicesResponse
+	4,  // 78: icebath.runner.v1.RunnerService.WatchServices:output_type -> icebath.runner.v1.ServicesResponse
+	6,  // 79: icebath.runner.v1.RunnerService.Control:output_type -> icebath.runner.v1.ControlResponse
+	19, // 80: icebath.runner.v1.RunnerService.Wait:output_type -> icebath.runner.v1.WaitResponse
+	10, // 81: icebath.runner.v1.RunnerService.Jobs:output_type -> icebath.runner.v1.JobsResponse
+	10, // 82: icebath.runner.v1.RunnerService.WatchJobs:output_type -> icebath.runner.v1.JobsResponse
+	7,  // 83: icebath.runner.v1.RunnerService.FollowJob:output_type -> icebath.runner.v1.Job
+	13, // 84: icebath.runner.v1.RunnerService.StopJob:output_type -> icebath.runner.v1.StopJobResponse
+	15, // 85: icebath.runner.v1.RunnerService.ResumeJob:output_type -> icebath.runner.v1.ResumeJobResponse
+	17, // 86: icebath.runner.v1.RunnerService.RemoveJob:output_type -> icebath.runner.v1.RemoveJobResponse
+	24, // 87: icebath.runner.v1.RunnerService.Attempts:output_type -> icebath.runner.v1.AttemptsResponse
+	26, // 88: icebath.runner.v1.RunnerService.RunOf:output_type -> icebath.runner.v1.RunOfResponse
+	29, // 89: icebath.runner.v1.RunnerService.Runs:output_type -> icebath.runner.v1.RunsResponse
+	32, // 90: icebath.runner.v1.RunnerService.Deliveries:output_type -> icebath.runner.v1.DeliveriesResponse
+	34, // 91: icebath.runner.v1.RunnerService.Resend:output_type -> icebath.runner.v1.ResendResponse
+	36, // 92: icebath.runner.v1.RunnerService.Drop:output_type -> icebath.runner.v1.DropResponse
+	43, // 93: icebath.runner.v1.RunnerService.DeadTargets:output_type -> icebath.runner.v1.DeadTargetsResponse
+	45, // 94: icebath.runner.v1.RunnerService.Revive:output_type -> icebath.runner.v1.ReviveResponse
+	72, // [72:95] is the sub-list for method output_type
+	49, // [49:72] is the sub-list for method input_type
+	49, // [49:49] is the sub-list for extension type_name
+	49, // [49:49] is the sub-list for extension extendee
+	0,  // [0:49] is the sub-list for field type_name
 }
 
 func init() { file_icebath_runner_v1_runner_proto_init() }
@@ -3638,13 +4837,14 @@ func file_icebath_runner_v1_runner_proto_init() {
 	if File_icebath_runner_v1_runner_proto != nil {
 		return
 	}
+	file_icebath_runner_v1_runner_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_runner_v1_runner_proto_rawDesc), len(file_icebath_runner_v1_runner_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   40,
+			NumMessages:   52,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

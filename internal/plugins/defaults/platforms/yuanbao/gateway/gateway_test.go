@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"io"
@@ -144,6 +145,15 @@ func (f *fake) socket(w http.ResponseWriter, r *http.Request) {
 			f.mu.Unlock()
 			write(head{Type: asResponse, Command: cmdBind, ID: h.ID}, message{}.text(3, "CONNECT"))
 		case "get_group_member_list":
+			if asked.text(1) == "SHUT" {
+				write(head{Type: asResponse, Command: h.Command, ID: h.ID}, message{}.number(1, 20013).text(2, "the bot is not in the group"))
+				continue
+			}
+			if asked.text(1) == "SAMS" {
+				write(head{Type: asResponse, Command: h.Command, ID: h.ID}, message{}.nested(3, message{}.text(1, "U-SAM1").text(2, "Sam")).
+					nested(3, message{}.text(1, "U-SAM2").text(2, "Sam")))
+				continue
+			}
 			write(head{Type: asResponse, Command: h.Command, ID: h.ID}, message{}.nested(3, message{}.text(1, "U-ADA").text(2, "Ada").number(3, 1)).
 				nested(3, message{}.text(1, "U-BOB").text(2, "Robert").text(5, "Bob")))
 		case "query_group_info":
@@ -468,5 +478,54 @@ func TestClosesAndSeparators(t *testing.T) {
 	}
 	if got := divides().ReplaceAllLiteralString("a-b_c·d，e。f！g？h、i/j\\k l", ""); got != "abcdefghijkl" {
 		t.Errorf("separators left in %q", got)
+	}
+}
+
+// TestYuanbaoMentionee verifies that a member of a group is found by ID, by nickname and by the name in the group, that a name two members
+// share and everyone in a direct chat find nobody, and that a group Yuanbao does not list is refused unless its members were known before.
+func TestYuanbaoMentionee(t *testing.T) {
+	_, values := served(t)
+	cfg := gatewaytest.Config(t, yuanbaoconfig.Register, values)
+	platform := gatewaytest.Platform(t, Register)
+	link, _ := gatewaytest.Link(t, cfg, platform)
+	conn, err := platform.Connect(context.Background(), link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	b := conn.(*bot)
+	// The bot serves its socket once the gateway admitted the connection, and is offline until then.
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		b.write.Lock()
+		serving := b.conn != nil
+		b.write.Unlock()
+		if serving {
+			break
+		}
+	}
+	for _, c := range []struct{ chat, who, id, name string }{
+		{"group:G1", "U-BOB", "U-BOB", "Bob"},
+		{"group:G1", " bob ", "U-BOB", "Bob"},
+		{"group:G1", "@Robert", "U-BOB", "Bob"},
+		{"group:G1", "ada", "U-ADA", "Ada"},
+		{"group:G1", "Cy", "", ""},
+		{"group:SAMS", "Sam", "", ""},
+		{"group:SAMS", "U-SAM2", "U-SAM2", "Sam"},
+		{"U-ADA", "Ada", "", ""},
+	} {
+		if person, err := b.Mentionee(t.Context(), gateway.Chat{ID: c.chat}, c.who); err != nil || person.ID != c.id || person.Name != c.name {
+			t.Errorf("Mentionee(%q) in %s = %+v, %v, want %q called %q", c.who, c.chat, person, err, c.id, c.name)
+		}
+	}
+	shut := gateway.Chat{ID: "group:SHUT"}
+	person, err := b.Mentionee(t.Context(), shut, "Ada")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" || !strings.Contains(err.Error(), "the bot is not in the group") {
+		t.Errorf("Mentionee in a group Yuanbao does not list = %+v, %v, want its refusal", person, err)
+	}
+	b.mu.Lock()
+	b.rosters["SHUT"] = roster{members: []member{{ID: "U-ADA", Name: "Ada"}}}
+	b.mu.Unlock()
+	if person, err := b.Mentionee(t.Context(), shut, "Ada"); err != nil || person.ID != "U-ADA" {
+		t.Errorf("Mentionee for a member known before = %+v, %v, want Ada", person, err)
 	}
 }

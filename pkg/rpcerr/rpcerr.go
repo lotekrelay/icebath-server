@@ -38,6 +38,8 @@ const (
 	ConfigProfileGone = "config_profile_gone"
 	// ConfigCustom refuses a write to a setting only the service its domain names changes.
 	ConfigCustom = "config_custom"
+	// ConfigWide refuses a connection held to one profile that changes a setting for the whole server.
+	ConfigWide = "config_wide"
 	// ConfigConsent refuses turning on a toggle that asks for consent when the request did not say the person confirmed it.
 	ConfigConsent = "config_consent"
 )

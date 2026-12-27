@@ -2450,6 +2450,253 @@ func (x *UninstallResponse) GetMessage() string {
 	return ""
 }
 
+// Asks for the registries that accept local skills.
+type PublishTargetsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Profile and working directory to act in.
+	Scope         *Scope `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishTargetsRequest) Reset() {
+	*x = PublishTargetsRequest{}
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishTargetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishTargetsRequest) ProtoMessage() {}
+
+func (x *PublishTargetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishTargetsRequest.ProtoReflect.Descriptor instead.
+func (*PublishTargetsRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *PublishTargetsRequest) GetScope() *Scope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+// One value a registry asks for before it takes a skill.
+type PublishAsk struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The value's key in PublishRequest.values.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Name for a person, such as "Repository".
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// What to enter, in a sentence.
+	About string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	// True if the registry does not take a skill without this value.
+	Need          bool `protobuf:"varint,4,opt,name=need,proto3" json:"need,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishAsk) Reset() {
+	*x = PublishAsk{}
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishAsk) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishAsk) ProtoMessage() {}
+
+func (x *PublishAsk) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishAsk.ProtoReflect.Descriptor instead.
+func (*PublishAsk) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *PublishAsk) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PublishAsk) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PublishAsk) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *PublishAsk) GetNeed() bool {
+	if x != nil {
+		return x.Need
+	}
+	return false
+}
+
+// A registry that accepts local skills.
+type PublishTarget struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Name that PublishRequest.to takes. The registry's skills are listed with the same name as their source.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Name of the registry for a person.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// What publishing there does, in a sentence.
+	About string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	// Values it asks for, in the order to ask.
+	Asks []*PublishAsk `protobuf:"bytes,4,rep,name=asks,proto3" json:"asks,omitempty"`
+	// Anything the profile still needs before the registry takes a skill from it, in a sentence, or empty when nothing is missing.
+	Lacks         string `protobuf:"bytes,5,opt,name=lacks,proto3" json:"lacks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishTarget) Reset() {
+	*x = PublishTarget{}
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishTarget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishTarget) ProtoMessage() {}
+
+func (x *PublishTarget) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishTarget.ProtoReflect.Descriptor instead.
+func (*PublishTarget) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *PublishTarget) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PublishTarget) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PublishTarget) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *PublishTarget) GetAsks() []*PublishAsk {
+	if x != nil {
+		return x.Asks
+	}
+	return nil
+}
+
+func (x *PublishTarget) GetLacks() string {
+	if x != nil {
+		return x.Lacks
+	}
+	return ""
+}
+
+// The registries that accept local skills.
+type PublishTargetsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Targets in the order the hub looks registries up.
+	Targets       []*PublishTarget `protobuf:"bytes,1,rep,name=targets,proto3" json:"targets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishTargetsResponse) Reset() {
+	*x = PublishTargetsResponse{}
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishTargetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishTargetsResponse) ProtoMessage() {}
+
+func (x *PublishTargetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishTargetsResponse.ProtoReflect.Descriptor instead.
+func (*PublishTargetsResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *PublishTargetsResponse) GetTargets() []*PublishTarget {
+	if x != nil {
+		return x.Targets
+	}
+	return nil
+}
+
 // Publishes a local skill.
 type PublishRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2457,17 +2704,17 @@ type PublishRequest struct {
 	Scope *Scope `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
 	// Skill directory path (relative to the skills directory or absolute).
 	Path string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
-	// Publish target: github or clawhub.
+	// Name of the target, one of PublishTargetsResponse. Empty means the first one listed.
 	To string `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
-	// Target GitHub repository for pull requests.
-	Repo          string `protobuf:"bytes,4,opt,name=repo,proto3" json:"repo,omitempty"`
+	// Values for the target's asks, by PublishAsk.name, such as the repository for a pull request.
+	Values        map[string]string `protobuf:"bytes,4,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PublishRequest) Reset() {
 	*x = PublishRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[33]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2479,7 +2726,7 @@ func (x *PublishRequest) String() string {
 func (*PublishRequest) ProtoMessage() {}
 
 func (x *PublishRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[33]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2492,7 +2739,7 @@ func (x *PublishRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishRequest.ProtoReflect.Descriptor instead.
 func (*PublishRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{33}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *PublishRequest) GetScope() *Scope {
@@ -2516,11 +2763,11 @@ func (x *PublishRequest) GetTo() string {
 	return ""
 }
 
-func (x *PublishRequest) GetRepo() string {
+func (x *PublishRequest) GetValues() map[string]string {
 	if x != nil {
-		return x.Repo
+		return x.Values
 	}
-	return ""
+	return nil
 }
 
 // One message of a Publish stream.
@@ -2538,7 +2785,7 @@ type PublishResponse struct {
 
 func (x *PublishResponse) Reset() {
 	*x = PublishResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[34]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2550,7 +2797,7 @@ func (x *PublishResponse) String() string {
 func (*PublishResponse) ProtoMessage() {}
 
 func (x *PublishResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[34]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2563,7 +2810,7 @@ func (x *PublishResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishResponse.ProtoReflect.Descriptor instead.
 func (*PublishResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{34}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *PublishResponse) GetLine() *Line {
@@ -2598,7 +2845,7 @@ type ExportRequest struct {
 
 func (x *ExportRequest) Reset() {
 	*x = ExportRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[35]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2610,7 +2857,7 @@ func (x *ExportRequest) String() string {
 func (*ExportRequest) ProtoMessage() {}
 
 func (x *ExportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[35]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2623,7 +2870,7 @@ func (x *ExportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportRequest.ProtoReflect.Descriptor instead.
 func (*ExportRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{35}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ExportRequest) GetScope() *Scope {
@@ -2648,7 +2895,7 @@ type ExportResponse struct {
 
 func (x *ExportResponse) Reset() {
 	*x = ExportResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[36]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2660,7 +2907,7 @@ func (x *ExportResponse) String() string {
 func (*ExportResponse) ProtoMessage() {}
 
 func (x *ExportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[36]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2673,7 +2920,7 @@ func (x *ExportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportResponse.ProtoReflect.Descriptor instead.
 func (*ExportResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{36}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ExportResponse) GetSnapshot() string {
@@ -2708,7 +2955,7 @@ type TapsRequest struct {
 
 func (x *TapsRequest) Reset() {
 	*x = TapsRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[37]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2720,7 +2967,7 @@ func (x *TapsRequest) String() string {
 func (*TapsRequest) ProtoMessage() {}
 
 func (x *TapsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[37]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2733,7 +2980,7 @@ func (x *TapsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TapsRequest.ProtoReflect.Descriptor instead.
 func (*TapsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{37}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *TapsRequest) GetScope() *Scope {
@@ -2756,7 +3003,7 @@ type SkillTap struct {
 
 func (x *SkillTap) Reset() {
 	*x = SkillTap{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[38]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2768,7 +3015,7 @@ func (x *SkillTap) String() string {
 func (*SkillTap) ProtoMessage() {}
 
 func (x *SkillTap) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[38]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2781,7 +3028,7 @@ func (x *SkillTap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillTap.ProtoReflect.Descriptor instead.
 func (*SkillTap) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{38}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SkillTap) GetRepo() string {
@@ -2809,7 +3056,7 @@ type TapsResponse struct {
 
 func (x *TapsResponse) Reset() {
 	*x = TapsResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[39]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2821,7 +3068,7 @@ func (x *TapsResponse) String() string {
 func (*TapsResponse) ProtoMessage() {}
 
 func (x *TapsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[39]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2834,7 +3081,7 @@ func (x *TapsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TapsResponse.ProtoReflect.Descriptor instead.
 func (*TapsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{39}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *TapsResponse) GetTaps() []*SkillTap {
@@ -2861,7 +3108,7 @@ type TapRequest struct {
 
 func (x *TapRequest) Reset() {
 	*x = TapRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[40]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2873,7 +3120,7 @@ func (x *TapRequest) String() string {
 func (*TapRequest) ProtoMessage() {}
 
 func (x *TapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[40]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2886,7 +3133,7 @@ func (x *TapRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TapRequest.ProtoReflect.Descriptor instead.
 func (*TapRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{40}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *TapRequest) GetScope() *Scope {
@@ -2928,7 +3175,7 @@ type TapResponse struct {
 
 func (x *TapResponse) Reset() {
 	*x = TapResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[41]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2940,7 +3187,7 @@ func (x *TapResponse) String() string {
 func (*TapResponse) ProtoMessage() {}
 
 func (x *TapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[41]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2953,7 +3200,7 @@ func (x *TapResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TapResponse.ProtoReflect.Descriptor instead.
 func (*TapResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{41}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *TapResponse) GetChanged() bool {
@@ -2978,7 +3225,7 @@ type TrustRequest struct {
 
 func (x *TrustRequest) Reset() {
 	*x = TrustRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[42]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2990,7 +3237,7 @@ func (x *TrustRequest) String() string {
 func (*TrustRequest) ProtoMessage() {}
 
 func (x *TrustRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[42]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3003,7 +3250,7 @@ func (x *TrustRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrustRequest.ProtoReflect.Descriptor instead.
 func (*TrustRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{42}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *TrustRequest) GetScope() *Scope {
@@ -3044,7 +3291,7 @@ type TrustResponse struct {
 
 func (x *TrustResponse) Reset() {
 	*x = TrustResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[43]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3056,7 +3303,7 @@ func (x *TrustResponse) String() string {
 func (*TrustResponse) ProtoMessage() {}
 
 func (x *TrustResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[43]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3069,7 +3316,7 @@ func (x *TrustResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrustResponse.ProtoReflect.Descriptor instead.
 func (*TrustResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{43}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *TrustResponse) GetLines() []*Line {
@@ -3113,7 +3360,7 @@ type Scope struct {
 
 func (x *Scope) Reset() {
 	*x = Scope{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[44]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3125,7 +3372,7 @@ func (x *Scope) String() string {
 func (*Scope) ProtoMessage() {}
 
 func (x *Scope) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[44]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3138,7 +3385,7 @@ func (x *Scope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Scope.ProtoReflect.Descriptor instead.
 func (*Scope) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{44}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *Scope) GetProfile() string {
@@ -3208,7 +3455,7 @@ type Skill struct {
 
 func (x *Skill) Reset() {
 	*x = Skill{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[45]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3220,7 +3467,7 @@ func (x *Skill) String() string {
 func (*Skill) ProtoMessage() {}
 
 func (x *Skill) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[45]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3233,7 +3480,7 @@ func (x *Skill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Skill.ProtoReflect.Descriptor instead.
 func (*Skill) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{45}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *Skill) GetName() string {
@@ -3404,7 +3651,7 @@ type ListRequest struct {
 
 func (x *ListRequest) Reset() {
 	*x = ListRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[46]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3416,7 +3663,7 @@ func (x *ListRequest) String() string {
 func (*ListRequest) ProtoMessage() {}
 
 func (x *ListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[46]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3429,7 +3676,7 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
 func (*ListRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{46}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ListRequest) GetScope() *Scope {
@@ -3467,7 +3714,7 @@ type Category struct {
 
 func (x *Category) Reset() {
 	*x = Category{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[47]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3479,7 +3726,7 @@ func (x *Category) String() string {
 func (*Category) ProtoMessage() {}
 
 func (x *Category) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[47]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3492,7 +3739,7 @@ func (x *Category) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Category.ProtoReflect.Descriptor instead.
 func (*Category) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{47}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *Category) GetName() string {
@@ -3575,7 +3822,7 @@ type ListResponse struct {
 
 func (x *ListResponse) Reset() {
 	*x = ListResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[48]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3587,7 +3834,7 @@ func (x *ListResponse) String() string {
 func (*ListResponse) ProtoMessage() {}
 
 func (x *ListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[48]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3600,7 +3847,7 @@ func (x *ListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResponse.ProtoReflect.Descriptor instead.
 func (*ListResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{48}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ListResponse) GetSkills() []*Skill {
@@ -3714,7 +3961,7 @@ type Surface struct {
 
 func (x *Surface) Reset() {
 	*x = Surface{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[49]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3726,7 +3973,7 @@ func (x *Surface) String() string {
 func (*Surface) ProtoMessage() {}
 
 func (x *Surface) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[49]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3739,7 +3986,7 @@ func (x *Surface) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Surface.ProtoReflect.Descriptor instead.
 func (*Surface) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{49}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *Surface) GetName() string {
@@ -3772,7 +4019,7 @@ type ShowRequest struct {
 
 func (x *ShowRequest) Reset() {
 	*x = ShowRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[50]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3784,7 +4031,7 @@ func (x *ShowRequest) String() string {
 func (*ShowRequest) ProtoMessage() {}
 
 func (x *ShowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[50]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3797,7 +4044,7 @@ func (x *ShowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShowRequest.ProtoReflect.Descriptor instead.
 func (*ShowRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{50}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ShowRequest) GetScope() *Scope {
@@ -3836,7 +4083,7 @@ type Finding struct {
 
 func (x *Finding) Reset() {
 	*x = Finding{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[51]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3848,7 +4095,7 @@ func (x *Finding) String() string {
 func (*Finding) ProtoMessage() {}
 
 func (x *Finding) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[51]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3861,7 +4108,7 @@ func (x *Finding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Finding.ProtoReflect.Descriptor instead.
 func (*Finding) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{51}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *Finding) GetSeverity() string {
@@ -3916,7 +4163,7 @@ type ShowResponse struct {
 
 func (x *ShowResponse) Reset() {
 	*x = ShowResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[52]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3928,7 +4175,7 @@ func (x *ShowResponse) String() string {
 func (*ShowResponse) ProtoMessage() {}
 
 func (x *ShowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[52]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3941,7 +4188,7 @@ func (x *ShowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShowResponse.ProtoReflect.Descriptor instead.
 func (*ShowResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{52}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ShowResponse) GetSkill() *Skill {
@@ -4044,7 +4291,7 @@ type Blueprint struct {
 
 func (x *Blueprint) Reset() {
 	*x = Blueprint{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[53]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4056,7 +4303,7 @@ func (x *Blueprint) String() string {
 func (*Blueprint) ProtoMessage() {}
 
 func (x *Blueprint) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[53]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4069,7 +4316,7 @@ func (x *Blueprint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Blueprint.ProtoReflect.Descriptor instead.
 func (*Blueprint) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{53}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *Blueprint) GetSchedule() string {
@@ -4139,7 +4386,7 @@ type ToggleRequest struct {
 
 func (x *ToggleRequest) Reset() {
 	*x = ToggleRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[54]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4151,7 +4398,7 @@ func (x *ToggleRequest) String() string {
 func (*ToggleRequest) ProtoMessage() {}
 
 func (x *ToggleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[54]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4164,7 +4411,7 @@ func (x *ToggleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleRequest.ProtoReflect.Descriptor instead.
 func (*ToggleRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{54}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ToggleRequest) GetScope() *Scope {
@@ -4212,7 +4459,7 @@ type ToggleResponse struct {
 
 func (x *ToggleResponse) Reset() {
 	*x = ToggleResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[55]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4224,7 +4471,7 @@ func (x *ToggleResponse) String() string {
 func (*ToggleResponse) ProtoMessage() {}
 
 func (x *ToggleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[55]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4237,7 +4484,7 @@ func (x *ToggleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleResponse.ProtoReflect.Descriptor instead.
 func (*ToggleResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{55}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ToggleResponse) GetChanged() []string {
@@ -4301,7 +4548,7 @@ type Synced struct {
 
 func (x *Synced) Reset() {
 	*x = Synced{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[56]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4313,7 +4560,7 @@ func (x *Synced) String() string {
 func (*Synced) ProtoMessage() {}
 
 func (x *Synced) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[56]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4326,7 +4573,7 @@ func (x *Synced) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Synced.ProtoReflect.Descriptor instead.
 func (*Synced) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{56}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *Synced) GetCopied() []string {
@@ -4428,7 +4675,7 @@ type ResetRequest struct {
 
 func (x *ResetRequest) Reset() {
 	*x = ResetRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[57]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4440,7 +4687,7 @@ func (x *ResetRequest) String() string {
 func (*ResetRequest) ProtoMessage() {}
 
 func (x *ResetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[57]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4453,7 +4700,7 @@ func (x *ResetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetRequest.ProtoReflect.Descriptor instead.
 func (*ResetRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{57}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ResetRequest) GetScope() *Scope {
@@ -4490,7 +4737,7 @@ type ResetResponse struct {
 
 func (x *ResetResponse) Reset() {
 	*x = ResetResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[58]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4502,7 +4749,7 @@ func (x *ResetResponse) String() string {
 func (*ResetResponse) ProtoMessage() {}
 
 func (x *ResetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[58]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4515,7 +4762,7 @@ func (x *ResetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetResponse.ProtoReflect.Descriptor instead.
 func (*ResetResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{58}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ResetResponse) GetMessage() string {
@@ -4543,7 +4790,7 @@ type ModifiedRequest struct {
 
 func (x *ModifiedRequest) Reset() {
 	*x = ModifiedRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[59]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4555,7 +4802,7 @@ func (x *ModifiedRequest) String() string {
 func (*ModifiedRequest) ProtoMessage() {}
 
 func (x *ModifiedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[59]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4568,7 +4815,7 @@ func (x *ModifiedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModifiedRequest.ProtoReflect.Descriptor instead.
 func (*ModifiedRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{59}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ModifiedRequest) GetScope() *Scope {
@@ -4589,7 +4836,7 @@ type ModifiedResponse struct {
 
 func (x *ModifiedResponse) Reset() {
 	*x = ModifiedResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[60]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4601,7 +4848,7 @@ func (x *ModifiedResponse) String() string {
 func (*ModifiedResponse) ProtoMessage() {}
 
 func (x *ModifiedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[60]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4614,7 +4861,7 @@ func (x *ModifiedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModifiedResponse.ProtoReflect.Descriptor instead.
 func (*ModifiedResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{60}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ModifiedResponse) GetNames() []string {
@@ -4637,7 +4884,7 @@ type DiffRequest struct {
 
 func (x *DiffRequest) Reset() {
 	*x = DiffRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[61]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4649,7 +4896,7 @@ func (x *DiffRequest) String() string {
 func (*DiffRequest) ProtoMessage() {}
 
 func (x *DiffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[61]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4662,7 +4909,7 @@ func (x *DiffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiffRequest.ProtoReflect.Descriptor instead.
 func (*DiffRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{61}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *DiffRequest) GetScope() *Scope {
@@ -4694,7 +4941,7 @@ type FileDiff struct {
 
 func (x *FileDiff) Reset() {
 	*x = FileDiff{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[62]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4706,7 +4953,7 @@ func (x *FileDiff) String() string {
 func (*FileDiff) ProtoMessage() {}
 
 func (x *FileDiff) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[62]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4719,7 +4966,7 @@ func (x *FileDiff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileDiff.ProtoReflect.Descriptor instead.
 func (*FileDiff) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{62}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *FileDiff) GetPath() string {
@@ -4754,7 +5001,7 @@ type DiffResponse struct {
 
 func (x *DiffResponse) Reset() {
 	*x = DiffResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[63]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4766,7 +5013,7 @@ func (x *DiffResponse) String() string {
 func (*DiffResponse) ProtoMessage() {}
 
 func (x *DiffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[63]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4779,7 +5026,7 @@ func (x *DiffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiffResponse.ProtoReflect.Descriptor instead.
 func (*DiffResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{63}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *DiffResponse) GetFiles() []*FileDiff {
@@ -4808,7 +5055,7 @@ type OptOutRequest struct {
 
 func (x *OptOutRequest) Reset() {
 	*x = OptOutRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[64]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4820,7 +5067,7 @@ func (x *OptOutRequest) String() string {
 func (*OptOutRequest) ProtoMessage() {}
 
 func (x *OptOutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[64]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4833,7 +5080,7 @@ func (x *OptOutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OptOutRequest.ProtoReflect.Descriptor instead.
 func (*OptOutRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{64}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *OptOutRequest) GetScope() *Scope {
@@ -4884,7 +5131,7 @@ type KeptSkill struct {
 
 func (x *KeptSkill) Reset() {
 	*x = KeptSkill{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[65]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4896,7 +5143,7 @@ func (x *KeptSkill) String() string {
 func (*KeptSkill) ProtoMessage() {}
 
 func (x *KeptSkill) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[65]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4909,7 +5156,7 @@ func (x *KeptSkill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeptSkill.ProtoReflect.Descriptor instead.
 func (*KeptSkill) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{65}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *KeptSkill) GetName() string {
@@ -4947,7 +5194,7 @@ type OptOutResponse struct {
 
 func (x *OptOutResponse) Reset() {
 	*x = OptOutResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[66]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4959,7 +5206,7 @@ func (x *OptOutResponse) String() string {
 func (*OptOutResponse) ProtoMessage() {}
 
 func (x *OptOutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[66]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4972,7 +5219,7 @@ func (x *OptOutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OptOutResponse.ProtoReflect.Descriptor instead.
 func (*OptOutResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{66}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *OptOutResponse) GetMessage() string {
@@ -5032,7 +5279,7 @@ type RepairRequest struct {
 
 func (x *RepairRequest) Reset() {
 	*x = RepairRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[67]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5044,7 +5291,7 @@ func (x *RepairRequest) String() string {
 func (*RepairRequest) ProtoMessage() {}
 
 func (x *RepairRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[67]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5057,7 +5304,7 @@ func (x *RepairRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepairRequest.ProtoReflect.Descriptor instead.
 func (*RepairRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{67}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *RepairRequest) GetScope() *Scope {
@@ -5098,7 +5345,7 @@ type RepairResponse struct {
 
 func (x *RepairResponse) Reset() {
 	*x = RepairResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[68]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5110,7 +5357,7 @@ func (x *RepairResponse) String() string {
 func (*RepairResponse) ProtoMessage() {}
 
 func (x *RepairResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[68]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5123,7 +5370,7 @@ func (x *RepairResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepairResponse.ProtoReflect.Descriptor instead.
 func (*RepairResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{68}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *RepairResponse) GetRestored() []string {
@@ -5165,7 +5412,7 @@ type ReloadRequest struct {
 
 func (x *ReloadRequest) Reset() {
 	*x = ReloadRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[69]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5177,7 +5424,7 @@ func (x *ReloadRequest) String() string {
 func (*ReloadRequest) ProtoMessage() {}
 
 func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[69]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5190,7 +5437,7 @@ func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadRequest.ProtoReflect.Descriptor instead.
 func (*ReloadRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{69}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *ReloadRequest) GetScope() *Scope {
@@ -5213,7 +5460,7 @@ type Command struct {
 
 func (x *Command) Reset() {
 	*x = Command{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[70]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5225,7 +5472,7 @@ func (x *Command) String() string {
 func (*Command) ProtoMessage() {}
 
 func (x *Command) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[70]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5238,7 +5485,7 @@ func (x *Command) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Command.ProtoReflect.Descriptor instead.
 func (*Command) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{70}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *Command) GetName() string {
@@ -5270,7 +5517,7 @@ type ReloadResponse struct {
 
 func (x *ReloadResponse) Reset() {
 	*x = ReloadResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[71]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5282,7 +5529,7 @@ func (x *ReloadResponse) String() string {
 func (*ReloadResponse) ProtoMessage() {}
 
 func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[71]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5295,7 +5542,7 @@ func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadResponse.ProtoReflect.Descriptor instead.
 func (*ReloadResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{71}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ReloadResponse) GetAdded() []*Command {
@@ -5330,7 +5577,7 @@ type BundlesRequest struct {
 
 func (x *BundlesRequest) Reset() {
 	*x = BundlesRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[72]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5342,7 +5589,7 @@ func (x *BundlesRequest) String() string {
 func (*BundlesRequest) ProtoMessage() {}
 
 func (x *BundlesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[72]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5355,7 +5602,7 @@ func (x *BundlesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BundlesRequest.ProtoReflect.Descriptor instead.
 func (*BundlesRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{72}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *BundlesRequest) GetScope() *Scope {
@@ -5388,7 +5635,7 @@ type Bundle struct {
 
 func (x *Bundle) Reset() {
 	*x = Bundle{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[73]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5400,7 +5647,7 @@ func (x *Bundle) String() string {
 func (*Bundle) ProtoMessage() {}
 
 func (x *Bundle) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[73]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5413,7 +5660,7 @@ func (x *Bundle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Bundle.ProtoReflect.Descriptor instead.
 func (*Bundle) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{73}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *Bundle) GetName() string {
@@ -5478,7 +5725,7 @@ type BundlesResponse struct {
 
 func (x *BundlesResponse) Reset() {
 	*x = BundlesResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[74]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5490,7 +5737,7 @@ func (x *BundlesResponse) String() string {
 func (*BundlesResponse) ProtoMessage() {}
 
 func (x *BundlesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[74]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5503,7 +5750,7 @@ func (x *BundlesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BundlesResponse.ProtoReflect.Descriptor instead.
 func (*BundlesResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{74}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *BundlesResponse) GetBundles() []*Bundle {
@@ -5548,7 +5795,7 @@ type SaveBundleRequest struct {
 
 func (x *SaveBundleRequest) Reset() {
 	*x = SaveBundleRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[75]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5560,7 +5807,7 @@ func (x *SaveBundleRequest) String() string {
 func (*SaveBundleRequest) ProtoMessage() {}
 
 func (x *SaveBundleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[75]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5573,7 +5820,7 @@ func (x *SaveBundleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveBundleRequest.ProtoReflect.Descriptor instead.
 func (*SaveBundleRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{75}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *SaveBundleRequest) GetScope() *Scope {
@@ -5643,7 +5890,7 @@ type SaveBundleResponse struct {
 
 func (x *SaveBundleResponse) Reset() {
 	*x = SaveBundleResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[76]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5655,7 +5902,7 @@ func (x *SaveBundleResponse) String() string {
 func (*SaveBundleResponse) ProtoMessage() {}
 
 func (x *SaveBundleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[76]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5668,7 +5915,7 @@ func (x *SaveBundleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveBundleResponse.ProtoReflect.Descriptor instead.
 func (*SaveBundleResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{76}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *SaveBundleResponse) GetBundle() *Bundle {
@@ -5694,7 +5941,7 @@ type DeleteBundleRequest struct {
 
 func (x *DeleteBundleRequest) Reset() {
 	*x = DeleteBundleRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[77]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5706,7 +5953,7 @@ func (x *DeleteBundleRequest) String() string {
 func (*DeleteBundleRequest) ProtoMessage() {}
 
 func (x *DeleteBundleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[77]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5719,7 +5966,7 @@ func (x *DeleteBundleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBundleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBundleRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{77}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *DeleteBundleRequest) GetScope() *Scope {
@@ -5754,7 +6001,7 @@ type DeleteBundleResponse struct {
 
 func (x *DeleteBundleResponse) Reset() {
 	*x = DeleteBundleResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[78]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5766,7 +6013,7 @@ func (x *DeleteBundleResponse) String() string {
 func (*DeleteBundleResponse) ProtoMessage() {}
 
 func (x *DeleteBundleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[78]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5779,7 +6026,7 @@ func (x *DeleteBundleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBundleResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBundleResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{78}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *DeleteBundleResponse) GetPath() string {
@@ -5806,7 +6053,7 @@ type PythonSet struct {
 
 func (x *PythonSet) Reset() {
 	*x = PythonSet{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[79]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5818,7 +6065,7 @@ func (x *PythonSet) String() string {
 func (*PythonSet) ProtoMessage() {}
 
 func (x *PythonSet) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[79]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5831,7 +6078,7 @@ func (x *PythonSet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PythonSet.ProtoReflect.Descriptor instead.
 func (*PythonSet) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{79}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *PythonSet) GetName() string {
@@ -5879,7 +6126,7 @@ type ImportRequest struct {
 
 func (x *ImportRequest) Reset() {
 	*x = ImportRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[80]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5891,7 +6138,7 @@ func (x *ImportRequest) String() string {
 func (*ImportRequest) ProtoMessage() {}
 
 func (x *ImportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[80]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5904,7 +6151,7 @@ func (x *ImportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportRequest.ProtoReflect.Descriptor instead.
 func (*ImportRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{80}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *ImportRequest) GetScope() *Scope {
@@ -5958,7 +6205,7 @@ type ImportResponse struct {
 
 func (x *ImportResponse) Reset() {
 	*x = ImportResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[81]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5970,7 +6217,7 @@ func (x *ImportResponse) String() string {
 func (*ImportResponse) ProtoMessage() {}
 
 func (x *ImportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[81]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5983,7 +6230,7 @@ func (x *ImportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportResponse.ProtoReflect.Descriptor instead.
 func (*ImportResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{81}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ImportResponse) GetLine() *Line {
@@ -6064,7 +6311,7 @@ type SecretAsk struct {
 
 func (x *SecretAsk) Reset() {
 	*x = SecretAsk{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[82]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6076,7 +6323,7 @@ func (x *SecretAsk) String() string {
 func (*SecretAsk) ProtoMessage() {}
 
 func (x *SecretAsk) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[82]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6089,7 +6336,7 @@ func (x *SecretAsk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretAsk.ProtoReflect.Descriptor instead.
 func (*SecretAsk) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{82}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *SecretAsk) GetId() string {
@@ -6175,7 +6422,7 @@ type SecretsRequest struct {
 
 func (x *SecretsRequest) Reset() {
 	*x = SecretsRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[83]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6187,7 +6434,7 @@ func (x *SecretsRequest) String() string {
 func (*SecretsRequest) ProtoMessage() {}
 
 func (x *SecretsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[83]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6200,7 +6447,7 @@ func (x *SecretsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretsRequest.ProtoReflect.Descriptor instead.
 func (*SecretsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{83}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *SecretsRequest) GetScope() *Scope {
@@ -6233,7 +6480,7 @@ type SecretsResponse struct {
 
 func (x *SecretsResponse) Reset() {
 	*x = SecretsResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[84]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6245,7 +6492,7 @@ func (x *SecretsResponse) String() string {
 func (*SecretsResponse) ProtoMessage() {}
 
 func (x *SecretsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[84]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6258,7 +6505,7 @@ func (x *SecretsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretsResponse.ProtoReflect.Descriptor instead.
 func (*SecretsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{84}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *SecretsResponse) GetEvent() isSecretsResponse_Event {
@@ -6322,7 +6569,7 @@ type AnswerSecretRequest struct {
 
 func (x *AnswerSecretRequest) Reset() {
 	*x = AnswerSecretRequest{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[85]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6334,7 +6581,7 @@ func (x *AnswerSecretRequest) String() string {
 func (*AnswerSecretRequest) ProtoMessage() {}
 
 func (x *AnswerSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[85]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6347,7 +6594,7 @@ func (x *AnswerSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerSecretRequest.ProtoReflect.Descriptor instead.
 func (*AnswerSecretRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{85}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *AnswerSecretRequest) GetScope() *Scope {
@@ -6389,7 +6636,7 @@ type AnswerSecretResponse struct {
 
 func (x *AnswerSecretResponse) Reset() {
 	*x = AnswerSecretResponse{}
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[86]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6401,7 +6648,7 @@ func (x *AnswerSecretResponse) String() string {
 func (*AnswerSecretResponse) ProtoMessage() {}
 
 func (x *AnswerSecretResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[86]
+	mi := &file_icebath_plugins_skills_v1_skills_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6414,7 +6661,7 @@ func (x *AnswerSecretResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerSecretResponse.ProtoReflect.Descriptor instead.
 func (*AnswerSecretResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{86}
+	return file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *AnswerSecretResponse) GetGone() bool {
@@ -6600,12 +6847,31 @@ const file_icebath_plugins_skills_v1_skills_proto_rawDesc = "" +
 	"request_id\x18\x03 \x01(\tR\trequestId\"=\n" +
 	"\x11UninstallResponse\x12\x0e\n" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"\x80\x01\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"O\n" +
+	"\x15PublishTargetsRequest\x126\n" +
+	"\x05scope\x18\x01 \x01(\v2 .icebath.plugins.skills.v1.ScopeR\x05scope\"`\n" +
+	"\n" +
+	"PublishAsk\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\x12\x12\n" +
+	"\x04need\x18\x04 \x01(\bR\x04need\"\xa0\x01\n" +
+	"\rPublishTarget\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\x129\n" +
+	"\x04asks\x18\x04 \x03(\v2%.icebath.plugins.skills.v1.PublishAskR\x04asks\x12\x14\n" +
+	"\x05lacks\x18\x05 \x01(\tR\x05lacks\"\\\n" +
+	"\x16PublishTargetsResponse\x12B\n" +
+	"\atargets\x18\x01 \x03(\v2(.icebath.plugins.skills.v1.PublishTargetR\atargets\"\xf6\x01\n" +
 	"\x0ePublishRequest\x126\n" +
 	"\x05scope\x18\x01 \x01(\v2 .icebath.plugins.skills.v1.ScopeR\x05scope\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x0e\n" +
-	"\x02to\x18\x03 \x01(\tR\x02to\x12\x12\n" +
-	"\x04repo\x18\x04 \x01(\tR\x04repo\"j\n" +
+	"\x02to\x18\x03 \x01(\tR\x02to\x12M\n" +
+	"\x06values\x18\x04 \x03(\v25.icebath.plugins.skills.v1.PublishRequest.ValuesEntryR\x06values\x1a9\n" +
+	"\vValuesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"j\n" +
 	"\x0fPublishResponse\x123\n" +
 	"\x04line\x18\x01 \x01(\v2\x1f.icebath.plugins.skills.v1.LineR\x04line\x12\x12\n" +
 	"\x04done\x18\x02 \x01(\bR\x04done\x12\x0e\n" +
@@ -6910,7 +7176,7 @@ const file_icebath_plugins_skills_v1_skills_proto_rawDesc = "" +
 	"\x11OUTCOME_INSTALLED\x10\x01\x12\x12\n" +
 	"\x0eOUTCOME_STAGED\x10\x02\x12\x16\n" +
 	"\x12OUTCOME_NEEDS_NAME\x10\x03\x12\x12\n" +
-	"\x0eOUTCOME_FAILED\x10\x042\xb6\x1a\n" +
+	"\x0eOUTCOME_FAILED\x10\x042\xb6\x1b\n" +
 	"\rSkillsService\x12\\\n" +
 	"\x04List\x12&.icebath.plugins.skills.v1.ListRequest\x1a'.icebath.plugins.skills.v1.ListResponse\"\x03\x90\x02\x02\x12\\\n" +
 	"\x04Show\x12&.icebath.plugins.skills.v1.ShowRequest\x1a'.icebath.plugins.skills.v1.ShowResponse\"\x03\x90\x02\x02\x12f\n" +
@@ -6934,7 +7200,8 @@ const file_icebath_plugins_skills_v1_skills_proto_rawDesc = "" +
 	"\x05Check\x12'.icebath.plugins.skills.v1.CheckRequest\x1a(.icebath.plugins.skills.v1.CheckResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12d\n" +
 	"\x06Update\x12(.icebath.plugins.skills.v1.UpdateRequest\x1a).icebath.plugins.skills.v1.UpdateResponse\"\x03\x90\x02\x020\x01\x12a\n" +
 	"\x05Audit\x12'.icebath.plugins.skills.v1.AuditRequest\x1a(.icebath.plugins.skills.v1.AuditResponse\"\x03\x90\x02\x020\x01\x12o\n" +
-	"\tUninstall\x12+.icebath.plugins.skills.v1.UninstallRequest\x1a,.icebath.plugins.skills.v1.UninstallResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12b\n" +
+	"\tUninstall\x12+.icebath.plugins.skills.v1.UninstallRequest\x1a,.icebath.plugins.skills.v1.UninstallResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12~\n" +
+	"\x0ePublishTargets\x120.icebath.plugins.skills.v1.PublishTargetsRequest\x1a1.icebath.plugins.skills.v1.PublishTargetsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12b\n" +
 	"\aPublish\x12).icebath.plugins.skills.v1.PublishRequest\x1a*.icebath.plugins.skills.v1.PublishResponse0\x01\x12b\n" +
 	"\x06Export\x12(.icebath.plugins.skills.v1.ExportRequest\x1a).icebath.plugins.skills.v1.ExportResponse\"\x03\x90\x02\x02\x12\\\n" +
 	"\x04Taps\x12&.icebath.plugins.skills.v1.TapsRequest\x1a'.icebath.plugins.skills.v1.TapsResponse\"\x03\x90\x02\x02\x12]\n" +
@@ -6961,245 +7228,256 @@ func file_icebath_plugins_skills_v1_skills_proto_rawDescGZIP() []byte {
 }
 
 var file_icebath_plugins_skills_v1_skills_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_icebath_plugins_skills_v1_skills_proto_msgTypes = make([]protoimpl.MessageInfo, 87)
+var file_icebath_plugins_skills_v1_skills_proto_msgTypes = make([]protoimpl.MessageInfo, 92)
 var file_icebath_plugins_skills_v1_skills_proto_goTypes = []any{
-	(Tone)(0),                     // 0: icebath.plugins.skills.v1.Tone
-	(Outcome)(0),                  // 1: icebath.plugins.skills.v1.Outcome
-	(*Waiting)(nil),               // 2: icebath.plugins.skills.v1.Waiting
-	(*WaitingRequest)(nil),        // 3: icebath.plugins.skills.v1.WaitingRequest
-	(*WaitingResponse)(nil),       // 4: icebath.plugins.skills.v1.WaitingResponse
-	(*AnswerRequest)(nil),         // 5: icebath.plugins.skills.v1.AnswerRequest
-	(*AnswerResponse)(nil),        // 6: icebath.plugins.skills.v1.AnswerResponse
-	(*ReviseRequest)(nil),         // 7: icebath.plugins.skills.v1.ReviseRequest
-	(*ReviseResponse)(nil),        // 8: icebath.plugins.skills.v1.ReviseResponse
-	(*Line)(nil),                  // 9: icebath.plugins.skills.v1.Line
-	(*HubSkill)(nil),              // 10: icebath.plugins.skills.v1.HubSkill
-	(*SearchRequest)(nil),         // 11: icebath.plugins.skills.v1.SearchRequest
-	(*SearchResponse)(nil),        // 12: icebath.plugins.skills.v1.SearchResponse
-	(*BrowseRequest)(nil),         // 13: icebath.plugins.skills.v1.BrowseRequest
-	(*SourceCount)(nil),           // 14: icebath.plugins.skills.v1.SourceCount
-	(*BrowsePage)(nil),            // 15: icebath.plugins.skills.v1.BrowsePage
-	(*BrowseResponse)(nil),        // 16: icebath.plugins.skills.v1.BrowseResponse
-	(*InspectRequest)(nil),        // 17: icebath.plugins.skills.v1.InspectRequest
-	(*InspectResponse)(nil),       // 18: icebath.plugins.skills.v1.InspectResponse
-	(*Pending)(nil),               // 19: icebath.plugins.skills.v1.Pending
-	(*StageRequest)(nil),          // 20: icebath.plugins.skills.v1.StageRequest
-	(*StageResponse)(nil),         // 21: icebath.plugins.skills.v1.StageResponse
-	(*CommitRequest)(nil),         // 22: icebath.plugins.skills.v1.CommitRequest
-	(*CommitResponse)(nil),        // 23: icebath.plugins.skills.v1.CommitResponse
-	(*DiscardRequest)(nil),        // 24: icebath.plugins.skills.v1.DiscardRequest
-	(*DiscardResponse)(nil),       // 25: icebath.plugins.skills.v1.DiscardResponse
-	(*CheckRequest)(nil),          // 26: icebath.plugins.skills.v1.CheckRequest
-	(*UpdateCheck)(nil),           // 27: icebath.plugins.skills.v1.UpdateCheck
-	(*CheckResponse)(nil),         // 28: icebath.plugins.skills.v1.CheckResponse
-	(*UpdateRequest)(nil),         // 29: icebath.plugins.skills.v1.UpdateRequest
-	(*UpdateResponse)(nil),        // 30: icebath.plugins.skills.v1.UpdateResponse
-	(*AuditRequest)(nil),          // 31: icebath.plugins.skills.v1.AuditRequest
-	(*AuditResponse)(nil),         // 32: icebath.plugins.skills.v1.AuditResponse
-	(*UninstallRequest)(nil),      // 33: icebath.plugins.skills.v1.UninstallRequest
-	(*UninstallResponse)(nil),     // 34: icebath.plugins.skills.v1.UninstallResponse
-	(*PublishRequest)(nil),        // 35: icebath.plugins.skills.v1.PublishRequest
-	(*PublishResponse)(nil),       // 36: icebath.plugins.skills.v1.PublishResponse
-	(*ExportRequest)(nil),         // 37: icebath.plugins.skills.v1.ExportRequest
-	(*ExportResponse)(nil),        // 38: icebath.plugins.skills.v1.ExportResponse
-	(*TapsRequest)(nil),           // 39: icebath.plugins.skills.v1.TapsRequest
-	(*SkillTap)(nil),              // 40: icebath.plugins.skills.v1.SkillTap
-	(*TapsResponse)(nil),          // 41: icebath.plugins.skills.v1.TapsResponse
-	(*TapRequest)(nil),            // 42: icebath.plugins.skills.v1.TapRequest
-	(*TapResponse)(nil),           // 43: icebath.plugins.skills.v1.TapResponse
-	(*TrustRequest)(nil),          // 44: icebath.plugins.skills.v1.TrustRequest
-	(*TrustResponse)(nil),         // 45: icebath.plugins.skills.v1.TrustResponse
-	(*Scope)(nil),                 // 46: icebath.plugins.skills.v1.Scope
-	(*Skill)(nil),                 // 47: icebath.plugins.skills.v1.Skill
-	(*ListRequest)(nil),           // 48: icebath.plugins.skills.v1.ListRequest
-	(*Category)(nil),              // 49: icebath.plugins.skills.v1.Category
-	(*ListResponse)(nil),          // 50: icebath.plugins.skills.v1.ListResponse
-	(*Surface)(nil),               // 51: icebath.plugins.skills.v1.Surface
-	(*ShowRequest)(nil),           // 52: icebath.plugins.skills.v1.ShowRequest
-	(*Finding)(nil),               // 53: icebath.plugins.skills.v1.Finding
-	(*ShowResponse)(nil),          // 54: icebath.plugins.skills.v1.ShowResponse
-	(*Blueprint)(nil),             // 55: icebath.plugins.skills.v1.Blueprint
-	(*ToggleRequest)(nil),         // 56: icebath.plugins.skills.v1.ToggleRequest
-	(*ToggleResponse)(nil),        // 57: icebath.plugins.skills.v1.ToggleResponse
-	(*Synced)(nil),                // 58: icebath.plugins.skills.v1.Synced
-	(*ResetRequest)(nil),          // 59: icebath.plugins.skills.v1.ResetRequest
-	(*ResetResponse)(nil),         // 60: icebath.plugins.skills.v1.ResetResponse
-	(*ModifiedRequest)(nil),       // 61: icebath.plugins.skills.v1.ModifiedRequest
-	(*ModifiedResponse)(nil),      // 62: icebath.plugins.skills.v1.ModifiedResponse
-	(*DiffRequest)(nil),           // 63: icebath.plugins.skills.v1.DiffRequest
-	(*FileDiff)(nil),              // 64: icebath.plugins.skills.v1.FileDiff
-	(*DiffResponse)(nil),          // 65: icebath.plugins.skills.v1.DiffResponse
-	(*OptOutRequest)(nil),         // 66: icebath.plugins.skills.v1.OptOutRequest
-	(*KeptSkill)(nil),             // 67: icebath.plugins.skills.v1.KeptSkill
-	(*OptOutResponse)(nil),        // 68: icebath.plugins.skills.v1.OptOutResponse
-	(*RepairRequest)(nil),         // 69: icebath.plugins.skills.v1.RepairRequest
-	(*RepairResponse)(nil),        // 70: icebath.plugins.skills.v1.RepairResponse
-	(*ReloadRequest)(nil),         // 71: icebath.plugins.skills.v1.ReloadRequest
-	(*Command)(nil),               // 72: icebath.plugins.skills.v1.Command
-	(*ReloadResponse)(nil),        // 73: icebath.plugins.skills.v1.ReloadResponse
-	(*BundlesRequest)(nil),        // 74: icebath.plugins.skills.v1.BundlesRequest
-	(*Bundle)(nil),                // 75: icebath.plugins.skills.v1.Bundle
-	(*BundlesResponse)(nil),       // 76: icebath.plugins.skills.v1.BundlesResponse
-	(*SaveBundleRequest)(nil),     // 77: icebath.plugins.skills.v1.SaveBundleRequest
-	(*SaveBundleResponse)(nil),    // 78: icebath.plugins.skills.v1.SaveBundleResponse
-	(*DeleteBundleRequest)(nil),   // 79: icebath.plugins.skills.v1.DeleteBundleRequest
-	(*DeleteBundleResponse)(nil),  // 80: icebath.plugins.skills.v1.DeleteBundleResponse
-	(*PythonSet)(nil),             // 81: icebath.plugins.skills.v1.PythonSet
-	(*ImportRequest)(nil),         // 82: icebath.plugins.skills.v1.ImportRequest
-	(*ImportResponse)(nil),        // 83: icebath.plugins.skills.v1.ImportResponse
-	(*SecretAsk)(nil),             // 84: icebath.plugins.skills.v1.SecretAsk
-	(*SecretsRequest)(nil),        // 85: icebath.plugins.skills.v1.SecretsRequest
-	(*SecretsResponse)(nil),       // 86: icebath.plugins.skills.v1.SecretsResponse
-	(*AnswerSecretRequest)(nil),   // 87: icebath.plugins.skills.v1.AnswerSecretRequest
-	(*AnswerSecretResponse)(nil),  // 88: icebath.plugins.skills.v1.AnswerSecretResponse
-	(*timestamppb.Timestamp)(nil), // 89: google.protobuf.Timestamp
+	(Tone)(0),                      // 0: icebath.plugins.skills.v1.Tone
+	(Outcome)(0),                   // 1: icebath.plugins.skills.v1.Outcome
+	(*Waiting)(nil),                // 2: icebath.plugins.skills.v1.Waiting
+	(*WaitingRequest)(nil),         // 3: icebath.plugins.skills.v1.WaitingRequest
+	(*WaitingResponse)(nil),        // 4: icebath.plugins.skills.v1.WaitingResponse
+	(*AnswerRequest)(nil),          // 5: icebath.plugins.skills.v1.AnswerRequest
+	(*AnswerResponse)(nil),         // 6: icebath.plugins.skills.v1.AnswerResponse
+	(*ReviseRequest)(nil),          // 7: icebath.plugins.skills.v1.ReviseRequest
+	(*ReviseResponse)(nil),         // 8: icebath.plugins.skills.v1.ReviseResponse
+	(*Line)(nil),                   // 9: icebath.plugins.skills.v1.Line
+	(*HubSkill)(nil),               // 10: icebath.plugins.skills.v1.HubSkill
+	(*SearchRequest)(nil),          // 11: icebath.plugins.skills.v1.SearchRequest
+	(*SearchResponse)(nil),         // 12: icebath.plugins.skills.v1.SearchResponse
+	(*BrowseRequest)(nil),          // 13: icebath.plugins.skills.v1.BrowseRequest
+	(*SourceCount)(nil),            // 14: icebath.plugins.skills.v1.SourceCount
+	(*BrowsePage)(nil),             // 15: icebath.plugins.skills.v1.BrowsePage
+	(*BrowseResponse)(nil),         // 16: icebath.plugins.skills.v1.BrowseResponse
+	(*InspectRequest)(nil),         // 17: icebath.plugins.skills.v1.InspectRequest
+	(*InspectResponse)(nil),        // 18: icebath.plugins.skills.v1.InspectResponse
+	(*Pending)(nil),                // 19: icebath.plugins.skills.v1.Pending
+	(*StageRequest)(nil),           // 20: icebath.plugins.skills.v1.StageRequest
+	(*StageResponse)(nil),          // 21: icebath.plugins.skills.v1.StageResponse
+	(*CommitRequest)(nil),          // 22: icebath.plugins.skills.v1.CommitRequest
+	(*CommitResponse)(nil),         // 23: icebath.plugins.skills.v1.CommitResponse
+	(*DiscardRequest)(nil),         // 24: icebath.plugins.skills.v1.DiscardRequest
+	(*DiscardResponse)(nil),        // 25: icebath.plugins.skills.v1.DiscardResponse
+	(*CheckRequest)(nil),           // 26: icebath.plugins.skills.v1.CheckRequest
+	(*UpdateCheck)(nil),            // 27: icebath.plugins.skills.v1.UpdateCheck
+	(*CheckResponse)(nil),          // 28: icebath.plugins.skills.v1.CheckResponse
+	(*UpdateRequest)(nil),          // 29: icebath.plugins.skills.v1.UpdateRequest
+	(*UpdateResponse)(nil),         // 30: icebath.plugins.skills.v1.UpdateResponse
+	(*AuditRequest)(nil),           // 31: icebath.plugins.skills.v1.AuditRequest
+	(*AuditResponse)(nil),          // 32: icebath.plugins.skills.v1.AuditResponse
+	(*UninstallRequest)(nil),       // 33: icebath.plugins.skills.v1.UninstallRequest
+	(*UninstallResponse)(nil),      // 34: icebath.plugins.skills.v1.UninstallResponse
+	(*PublishTargetsRequest)(nil),  // 35: icebath.plugins.skills.v1.PublishTargetsRequest
+	(*PublishAsk)(nil),             // 36: icebath.plugins.skills.v1.PublishAsk
+	(*PublishTarget)(nil),          // 37: icebath.plugins.skills.v1.PublishTarget
+	(*PublishTargetsResponse)(nil), // 38: icebath.plugins.skills.v1.PublishTargetsResponse
+	(*PublishRequest)(nil),         // 39: icebath.plugins.skills.v1.PublishRequest
+	(*PublishResponse)(nil),        // 40: icebath.plugins.skills.v1.PublishResponse
+	(*ExportRequest)(nil),          // 41: icebath.plugins.skills.v1.ExportRequest
+	(*ExportResponse)(nil),         // 42: icebath.plugins.skills.v1.ExportResponse
+	(*TapsRequest)(nil),            // 43: icebath.plugins.skills.v1.TapsRequest
+	(*SkillTap)(nil),               // 44: icebath.plugins.skills.v1.SkillTap
+	(*TapsResponse)(nil),           // 45: icebath.plugins.skills.v1.TapsResponse
+	(*TapRequest)(nil),             // 46: icebath.plugins.skills.v1.TapRequest
+	(*TapResponse)(nil),            // 47: icebath.plugins.skills.v1.TapResponse
+	(*TrustRequest)(nil),           // 48: icebath.plugins.skills.v1.TrustRequest
+	(*TrustResponse)(nil),          // 49: icebath.plugins.skills.v1.TrustResponse
+	(*Scope)(nil),                  // 50: icebath.plugins.skills.v1.Scope
+	(*Skill)(nil),                  // 51: icebath.plugins.skills.v1.Skill
+	(*ListRequest)(nil),            // 52: icebath.plugins.skills.v1.ListRequest
+	(*Category)(nil),               // 53: icebath.plugins.skills.v1.Category
+	(*ListResponse)(nil),           // 54: icebath.plugins.skills.v1.ListResponse
+	(*Surface)(nil),                // 55: icebath.plugins.skills.v1.Surface
+	(*ShowRequest)(nil),            // 56: icebath.plugins.skills.v1.ShowRequest
+	(*Finding)(nil),                // 57: icebath.plugins.skills.v1.Finding
+	(*ShowResponse)(nil),           // 58: icebath.plugins.skills.v1.ShowResponse
+	(*Blueprint)(nil),              // 59: icebath.plugins.skills.v1.Blueprint
+	(*ToggleRequest)(nil),          // 60: icebath.plugins.skills.v1.ToggleRequest
+	(*ToggleResponse)(nil),         // 61: icebath.plugins.skills.v1.ToggleResponse
+	(*Synced)(nil),                 // 62: icebath.plugins.skills.v1.Synced
+	(*ResetRequest)(nil),           // 63: icebath.plugins.skills.v1.ResetRequest
+	(*ResetResponse)(nil),          // 64: icebath.plugins.skills.v1.ResetResponse
+	(*ModifiedRequest)(nil),        // 65: icebath.plugins.skills.v1.ModifiedRequest
+	(*ModifiedResponse)(nil),       // 66: icebath.plugins.skills.v1.ModifiedResponse
+	(*DiffRequest)(nil),            // 67: icebath.plugins.skills.v1.DiffRequest
+	(*FileDiff)(nil),               // 68: icebath.plugins.skills.v1.FileDiff
+	(*DiffResponse)(nil),           // 69: icebath.plugins.skills.v1.DiffResponse
+	(*OptOutRequest)(nil),          // 70: icebath.plugins.skills.v1.OptOutRequest
+	(*KeptSkill)(nil),              // 71: icebath.plugins.skills.v1.KeptSkill
+	(*OptOutResponse)(nil),         // 72: icebath.plugins.skills.v1.OptOutResponse
+	(*RepairRequest)(nil),          // 73: icebath.plugins.skills.v1.RepairRequest
+	(*RepairResponse)(nil),         // 74: icebath.plugins.skills.v1.RepairResponse
+	(*ReloadRequest)(nil),          // 75: icebath.plugins.skills.v1.ReloadRequest
+	(*Command)(nil),                // 76: icebath.plugins.skills.v1.Command
+	(*ReloadResponse)(nil),         // 77: icebath.plugins.skills.v1.ReloadResponse
+	(*BundlesRequest)(nil),         // 78: icebath.plugins.skills.v1.BundlesRequest
+	(*Bundle)(nil),                 // 79: icebath.plugins.skills.v1.Bundle
+	(*BundlesResponse)(nil),        // 80: icebath.plugins.skills.v1.BundlesResponse
+	(*SaveBundleRequest)(nil),      // 81: icebath.plugins.skills.v1.SaveBundleRequest
+	(*SaveBundleResponse)(nil),     // 82: icebath.plugins.skills.v1.SaveBundleResponse
+	(*DeleteBundleRequest)(nil),    // 83: icebath.plugins.skills.v1.DeleteBundleRequest
+	(*DeleteBundleResponse)(nil),   // 84: icebath.plugins.skills.v1.DeleteBundleResponse
+	(*PythonSet)(nil),              // 85: icebath.plugins.skills.v1.PythonSet
+	(*ImportRequest)(nil),          // 86: icebath.plugins.skills.v1.ImportRequest
+	(*ImportResponse)(nil),         // 87: icebath.plugins.skills.v1.ImportResponse
+	(*SecretAsk)(nil),              // 88: icebath.plugins.skills.v1.SecretAsk
+	(*SecretsRequest)(nil),         // 89: icebath.plugins.skills.v1.SecretsRequest
+	(*SecretsResponse)(nil),        // 90: icebath.plugins.skills.v1.SecretsResponse
+	(*AnswerSecretRequest)(nil),    // 91: icebath.plugins.skills.v1.AnswerSecretRequest
+	(*AnswerSecretResponse)(nil),   // 92: icebath.plugins.skills.v1.AnswerSecretResponse
+	nil,                            // 93: icebath.plugins.skills.v1.PublishRequest.ValuesEntry
+	(*timestamppb.Timestamp)(nil),  // 94: google.protobuf.Timestamp
 }
 var file_icebath_plugins_skills_v1_skills_proto_depIdxs = []int32{
-	89,  // 0: icebath.plugins.skills.v1.Waiting.created:type_name -> google.protobuf.Timestamp
-	46,  // 1: icebath.plugins.skills.v1.WaitingRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	94,  // 0: icebath.plugins.skills.v1.Waiting.created:type_name -> google.protobuf.Timestamp
+	50,  // 1: icebath.plugins.skills.v1.WaitingRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	2,   // 2: icebath.plugins.skills.v1.WaitingResponse.writes:type_name -> icebath.plugins.skills.v1.Waiting
-	46,  // 3: icebath.plugins.skills.v1.AnswerRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 4: icebath.plugins.skills.v1.ReviseRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 3: icebath.plugins.skills.v1.AnswerRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 4: icebath.plugins.skills.v1.ReviseRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	2,   // 5: icebath.plugins.skills.v1.ReviseResponse.write:type_name -> icebath.plugins.skills.v1.Waiting
 	0,   // 6: icebath.plugins.skills.v1.Line.tone:type_name -> icebath.plugins.skills.v1.Tone
-	46,  // 7: icebath.plugins.skills.v1.SearchRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 7: icebath.plugins.skills.v1.SearchRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	10,  // 8: icebath.plugins.skills.v1.SearchResponse.skills:type_name -> icebath.plugins.skills.v1.HubSkill
-	46,  // 9: icebath.plugins.skills.v1.BrowseRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 9: icebath.plugins.skills.v1.BrowseRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	10,  // 10: icebath.plugins.skills.v1.BrowsePage.skills:type_name -> icebath.plugins.skills.v1.HubSkill
 	14,  // 11: icebath.plugins.skills.v1.BrowsePage.counts:type_name -> icebath.plugins.skills.v1.SourceCount
 	14,  // 12: icebath.plugins.skills.v1.BrowseResponse.answered:type_name -> icebath.plugins.skills.v1.SourceCount
 	15,  // 13: icebath.plugins.skills.v1.BrowseResponse.page:type_name -> icebath.plugins.skills.v1.BrowsePage
-	46,  // 14: icebath.plugins.skills.v1.InspectRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 14: icebath.plugins.skills.v1.InspectRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	9,   // 15: icebath.plugins.skills.v1.InspectResponse.line:type_name -> icebath.plugins.skills.v1.Line
 	10,  // 16: icebath.plugins.skills.v1.InspectResponse.skill:type_name -> icebath.plugins.skills.v1.HubSkill
-	46,  // 17: icebath.plugins.skills.v1.StageRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 17: icebath.plugins.skills.v1.StageRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	9,   // 18: icebath.plugins.skills.v1.StageResponse.line:type_name -> icebath.plugins.skills.v1.Line
 	1,   // 19: icebath.plugins.skills.v1.StageResponse.outcome:type_name -> icebath.plugins.skills.v1.Outcome
 	19,  // 20: icebath.plugins.skills.v1.StageResponse.pending:type_name -> icebath.plugins.skills.v1.Pending
-	46,  // 21: icebath.plugins.skills.v1.CommitRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 21: icebath.plugins.skills.v1.CommitRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	9,   // 22: icebath.plugins.skills.v1.CommitResponse.line:type_name -> icebath.plugins.skills.v1.Line
 	1,   // 23: icebath.plugins.skills.v1.CommitResponse.outcome:type_name -> icebath.plugins.skills.v1.Outcome
-	46,  // 24: icebath.plugins.skills.v1.DiscardRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 25: icebath.plugins.skills.v1.CheckRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 24: icebath.plugins.skills.v1.DiscardRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 25: icebath.plugins.skills.v1.CheckRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	27,  // 26: icebath.plugins.skills.v1.CheckResponse.skills:type_name -> icebath.plugins.skills.v1.UpdateCheck
-	46,  // 27: icebath.plugins.skills.v1.UpdateRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 27: icebath.plugins.skills.v1.UpdateRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	9,   // 28: icebath.plugins.skills.v1.UpdateResponse.line:type_name -> icebath.plugins.skills.v1.Line
-	46,  // 29: icebath.plugins.skills.v1.AuditRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 29: icebath.plugins.skills.v1.AuditRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
 	9,   // 30: icebath.plugins.skills.v1.AuditResponse.line:type_name -> icebath.plugins.skills.v1.Line
-	46,  // 31: icebath.plugins.skills.v1.UninstallRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 32: icebath.plugins.skills.v1.PublishRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	9,   // 33: icebath.plugins.skills.v1.PublishResponse.line:type_name -> icebath.plugins.skills.v1.Line
-	46,  // 34: icebath.plugins.skills.v1.ExportRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 35: icebath.plugins.skills.v1.TapsRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	40,  // 36: icebath.plugins.skills.v1.TapsResponse.taps:type_name -> icebath.plugins.skills.v1.SkillTap
-	46,  // 37: icebath.plugins.skills.v1.TapRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 38: icebath.plugins.skills.v1.TrustRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	9,   // 39: icebath.plugins.skills.v1.TrustResponse.lines:type_name -> icebath.plugins.skills.v1.Line
-	89,  // 40: icebath.plugins.skills.v1.Skill.last_activity:type_name -> google.protobuf.Timestamp
-	81,  // 41: icebath.plugins.skills.v1.Skill.python_sets:type_name -> icebath.plugins.skills.v1.PythonSet
-	46,  // 42: icebath.plugins.skills.v1.ListRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	47,  // 43: icebath.plugins.skills.v1.ListResponse.skills:type_name -> icebath.plugins.skills.v1.Skill
-	51,  // 44: icebath.plugins.skills.v1.ListResponse.surfaces:type_name -> icebath.plugins.skills.v1.Surface
-	49,  // 45: icebath.plugins.skills.v1.ListResponse.categories:type_name -> icebath.plugins.skills.v1.Category
-	46,  // 46: icebath.plugins.skills.v1.ShowRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	47,  // 47: icebath.plugins.skills.v1.ShowResponse.skill:type_name -> icebath.plugins.skills.v1.Skill
-	53,  // 48: icebath.plugins.skills.v1.ShowResponse.findings:type_name -> icebath.plugins.skills.v1.Finding
-	55,  // 49: icebath.plugins.skills.v1.ShowResponse.blueprint:type_name -> icebath.plugins.skills.v1.Blueprint
-	46,  // 50: icebath.plugins.skills.v1.ToggleRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 51: icebath.plugins.skills.v1.ResetRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	58,  // 52: icebath.plugins.skills.v1.ResetResponse.synced:type_name -> icebath.plugins.skills.v1.Synced
-	46,  // 53: icebath.plugins.skills.v1.ModifiedRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 54: icebath.plugins.skills.v1.DiffRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	64,  // 55: icebath.plugins.skills.v1.DiffResponse.files:type_name -> icebath.plugins.skills.v1.FileDiff
-	46,  // 56: icebath.plugins.skills.v1.OptOutRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	67,  // 57: icebath.plugins.skills.v1.OptOutResponse.kept:type_name -> icebath.plugins.skills.v1.KeptSkill
-	58,  // 58: icebath.plugins.skills.v1.OptOutResponse.synced:type_name -> icebath.plugins.skills.v1.Synced
-	46,  // 59: icebath.plugins.skills.v1.RepairRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 60: icebath.plugins.skills.v1.ReloadRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	72,  // 61: icebath.plugins.skills.v1.ReloadResponse.added:type_name -> icebath.plugins.skills.v1.Command
-	72,  // 62: icebath.plugins.skills.v1.ReloadResponse.removed:type_name -> icebath.plugins.skills.v1.Command
-	46,  // 63: icebath.plugins.skills.v1.BundlesRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	75,  // 64: icebath.plugins.skills.v1.BundlesResponse.bundles:type_name -> icebath.plugins.skills.v1.Bundle
-	46,  // 65: icebath.plugins.skills.v1.SaveBundleRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	75,  // 66: icebath.plugins.skills.v1.SaveBundleResponse.bundle:type_name -> icebath.plugins.skills.v1.Bundle
-	46,  // 67: icebath.plugins.skills.v1.DeleteBundleRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	46,  // 68: icebath.plugins.skills.v1.ImportRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	9,   // 69: icebath.plugins.skills.v1.ImportResponse.line:type_name -> icebath.plugins.skills.v1.Line
-	19,  // 70: icebath.plugins.skills.v1.ImportResponse.pending:type_name -> icebath.plugins.skills.v1.Pending
-	46,  // 71: icebath.plugins.skills.v1.SecretsRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	84,  // 72: icebath.plugins.skills.v1.SecretsResponse.ask:type_name -> icebath.plugins.skills.v1.SecretAsk
-	46,  // 73: icebath.plugins.skills.v1.AnswerSecretRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
-	48,  // 74: icebath.plugins.skills.v1.SkillsService.List:input_type -> icebath.plugins.skills.v1.ListRequest
-	52,  // 75: icebath.plugins.skills.v1.SkillsService.Show:input_type -> icebath.plugins.skills.v1.ShowRequest
-	56,  // 76: icebath.plugins.skills.v1.SkillsService.Toggle:input_type -> icebath.plugins.skills.v1.ToggleRequest
-	59,  // 77: icebath.plugins.skills.v1.SkillsService.Reset:input_type -> icebath.plugins.skills.v1.ResetRequest
-	61,  // 78: icebath.plugins.skills.v1.SkillsService.Modified:input_type -> icebath.plugins.skills.v1.ModifiedRequest
-	63,  // 79: icebath.plugins.skills.v1.SkillsService.Diff:input_type -> icebath.plugins.skills.v1.DiffRequest
-	66,  // 80: icebath.plugins.skills.v1.SkillsService.OptOut:input_type -> icebath.plugins.skills.v1.OptOutRequest
-	69,  // 81: icebath.plugins.skills.v1.SkillsService.Repair:input_type -> icebath.plugins.skills.v1.RepairRequest
-	71,  // 82: icebath.plugins.skills.v1.SkillsService.Reload:input_type -> icebath.plugins.skills.v1.ReloadRequest
-	74,  // 83: icebath.plugins.skills.v1.SkillsService.Bundles:input_type -> icebath.plugins.skills.v1.BundlesRequest
-	77,  // 84: icebath.plugins.skills.v1.SkillsService.SaveBundle:input_type -> icebath.plugins.skills.v1.SaveBundleRequest
-	79,  // 85: icebath.plugins.skills.v1.SkillsService.DeleteBundle:input_type -> icebath.plugins.skills.v1.DeleteBundleRequest
-	11,  // 86: icebath.plugins.skills.v1.SkillsService.Search:input_type -> icebath.plugins.skills.v1.SearchRequest
-	13,  // 87: icebath.plugins.skills.v1.SkillsService.Browse:input_type -> icebath.plugins.skills.v1.BrowseRequest
-	17,  // 88: icebath.plugins.skills.v1.SkillsService.Inspect:input_type -> icebath.plugins.skills.v1.InspectRequest
-	20,  // 89: icebath.plugins.skills.v1.SkillsService.Stage:input_type -> icebath.plugins.skills.v1.StageRequest
-	22,  // 90: icebath.plugins.skills.v1.SkillsService.Commit:input_type -> icebath.plugins.skills.v1.CommitRequest
-	24,  // 91: icebath.plugins.skills.v1.SkillsService.Discard:input_type -> icebath.plugins.skills.v1.DiscardRequest
-	26,  // 92: icebath.plugins.skills.v1.SkillsService.Check:input_type -> icebath.plugins.skills.v1.CheckRequest
-	29,  // 93: icebath.plugins.skills.v1.SkillsService.Update:input_type -> icebath.plugins.skills.v1.UpdateRequest
-	31,  // 94: icebath.plugins.skills.v1.SkillsService.Audit:input_type -> icebath.plugins.skills.v1.AuditRequest
-	33,  // 95: icebath.plugins.skills.v1.SkillsService.Uninstall:input_type -> icebath.plugins.skills.v1.UninstallRequest
-	35,  // 96: icebath.plugins.skills.v1.SkillsService.Publish:input_type -> icebath.plugins.skills.v1.PublishRequest
-	37,  // 97: icebath.plugins.skills.v1.SkillsService.Export:input_type -> icebath.plugins.skills.v1.ExportRequest
-	39,  // 98: icebath.plugins.skills.v1.SkillsService.Taps:input_type -> icebath.plugins.skills.v1.TapsRequest
-	42,  // 99: icebath.plugins.skills.v1.SkillsService.Tap:input_type -> icebath.plugins.skills.v1.TapRequest
-	44,  // 100: icebath.plugins.skills.v1.SkillsService.Trust:input_type -> icebath.plugins.skills.v1.TrustRequest
-	3,   // 101: icebath.plugins.skills.v1.SkillsService.Waiting:input_type -> icebath.plugins.skills.v1.WaitingRequest
-	5,   // 102: icebath.plugins.skills.v1.SkillsService.Answer:input_type -> icebath.plugins.skills.v1.AnswerRequest
-	7,   // 103: icebath.plugins.skills.v1.SkillsService.Revise:input_type -> icebath.plugins.skills.v1.ReviseRequest
-	82,  // 104: icebath.plugins.skills.v1.SkillsService.Import:input_type -> icebath.plugins.skills.v1.ImportRequest
-	85,  // 105: icebath.plugins.skills.v1.SkillsService.Secrets:input_type -> icebath.plugins.skills.v1.SecretsRequest
-	87,  // 106: icebath.plugins.skills.v1.SkillsService.AnswerSecret:input_type -> icebath.plugins.skills.v1.AnswerSecretRequest
-	50,  // 107: icebath.plugins.skills.v1.SkillsService.List:output_type -> icebath.plugins.skills.v1.ListResponse
-	54,  // 108: icebath.plugins.skills.v1.SkillsService.Show:output_type -> icebath.plugins.skills.v1.ShowResponse
-	57,  // 109: icebath.plugins.skills.v1.SkillsService.Toggle:output_type -> icebath.plugins.skills.v1.ToggleResponse
-	60,  // 110: icebath.plugins.skills.v1.SkillsService.Reset:output_type -> icebath.plugins.skills.v1.ResetResponse
-	62,  // 111: icebath.plugins.skills.v1.SkillsService.Modified:output_type -> icebath.plugins.skills.v1.ModifiedResponse
-	65,  // 112: icebath.plugins.skills.v1.SkillsService.Diff:output_type -> icebath.plugins.skills.v1.DiffResponse
-	68,  // 113: icebath.plugins.skills.v1.SkillsService.OptOut:output_type -> icebath.plugins.skills.v1.OptOutResponse
-	70,  // 114: icebath.plugins.skills.v1.SkillsService.Repair:output_type -> icebath.plugins.skills.v1.RepairResponse
-	73,  // 115: icebath.plugins.skills.v1.SkillsService.Reload:output_type -> icebath.plugins.skills.v1.ReloadResponse
-	76,  // 116: icebath.plugins.skills.v1.SkillsService.Bundles:output_type -> icebath.plugins.skills.v1.BundlesResponse
-	78,  // 117: icebath.plugins.skills.v1.SkillsService.SaveBundle:output_type -> icebath.plugins.skills.v1.SaveBundleResponse
-	80,  // 118: icebath.plugins.skills.v1.SkillsService.DeleteBundle:output_type -> icebath.plugins.skills.v1.DeleteBundleResponse
-	12,  // 119: icebath.plugins.skills.v1.SkillsService.Search:output_type -> icebath.plugins.skills.v1.SearchResponse
-	16,  // 120: icebath.plugins.skills.v1.SkillsService.Browse:output_type -> icebath.plugins.skills.v1.BrowseResponse
-	18,  // 121: icebath.plugins.skills.v1.SkillsService.Inspect:output_type -> icebath.plugins.skills.v1.InspectResponse
-	21,  // 122: icebath.plugins.skills.v1.SkillsService.Stage:output_type -> icebath.plugins.skills.v1.StageResponse
-	23,  // 123: icebath.plugins.skills.v1.SkillsService.Commit:output_type -> icebath.plugins.skills.v1.CommitResponse
-	25,  // 124: icebath.plugins.skills.v1.SkillsService.Discard:output_type -> icebath.plugins.skills.v1.DiscardResponse
-	28,  // 125: icebath.plugins.skills.v1.SkillsService.Check:output_type -> icebath.plugins.skills.v1.CheckResponse
-	30,  // 126: icebath.plugins.skills.v1.SkillsService.Update:output_type -> icebath.plugins.skills.v1.UpdateResponse
-	32,  // 127: icebath.plugins.skills.v1.SkillsService.Audit:output_type -> icebath.plugins.skills.v1.AuditResponse
-	34,  // 128: icebath.plugins.skills.v1.SkillsService.Uninstall:output_type -> icebath.plugins.skills.v1.UninstallResponse
-	36,  // 129: icebath.plugins.skills.v1.SkillsService.Publish:output_type -> icebath.plugins.skills.v1.PublishResponse
-	38,  // 130: icebath.plugins.skills.v1.SkillsService.Export:output_type -> icebath.plugins.skills.v1.ExportResponse
-	41,  // 131: icebath.plugins.skills.v1.SkillsService.Taps:output_type -> icebath.plugins.skills.v1.TapsResponse
-	43,  // 132: icebath.plugins.skills.v1.SkillsService.Tap:output_type -> icebath.plugins.skills.v1.TapResponse
-	45,  // 133: icebath.plugins.skills.v1.SkillsService.Trust:output_type -> icebath.plugins.skills.v1.TrustResponse
-	4,   // 134: icebath.plugins.skills.v1.SkillsService.Waiting:output_type -> icebath.plugins.skills.v1.WaitingResponse
-	6,   // 135: icebath.plugins.skills.v1.SkillsService.Answer:output_type -> icebath.plugins.skills.v1.AnswerResponse
-	8,   // 136: icebath.plugins.skills.v1.SkillsService.Revise:output_type -> icebath.plugins.skills.v1.ReviseResponse
-	83,  // 137: icebath.plugins.skills.v1.SkillsService.Import:output_type -> icebath.plugins.skills.v1.ImportResponse
-	86,  // 138: icebath.plugins.skills.v1.SkillsService.Secrets:output_type -> icebath.plugins.skills.v1.SecretsResponse
-	88,  // 139: icebath.plugins.skills.v1.SkillsService.AnswerSecret:output_type -> icebath.plugins.skills.v1.AnswerSecretResponse
-	107, // [107:140] is the sub-list for method output_type
-	74,  // [74:107] is the sub-list for method input_type
-	74,  // [74:74] is the sub-list for extension type_name
-	74,  // [74:74] is the sub-list for extension extendee
-	0,   // [0:74] is the sub-list for field type_name
+	50,  // 31: icebath.plugins.skills.v1.UninstallRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 32: icebath.plugins.skills.v1.PublishTargetsRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	36,  // 33: icebath.plugins.skills.v1.PublishTarget.asks:type_name -> icebath.plugins.skills.v1.PublishAsk
+	37,  // 34: icebath.plugins.skills.v1.PublishTargetsResponse.targets:type_name -> icebath.plugins.skills.v1.PublishTarget
+	50,  // 35: icebath.plugins.skills.v1.PublishRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	93,  // 36: icebath.plugins.skills.v1.PublishRequest.values:type_name -> icebath.plugins.skills.v1.PublishRequest.ValuesEntry
+	9,   // 37: icebath.plugins.skills.v1.PublishResponse.line:type_name -> icebath.plugins.skills.v1.Line
+	50,  // 38: icebath.plugins.skills.v1.ExportRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 39: icebath.plugins.skills.v1.TapsRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	44,  // 40: icebath.plugins.skills.v1.TapsResponse.taps:type_name -> icebath.plugins.skills.v1.SkillTap
+	50,  // 41: icebath.plugins.skills.v1.TapRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 42: icebath.plugins.skills.v1.TrustRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	9,   // 43: icebath.plugins.skills.v1.TrustResponse.lines:type_name -> icebath.plugins.skills.v1.Line
+	94,  // 44: icebath.plugins.skills.v1.Skill.last_activity:type_name -> google.protobuf.Timestamp
+	85,  // 45: icebath.plugins.skills.v1.Skill.python_sets:type_name -> icebath.plugins.skills.v1.PythonSet
+	50,  // 46: icebath.plugins.skills.v1.ListRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	51,  // 47: icebath.plugins.skills.v1.ListResponse.skills:type_name -> icebath.plugins.skills.v1.Skill
+	55,  // 48: icebath.plugins.skills.v1.ListResponse.surfaces:type_name -> icebath.plugins.skills.v1.Surface
+	53,  // 49: icebath.plugins.skills.v1.ListResponse.categories:type_name -> icebath.plugins.skills.v1.Category
+	50,  // 50: icebath.plugins.skills.v1.ShowRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	51,  // 51: icebath.plugins.skills.v1.ShowResponse.skill:type_name -> icebath.plugins.skills.v1.Skill
+	57,  // 52: icebath.plugins.skills.v1.ShowResponse.findings:type_name -> icebath.plugins.skills.v1.Finding
+	59,  // 53: icebath.plugins.skills.v1.ShowResponse.blueprint:type_name -> icebath.plugins.skills.v1.Blueprint
+	50,  // 54: icebath.plugins.skills.v1.ToggleRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 55: icebath.plugins.skills.v1.ResetRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	62,  // 56: icebath.plugins.skills.v1.ResetResponse.synced:type_name -> icebath.plugins.skills.v1.Synced
+	50,  // 57: icebath.plugins.skills.v1.ModifiedRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 58: icebath.plugins.skills.v1.DiffRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	68,  // 59: icebath.plugins.skills.v1.DiffResponse.files:type_name -> icebath.plugins.skills.v1.FileDiff
+	50,  // 60: icebath.plugins.skills.v1.OptOutRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	71,  // 61: icebath.plugins.skills.v1.OptOutResponse.kept:type_name -> icebath.plugins.skills.v1.KeptSkill
+	62,  // 62: icebath.plugins.skills.v1.OptOutResponse.synced:type_name -> icebath.plugins.skills.v1.Synced
+	50,  // 63: icebath.plugins.skills.v1.RepairRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 64: icebath.plugins.skills.v1.ReloadRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	76,  // 65: icebath.plugins.skills.v1.ReloadResponse.added:type_name -> icebath.plugins.skills.v1.Command
+	76,  // 66: icebath.plugins.skills.v1.ReloadResponse.removed:type_name -> icebath.plugins.skills.v1.Command
+	50,  // 67: icebath.plugins.skills.v1.BundlesRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	79,  // 68: icebath.plugins.skills.v1.BundlesResponse.bundles:type_name -> icebath.plugins.skills.v1.Bundle
+	50,  // 69: icebath.plugins.skills.v1.SaveBundleRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	79,  // 70: icebath.plugins.skills.v1.SaveBundleResponse.bundle:type_name -> icebath.plugins.skills.v1.Bundle
+	50,  // 71: icebath.plugins.skills.v1.DeleteBundleRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	50,  // 72: icebath.plugins.skills.v1.ImportRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	9,   // 73: icebath.plugins.skills.v1.ImportResponse.line:type_name -> icebath.plugins.skills.v1.Line
+	19,  // 74: icebath.plugins.skills.v1.ImportResponse.pending:type_name -> icebath.plugins.skills.v1.Pending
+	50,  // 75: icebath.plugins.skills.v1.SecretsRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	88,  // 76: icebath.plugins.skills.v1.SecretsResponse.ask:type_name -> icebath.plugins.skills.v1.SecretAsk
+	50,  // 77: icebath.plugins.skills.v1.AnswerSecretRequest.scope:type_name -> icebath.plugins.skills.v1.Scope
+	52,  // 78: icebath.plugins.skills.v1.SkillsService.List:input_type -> icebath.plugins.skills.v1.ListRequest
+	56,  // 79: icebath.plugins.skills.v1.SkillsService.Show:input_type -> icebath.plugins.skills.v1.ShowRequest
+	60,  // 80: icebath.plugins.skills.v1.SkillsService.Toggle:input_type -> icebath.plugins.skills.v1.ToggleRequest
+	63,  // 81: icebath.plugins.skills.v1.SkillsService.Reset:input_type -> icebath.plugins.skills.v1.ResetRequest
+	65,  // 82: icebath.plugins.skills.v1.SkillsService.Modified:input_type -> icebath.plugins.skills.v1.ModifiedRequest
+	67,  // 83: icebath.plugins.skills.v1.SkillsService.Diff:input_type -> icebath.plugins.skills.v1.DiffRequest
+	70,  // 84: icebath.plugins.skills.v1.SkillsService.OptOut:input_type -> icebath.plugins.skills.v1.OptOutRequest
+	73,  // 85: icebath.plugins.skills.v1.SkillsService.Repair:input_type -> icebath.plugins.skills.v1.RepairRequest
+	75,  // 86: icebath.plugins.skills.v1.SkillsService.Reload:input_type -> icebath.plugins.skills.v1.ReloadRequest
+	78,  // 87: icebath.plugins.skills.v1.SkillsService.Bundles:input_type -> icebath.plugins.skills.v1.BundlesRequest
+	81,  // 88: icebath.plugins.skills.v1.SkillsService.SaveBundle:input_type -> icebath.plugins.skills.v1.SaveBundleRequest
+	83,  // 89: icebath.plugins.skills.v1.SkillsService.DeleteBundle:input_type -> icebath.plugins.skills.v1.DeleteBundleRequest
+	11,  // 90: icebath.plugins.skills.v1.SkillsService.Search:input_type -> icebath.plugins.skills.v1.SearchRequest
+	13,  // 91: icebath.plugins.skills.v1.SkillsService.Browse:input_type -> icebath.plugins.skills.v1.BrowseRequest
+	17,  // 92: icebath.plugins.skills.v1.SkillsService.Inspect:input_type -> icebath.plugins.skills.v1.InspectRequest
+	20,  // 93: icebath.plugins.skills.v1.SkillsService.Stage:input_type -> icebath.plugins.skills.v1.StageRequest
+	22,  // 94: icebath.plugins.skills.v1.SkillsService.Commit:input_type -> icebath.plugins.skills.v1.CommitRequest
+	24,  // 95: icebath.plugins.skills.v1.SkillsService.Discard:input_type -> icebath.plugins.skills.v1.DiscardRequest
+	26,  // 96: icebath.plugins.skills.v1.SkillsService.Check:input_type -> icebath.plugins.skills.v1.CheckRequest
+	29,  // 97: icebath.plugins.skills.v1.SkillsService.Update:input_type -> icebath.plugins.skills.v1.UpdateRequest
+	31,  // 98: icebath.plugins.skills.v1.SkillsService.Audit:input_type -> icebath.plugins.skills.v1.AuditRequest
+	33,  // 99: icebath.plugins.skills.v1.SkillsService.Uninstall:input_type -> icebath.plugins.skills.v1.UninstallRequest
+	35,  // 100: icebath.plugins.skills.v1.SkillsService.PublishTargets:input_type -> icebath.plugins.skills.v1.PublishTargetsRequest
+	39,  // 101: icebath.plugins.skills.v1.SkillsService.Publish:input_type -> icebath.plugins.skills.v1.PublishRequest
+	41,  // 102: icebath.plugins.skills.v1.SkillsService.Export:input_type -> icebath.plugins.skills.v1.ExportRequest
+	43,  // 103: icebath.plugins.skills.v1.SkillsService.Taps:input_type -> icebath.plugins.skills.v1.TapsRequest
+	46,  // 104: icebath.plugins.skills.v1.SkillsService.Tap:input_type -> icebath.plugins.skills.v1.TapRequest
+	48,  // 105: icebath.plugins.skills.v1.SkillsService.Trust:input_type -> icebath.plugins.skills.v1.TrustRequest
+	3,   // 106: icebath.plugins.skills.v1.SkillsService.Waiting:input_type -> icebath.plugins.skills.v1.WaitingRequest
+	5,   // 107: icebath.plugins.skills.v1.SkillsService.Answer:input_type -> icebath.plugins.skills.v1.AnswerRequest
+	7,   // 108: icebath.plugins.skills.v1.SkillsService.Revise:input_type -> icebath.plugins.skills.v1.ReviseRequest
+	86,  // 109: icebath.plugins.skills.v1.SkillsService.Import:input_type -> icebath.plugins.skills.v1.ImportRequest
+	89,  // 110: icebath.plugins.skills.v1.SkillsService.Secrets:input_type -> icebath.plugins.skills.v1.SecretsRequest
+	91,  // 111: icebath.plugins.skills.v1.SkillsService.AnswerSecret:input_type -> icebath.plugins.skills.v1.AnswerSecretRequest
+	54,  // 112: icebath.plugins.skills.v1.SkillsService.List:output_type -> icebath.plugins.skills.v1.ListResponse
+	58,  // 113: icebath.plugins.skills.v1.SkillsService.Show:output_type -> icebath.plugins.skills.v1.ShowResponse
+	61,  // 114: icebath.plugins.skills.v1.SkillsService.Toggle:output_type -> icebath.plugins.skills.v1.ToggleResponse
+	64,  // 115: icebath.plugins.skills.v1.SkillsService.Reset:output_type -> icebath.plugins.skills.v1.ResetResponse
+	66,  // 116: icebath.plugins.skills.v1.SkillsService.Modified:output_type -> icebath.plugins.skills.v1.ModifiedResponse
+	69,  // 117: icebath.plugins.skills.v1.SkillsService.Diff:output_type -> icebath.plugins.skills.v1.DiffResponse
+	72,  // 118: icebath.plugins.skills.v1.SkillsService.OptOut:output_type -> icebath.plugins.skills.v1.OptOutResponse
+	74,  // 119: icebath.plugins.skills.v1.SkillsService.Repair:output_type -> icebath.plugins.skills.v1.RepairResponse
+	77,  // 120: icebath.plugins.skills.v1.SkillsService.Reload:output_type -> icebath.plugins.skills.v1.ReloadResponse
+	80,  // 121: icebath.plugins.skills.v1.SkillsService.Bundles:output_type -> icebath.plugins.skills.v1.BundlesResponse
+	82,  // 122: icebath.plugins.skills.v1.SkillsService.SaveBundle:output_type -> icebath.plugins.skills.v1.SaveBundleResponse
+	84,  // 123: icebath.plugins.skills.v1.SkillsService.DeleteBundle:output_type -> icebath.plugins.skills.v1.DeleteBundleResponse
+	12,  // 124: icebath.plugins.skills.v1.SkillsService.Search:output_type -> icebath.plugins.skills.v1.SearchResponse
+	16,  // 125: icebath.plugins.skills.v1.SkillsService.Browse:output_type -> icebath.plugins.skills.v1.BrowseResponse
+	18,  // 126: icebath.plugins.skills.v1.SkillsService.Inspect:output_type -> icebath.plugins.skills.v1.InspectResponse
+	21,  // 127: icebath.plugins.skills.v1.SkillsService.Stage:output_type -> icebath.plugins.skills.v1.StageResponse
+	23,  // 128: icebath.plugins.skills.v1.SkillsService.Commit:output_type -> icebath.plugins.skills.v1.CommitResponse
+	25,  // 129: icebath.plugins.skills.v1.SkillsService.Discard:output_type -> icebath.plugins.skills.v1.DiscardResponse
+	28,  // 130: icebath.plugins.skills.v1.SkillsService.Check:output_type -> icebath.plugins.skills.v1.CheckResponse
+	30,  // 131: icebath.plugins.skills.v1.SkillsService.Update:output_type -> icebath.plugins.skills.v1.UpdateResponse
+	32,  // 132: icebath.plugins.skills.v1.SkillsService.Audit:output_type -> icebath.plugins.skills.v1.AuditResponse
+	34,  // 133: icebath.plugins.skills.v1.SkillsService.Uninstall:output_type -> icebath.plugins.skills.v1.UninstallResponse
+	38,  // 134: icebath.plugins.skills.v1.SkillsService.PublishTargets:output_type -> icebath.plugins.skills.v1.PublishTargetsResponse
+	40,  // 135: icebath.plugins.skills.v1.SkillsService.Publish:output_type -> icebath.plugins.skills.v1.PublishResponse
+	42,  // 136: icebath.plugins.skills.v1.SkillsService.Export:output_type -> icebath.plugins.skills.v1.ExportResponse
+	45,  // 137: icebath.plugins.skills.v1.SkillsService.Taps:output_type -> icebath.plugins.skills.v1.TapsResponse
+	47,  // 138: icebath.plugins.skills.v1.SkillsService.Tap:output_type -> icebath.plugins.skills.v1.TapResponse
+	49,  // 139: icebath.plugins.skills.v1.SkillsService.Trust:output_type -> icebath.plugins.skills.v1.TrustResponse
+	4,   // 140: icebath.plugins.skills.v1.SkillsService.Waiting:output_type -> icebath.plugins.skills.v1.WaitingResponse
+	6,   // 141: icebath.plugins.skills.v1.SkillsService.Answer:output_type -> icebath.plugins.skills.v1.AnswerResponse
+	8,   // 142: icebath.plugins.skills.v1.SkillsService.Revise:output_type -> icebath.plugins.skills.v1.ReviseResponse
+	87,  // 143: icebath.plugins.skills.v1.SkillsService.Import:output_type -> icebath.plugins.skills.v1.ImportResponse
+	90,  // 144: icebath.plugins.skills.v1.SkillsService.Secrets:output_type -> icebath.plugins.skills.v1.SecretsResponse
+	92,  // 145: icebath.plugins.skills.v1.SkillsService.AnswerSecret:output_type -> icebath.plugins.skills.v1.AnswerSecretResponse
+	112, // [112:146] is the sub-list for method output_type
+	78,  // [78:112] is the sub-list for method input_type
+	78,  // [78:78] is the sub-list for extension type_name
+	78,  // [78:78] is the sub-list for extension extendee
+	0,   // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_skills_v1_skills_proto_init() }
@@ -7207,7 +7485,7 @@ func file_icebath_plugins_skills_v1_skills_proto_init() {
 	if File_icebath_plugins_skills_v1_skills_proto != nil {
 		return
 	}
-	file_icebath_plugins_skills_v1_skills_proto_msgTypes[84].OneofWrappers = []any{
+	file_icebath_plugins_skills_v1_skills_proto_msgTypes[88].OneofWrappers = []any{
 		(*SecretsResponse_Ask)(nil),
 		(*SecretsResponse_Settled)(nil),
 	}
@@ -7217,7 +7495,7 @@ func file_icebath_plugins_skills_v1_skills_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_skills_v1_skills_proto_rawDesc), len(file_icebath_plugins_skills_v1_skills_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   87,
+			NumMessages:   92,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

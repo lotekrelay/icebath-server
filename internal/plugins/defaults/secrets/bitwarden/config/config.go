@@ -40,6 +40,9 @@ const ServerURLEnv = "BWS_SERVER_URL"
 const TokenHelp = "A machine account access token, created in the Bitwarden web app under Secrets Manager › Machine accounts › " +
 	"Access tokens. Bitwarden shows it once, and it starts with 0."
 
+// Docs links to the guide to bws, the Bitwarden Secrets Manager CLI, and its access tokens.
+const Docs = "https://bitwarden.com/help/secrets-manager-cli/"
+
 // Config keys for Bitwarden Password Manager as a vault autofill source.
 var (
 	VaultKey     = vaultconfig.Key + "." + Name

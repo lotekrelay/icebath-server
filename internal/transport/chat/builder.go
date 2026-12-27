@@ -27,6 +27,12 @@ type Builder struct {
 	grammarless *sync.Map
 }
 
+// Traits returns the chat completions facts that code below the transports uses.
+func Traits() provider.Traits {
+	return provider.Traits{Paths: []string{"chat/completions"}, Packages: []string{"@ai-sdk/openai-compatible"},
+		Names: []string{"openai", "chat", "chat_completions", "openai-completions", "completions"}, Reasoning: provider.ChatFields}
+}
+
 // NewBuilder creates a shared chat completions request builder and reply normalizer.
 func NewBuilder(registry *transport.Registry, cfg *config.Config, providers *provider.Registry, m *models.Models) *Builder {
 	return &Builder{registry: registry, config: cfg, providers: providers, models: m, grammarless: &sync.Map{}}
@@ -116,7 +122,8 @@ func (b *Built) Progress() bool { return b.p.progress }
 
 func (b *Built) Templated() bool { return b.p.templated }
 
-func (b *Built) NativeGemini() bool { return b.p.nativeGemini }
+// Foreign reports whether the route's address serves only a format other than chat completions.
+func (b *Built) Foreign() bool { return b.p.only != "" && b.p.only != provider.ModeChatCompletions }
 
 func (b *Built) Local() bool { return b.p.local }
 

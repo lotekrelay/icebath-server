@@ -30,9 +30,10 @@ var phases = sync.OnceValue(func() map[Phase]string {
 		Waiting: "Waiting to restart", Broken: "Failed to start"}
 })
 
-// PhaseSaid returns the label of a runtime phase, returning "Off" when NeMo Relay is disabled for the profile.
+// PhaseSaid returns the label for a runtime phase. It returns "Off" when NeMo Relay is disabled for the profile, except while turning it on
+// installs its runtime.
 func PhaseSaid(on bool, phase Phase) string {
-	if !on {
+	if !on && phase != Installing {
 		return "Off"
 	}
 	return phases()[phase]
@@ -65,6 +66,8 @@ func InstalledSaid(installed packages.Standing) string {
 // Headline returns the short state label and status mark for NeMo Relay given on and host standing.
 func Headline(on bool, standing Standing) (string, status.Mark) {
 	switch {
+	case !on && standing.Phase == Installing:
+		return PhaseSaid(on, standing.Phase), status.Plain
 	case !on:
 		return "Off", status.Off
 	case standing.Phase == Running && (standing.Plugins.State == bridge.Failed || standing.Plugins.State == bridge.Foreign):

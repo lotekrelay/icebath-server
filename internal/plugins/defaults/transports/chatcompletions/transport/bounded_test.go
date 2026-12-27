@@ -10,7 +10,7 @@ import (
 
 // chatSent builds a recorded chat completions request for tests.
 func chatSent(body string) *provider.Sent {
-	return &provider.Sent{Mode: provider.ModeChatCompletions, Body: []byte(body), Attempt: transport.Attempted(provider.ModeChatCompletions, []byte(body))}
+	return &provider.Sent{Mode: provider.ModeChatCompletions, Body: []byte(body), Attempt: transport.Attempted(transport.Format{}, []byte(body))}
 }
 
 // Requests with a reasoning budget are excluded from replay because the budget must exceed the output cap and providers key caches on it.

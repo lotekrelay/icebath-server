@@ -71,7 +71,7 @@ func (a *Agent) efforts(ctx context.Context, settings *config.Config, route prov
 	if facts.Reasoning.Known && !facts.Reasoning.Takes {
 		return nil, false
 	}
-	fields := provider.ReasoningFieldsOf(route.Mode)
+	fields := a.transports.Described(route.Mode).ReasoningFields()
 	offered := facts.EffortsFor(fields.Effort)
 	if len(offered) == 0 {
 		offered = provider.Efforts

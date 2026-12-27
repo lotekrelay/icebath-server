@@ -15,7 +15,8 @@ import (
 )
 
 // TestSigningTheBotInIsKeptToTheUser verifies that /meet signin, which lets the meeting bot join calls as the Google account, is refused
-// to a sender who may not lower a protection (tools.GuardOf) and held to CanLower for a client (server.Demand) before a sign-in starts.
+// to a sender who may not lower a protection (slash.Guard) and held to CanLower for a client (server.Demand) before a sign-in starts,
+// with the refusal's own code and words.
 func TestSigningTheBotInIsKeptToTheUser(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -24,13 +25,13 @@ func TestSigningTheBotInIsKeptToTheUser(t *testing.T) {
 	cfg := config.New(dir)
 	// No meeting bot is given, so a sign-in that gets past the checks panics and fails the test.
 	const unproven = "icebath cannot verify that you started this client."
-	if said, err := Run(tools.WithGuard(context.Background(), unproven), nil, cfg.In("default"), "signin", "tui", ""); err == nil ||
+	if said, err := Run(tools.WithGuard(context.Background(), unproven), nil, nil, cfg.In("default"), "signin", "tui", ""); err == nil ||
 		!strings.Contains(err.Error(), unproven) {
 		t.Errorf("/meet signin from a guarded sender = %q, %v, want it refused", said, err)
 	}
 	servertest.Ticketed(t, cfg)("default", server.PurposeNativeHTTP, server.ScopeProfile, func(ctx context.Context) {
-		if said, err := Run(ctx, nil, cfg.In("default"), "signin", "tui", ""); connect.CodeOf(err) != connect.CodePermissionDenied ||
-			!strings.Contains(err.Error(), "does not allow") {
+		if said, err := Run(ctx, nil, nil, cfg.In("default"), "signin", "tui", ""); connect.CodeOf(err) != connect.CodePermissionDenied ||
+			!strings.Contains(err.Error(), "does not allow") || !strings.HasPrefix(err.Error(), "permission_denied: This connection's ticket ") {
 			t.Errorf("/meet signin through a ticket without CanLower = %q, %v, want PermissionDenied", said, err)
 		}
 	})

@@ -77,7 +77,11 @@ func TestCatalogFilesAreWhole(t *testing.T) {
 	for _, problem := range problems {
 		t.Error(problem)
 	}
-	for _, whole := range guard.Whole(tr.Texts, map[string]guard.Files{guard.Host: host, guard.Client: client}) {
+	files := map[string]guard.Files{guard.Host: host}
+	if slices.Contains(speakers, guard.Client) {
+		files[guard.Client] = client
+	}
+	for _, whole := range guard.Whole(tr.Texts, files) {
 		t.Error(whole)
 	}
 }

@@ -64,6 +64,7 @@ func Register(registry *gateway.Registry) {
 		Requires: []string{dingconfig.ClientID, dingconfig.ClientSecret},
 		Connect:  connect,
 	})
+	registry.Register(gateway.Preparation{App: dingconfig.Name, Build: material})
 }
 
 // numbered matches numbered list items so blank lines can be inserted for DingTalk Markdown rendering.

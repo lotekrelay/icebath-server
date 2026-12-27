@@ -8,8 +8,9 @@ import (
 	"sync"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
 	lspconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/config"
-	lspserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/server"
+	lsppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/packages"
 	lsptools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/tools"
 	"github.com/lotekrelay/icebath/v2/internal/profile"
 	"github.com/lotekrelay/icebath/v2/internal/server"
@@ -24,9 +25,9 @@ const usage = "[@profile] [status | <server> | install <server> | install-all | 
 
 // guide describes every /lsp verb.
 const guide = "**/lsp** manages the language servers that check the code the agent writes, on the server's computer.\n\n" +
-	"- `status` or bare: whether checks are on and how every language server stands\n" +
+	"- `status` or bare: whether checks are on and the state of every language server\n" +
 	"- `<server>`: one language server in full\n" +
-	"- `install <server>` and `install-all`: install one server, or every missing server icebath can install\n" +
+	"- `install <server>` and `install-all`: install one server, or every missing server icebath can install, as programs that /programs manages\n" +
 	"- `which <server>`: the program a server runs\n" +
 	"- `stop`: stop the running servers, which start again on the next edit\n" +
 	"- `add <name> <command> --types <exts>`: add a server of your own, such as `add mylsp --types .foo -- mylsp --stdio`\n" +
@@ -87,14 +88,21 @@ func (c commands) verb(ctx context.Context, cfg *config.Config, call *slash.Call
 		}
 		return args[0], nil
 	}
-	// Installing, adding, turning on and trusting let a program run on the server's computer, which LspService holds to CanLower.
+	// Adding, turning on and trusting let a program run on the server's computer, which LspService holds to CanLower.
 	managing := func(lowers bool) error {
 		if lowers {
 			if err := server.Demand(ctx, server.CanLower, "/lsp "+verb); err != nil {
 				return err
 			}
 		}
-		return lspserver.Managing(ctx, cfg)
+		return lsppackages.Managing(ctx, cfg)
+	}
+	// An install passes the checks that LspService.Install and PackageService.Install make for a language server.
+	installing := func() error {
+		if err := packagesserver.Holds(ctx, "/lsp "+verb); err != nil {
+			return err
+		}
+		return lsppackages.Managing(ctx, cfg)
 	}
 	switch verb {
 	case "", "status":
@@ -120,7 +128,7 @@ func (c commands) verb(ctx context.Context, cfg *config.Config, call *slash.Call
 		if err != nil {
 			return "", err
 		}
-		if err := managing(true); err != nil {
+		if err := installing(); err != nil {
 			return "", err
 		}
 		var out output
@@ -133,7 +141,7 @@ func (c commands) verb(ctx context.Context, cfg *config.Config, call *slash.Call
 		if len(args) > 0 {
 			return "", given.Wrong("/lsp install-all takes nothing after it.")
 		}
-		if err := managing(true); err != nil {
+		if err := installing(); err != nil {
 			return "", err
 		}
 		var out output
@@ -208,10 +216,7 @@ func (c commands) verb(ctx context.Context, cfg *config.Config, call *slash.Call
 
 // listed says whether checks are on and how every language server of the profile stands.
 func (c commands) listed(cfg *config.Config) (string, error) {
-	report, err := c.manager.Report(cfg)
-	if err != nil {
-		return "", err
-	}
+	report := c.manager.Report(cfg)
 	lines := []string{"Language server checks are off. Turn them on with " + lspconfig.Enabled + "."}
 	if report.Checking {
 		lines[0] = "Language server checks are on."
@@ -240,10 +245,7 @@ func (c commands) listed(cfg *config.Config) (string, error) {
 
 // one describes the language server id in full, and asks the caller's client for its view of that server.
 func (c commands) one(cfg *config.Config, call *slash.Call, id string) (string, error) {
-	report, err := c.manager.Report(cfg)
-	if err != nil {
-		return "", err
-	}
+	report := c.manager.Report(cfg)
 	at := slices.IndexFunc(report.Servers, func(s lsptools.ServerState) bool { return strings.EqualFold(s.ID, id) })
 	if at < 0 {
 		return "", slash.Wrong("lsp", usage, "/lsp has no verb or language server "+strs.Typed(id)+". Run /lsp for the servers, or /lsp help "+
@@ -316,10 +318,10 @@ func installed(outcome lsptools.Outcome, output string) string {
 		}
 	}
 	if outcome.Done != "" {
-		lines = append(lines, strs.Full(outcome.Done))
+		lines = append(lines, outcome.Done)
 	}
 	for _, need := range outcome.Needs {
-		line := "⚠ " + strs.Full(need.Text)
+		line := "⚠ " + strs.Sentence(need.Text)
 		if need.Setting != "" {
 			line += fmt.Sprintf(" Setting %s to %s avoids it.", need.Setting, need.Value)
 		}

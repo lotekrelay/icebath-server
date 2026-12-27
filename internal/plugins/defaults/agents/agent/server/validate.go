@@ -17,7 +17,6 @@ import (
 	"github.com/rs/zerolog/log"
 
 	agentfailure "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/failure"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/internal/tools/diff"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
@@ -52,8 +51,9 @@ type vetted struct {
 
 // vet validates tool calls before execution: normalizing and deduplicating call IDs, resolving fuzzy tool names,
 // returning structured error results for unknown/unoffered tools (up to strikes), retrying malformed JSON, and halting on truncated arguments.
+// Limit is the title of the setting that limits reply length on the route, or empty when the route lacks that setting.
 func (a *Agent) vet(r *run, env *tools.Env, reply *sessionsv1.Message, history []*sessionsv1.Message, offered map[string]tools.Def, finish string,
-	mode provider.APIMode, strike *vetted) (vetting, map[string]string, string) {
+	limit string, strike *vetted) (vetting, map[string]string, string) {
 	calls := reply.GetToolCalls()
 	taken := map[string]bool{}
 	for _, m := range history {
@@ -135,8 +135,8 @@ func (a *Agent) vet(r *run, env *tools.Env, reply *sessionsv1.Message, history [
 			a.tell(r, "The model's tool call arrived cut off, so icebath did not run it.")
 			if finish == "length" {
 				said := agentfailure.Site(agentfailure.Truncated, agentfailure.Fields{})
-				if mode == provider.ModeAnthropicMessages {
-					said += "\nYou can also raise Max output with /settings max output."
+				if limit != "" {
+					said += "\nYou can also raise " + limit + " with /settings " + strings.ToLower(limit) + "."
 				}
 				return halted, nil, said
 			}

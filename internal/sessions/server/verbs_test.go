@@ -126,18 +126,19 @@ func TestSaveRefusesOptionsThatDoNotFit(t *testing.T) {
 		says    string
 	}{
 		{&sessionsv1.SaveRequest{Format: "pdf"}, "is not known"},
-		{&sessionsv1.SaveRequest{Format: "md", Upload: true}, "trace and trajectory"},
+		{&sessionsv1.SaveRequest{Format: "md", Destination: "archive"}, "trace and trajectory"},
 		{&sessionsv1.SaveRequest{Format: "html", Prompts: true}, "md and jsonl"},
 		{&sessionsv1.SaveRequest{Format: "md", DeleteAfter: true}, "name one session"},
 		{&sessionsv1.SaveRequest{Format: "jsonl", Session: "s1", DeleteAfter: true}, "name one session"},
-		{&sessionsv1.SaveRequest{Format: "trace", Upload: true, KeepToken: true}, "token to keep"},
+		{&sessionsv1.SaveRequest{Format: "trace", Destination: "archive", Keep: true}, "values to keep"},
+		{&sessionsv1.SaveRequest{Format: "trace", Values: map[string]string{"token": "t"}}, "Give an upload destination"},
 	} {
 		if said := saveRefusal(check.request); !strings.Contains(said, check.says) || !strings.HasSuffix(said, ".") {
 			t.Errorf("saveRefusal(%v) = %q, want a sentence saying %q", check.request, said, check.says)
 		}
 	}
 	for _, fine := range []*sessionsv1.SaveRequest{{}, {Format: "qmd", Session: "s1", DeleteAfter: true}, {Format: "jsonl", Prompts: true},
-		{Format: "trajectory", Upload: true, Token: "t", KeepToken: true}} {
+		{Format: "trajectory", Destination: "archive", Values: map[string]string{"token": "t"}, Keep: true}} {
 		if said := saveRefusal(fine); said != "" {
 			t.Errorf("saveRefusal(%v) = %q, want it accepted", fine, said)
 		}

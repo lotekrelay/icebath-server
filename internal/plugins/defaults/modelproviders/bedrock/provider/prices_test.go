@@ -95,6 +95,7 @@ func TestEmptyPriceListRejected(t *testing.T) {
 }
 
 func TestRouteAPISelection(t *testing.T) {
+	route := specs{registry: &provider.Registry{}}.route
 	signed := provider.Route{Mode: provider.ModeAnthropicMessages, Auth: provider.AuthAWSSigV4,
 		BaseURL: "https://bedrock-runtime.us-east-1.amazonaws.com"}
 	if got := route(signed, config.View{}); got.Mode != provider.ModeAnthropicMessages {

@@ -81,7 +81,7 @@ func (l *Logs) Catalog(cfg *config.Config) []Log {
 	}
 	add(Log{Name: "crash", Title: "Crash reports", Paths: []string{filepath.Join(own, Crashes)}}, false)
 	for _, named := range l.Named(cfg) {
-		add(Log{Name: nameOf(named.Path, mine, own), Title: named.Title, Paths: []string{named.Path}}, false)
+		add(Log{Name: nameOf(named.Path, mine, own), Title: named.Title, Paths: []string{named.Path}}, named.Always)
 	}
 	for _, dir := range []string{mine, own} {
 		for _, at := range loose(dir) {

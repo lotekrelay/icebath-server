@@ -1,4 +1,4 @@
-// Package engine locates, verifies, and downloads the Impeccable engine binary.
+// Package engine locates and verifies the Impeccable engine binary.
 package engine
 
 import (
@@ -6,48 +6,41 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/packages"
-	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
 	"github.com/lotekrelay/icebath/v2/pkg/proc"
 )
 
-// Releases is the default base URL for engine downloads, overridable via IMPECCABLE_DOWNLOAD_BASE.
-const Releases = "https://github.com/pbakaus/impeccable/releases/download"
-
-// Timeouts for engine downloads and probes.
+// Releases is the base URL for engine releases, and BaseEnv is the variable that sets another base URL for the downloads.
 const (
-	downloadLimit = 5 * time.Minute
-	probeLimit    = 15 * time.Second
+	Releases = "https://github.com/pbakaus/impeccable/releases/download"
+	BaseEnv  = "IMPECCABLE_DOWNLOAD_BASE"
 )
+
+// probeLimit bounds how long an engine may take to say what it is.
+const probeLimit = 15 * time.Second
 
 // Engine resolution sources.
 const (
 	// Configured in settings or IMPECCABLE_BIN.
 	Named = "named"
-	// Bundled with the skill for this platform.
-	Bundled = "bundled"
 	// Installed in the user's home folder by Impeccable's installer.
 	Home = "home"
-	// Cached download verified against the pinned checksum.
+	// Downloaded by Impeccable's own launcher, and verified against the pinned checksum.
 	Cached = "cached"
+	// Installed by icebath as a managed program.
+	Managed = "managed"
 	// Found on PATH.
 	Path = "path"
-	// Downloaded during this install call.
-	Downloaded = "downloaded"
 )
 
 // Engine describes a resolved Impeccable engine binary.
@@ -64,7 +57,7 @@ type Error struct {
 
 func (e *Error) Error() string { return strings.Join(e.Lines, "\n") }
 
-// Resolver locates, probes, and installs the Impeccable engine matching launcher rules.
+// Resolver locates and probes the Impeccable engine matching launcher rules.
 type Resolver struct {
 	// Launcher folder containing VERSION and engine-checksums.txt.
 	Scripts string
@@ -72,12 +65,12 @@ type Resolver struct {
 	Env map[string]string
 	// Configured binary path from settings or IMPECCABLE_BIN.
 	Named string
-	// Cache root folder from settings, IMPECCABLE_HOME, or ~/.impeccable.
+	// Cache root folder for Impeccable's own launchers, from settings, IMPECCABLE_HOME, or ~/.impeccable.
 	Folder string
+	// The engine icebath installed as a managed program, and its version. Both are empty when it is not installed.
+	Program, Version string
 	// Target OS and architecture; defaults to runtime values when empty.
 	GOOS, GOARCH string
-	// HTTP client used for downloads; defaults to environment proxy settings when nil.
-	Client *http.Client
 }
 
 func (r *Resolver) goos() string {
@@ -137,7 +130,7 @@ func (r *Resolver) home() string {
 	return home
 }
 
-// root returns the base folder for cached engine downloads.
+// root returns the base folder in which Impeccable's own launchers keep their engine downloads.
 func (r *Resolver) root() string {
 	if r.Folder != "" {
 		return fsx.ExpandHome(r.Folder)
@@ -161,7 +154,7 @@ func (r *Resolver) Asset() string {
 	return "impeccable-" + system + "-" + arch + r.exe()
 }
 
-// Cache returns the expected local path for the pinned engine binary.
+// Cache returns where Impeccable's own launchers keep the pinned engine binary.
 func (r *Resolver) Cache() string {
 	return filepath.Join(r.root(), "bin", r.Pinned(), "impeccable"+r.exe())
 }
@@ -177,7 +170,7 @@ func (r *Resolver) launcher() string {
 // exports returns the IMPECCABLE_* environment variables required by the engine.
 func (r *Resolver) exports() map[string]string {
 	out := map[string]string{"IMPECCABLE_SKILL_DIR": r.Env["IMPECCABLE_SKILL_DIR"], "IMPECCABLE_SELF": r.Env["IMPECCABLE_SELF"],
-		"IMPECCABLE_HOME": r.root(), "IMPECCABLE_DOWNLOAD_BASE": r.base()}
+		"IMPECCABLE_HOME": r.root(), BaseEnv: r.base()}
 	if out["IMPECCABLE_SKILL_DIR"] == "" {
 		out["IMPECCABLE_SKILL_DIR"] = filepath.Dir(r.Scripts)
 	}
@@ -188,7 +181,7 @@ func (r *Resolver) exports() map[string]string {
 }
 
 func (r *Resolver) base() string {
-	if base := strings.TrimRight(r.Env["IMPECCABLE_DOWNLOAD_BASE"], "/"); base != "" {
+	if base := strings.TrimRight(r.Env[BaseEnv], "/"); base != "" {
 		return base
 	}
 	return Releases
@@ -247,7 +240,13 @@ func (r *Resolver) digest(version, asset string) string {
 		return ""
 	}
 	defer f.Close()
-	scanner := bufio.NewScanner(f)
+	return Digest(f, version, asset)
+}
+
+// Digest returns the SHA-256 hex digest that the skill's checksum list gives for version and asset, or an empty string when they are not in
+// the list.
+func Digest(list io.Reader, version, asset string) string {
+	scanner := bufio.NewScanner(list)
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
 		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") || strings.HasPrefix(fields[0], ";") {
@@ -287,14 +286,6 @@ func hash(path string) string {
 		return ""
 	}
 	return hex.EncodeToString(sum.Sum(nil))
-}
-
-func size(path string) string {
-	info, err := os.Stat(path)
-	if err != nil {
-		return ""
-	}
-	return strconv.FormatInt(info.Size(), 10)
 }
 
 // stamp reads the digest and file version from a .verified stamp file.
@@ -347,7 +338,7 @@ func executable(path string) bool {
 	return path != "" && fsx.Executable(path)
 }
 
-// Find searches configured, bundled, home, cached, and PATH locations for a usable Impeccable engine and returns skipped candidates.
+// Find searches the configured, home, cached, managed, and PATH locations for a usable Impeccable engine and returns skipped candidates.
 func (r *Resolver) Find(ctx context.Context) (Engine, []string, error) {
 	var passed []string
 	if r.Named != "" {
@@ -359,19 +350,6 @@ func (r *Resolver) Find(ctx context.Context) (Engine, []string, error) {
 		passed = append(passed, fmt.Sprintf("Configured engine path %s is not executable.", named))
 	}
 	version := r.Pinned()
-	system, arch := r.platform()
-	bundled := filepath.Join(r.Scripts, "bin", system+"-"+arch, "impeccable"+r.exe())
-	if fsx.IsFile(bundled) && (executable(bundled) || os.Chmod(bundled, 0o755) == nil) {
-		probed, ok := r.probe(ctx, bundled)
-		if version == "" || ok && probed == version {
-			return Engine{Program: bundled, Version: probed, Source: Bundled}, passed, nil
-		}
-		said := fmt.Sprintf("%s reports engine %s, but the skill pins %s.", bundled, probed, version)
-		if probed == "" {
-			said = fmt.Sprintf("%s did not report a version, but the skill pins %s.", bundled, version)
-		}
-		passed = append(passed, said)
-	}
 	home := filepath.Join(r.home(), ".impeccable", "bin", "impeccable"+r.exe())
 	if executable(home) {
 		if probed, ok := r.probe(ctx, home); ok {
@@ -384,6 +362,9 @@ func (r *Resolver) Find(ctx context.Context) (Engine, []string, error) {
 			return Engine{Program: cached, Version: version, Source: Cached}, passed, nil
 		}
 		passed = append(passed, fmt.Sprintf("%s does not match the pinned checksum for engine %s and will not run.", cached, version))
+	}
+	if executable(r.Program) {
+		return Engine{Program: r.Program, Version: r.Version, Source: Managed}, passed, nil
 	}
 	found := packages.Lookup("impeccable", r.Env)
 	if found == "impeccable" {
@@ -404,129 +385,4 @@ func engineOf(version string) string {
 		return "The Impeccable engine"
 	}
 	return "Impeccable engine " + version
-}
-
-// Install returns an existing engine from Find or downloads, verifies, and caches the pinned release binary.
-func (r *Resolver) Install(ctx context.Context) (Engine, error) {
-	if engine, _, err := r.Find(ctx); err == nil {
-		return engine, nil
-	}
-	version := r.Pinned()
-	system, arch := r.platform()
-	cached := r.Cache()
-	folder := filepath.Dir(cached)
-	if version == "" || system == "unknown" || arch == "unknown" {
-		return Engine{}, &Error{Lines: []string{
-			"Impeccable does not provide a prebuilt engine for this platform.",
-			"Set " + designconfig.ImpeccableEngine + " to an Impeccable executable you built, or set IMPECCABLE_BIN. " +
-				"Docs: https://impeccable.style"}}
-	}
-	own, x64 := r.digests()
-	if own == "" && x64 == "" {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("Engine %s (%s) was not downloaded because no pinned checksum exists for it.",
-			version, r.Asset())}}
-	}
-	help := fmt.Sprintf("Installing engine %s requires network access and a writable folder: choose another Engine folder or configure "+
-		"Engine executable.", version)
-	if err := os.MkdirAll(folder, 0o755); err != nil {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("Failed to create %s: %s", folder, err), help}}
-	}
-	part, err := os.CreateTemp(folder, ".impeccable.part.*")
-	if err != nil {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("%s is not writable: %s", folder, err), help}}
-	}
-	tmp := part.Name()
-	part.Close()
-	defer os.Remove(tmp)
-	url, expected := "", ""
-	var fetchErr error
-	if own != "" {
-		url, expected = r.base()+"/engine-v"+version+"/"+r.Asset(), own
-		fetchErr = r.fetch(ctx, url, tmp)
-	}
-	if (own == "" || fetchErr != nil) && x64 != "" {
-		url, expected = r.base()+"/engine-v"+version+"/impeccable-windows-x64.exe", x64
-		fetchErr = r.fetch(ctx, url, tmp)
-	}
-	if fetchErr != nil {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("Failed to download engine %s from %s: %s", version, url, fetchErr), help}}
-	}
-	if !fsx.IsFile(tmp) {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("The file downloaded from %s disappeared before verification. Check "+
-			"antivirus quarantine without disabling protection.", url)}}
-	}
-	if size(tmp) == "0" {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("The file downloaded from %s is empty and cannot be used.", url)}}
-	}
-	actual := hash(tmp)
-	if actual == "" {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("The file downloaded from %s could not be read for verification.", url)}}
-	}
-	if !strings.EqualFold(actual, expected) {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("The file downloaded from %s failed checksum verification.", url)}}
-	}
-	if err := os.Chmod(tmp, 0o755); err != nil {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("The verified file from %s could not be made executable: %s", url, err)}}
-	}
-	if err := os.Rename(tmp, cached); err != nil {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("Failed to save %s to %s: %s", url, cached, err)}}
-	}
-	if !fsx.IsFile(cached) {
-		return Engine{}, &Error{Lines: []string{fmt.Sprintf("%s disappeared immediately after saving. Check antivirus quarantine without "+
-			"disabling protection.", cached)}}
-	}
-	// Defer writing the .verified stamp until the next verification check after the file settles.
-	return Engine{Program: cached, Version: version, Source: Downloaded}, nil
-}
-
-// status represents an HTTP error response from the release server.
-type status struct{ code int }
-
-func (s *status) Error() string {
-	return "HTTP " + strconv.Itoa(s.code) + " " + http.StatusText(s.code)
-}
-
-// fetch downloads url into dest, retrying up to three times on transient server or timeout errors.
-func (r *Resolver) fetch(ctx context.Context, url, dest string) error {
-	client := r.Client
-	if client == nil {
-		client = httpx.Client(func(name string) string { return r.Env[name] }, downloadLimit)
-	}
-	var last error
-	for attempt := 0; attempt < 3; attempt++ {
-		if last = r.fetchOnce(ctx, client, url, dest); last == nil {
-			return nil
-		}
-		var failed *status
-		if ctx.Err() != nil || errors.As(last, &failed) && failed.code < 500 && failed.code != http.StatusRequestTimeout &&
-			failed.code != http.StatusTooManyRequests {
-			return last
-		}
-	}
-	return last
-}
-
-func (r *Resolver) fetchOnce(ctx context.Context, client *http.Client, url, dest string) error {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return err
-	}
-	request.Header.Set("User-Agent", "icebath-agent")
-	response, err := client.Do(request)
-	if err != nil {
-		return err
-	}
-	defer response.Body.Close()
-	if response.StatusCode >= 400 {
-		return &status{code: response.StatusCode}
-	}
-	f, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(f, response.Body); err != nil {
-		f.Close()
-		return err
-	}
-	return f.Close()
 }

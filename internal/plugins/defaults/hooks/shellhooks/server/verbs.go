@@ -119,8 +119,15 @@ func approval(a shellhooks.Approval) hooksv1.Approval {
 	return hooksv1.Approval_APPROVAL_UNSPECIFIED
 }
 
-// List builds the full hooks, hook folders, and webhooks state for cfg, preserving unexpanded config values.
-func (v *Verbs) List(cfg *config.Config) (*hooksv1.ListResponse, error) {
+// List builds the full hooks, hook folders, and webhooks state for cfg, preserving unexpanded config values. The listing reads several
+// settings, and Config.Steady reads them all from one state.
+func (v *Verbs) List(cfg *config.Config) (listing *hooksv1.ListResponse, err error) {
+	cfg.Steady(func() { listing, err = v.listed(cfg) })
+	return listing, err
+}
+
+// listed works the listing out once, from the settings as they are while it runs.
+func (v *Verbs) listed(cfg *config.Config) (*hooksv1.ListResponse, error) {
 	views, targets, err := v.shell.Overview(cfg)
 	if err != nil {
 		return nil, err

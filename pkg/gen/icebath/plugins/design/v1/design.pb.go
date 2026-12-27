@@ -82,7 +82,9 @@ type Pack struct {
 	Author   string `protobuf:"bytes,7,opt,name=author,proto3" json:"author,omitempty"`
 	On       bool   `protobuf:"varint,8,opt,name=on,proto3" json:"on,omitempty"`
 	// Skill names exposed as slash commands.
-	Skills        []string `protobuf:"bytes,9,rep,name=skills,proto3" json:"skills,omitempty"`
+	Skills []string `protobuf:"bytes,9,rep,name=skills,proto3" json:"skills,omitempty"`
+	// Setting that turns the pack on or off, such as skills.design.egm.
+	Setting       string `protobuf:"bytes,10,opt,name=setting,proto3" json:"setting,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -180,6 +182,13 @@ func (x *Pack) GetSkills() []string {
 	return nil
 }
 
+func (x *Pack) GetSetting() string {
+	if x != nil {
+		return x.Setting
+	}
+	return ""
+}
+
 // Resolved Impeccable engine binary details.
 type Engine struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -187,9 +196,11 @@ type Engine struct {
 	Program string `protobuf:"bytes,1,opt,name=program,proto3" json:"program,omitempty"`
 	// Reported version (or pinned version for a verified download).
 	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
-	// Discovery source: "named", "bundled", "home", "cached", "path", or "downloaded".
+	// Where it was found: "named" (the engine setting), "home" (Impeccable's own installer), "cached" (a verified download from Impeccable's
+	// own launcher), "managed" (installed by icebath, as the program impeccable in PackageService), or "path".
 	Source string `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
-	// Pinned version, platform release asset name, and local cache path.
+	// The skill's pinned version, the name of the release file for this computer, and the place where Impeccable's own launcher keeps the
+	// engine it downloads.
 	Pinned string `protobuf:"bytes,4,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	Asset  string `protobuf:"bytes,5,opt,name=asset,proto3" json:"asset,omitempty"`
 	Cache  string `protobuf:"bytes,6,opt,name=cache,proto3" json:"cache,omitempty"`
@@ -472,419 +483,13 @@ func (x *StatusResponse) GetTallies() []*Tally {
 	return nil
 }
 
-type PackRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	On            bool                   `protobuf:"varint,3,opt,name=on,proto3" json:"on,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PackRequest) Reset() {
-	*x = PackRequest{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PackRequest) ProtoMessage() {}
-
-func (x *PackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PackRequest.ProtoReflect.Descriptor instead.
-func (*PackRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *PackRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *PackRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *PackRequest) GetOn() bool {
-	if x != nil {
-		return x.On
-	}
-	return false
-}
-
-type PackResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PackResponse) Reset() {
-	*x = PackResponse{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PackResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PackResponse) ProtoMessage() {}
-
-func (x *PackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PackResponse.ProtoReflect.Descriptor instead.
-func (*PackResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{6}
-}
-
-type EngineRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Profile string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Downloads and verifies the pinned engine if missing locally.
-	Install bool `protobuf:"varint,2,opt,name=install,proto3" json:"install,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *EngineRequest) Reset() {
-	*x = EngineRequest{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *EngineRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*EngineRequest) ProtoMessage() {}
-
-func (x *EngineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use EngineRequest.ProtoReflect.Descriptor instead.
-func (*EngineRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *EngineRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *EngineRequest) GetInstall() bool {
-	if x != nil {
-		return x.Install
-	}
-	return false
-}
-
-func (x *EngineRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type EngineResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Engine        *Engine                `protobuf:"bytes,1,opt,name=engine,proto3" json:"engine,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *EngineResponse) Reset() {
-	*x = EngineResponse{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *EngineResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*EngineResponse) ProtoMessage() {}
-
-func (x *EngineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use EngineResponse.ProtoReflect.Descriptor instead.
-func (*EngineResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *EngineResponse) GetEngine() *Engine {
-	if x != nil {
-		return x.Engine
-	}
-	return nil
-}
-
-type LintRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Everywhere    bool                   `protobuf:"varint,2,opt,name=everywhere,proto3" json:"everywhere,omitempty"`
-	Projects      []string               `protobuf:"bytes,3,rep,name=projects,proto3" json:"projects,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LintRequest) Reset() {
-	*x = LintRequest{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LintRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LintRequest) ProtoMessage() {}
-
-func (x *LintRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LintRequest.ProtoReflect.Descriptor instead.
-func (*LintRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *LintRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *LintRequest) GetEverywhere() bool {
-	if x != nil {
-		return x.Everywhere
-	}
-	return false
-}
-
-func (x *LintRequest) GetProjects() []string {
-	if x != nil {
-		return x.Projects
-	}
-	return nil
-}
-
-type LintResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LintResponse) Reset() {
-	*x = LintResponse{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LintResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LintResponse) ProtoMessage() {}
-
-func (x *LintResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LintResponse.ProtoReflect.Descriptor instead.
-func (*LintResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{10}
-}
-
-type CommandRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Profile string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Slash command and arguments without the leading slash (e.g., "hallmark-install --dry-run").
-	Line string `protobuf:"bytes,2,opt,name=line,proto3" json:"line,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetLine() string {
-	if x != nil {
-		return x.Line
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type CommandResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Said          string                 `protobuf:"bytes,1,opt,name=said,proto3" json:"said,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_design_v1_design_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_design_v1_design_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *CommandResponse) GetSaid() string {
-	if x != nil {
-		return x.Said
-	}
-	return ""
-}
-
 var File_icebath_plugins_design_v1_design_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_design_v1_design_proto_rawDesc = "" +
 	"\n" +
 	"&icebath/plugins/design/v1/design.proto\x12\x19icebath.plugins.design.v1\x1a icebath/options/v1/options.proto\")\n" +
 	"\rStatusRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xd6\x01\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xf0\x01\n" +
 	"\x04Pack\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -894,7 +499,9 @@ const file_icebath_plugins_design_v1_design_proto_rawDesc = "" +
 	"\bhomepage\x18\x06 \x01(\tR\bhomepage\x12\x16\n" +
 	"\x06author\x18\a \x01(\tR\x06author\x12\x0e\n" +
 	"\x02on\x18\b \x01(\bR\x02on\x12\x16\n" +
-	"\x06skills\x18\t \x03(\tR\x06skills\"\xc6\x01\n" +
+	"\x06skills\x18\t \x03(\tR\x06skills\x12\x18\n" +
+	"\asetting\x18\n" +
+	" \x01(\tR\asetting\"\xc6\x01\n" +
 	"\x06Engine\x12\x18\n" +
 	"\aprogram\x18\x01 \x01(\tR\aprogram\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x16\n" +
@@ -918,39 +525,9 @@ const file_icebath_plugins_design_v1_design_proto_rawDesc = "" +
 	"\rlint_projects\x18\x06 \x03(\tR\flintProjects\x12\x12\n" +
 	"\x04node\x18\a \x01(\tR\x04node\x12\x16\n" +
 	"\x06folder\x18\b \x01(\tR\x06folder\x12:\n" +
-	"\atallies\x18\t \x03(\v2 .icebath.plugins.design.v1.TallyR\atallies\"K\n" +
-	"\vPackRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x0e\n" +
-	"\x02on\x18\x03 \x01(\bR\x02on\"\x0e\n" +
-	"\fPackResponse\"b\n" +
-	"\rEngineRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x18\n" +
-	"\ainstall\x18\x02 \x01(\bR\ainstall\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"K\n" +
-	"\x0eEngineResponse\x129\n" +
-	"\x06engine\x18\x01 \x01(\v2!.icebath.plugins.design.v1.EngineR\x06engine\"c\n" +
-	"\vLintRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1e\n" +
-	"\n" +
-	"everywhere\x18\x02 \x01(\bR\n" +
-	"everywhere\x12\x1a\n" +
-	"\bprojects\x18\x03 \x03(\tR\bprojects\"\x0e\n" +
-	"\fLintResponse\"]\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04line\x18\x02 \x01(\tR\x04line\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"%\n" +
-	"\x0fCommandResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said2\x8a\x04\n" +
+	"\atallies\x18\t \x03(\v2 .icebath.plugins.design.v1.TallyR\atallies2w\n" +
 	"\rDesignService\x12f\n" +
-	"\x06Status\x12(.icebath.plugins.design.v1.StatusRequest\x1a).icebath.plugins.design.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12`\n" +
-	"\x04Pack\x12&.icebath.plugins.design.v1.PackRequest\x1a'.icebath.plugins.design.v1.PackResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12f\n" +
-	"\x06Engine\x12(.icebath.plugins.design.v1.EngineRequest\x1a).icebath.plugins.design.v1.EngineResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12\\\n" +
-	"\x04Lint\x12&.icebath.plugins.design.v1.LintRequest\x1a'.icebath.plugins.design.v1.LintResponse\"\x03\x90\x02\x02\x12i\n" +
-	"\aCommand\x12).icebath.plugins.design.v1.CommandRequest\x1a*.icebath.plugins.design.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x80\x02\n" +
+	"\x06Status\x12(.icebath.plugins.design.v1.StatusRequest\x1a).icebath.plugins.design.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x80\x02\n" +
 	"\x1dcom.icebath.plugins.design.v1B\vDesignProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/design/v1;designv1\xa2\x02\x03IPD\xaa\x02\x19Icebath.Plugins.Design.V1\xca\x02\x19Icebath\\Plugins\\Design\\V1\xe2\x02%Icebath\\Plugins\\Design\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Design::V1b\x06proto3"
 
 var (
@@ -965,42 +542,25 @@ func file_icebath_plugins_design_v1_design_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_design_v1_design_proto_rawDescData
 }
 
-var file_icebath_plugins_design_v1_design_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_icebath_plugins_design_v1_design_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_icebath_plugins_design_v1_design_proto_goTypes = []any{
-	(*StatusRequest)(nil),   // 0: icebath.plugins.design.v1.StatusRequest
-	(*Pack)(nil),            // 1: icebath.plugins.design.v1.Pack
-	(*Engine)(nil),          // 2: icebath.plugins.design.v1.Engine
-	(*Tally)(nil),           // 3: icebath.plugins.design.v1.Tally
-	(*StatusResponse)(nil),  // 4: icebath.plugins.design.v1.StatusResponse
-	(*PackRequest)(nil),     // 5: icebath.plugins.design.v1.PackRequest
-	(*PackResponse)(nil),    // 6: icebath.plugins.design.v1.PackResponse
-	(*EngineRequest)(nil),   // 7: icebath.plugins.design.v1.EngineRequest
-	(*EngineResponse)(nil),  // 8: icebath.plugins.design.v1.EngineResponse
-	(*LintRequest)(nil),     // 9: icebath.plugins.design.v1.LintRequest
-	(*LintResponse)(nil),    // 10: icebath.plugins.design.v1.LintResponse
-	(*CommandRequest)(nil),  // 11: icebath.plugins.design.v1.CommandRequest
-	(*CommandResponse)(nil), // 12: icebath.plugins.design.v1.CommandResponse
+	(*StatusRequest)(nil),  // 0: icebath.plugins.design.v1.StatusRequest
+	(*Pack)(nil),           // 1: icebath.plugins.design.v1.Pack
+	(*Engine)(nil),         // 2: icebath.plugins.design.v1.Engine
+	(*Tally)(nil),          // 3: icebath.plugins.design.v1.Tally
+	(*StatusResponse)(nil), // 4: icebath.plugins.design.v1.StatusResponse
 }
 var file_icebath_plugins_design_v1_design_proto_depIdxs = []int32{
-	1,  // 0: icebath.plugins.design.v1.StatusResponse.packs:type_name -> icebath.plugins.design.v1.Pack
-	2,  // 1: icebath.plugins.design.v1.StatusResponse.engine:type_name -> icebath.plugins.design.v1.Engine
-	3,  // 2: icebath.plugins.design.v1.StatusResponse.tallies:type_name -> icebath.plugins.design.v1.Tally
-	2,  // 3: icebath.plugins.design.v1.EngineResponse.engine:type_name -> icebath.plugins.design.v1.Engine
-	0,  // 4: icebath.plugins.design.v1.DesignService.Status:input_type -> icebath.plugins.design.v1.StatusRequest
-	5,  // 5: icebath.plugins.design.v1.DesignService.Pack:input_type -> icebath.plugins.design.v1.PackRequest
-	7,  // 6: icebath.plugins.design.v1.DesignService.Engine:input_type -> icebath.plugins.design.v1.EngineRequest
-	9,  // 7: icebath.plugins.design.v1.DesignService.Lint:input_type -> icebath.plugins.design.v1.LintRequest
-	11, // 8: icebath.plugins.design.v1.DesignService.Command:input_type -> icebath.plugins.design.v1.CommandRequest
-	4,  // 9: icebath.plugins.design.v1.DesignService.Status:output_type -> icebath.plugins.design.v1.StatusResponse
-	6,  // 10: icebath.plugins.design.v1.DesignService.Pack:output_type -> icebath.plugins.design.v1.PackResponse
-	8,  // 11: icebath.plugins.design.v1.DesignService.Engine:output_type -> icebath.plugins.design.v1.EngineResponse
-	10, // 12: icebath.plugins.design.v1.DesignService.Lint:output_type -> icebath.plugins.design.v1.LintResponse
-	12, // 13: icebath.plugins.design.v1.DesignService.Command:output_type -> icebath.plugins.design.v1.CommandResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	1, // 0: icebath.plugins.design.v1.StatusResponse.packs:type_name -> icebath.plugins.design.v1.Pack
+	2, // 1: icebath.plugins.design.v1.StatusResponse.engine:type_name -> icebath.plugins.design.v1.Engine
+	3, // 2: icebath.plugins.design.v1.StatusResponse.tallies:type_name -> icebath.plugins.design.v1.Tally
+	0, // 3: icebath.plugins.design.v1.DesignService.Status:input_type -> icebath.plugins.design.v1.StatusRequest
+	4, // 4: icebath.plugins.design.v1.DesignService.Status:output_type -> icebath.plugins.design.v1.StatusResponse
+	4, // [4:5] is the sub-list for method output_type
+	3, // [3:4] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_design_v1_design_proto_init() }
@@ -1014,7 +574,7 @@ func file_icebath_plugins_design_v1_design_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_design_v1_design_proto_rawDesc), len(file_icebath_plugins_design_v1_design_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

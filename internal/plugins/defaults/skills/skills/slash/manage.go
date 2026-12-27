@@ -12,7 +12,6 @@ import (
 	coreserver "github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	skillsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/skills/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -51,7 +50,7 @@ func (c *commands) managed(ctx context.Context, call *slash.Call, verb string, g
 	// Turning a skill on or trusting a folder gives the agent instructions it did not have, so a sender who may not lower a protection
 	// is refused, under the rule that also guards /skills approval off. Turning skills off and taking trust back stay open to such a
 	// sender.
-	if why := tools.GuardOf(ctx); lowers && why != "" {
+	if why := slash.Guard(ctx); lowers && why != "" {
 		return "", errors.New(why)
 	}
 	// SkillsService holds Toggle and Trust to CanLower in either direction, and so does the command.

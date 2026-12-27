@@ -187,3 +187,120 @@ func TestLINE(t *testing.T) {
 		t.Errorf("expected push fallback for stale reply token, got %v", pushes)
 	}
 }
+
+// TestLineMaterial verifies the LINE bot's setup material: the webhook address its console takes, the step that asks for a public address
+// only while none is set, and neither the channel secret nor the access token.
+func TestLineMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, Register, lineconfig.Register, map[string]any{lineconfig.AccessToken: "hidden-token",
+		lineconfig.Secret: "hidden-secret", lineconfig.WebhookListen: "127.0.0.1:8648"})
+	made := setup.Made("line", nil)
+	if len(made.Files)+len(made.Options) > 0 || !gatewaytest.Said(made, "Set Public address in /settings line") ||
+		!gatewaytest.Said(made, "enter your public HTTPS address followed by /line/webhook, and choose Update") {
+		t.Errorf("material without a public address = %+v, want the step that sets one", made)
+	}
+	setup.Set(lineconfig.PublicURL, "https://bot.example.com")
+	public := setup.Made("line", nil)
+	if gatewaytest.Said(public, "Set Public address in /settings line") ||
+		!gatewaytest.Said(public, "enter https://bot.example.com/line/webhook, and choose Update") ||
+		!gatewaytest.Said(public, "to http://127.0.0.1:8648/line/webhook through your tunnel or proxy") {
+		t.Errorf("steps with a public address = %q, want the whole webhook address", public.Steps)
+	}
+	for _, made := range []gateway.Prepared{made, public} {
+		gatewaytest.Secretless(t, made, "hidden-token", "hidden-secret")
+	}
+}
+
+// TestLineMentionee verifies that a member of a group or room is found by user ID and by display name on any member page, that an account
+// without permission to list members finds nobody by name without an error, that a direct chat has nobody to mention, and that a LINE
+// failure is an error.
+func TestLineMentionee(t *testing.T) {
+	ada, bob, sam, sammy := "U"+strings.Repeat("a", 32), "U"+strings.Repeat("b", 32), "U"+strings.Repeat("c", 32), "U"+strings.Repeat("d", 32)
+	answers := map[string]string{
+		"/v2/bot/group/Cone/members/ids":            `{"memberIds":["` + ada + `","` + sam + `"],"next":"more"}`,
+		"/v2/bot/group/Cone/members/ids?start=more": `{"memberIds":["` + bob + `","` + sammy + `"]}`,
+		"/v2/bot/group/Cone/member/" + ada:          `{"displayName":"Ada"}`,
+		"/v2/bot/group/Cone/member/" + bob:          `{"displayName":"Bob Stone"}`,
+		"/v2/bot/group/Cone/member/" + sam:          `{"displayName":"Sam"}`,
+		"/v2/bot/group/Cone/member/" + sammy:        `{"displayName":"Sam"}`,
+		"/v2/bot/group/Cplain/member/" + ada:        `{"displayName":"Ada"}`,
+		"/v2/bot/room/Rone/members/ids":             `{"memberIds":["` + ada + `"]}`,
+		"/v2/bot/room/Rone/member/" + ada:           `{"displayName":"Room Ada"}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answer, ok := answers[r.URL.RequestURI()]
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(r.URL.Path, "/Cplain/members/"):
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"message":"Access to this API is not available for your account"}`)
+		case strings.Contains(r.URL.Path, "/Cdown/"):
+			w.WriteHeader(http.StatusInternalServerError)
+		case !ok:
+			w.WriteHeader(http.StatusNotFound)
+		default:
+			io.WriteString(w, answer)
+		}
+	}))
+	defer server.Close()
+	link, _ := gatewaytest.Link(t, gatewaytest.Config(t, lineconfig.Register, nil), gatewaytest.Platform(t, Register))
+	a := &account{link: link, base: server.URL, token: "TOKEN", client: link.Client(0), names: map[string]known{}}
+	stranger := "U" + strings.Repeat("e", 32)
+	for _, c := range []struct{ place, who, id, name string }{
+		{"Cone", ada, ada, "Ada"},
+		{"Cone", " @ada ", ada, "Ada"},
+		{"Cone", "Bob Stone", bob, "Bob Stone"},
+		{"Cone", "Sam", "", ""},
+		{"Cone", "Cy", "", ""},
+		{"Cone", stranger, stranger, stranger},
+		{"Cplain", ada, ada, "Ada"},
+		{"Cplain", "Ada", "", ""},
+		{"Rone", "room ada", ada, "Room Ada"},
+		{"Rone", ada, ada, "Room Ada"},
+		{ada, ada, "", ""},
+	} {
+		if person, err := a.Mentionee(t.Context(), gateway.Chat{ID: c.place}, c.who); err != nil || person.ID != c.id || person.Name != c.name {
+			t.Errorf("Mentionee(%q) in %s = %+v, %v, want %q called %q", c.who, c.place, person, err, c.id, c.name)
+		}
+	}
+	if person, err := a.Mentionee(t.Context(), gateway.Chat{ID: "Cdown"}, "Ada"); err == nil || person.ID != "" {
+		t.Errorf("Mentionee while LINE fails = %+v, %v, want the error", person, err)
+	}
+}
+
+// TestLineMentionsAreWritten verifies that a message with mentions is a textV2 message with its own braces doubled, that at most 20 people
+// are mentioned and the others stay as text, and that text is sent unchanged when it does not mention a LINE user or is too long with its
+// substitutions.
+func TestLineMentionsAreWritten(t *testing.T) {
+	ada := gateway.Mention{Person: gateway.Person{ID: "U" + strings.Repeat("a", 32)}, Text: "@Ada"}
+	said := written("{@Ada} hi", []gateway.Mention{ada})
+	people, _ := said["substitution"].(map[string]any)
+	if said["type"] != "textV2" || said["text"] != "{{{p1}}} hi" || len(people) != 1 {
+		t.Fatalf("written = %v, want one substitution and the braces doubled", said)
+	}
+	first, _ := people["p1"].(map[string]any)
+	if who, _ := first["mentionee"].(map[string]string); first["type"] != "mention" || who["type"] != "user" || who["userId"] != ada.Person.ID {
+		t.Errorf("substitution = %v, want a mention for Ada", first)
+	}
+
+	var names []string
+	var many []gateway.Mention
+	for i := range mostMentions + 1 {
+		name := "@p" + strings.Repeat("x", i+1)
+		names, many = append(names, name), append(many, gateway.Mention{Person: ada.Person, Text: name})
+	}
+	said = written(strings.Join(names, " "), many)
+	if people, _ := said["substitution"].(map[string]any); len(people) != mostMentions || !strings.HasSuffix(said["text"].(string), "{p20} "+names[mostMentions]) {
+		t.Errorf("a message with 21 mentions = %v, want 20 and the last name as text", said)
+	}
+
+	stranger := []gateway.Mention{{Person: gateway.Person{ID: "ada"}, Text: "@Ada"}}
+	long := strings.Repeat("{", messageLimit/2) + " @Ada"
+	for _, c := range []struct {
+		text     string
+		mentions []gateway.Mention
+	}{{"{@Ada}", nil}, {"{@Ada}", stranger}, {"{nobody}", []gateway.Mention{ada}}, {long, []gateway.Mention{ada}}} {
+		if said := written(c.text, c.mentions); said["type"] != "text" || said["text"] != c.text || said["substitution"] != nil {
+			t.Errorf("written(%.20q) = %.80v, want the plain text", c.text, said)
+		}
+	}
+}

@@ -98,7 +98,13 @@ func TestParseDevMatchesDev(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cat, err := parseDev(raw)
+	apis := func(name string) provider.APIMode {
+		if name == "@ai-sdk/anthropic" {
+			return provider.ModeAnthropicMessages
+		}
+		return ""
+	}
+	cat, err := parseDev(raw, apis)
 	if err != nil {
 		t.Fatalf("parseDev failed: %v", err)
 	}
@@ -112,7 +118,7 @@ func TestParseDevMatchesDev(t *testing.T) {
 
 	rawModels := rawFixture["prov-one"].(map[string]any)["models"].(map[string]any)
 	for id, rawEntry := range rawModels {
-		want := Dev(id, rawEntry.(map[string]any))
+		want := Dev(id, rawEntry.(map[string]any), apis)
 		got, ok := prov.lookup(id)
 		if !ok {
 			t.Fatalf("lookup(%q) returned false", id)

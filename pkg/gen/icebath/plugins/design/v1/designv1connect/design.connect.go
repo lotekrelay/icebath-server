@@ -26,14 +26,6 @@ const (
 const (
 	// DesignServiceStatusProcedure is the procedure name of the DesignService's Status RPC.
 	DesignServiceStatusProcedure = "/icebath.plugins.design.v1.DesignService/Status"
-	// DesignServicePackProcedure is the procedure name of the DesignService's Pack RPC.
-	DesignServicePackProcedure = "/icebath.plugins.design.v1.DesignService/Pack"
-	// DesignServiceEngineProcedure is the procedure name of the DesignService's Engine RPC.
-	DesignServiceEngineProcedure = "/icebath.plugins.design.v1.DesignService/Engine"
-	// DesignServiceLintProcedure is the procedure name of the DesignService's Lint RPC.
-	DesignServiceLintProcedure = "/icebath.plugins.design.v1.DesignService/Lint"
-	// DesignServiceCommandProcedure is the procedure name of the DesignService's Command RPC.
-	DesignServiceCommandProcedure = "/icebath.plugins.design.v1.DesignService/Command"
 )
 
 var (
@@ -45,54 +37,12 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	designServicePackSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_design_v1_design_proto.Services().ByName("DesignService").Methods().ByName("Pack"),
-			Procedure:        DesignServicePackProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	designServiceEngineSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_design_v1_design_proto.Services().ByName("DesignService").Methods().ByName("Engine"),
-			Procedure:        DesignServiceEngineProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	designServiceLintSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_design_v1_design_proto.Services().ByName("DesignService").Methods().ByName("Lint"),
-			Procedure:        DesignServiceLintProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	designServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_design_v1_design_proto.Services().ByName("DesignService").Methods().ByName("Command"),
-			Procedure:        DesignServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // DesignServiceClient is a client for the icebath.plugins.design.v1.DesignService service.
 type DesignServiceClient interface {
 	// Returns design pack status, Impeccable engine availability, Hallmark lint settings, and runtime check tallies.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Enables or disables a design pack for the profile.
-	Pack(context.Context, *v1.PackRequest) (*v1.PackResponse, error)
-	// Locates the Impeccable engine binary, optionally downloading and verifying it.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Engine(context.Context, *v1.EngineRequest) (*v1.EngineResponse, error)
-	// Configures where Hallmark lint runs (globally or per project).
-	Lint(context.Context, *v1.LintRequest) (*v1.LintResponse, error)
-	// Executes a /design, /hallmark-install, or /hallmark-install-hook command and returns its output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewDesignServiceClient constructs a client for the icebath.plugins.design.v1.DesignService
@@ -105,16 +55,6 @@ func NewDesignServiceClient(client *connect.Client) DesignServiceClient {
 type DesignServiceHandler interface {
 	// Returns design pack status, Impeccable engine availability, Hallmark lint settings, and runtime check tallies.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Enables or disables a design pack for the profile.
-	Pack(context.Context, *v1.PackRequest) (*v1.PackResponse, error)
-	// Locates the Impeccable engine binary, optionally downloading and verifying it.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Engine(context.Context, *v1.EngineRequest) (*v1.EngineResponse, error)
-	// Configures where Hallmark lint runs (globally or per project).
-	Lint(context.Context, *v1.LintRequest) (*v1.LintResponse, error)
-	// Executes a /design, /hallmark-install, or /hallmark-install-hook command and returns its output.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterDesignServiceHandler registers svc as the icebath.plugins.design.v1.DesignService
@@ -123,10 +63,6 @@ func RegisterDesignServiceHandler(server *connect.Server, svc DesignServiceHandl
 	adapter := designServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: designServiceStatusSpec(), Handler: adapter.status},
-		connect.Method{Spec: designServicePackSpec(), Handler: adapter.pack},
-		connect.Method{Spec: designServiceEngineSpec(), Handler: adapter.engine},
-		connect.Method{Spec: designServiceLintSpec(), Handler: adapter.lint},
-		connect.Method{Spec: designServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -135,22 +71,6 @@ type UnimplementedDesignServiceHandler struct{}
 
 func (UnimplementedDesignServiceHandler) Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.design.v1.DesignService.Status is not implemented")
-}
-
-func (UnimplementedDesignServiceHandler) Pack(context.Context, *v1.PackRequest) (*v1.PackResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.design.v1.DesignService.Pack is not implemented")
-}
-
-func (UnimplementedDesignServiceHandler) Engine(context.Context, *v1.EngineRequest) (*v1.EngineResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.design.v1.DesignService.Engine is not implemented")
-}
-
-func (UnimplementedDesignServiceHandler) Lint(context.Context, *v1.LintRequest) (*v1.LintResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.design.v1.DesignService.Lint is not implemented")
-}
-
-func (UnimplementedDesignServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.design.v1.DesignService.Command is not implemented")
 }
 
 type designServiceClient struct {
@@ -165,38 +85,6 @@ func (c *designServiceClient) Status(ctx context.Context, req *v1.StatusRequest)
 	return &res, nil
 }
 
-func (c *designServiceClient) Pack(ctx context.Context, req *v1.PackRequest) (*v1.PackResponse, error) {
-	var res v1.PackResponse
-	if err := c.client.CallUnary(ctx, designServicePackSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *designServiceClient) Engine(ctx context.Context, req *v1.EngineRequest) (*v1.EngineResponse, error) {
-	var res v1.EngineResponse
-	if err := c.client.CallUnary(ctx, designServiceEngineSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *designServiceClient) Lint(ctx context.Context, req *v1.LintRequest) (*v1.LintResponse, error) {
-	var res v1.LintResponse
-	if err := c.client.CallUnary(ctx, designServiceLintSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *designServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, designServiceCommandSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
 type designServiceHandler struct{ svc DesignServiceHandler }
 
 func (h designServiceHandler) status(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -205,54 +93,6 @@ func (h designServiceHandler) status(ctx context.Context, _ connect.Spec, stream
 		return err
 	}
 	res, err := h.svc.Status(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h designServiceHandler) pack(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.PackRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Pack(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h designServiceHandler) engine(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.EngineRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Engine(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h designServiceHandler) lint(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.LintRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Lint(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h designServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

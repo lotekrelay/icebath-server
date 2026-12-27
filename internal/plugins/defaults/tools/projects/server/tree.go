@@ -39,7 +39,7 @@ func (s *service) source(ctx context.Context, profile string) (tree.Source, erro
 	if err != nil {
 		return tree.Source{}, connect.NewError(connect.CodeFailedPrecondition, err.Error())
 	}
-	return tree.Source{Config: cfg, Store: store, Projects: s.projects}, nil
+	return tree.Source{Config: cfg, Store: store, Projects: s.projects, Worktrees: s.worktrees}, nil
 }
 
 // optional reads an optional count, falling back when unset.

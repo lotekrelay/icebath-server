@@ -78,6 +78,11 @@ func endedOn(kind string) string {
 	return ""
 }
 
+// Announces reports whether replies on route's API format may end by announcing an action instead of taking it.
+func (a *Agent) Announces(route provider.Route) bool {
+	return a.transports.Format(route).Announces
+}
+
 // unkept classifies a toolless reply into a nudge kind and message, or returns empty if acceptable.
 func (a *Agent) unkept(settings *config.Config, route provider.Route, reply *sessionsv1.Message, asked string, history []*sessionsv1.Message,
 	offered bool) (string, string) {
@@ -93,7 +98,7 @@ func (a *Agent) unkept(settings *config.Config, route provider.Route, reply *ses
 		return "", ""
 	}
 	stalls := settings.GetBool(agentconfig.StallGuards)
-	mode := promise.ModeOf(settings.Get(agentconfig.IntentAck), route.Model, route.Mode == provider.ModeCodexResponses)
+	mode := promise.ModeOf(settings.Get(agentconfig.IntentAck), route.Model, a.Announces(route))
 	results := resultsSince(history)
 	switch {
 	case stalls && offered && promise.Trailing(said):
@@ -122,7 +127,7 @@ func resultsSince(history []*sessionsv1.Message) int {
 	return n
 }
 
-// agentNames returns configured ACP provider names, titles, aliases, and commands.
+// agentNames returns names of the providers that are agents themselves: provider names, titles, aliases, and commands.
 func (a *Agent) agentNames(settings *config.Config) []string {
 	var names []string
 	add := func(more ...string) {
@@ -138,15 +143,17 @@ func (a *Agent) agentNames(settings *config.Config) []string {
 		}
 		return filepath.Base(command)
 	}
-	// Collect ACP provider spec identifiers and process names.
+	agent := func(spec provider.Spec) bool {
+		return spec.ProcessCommand != "" || a.transports.Described(spec.Mode).Agent
+	}
 	for _, spec := range a.providers.Specs() {
-		if spec.Mode == provider.ModeACP || spec.ProcessCommand != "" {
+		if agent(spec) {
 			add(spec.Name, spec.DisplayName, program(spec.ProcessCommand))
 			add(spec.Aliases...)
 		}
 	}
 	for _, instance := range a.providers.Instances(settings) {
-		if instance.Spec.Mode == provider.ModeACP || instance.Spec.ProcessCommand != "" {
+		if agent(instance.Spec) {
 			add(instance.ID, instance.Label(), program(instance.Settings.GetString(providerconfig.Command)))
 		}
 	}

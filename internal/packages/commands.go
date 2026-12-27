@@ -2,7 +2,6 @@ package packages
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -29,6 +28,8 @@ type InstallArgs struct {
 	Target string
 	// Trusts each installed program's recorded digest instead of re-hashing its files.
 	Trust bool
+	// Installs the named programs and Python sets again although they are installed and work.
+	Again bool
 }
 
 // refusal returns the user-facing reason a combination of install arguments is invalid, or "".
@@ -44,6 +45,9 @@ func (h *Packages) refusal(a InstallArgs) string {
 		if len(a.Without) > 0 {
 			return "Staging for another target cannot also leave out default programs."
 		}
+	}
+	if a.Again && (len(a.Names) == 0 || a.Target != "") {
+		return "Installing again needs the programs to install again on this computer."
 	}
 	if len(a.Without) == 0 {
 		return ""
@@ -128,11 +132,16 @@ func (h *Packages) install(ctx context.Context, cfg *config.Config, a InstallArg
 			return false
 		})
 	}
-	installed, failures, err := h.installWith(ctx, cfg, names, a.Trust, r)
+	ok := true
+	if a.Again {
+		// Image-pinned programs cannot be modified.
+		names, ok = h.unpinned(names, r)
+	}
+	installed, failures, err := h.installWith(ctx, cfg, names, a.Trust, a.Again, r)
 	if err != nil {
 		return false, err
 	}
-	ok := failures == 0
+	ok = ok && failures == 0
 	if bare && ok {
 		if problems := h.drift(cfg); len(problems) > 0 {
 			verb, them := "are", "them"
@@ -147,7 +156,7 @@ func (h *Packages) install(ctx context.Context, cfg *config.Config, a InstallArg
 	for _, name := range sets {
 		e, _ := h.extra(name)
 		r.Line("Installing "+e.Title+"...", ToneStep)
-		if _, err := h.ProvisionExtra(ctx, cfg, e.Name, r); err != nil {
+		if err := h.provisionAgain(ctx, cfg, e, a.Again, r); err != nil {
 			if _, known := errors.AsType[*InstallError](err); !known {
 				return false, err
 			}
@@ -198,12 +207,20 @@ func (h *Packages) split(names []string) (packages, sets, unknown []string) {
 
 // installNames installs each package under a single store lock, runs any post-install settle hooks, and returns ready names and the failure count.
 func (h *Packages) installNames(ctx context.Context, cfg *config.Config, names []string, r Reporter) ([]string, int, error) {
-	return h.installWith(ctx, cfg, names, false, r)
+	return h.installWith(ctx, cfg, names, false, false, r)
 }
 
-// installWith installs names like installNames, trusting recorded digests of installed entries instead of re-hashing them when trust is set.
-func (h *Packages) installWith(ctx context.Context, cfg *config.Config, names []string, trust bool, r Reporter) ([]string, int, error) {
-	op := &operation{store: h.store(), checked: map[string]bool{}, trust: trust}
+// installWith installs names like installNames. When trust is set, it trusts the recorded digests for installed entries instead of hashing
+// them again. When again is set, it installs the named programs again even when they are installed. It stops whatever runs a program that
+// it replaces, and starts it again once the run released the store.
+func (h *Packages) installWith(ctx context.Context, cfg *config.Config, names []string, trust, again bool, r Reporter) ([]string, int, error) {
+	op := &operation{store: h.store(), checked: map[string]bool{}, trust: trust, again: map[string]bool{}}
+	if again {
+		for _, name := range names {
+			op.again[name] = true
+		}
+	}
+	defer op.resume()
 	defer op.close()
 	var installed []string
 	failures := 0
@@ -212,6 +229,7 @@ func (h *Packages) installWith(ctx context.Context, cfg *config.Config, names []
 		step := func(_, stage string, done, total int64, label string) { bar.report(stage, done, total, label) }
 		_, err := h.Ensure(ctx, cfg, name, Ensuring{Explicit: true, Step: step, Report: r, op: op})
 		bar.finish()
+		delete(op.again, name)
 		if err == nil {
 			installed = append(installed, name)
 			continue
@@ -255,7 +273,7 @@ func (h *Packages) installWith(ctx context.Context, cfg *config.Config, names []
 // installDefaults installs optional default packages one by one, logging warnings instead of failing the overall install.
 func (h *Packages) installDefaults(ctx context.Context, cfg *config.Config, names []string, trust bool, r Reporter) error {
 	for _, name := range names {
-		_, failures, err := h.installWith(ctx, cfg, []string{name}, trust, r)
+		_, failures, err := h.installWith(ctx, cfg, []string{name}, trust, false, r)
 		if err != nil {
 			return err
 		}
@@ -479,6 +497,10 @@ func (h *Packages) check(ctx context.Context, cfg *config.Config, names []string
 		if err != nil {
 			return false, err
 		}
+		// A run over every program leaves out the ones this caller may not change (Package.Holds), which a run that names one refuses.
+		if every && p.Holds != nil && p.Holds(ctx, cfg) != nil {
+			continue
+		}
 		why := ""
 		switch h.standing(p, l, f, s, target) {
 		case FromSystem:
@@ -561,14 +583,16 @@ func (h *Packages) check(ctx context.Context, cfg *config.Config, names []string
 		if !every && !slices.Contains(sets, state.Name) {
 			continue
 		}
+		e, known := h.extra(state.Name)
+		if !known {
+			continue
+		}
 		switch state.Standing {
 		case Current:
 			broken := ""
-			if e, ok := h.extra(state.Name); ok {
-				if python, found := h.ExtraPython(state.Name); found {
-					if err := probeImports(ctx, python, e.Anchors, proc.Machine()); err != nil {
-						broken = err.Error()
-					}
+			if python, found := h.ExtraPython(state.Name); found {
+				if err := probeImports(ctx, python, e.Anchors, proc.Machine()); err != nil {
+					broken = err.Error()
 				}
 			}
 			if broken == "" {
@@ -600,7 +624,8 @@ func (h *Packages) check(ctx context.Context, cfg *config.Config, names []string
 			}
 			continue
 		}
-		if _, err := h.ProvisionExtra(ctx, cfg, state.Name, r); err != nil {
+		// The packages may have failed to load although the environment matches its pins, so a new one is built either way.
+		if err := h.provisionAgain(ctx, cfg, e, true, r); err != nil {
 			if _, known := errors.AsType[*InstallError](err); !known {
 				return false, err
 			}
@@ -940,7 +965,7 @@ type Newer struct {
 	Failure string
 }
 
-// Plan summarizes pending updates across packages, Python sets, side environments, and Node trees.
+// Plan summarizes pending updates across packages, Python sets, and side environments.
 type Plan struct {
 	// Packages with available updates or lookup failures.
 	Packages []Newer
@@ -948,9 +973,7 @@ type Plan struct {
 	Sets []string
 	// Python packages in profile side environments that would be upgraded.
 	Environments []string
-	// Node packages in tracked directories that would be updated.
-	Node []string
-	// Node packages whose newer versions the minimum release age holds back, as name@version.
+	// Node packages for programs that have newer versions held back by the minimum release age, as name@version, sorted.
 	Held []string
 }
 
@@ -974,7 +997,11 @@ func (h *Packages) Updates(ctx context.Context, cfg *config.Config, names []stri
 				plan.Packages = append(plan.Packages, Newer{Name: d.name, Pinned: strs.Deref(d.locked), Newest: *d.version,
 					Rebuilt: d.locked != nil && *d.version == *d.locked})
 			}
+			if d.held != "" {
+				plan.Held = append(plan.Held, d.held)
+			}
 		}
+		slices.Sort(plan.Held)
 	}
 	for _, name := range sets {
 		e, _ := h.extra(name)
@@ -1006,8 +1033,6 @@ func (h *Packages) Updates(ctx context.Context, cfg *config.Config, names []stri
 		}
 	}
 	slices.Sort(plan.Environments)
-	plan.Node = h.nodePackages(cfg)
-	plan.Held = h.heldBack(ctx, cfg, h.trees(cfg))
 	return plan, nil
 }
 
@@ -1016,26 +1041,6 @@ var requirementHead = lazyRegexp(`^[A-Za-z0-9][A-Za-z0-9._-]*`)
 
 func requirementName(requirement string) string {
 	return requirementHead().FindString(strings.TrimSpace(requirement))
-}
-
-// nodePackages returns sorted dependency names from package.json across tracked Node directories.
-func (h *Packages) nodePackages(cfg *config.Config) []string {
-	seen := map[string]bool{}
-	for _, tree := range h.trees(cfg) {
-		data, err := os.ReadFile(filepath.Join(tree, "package.json"))
-		if err != nil {
-			continue
-		}
-		var doc struct {
-			Dependencies map[string]string `json:"dependencies"`
-		}
-		if json.Unmarshal(data, &doc) == nil {
-			for name := range doc.Dependencies {
-				seen[name] = true
-			}
-		}
-	}
-	return slices.Sorted(maps.Keys(seen))
 }
 
 // decide concurrently resolves latest upstream versions for names (or all updatable packages when empty) on the current target.
@@ -1047,6 +1052,11 @@ func (h *Packages) decide(ctx context.Context, cfg *config.Config, l *lockfile, 
 			p, err := h.Package(name)
 			if err != nil {
 				return nil, err
+			}
+			// A run over every program leaves out the ones this caller may not change (Package.Holds), which a run that names one
+			// refuses.
+			if p.Holds != nil && p.Holds(ctx, cfg) != nil {
+				continue
 			}
 			if !p.Internal || name == UV {
 				names = append(names, name)
@@ -1112,8 +1122,11 @@ func (h *Packages) lookUp(cfg *config.Config, lookups []lookup, target string, d
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			resolve := resolvePackage
-			if job.p.termux(target) {
+			switch {
+			case job.p.termux(target):
 				resolve = h.resolveTermux
+			case job.p.Via != nil:
+				resolve = resolveVia
 			}
 			d, err := resolve(cfg, job.p, target, job.locked, job.pinned)
 			if err != nil {
@@ -1141,7 +1154,7 @@ func (h *Packages) lookUp(cfg *config.Config, lookups []lookup, target string, d
 	return decided
 }
 
-// Update updates named packages and Python sets (or all updatable tools, environments, and Node trees when empty).
+// Update updates named packages and Python sets (or all updatable tools and environments when empty).
 // It returns whether all updates succeeded.
 func (h *Packages) Update(ctx context.Context, cfg *config.Config, names []string, r Reporter) (bool, error) {
 	defer h.forgetPrograms()
@@ -1198,8 +1211,15 @@ func (h *Packages) update(ctx context.Context, cfg *config.Config, names []strin
 		if err != nil {
 			return false, err
 		}
-		node := h.refreshNode(ctx, cfg, r)
-		ok = ok && refreshed && node
+		ok = ok && refreshed
+		// An update can leave release age exceptions that no program uses. Remove them.
+		dropped, err := h.pruneExemptions(cfg)
+		switch {
+		case err != nil:
+			r.Line("Could not remove release age exceptions that are no longer needed: "+strs.Full(err.Error()), ToneWarn)
+		case len(dropped) > 0:
+			r.Line(fmt.Sprintf("Removed release age exceptions that no program uses: %s.", strs.And(dropped)), ToneDetail)
+		}
 	}
 	return ok, nil
 }
@@ -1309,7 +1329,7 @@ func (h *Packages) updateSets(ctx context.Context, cfg *config.Config, names []s
 			continue
 		}
 		r.Line("Reinstalling "+e.Title+" with updated packages...", ToneStep)
-		if _, err := h.ProvisionExtra(ctx, cfg, e.Name, r); err != nil {
+		if err := h.provisionAgain(ctx, cfg, e, standing == Broken, r); err != nil {
 			if _, known := errors.AsType[*InstallError](err); !known {
 				return false, err
 			}
@@ -1334,8 +1354,12 @@ func (h *Packages) refreshPython(ctx context.Context, cfg *config.Config, r Repo
 		if state.Standing != Outdated && state.Standing != Broken {
 			continue
 		}
+		e, known := h.extra(state.Name)
+		if !known {
+			continue
+		}
 		r.Line("Reinstalling "+state.Title+" with current pins...", ToneStep)
-		if _, err := h.ProvisionExtra(ctx, cfg, state.Name, r); err != nil {
+		if err := h.provisionAgain(ctx, cfg, e, state.Standing == Broken, r); err != nil {
 			if _, known := errors.AsType[*InstallError](err); !known {
 				return false, err
 			}
@@ -1422,46 +1446,6 @@ func (h *Packages) upgrade(ctx context.Context, cfg *config.Config, name, root s
 	return writeJSON(filepath.Join(root, "active.json"), record)
 }
 
-// refreshNode runs npm update in all tracked Node directories for the active profile.
-func (h *Packages) refreshNode(ctx context.Context, cfg *config.Config, r Reporter) bool {
-	trees := slices.DeleteFunc(h.trees(cfg), func(tree string) bool { return !fsx.IsFile(filepath.Join(tree, "package.json")) })
-	if len(trees) == 0 {
-		return true
-	}
-	runner, err := h.Ensure(ctx, cfg, NPM, Ensuring{Explicit: true, Report: r})
-	npm := ""
-	if err == nil {
-		npm = Which("npm", runner.Env[pathKey(runner.Env)])
-	}
-	if npm == "" {
-		r.Line("npm or Node is not installed, so Node packages were not updated. /programs install "+Node+" "+NPM+" installs them.", ToneBad)
-		receiptOf(ctx).step("Node packages", false, "npm or Node is not installed", "")
-		return false
-	}
-	runner.Env = npmEnv(filepath.Join(h.storeRoot(), ".npm-cache"), h.dir(), runner.Env)
-	ok := true
-	for _, tree := range trees {
-		r.Status("Updating Node packages in " + tree + "...")
-		if failure := h.updateTree(ctx, cfg, runner, npm, tree, r); failure != nil {
-			failed(ctx, r, tree, failure)
-			ok = false
-			continue
-		}
-		r.Line("Updated Node packages in "+tree+".", ToneGood)
-		receiptOf(ctx).step(tree, true, "Updated", "")
-	}
-	r.Status("")
-	// Exceptions whose versions no lock holds any more leave with the update that moved past them.
-	dropped, err := h.pruneExemptions(cfg, trees)
-	switch {
-	case err != nil:
-		r.Line("Could not remove release age exceptions that are no longer needed: "+strs.Full(err.Error()), ToneWarn)
-	case len(dropped) > 0:
-		r.Line(fmt.Sprintf("Removed release age exceptions no Node project holds any more: %s.", strs.And(dropped)), ToneDetail)
-	}
-	return ok
-}
-
 // Pin pins a package to version (or restores the default build pin when empty) and reinstalls it if currently installed.
 // Pinning Python also re-resolves Python sets for that version.
 func (h *Packages) Pin(ctx context.Context, cfg *config.Config, name, version string, r Reporter) (bool, error) {
@@ -1494,6 +1478,10 @@ func (h *Packages) pin(ctx context.Context, cfg *config.Config, name, version st
 	if why := h.pinnedBy(name); why != "" {
 		r.Line(why, ToneBad)
 		return false, nil
+	}
+	if p.Via != nil {
+		// Go writes a version as v1.2.3, which the pin keeps without its v as every manager's version.
+		version = strings.TrimPrefix(version, "v")
 	}
 	l := h.lock()
 	before, hadPin := l.user[name]
@@ -1580,7 +1568,7 @@ func (h *Packages) resetSet(ctx context.Context, cfg *config.Config, e *Extra, v
 	if err != nil || !standing.installed() {
 		return err == nil, err
 	}
-	if _, err := h.ProvisionExtra(ctx, cfg, e.Name, r); err != nil {
+	if err := h.provisionAgain(ctx, cfg, e, false, r); err != nil {
 		if _, known := errors.AsType[*InstallError](err); !known {
 			return false, err
 		}

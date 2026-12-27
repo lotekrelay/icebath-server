@@ -33,6 +33,28 @@ type Needer interface {
 	Needs(ctx context.Context, fetch Fetch) (short, sentence string)
 }
 
+// Lacks says in a sentence what source is missing before it can load secrets for cfg's profile, such as a token or a sign-in, or "" when it
+// is ready. It never loads a secret.
+func (h *Secrets) Lacks(ctx context.Context, cfg *config.Config, source Source) string {
+	plain := cfg.Plain()
+	env := h.unscoped(plain, gaps(plain))
+	if needer, ok := source.(Needer); ok {
+		_, sentence := needer.Needs(ctx, Fetch{Config: plain, Env: env})
+		return sentence
+	}
+	spec := source.Spec()
+	if spec.HasToken() && strings.TrimSpace(env[h.TokenEnv(cfg, spec)]) == "" {
+		return "No token is set in " + h.WrittenTokenEnv(cfg, spec) + "."
+	}
+	if configured, missing := h.Configured(cfg, source); !configured {
+		if _, setting, ok := cfg.Setting(missing); ok && setting.Title != "" {
+			missing = setting.Title
+		}
+		return missing + " is not set."
+	}
+	return ""
+}
+
 // State returns the store's current status, prerequisite state, binding count, and credential status.
 func (h *Secrets) State(ctx context.Context, cfg *config.Config, source Source) State {
 	plain := cfg.Plain()
@@ -67,7 +89,7 @@ func (h *Secrets) States(ctx context.Context, cfg *config.Config, fresh bool, pa
 func (h *Secrets) standing(ctx context.Context, cfg, plain *config.Config, env map[string]string, source Source, fresh bool) State {
 	spec := source.Spec()
 	state := State{On: h.Enabled(cfg, spec.Name)}
-	if spec.TokenSetting != "" || spec.TokenEnv != "" {
+	if spec.HasToken() {
 		state.TokenEnv = h.WrittenTokenEnv(cfg, spec)
 		state.TokenSet = strings.TrimSpace(env[h.TokenEnv(cfg, spec)]) != ""
 	}
@@ -258,9 +280,9 @@ func forget(source Source) {
 
 // Switch enables or disables a store for the profile and resets the cache.
 func (h *Secrets) Switch(cfg *config.Config, name string, on bool) error {
-	source, ok := h.Source(cfg, name)
-	if !ok {
-		return fmt.Errorf("icebath has no secret store named %s. Available stores: %s.", name, h.names(cfg))
+	source, err := h.Known(cfg, name)
+	if err != nil {
+		return err
 	}
 	if err := cfg.Set(secretsconfig.Of(name, secretsconfig.Enabled), on); err != nil {
 		return err
@@ -270,21 +292,22 @@ func (h *Secrets) Switch(cfg *config.Config, name string, on bool) error {
 	return nil
 }
 
-// Forget removes the store's token from the profile keys file and resets the cache.
+// Forget removes the store's token from the profile keys file, drops the secrets the store kept in the profile folder and resets the
+// cache.
 func (h *Secrets) Forget(cfg *config.Config, name string) (bool, error) {
-	source, ok := h.Source(cfg, name)
-	if !ok {
-		return false, fmt.Errorf("icebath has no secret store named %s. Available stores: %s.", name, h.names(cfg))
+	source, err := h.Known(cfg, name)
+	if err != nil {
+		return false, err
 	}
 	spec := source.Spec()
-	if spec.TokenSetting == "" && spec.TokenEnv == "" {
+	if !spec.HasToken() {
 		return false, fmt.Errorf("%s does not use a token.", spec.Label)
 	}
 	removed, err := cfg.RemoveEnv(h.TokenEnv(cfg, spec))
 	if err != nil || !removed {
 		return removed, err
 	}
-	forget(source)
+	clearHeld(cfg, source)
 	h.Reset(cfg)
 	return true, nil
 }
@@ -334,33 +357,22 @@ type Outcome struct{ Name, Action string }
 
 // Preview performs an uncached store fetch and reports what each variable would do, optionally applying the results.
 func (h *Secrets) Preview(ctx context.Context, cfg *config.Config, name string, apply bool) ([]Outcome, []string, error) {
-	source, ok := h.Source(cfg, name)
-	if !ok {
-		return nil, nil, fmt.Errorf("icebath has no secret store named %s. Available stores: %s.", name, h.names(cfg))
+	source, err := h.Known(cfg, name)
+	if err != nil {
+		return nil, nil, err
 	}
 	spec := source.Spec()
-	// Evaluate store variables against the profile's unscoped environment.
-	plain := cfg.Plain()
-	existing := h.unscoped(plain, gaps(plain))
-	result := h.fetch(ctx, source, Fetch{Config: plain, Env: maps.Clone(existing), Fresh: true})
+	result := h.fetch(ctx, source, h.input(cfg))
 	if !result.OK() {
 		return nil, result.Warnings, fmt.Errorf("%s", strs.Sentence(result.Error))
 	}
-	judge := h.Judge(plain, spec, existing)
-	var outcomes []Outcome
+	outcomes := h.outcomes(cfg, spec, result.Secrets)
 	set := map[string]string{}
-	for _, variable := range slices.Sorted(maps.Keys(result.Secrets)) {
-		action := judge(variable)
-		if apply && (action == "export" || action == "override") {
-			set[variable] = result.Secrets[variable]
-			action = map[string]string{"export": "exported", "override": "overrode"}[action]
-		}
-		outcomes = append(outcomes, Outcome{Name: variable, Action: action})
-	}
-	if spec.Shape == Mapped {
-		for _, variable := range slices.Sorted(maps.Keys(valid(spec, h.Bindings(cfg, name)))) {
-			if _, got := result.Secrets[variable]; !got {
-				outcomes = append(outcomes, Outcome{Name: variable, Action: "unresolved"})
+	if apply {
+		for i, outcome := range outcomes {
+			if applied, sets := map[string]string{"export": "exported", "override": "overrode"}[outcome.Action]; sets {
+				set[outcome.Name] = result.Secrets[outcome.Name]
+				outcomes[i].Action = applied
 			}
 		}
 	}
@@ -376,20 +388,29 @@ type Saved struct {
 	Value any
 }
 
-// Save validates and writes changed store settings while skipping unchanged keys to preserve formatting and comments.
-func Save(cfg *config.Config, settings ...Saved) error {
+// changes returns the settings that differ from what is written, and refuses a locked setting or a value a setting does not take.
+func changes(cfg *config.Config, settings []Saved) ([]Saved, error) {
 	var changed []Saved
 	for _, each := range settings {
 		if each.Value == nil && cfg.Stored(each.Key) == nil || each.Value != nil && config.Equal(cfg.Written(each.Key), each.Value) {
 			continue
 		}
 		if locked := cfg.Lock(each.Key); locked != nil {
-			return locked
+			return nil, locked
 		}
 		if err := cfg.Refused(each.Key, each.Value); err != nil {
-			return err
+			return nil, err
 		}
 		changed = append(changed, each)
+	}
+	return changed, nil
+}
+
+// Save validates and writes changed store settings while skipping unchanged keys to preserve formatting and comments.
+func Save(cfg *config.Config, settings ...Saved) error {
+	changed, err := changes(cfg, settings)
+	if err != nil {
+		return err
 	}
 	for _, each := range changed {
 		if err := cfg.Set(each.Key, each.Value); err != nil {

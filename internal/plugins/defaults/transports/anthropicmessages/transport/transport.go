@@ -19,6 +19,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/models"
+	anthropicconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/anthropicmessages/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
@@ -53,6 +54,28 @@ func Register(registry *transport.Registry, cfg *config.Config, providers *provi
 // Rebuild resets pooled HTTP connections after a transient transport failure on a matching route.
 func (r *registrant) Rebuild(route provider.Route) bool {
 	return route.Mode == provider.ModeAnthropicMessages && r.pool.Reset()
+}
+
+// Formats describes the API format this transport serves.
+func (r *registrant) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeAnthropicMessages, Title: "Anthropic messages",
+		About: "Used by Anthropic and compatible services", Order: 30, Exchanges: true,
+		Marks: transport.Marks{Planned: true, Native: true, Only: true}, Capped: true, OutputLimit: anthropicconfig.MaxTokens,
+		SummaryWithoutTools: true, ReplaysReasoning: true, Wrapped: true, Traits: traits()}}
+}
+
+// traits returns the Messages facts used by the code below the transports.
+func traits() provider.Traits {
+	return provider.Traits{Aliases: true, Paths: []string{"messages"}, Packages: []string{"@ai-sdk/anthropic"},
+		Names: []string{"anthropic", "anthropic-messages", "messages"}, Reasoning: provider.AnthropicFields, Tier: tierFields}
+}
+
+// tierFields returns the request fields that ask for tier: fast mode for the priority tier, and service_tier for the others.
+func tierFields(tier string) map[string]any {
+	if tier == "priority" {
+		return map[string]any{"speed": "fast"}
+	}
+	return map[string]any{"service_tier": tier}
 }
 
 func (r *registrant) Factories() map[provider.APIMode]provider.Factory {

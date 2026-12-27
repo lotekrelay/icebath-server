@@ -12,10 +12,12 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	meetconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/meet"
+	meetsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/signin"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -39,7 +41,8 @@ func wrong(why string) (string, error) {
 }
 
 // Run executes a /meet command for profile; chat apps may only read status unless FromChats is enabled, and cannot manage sign-in.
-func Run(ctx context.Context, calls *meet.Meet, profile *config.Config, line, platform, session string) (string, error) {
+func Run(ctx context.Context, calls *meet.Meet, signIns *signin.SignIns, profile *config.Config, line, platform, session string) (string,
+	error) {
 	rest := strings.TrimSpace(line)
 	node := ""
 	if strings.HasPrefix(rest, "@") {
@@ -139,31 +142,55 @@ func Run(ctx context.Context, calls *meet.Meet, profile *config.Config, line, pl
 		}
 		return strings.Join(lines, "\n"), nil
 	case "signin":
-		// Signing in lets the meeting bot join calls as the Google account, so it is refused to a sender who may not lower a
-		// protection (tools.GuardOf), and held for a client run through MeetService.Command as MeetService.SignIn holds it.
-		if why := tools.GuardOf(ctx); why != "" {
+		// Signing in lets the meeting bot join calls as the Google account. A sender who may not lower a protection is refused
+		// (slash.Guard), and a client passes the same check SignInService.Start makes.
+		if why := slash.Guard(ctx); why != "" {
 			return "", errors.New("Signing in lets the meeting bot join calls as your Google account, so it was not started. " + why)
 		}
 		if err := server.Demand(ctx, server.CanLower, "/meet signin"); err != nil {
 			return "", err
 		}
-		if err := calls.SignIn(ctx, profile); err != nil {
+		if _, err := signIns.Begin(ctx, profile, signin.Request{Subject: meetsignin.Subject}, nil); err != nil {
 			return "", err
 		}
 		return meet.SigningSaid, nil
 	case "signed", "done":
-		signed, err := calls.SignedIn(ctx, profile)
-		if err != nil {
-			return "", err
-		}
-		return meet.SignedSaid(signed), nil
+		return signed(ctx, signIns, profile)
 	case "signout":
-		if err := calls.SignOut(profile); err != nil {
-			return "", err
+		done, err := signIns.SignOut(ctx, profile, meetsignin.Subject, false)
+		if err != nil {
+			return "", signin.Plain(err)
 		}
-		return meet.SignedOutSaid, nil
+		return done.GetSaid(), nil
 	}
 	return wrong("Unknown /meet command " + verb + ".")
+}
+
+// signed tells the running sign-in that the user signed in through its window, and returns how it ended. When no sign-in is running, such
+// as after a restart, it checks the bot's saved sign-in.
+func signed(ctx context.Context, signIns *signin.SignIns, profile *config.Config) (string, error) {
+	flow, ok := signIns.Under(profile.Profile(), meetsignin.Subject)
+	if !ok {
+		checked, err := signIns.Renew(ctx, profile, meetsignin.Subject)
+		if err != nil {
+			return "", signin.Plain(err)
+		}
+		return checked.GetSaid(), nil
+	}
+	if _, err := signIns.Answer(profile.Profile(), &signinv1.AnswerRequest{Id: flow.ID()}); err != nil {
+		return "", signin.Plain(err)
+	}
+	last, err := flow.Wait(ctx)
+	if err != nil {
+		return "", err
+	}
+	switch last.GetFailure() {
+	case signinv1.Failure_FAILURE_UNSPECIFIED:
+		return meet.SignedSaid(true), nil
+	case signinv1.Failure_FAILURE_EMPTY:
+		return meet.SignedSaid(false), nil
+	}
+	return "", errors.New(last.GetError())
 }
 
 // Parses /meet join arguments and starts the call.

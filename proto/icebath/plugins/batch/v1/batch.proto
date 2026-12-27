@@ -4,50 +4,29 @@ package icebath.plugins.batch.v1;
 
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
+import "icebath/runner/v1/runner.proto";
 
+// Runs the agent over prompt datasets. A batch is a background job in the service "batches", and its job ID is the batch name.
+// RunnerService lists, follows, stops, resumes and removes it. The job's record is the Batch message below, and the job's facts give the
+// same row counts, usage and files in words. Removing a batch deletes its output files and its row sessions.
 service BatchService {
-  // Lists profile batches (newest first), available toolset distributions, and default batch options.
-  rpc List(ListRequest) returns (ListResponse) {
+  // Returns the choices for starting a batch: the profile's toolset distributions and the default batch options. Both come from the
+  // "batch" settings, so ConfigService.Watch says when to ask again.
+  rpc StartOptions(StartOptionsRequest) returns (StartOptionsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Streams the List answer: the batches at once, then the whole answer again each time it differs from the last one sent, when a batch
-  // starts, saves its progress, begins or ends a row, ends or is removed in this or another icebath instance, or a setting changes. Every
-  // message is the whole answer, so a client that lost the stream opens it again with no cursor and holds the batches as they are.
-  rpc Watch(ListRequest) returns (stream ListResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Returns a batch's status, aggregated statistics, and trailing log lines.
-  rpc Get(NameRequest) returns (GetResponse) {
+  // Returns one batch in detail: its job, its counts, usage and files, the options it runs with, aggregated statistics, and trailing log
+  // lines.
+  rpc Get(GetRequest) returns (GetResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Returns batch rows, optionally filtered by state.
   rpc Rows(RowsRequest) returns (RowsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Starts a new batch job running the agent on each dataset row. A name another batch has is refused with AlreadyExists. A request sent
-  // again with the same request_id gets the first answer and does nothing twice.
-  rpc Start(StartRequest) returns (BatchResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Stops an active batch while preserving completed rows, waiting up to 45 seconds for its active rows to stop. A batch running in
-  // another icebath instance is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and
-  // does nothing twice.
-  rpc Stop(ChangeRequest) returns (ChangeResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Resumes a stopped, failed or interrupted batch, skipping completed rows and retrying failed rows. A batch that is running, or that
-  // finished with no failed rows (complete), is refused with FailedPrecondition and left unchanged. Batch.actions holds "continue"
-  // exactly when this is accepted. A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Continue(ChangeRequest) returns (BatchResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Deletes a batch, its output files, and its row sessions, stopping it first when it runs in this instance. A batch running in another
-  // icebath instance is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does
-  // nothing twice.
-  rpc Remove(ChangeRequest) returns (ChangeResponse) {
+  // Starts a new batch running the agent on each dataset row, and answers with its background job. A name another batch has is refused
+  // with AlreadyExists. A request sent again with the same request_id gets the first answer and does nothing twice.
+  rpc Start(StartRequest) returns (StartResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -108,7 +87,7 @@ message Usage {
   double cost = 7;
 }
 
-// One batch run over a dataset.
+// One batch run over a dataset, which icebath.runner.v1.Job carries as its record.
 message Batch {
   // Options the batch runs with.
   Options options = 1;
@@ -141,9 +120,12 @@ message Batch {
   string compressed = 18;
   // Compression job ID for this batch's trajectories.
   string compression = 19;
-  // What can be done to the batch at the moment, each named after the RPC that does it: "stop" (Stop) while it runs in this instance,
-  // "continue" (Continue) while it is not running and has rows left to run, and "remove" (Remove) unless it runs in another instance.
+  // What can be done to the batch at the moment: "stop" (RunnerService.StopJob) while it runs in this instance, "continue"
+  // (RunnerService.ResumeJob) while it is not running and has rows left to run, and "remove" (RunnerService.RemoveJob) unless it runs in
+  // another instance.
   repeated string actions = 20;
+  // Model for the rows: the model in options, or the model from the first completed row when options has none. Empty until one is known.
+  string model = 21;
 }
 
 // Result state for a single dataset row.
@@ -223,56 +205,47 @@ message Chance {
   int32 percent = 2;
 }
 
-// Asks for a profile's batches (List, Watch).
-message ListRequest {
+// Asks for the choices for starting a batch.
+message StartOptionsRequest {
   // Target profile name; defaults to the active profile when empty.
   string profile = 1;
 }
 
-// A profile's batches and what starting one offers.
-message ListResponse {
-  // Batches, newest first.
-  repeated Batch batches = 1;
+// The choices for starting a batch.
+message StartOptionsResponse {
   // Toolset distributions a batch can sample from.
-  repeated Distribution distributions = 2;
+  repeated Distribution distributions = 1;
   // Default batch options from settings.
-  Options defaults = 3;
+  Options defaults = 2;
 }
 
 // Names one batch.
-message NameRequest {
+message GetRequest {
   // Target profile name; defaults to the active profile when empty.
   string profile = 1;
-  // Batch name (Options.name).
+  // Batch name (Options.name), which is also its job ID.
   string name = 2;
-}
-
-// Names one batch to stop, continue or remove.
-message ChangeRequest {
-  // Target profile name; defaults to the active profile when empty.
-  string profile = 1;
-  // Batch name (Options.name).
-  string name = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
 }
 
 // One batch in detail.
 message GetResponse {
-  // The batch.
-  Batch batch = 1;
+  // The batch's background job, the same one RunnerService lists.
+  icebath.runner.v1.Job job = 1;
+  // The batch's options.
+  Options options = 2;
   // Statistics of its trajectories; unset until it has some.
-  Statistics statistics = 2;
+  Statistics statistics = 3;
   // Trailing log lines in chronological order.
-  repeated string log = 3;
+  repeated string log = 4;
+  // The batch in full, which is also the record in job.
+  Batch batch = 5;
 }
 
 // Asks for a page of a batch's rows.
 message RowsRequest {
   // Target profile name; defaults to the active profile when empty.
   string profile = 1;
-  // Batch name (Options.name).
+  // Batch name (Options.name), which is also its job ID.
   string name = 2;
   // Optional state filter; empty returns all rows.
   string state = 3;
@@ -301,14 +274,10 @@ message StartRequest {
   string request_id = 3;
 }
 
-// The batch a Start or Continue call started.
-message BatchResponse {
-  // The batch as it stands after the call.
-  Batch batch = 1;
-}
-
-// Outcome of a Stop or Remove call.
-message ChangeResponse {
-  // Status summary message.
-  string message = 1;
+// The batch a Start call started.
+message StartResponse {
+  // The batch's background job after the call. RunnerService.FollowJob follows it.
+  icebath.runner.v1.Job job = 1;
+  // The batch in full, which is also the record in job.
+  Batch batch = 2;
 }

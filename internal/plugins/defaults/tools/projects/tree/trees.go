@@ -40,11 +40,13 @@ func New() *Trees {
 	return &Trees{builds: map[string]*slot{}, slots: make(chan struct{}, buildSlots), snapshots: map[string]*profileSlot{}}
 }
 
-// Source names what a build reads: the profile, its session store, and the projects host.
+// Source gathers what a build reads: the profile, its session store, the projects host, and the worktrees host.
 type Source struct {
 	Config   *config.Config
 	Store    sessions.Store
 	Projects *projects.Projects
+	// Worktrees tells what worktrees were made for, nil when nothing does.
+	Worktrees *worktrees.Worktrees
 }
 
 // profileKey identifies the profile a snapshot belongs to.
@@ -248,7 +250,11 @@ func build(ctx context.Context, src Source, ask Ask) (Built, error) {
 			return Built{}, err
 		}
 	}
-	in := Input{Projects: kept, Sessions: rows, Found: found, Resolve: resolve, Junk: junk, Plain: plain, Exists: memoized(fsx.IsDir),
+	var purposes *worktrees.Purposes
+	if src.Worktrees != nil {
+		purposes = src.Worktrees.Purposes(src.Config)
+	}
+	in := Input{Projects: kept, Sessions: rows, Found: found, Resolve: resolve, Purpose: purposes.Of, Junk: junk, Plain: plain, Exists: memoized(fsx.IsDir),
 		Previews: ask.Previews, Hydrate: ask.Hydrate, Only: ask.Only}
 	if ask.Collect {
 		in.Collect = map[string][]*sessionsv1.Session{}

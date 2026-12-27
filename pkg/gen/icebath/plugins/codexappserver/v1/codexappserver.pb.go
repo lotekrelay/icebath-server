@@ -28,7 +28,9 @@ type StatusRequest struct {
 	// Target profile name, the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Inspect the Codex binary and run it to check its version.
-	Look          bool `protobuf:"varint,2,opt,name=look,proto3" json:"look,omitempty"`
+	Look bool `protobuf:"varint,2,opt,name=look,proto3" json:"look,omitempty"`
+	// Read Codex's own account from Codex, which starts the program.
+	Account       bool `protobuf:"varint,3,opt,name=account,proto3" json:"account,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -77,6 +79,13 @@ func (x *StatusRequest) GetLook() bool {
 	return false
 }
 
+func (x *StatusRequest) GetAccount() bool {
+	if x != nil {
+		return x.Account
+	}
+	return false
+}
+
 type StatusResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Codex binary path and version, empty when look is false or the binary is missing.
@@ -97,9 +106,13 @@ type StatusResponse struct {
 	// Minimum supported Codex release version.
 	Least string `protobuf:"bytes,9,opt,name=least,proto3" json:"least,omitempty"`
 	// Summary of MCP servers and plugins passed to Codex threads, set when look is true.
-	Handover      *Handover `protobuf:"bytes,10,opt,name=handover,proto3" json:"handover,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Handover *Handover `protobuf:"bytes,10,opt,name=handover,proto3" json:"handover,omitempty"`
+	// Codex's own account, set when account is true and Codex could be asked.
+	Account *Account `protobuf:"bytes,11,opt,name=account,proto3" json:"account,omitempty"`
+	// Why the account could not be read, empty on success and when account is false.
+	AccountProblem string `protobuf:"bytes,12,opt,name=account_problem,json=accountProblem,proto3" json:"account_problem,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *StatusResponse) Reset() {
@@ -200,6 +213,20 @@ func (x *StatusResponse) GetHandover() *Handover {
 		return x.Handover
 	}
 	return nil
+}
+
+func (x *StatusResponse) GetAccount() *Account {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+func (x *StatusResponse) GetAccountProblem() string {
+	if x != nil {
+		return x.AccountProblem
+	}
+	return ""
 }
 
 // Profile provider routing status.
@@ -777,150 +804,8 @@ func (x *KeptServer) GetReason() string {
 	return ""
 }
 
-type InstallRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *InstallRequest) Reset() {
-	*x = InstallRequest{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *InstallRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*InstallRequest) ProtoMessage() {}
-
-func (x *InstallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use InstallRequest.ProtoReflect.Descriptor instead.
-func (*InstallRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *InstallRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type InstallResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Path and version of the installed Codex program.
-	Program       string `protobuf:"bytes,1,opt,name=program,proto3" json:"program,omitempty"`
-	Version       string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *InstallResponse) Reset() {
-	*x = InstallResponse{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *InstallResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*InstallResponse) ProtoMessage() {}
-
-func (x *InstallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use InstallResponse.ProtoReflect.Descriptor instead.
-func (*InstallResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *InstallResponse) GetProgram() string {
-	if x != nil {
-		return x.Program
-	}
-	return ""
-}
-
-func (x *InstallResponse) GetVersion() string {
-	if x != nil {
-		return x.Version
-	}
-	return ""
-}
-
-type AccountRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AccountRequest) Reset() {
-	*x = AccountRequest{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AccountRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AccountRequest) ProtoMessage() {}
-
-func (x *AccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AccountRequest.ProtoReflect.Descriptor instead.
-func (*AccountRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *AccountRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type AccountResponse struct {
+// Codex's own account, from Codex's own authentication state.
+type Account struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// True when Codex is signed in, or when its configured provider does not ask for an OpenAI login (kind is then empty).
 	Signed bool `protobuf:"varint,1,opt,name=signed,proto3" json:"signed,omitempty"`
@@ -941,21 +826,21 @@ type AccountResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *AccountResponse) Reset() {
-	*x = AccountResponse{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[12]
+func (x *Account) Reset() {
+	*x = Account{}
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *AccountResponse) String() string {
+func (x *Account) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*AccountResponse) ProtoMessage() {}
+func (*Account) ProtoMessage() {}
 
-func (x *AccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[12]
+func (x *Account) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -966,54 +851,54 @@ func (x *AccountResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use AccountResponse.ProtoReflect.Descriptor instead.
-func (*AccountResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{12}
+// Deprecated: Use Account.ProtoReflect.Descriptor instead.
+func (*Account) Descriptor() ([]byte, []int) {
+	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *AccountResponse) GetSigned() bool {
+func (x *Account) GetSigned() bool {
 	if x != nil {
 		return x.Signed
 	}
 	return false
 }
 
-func (x *AccountResponse) GetKind() string {
+func (x *Account) GetKind() string {
 	if x != nil {
 		return x.Kind
 	}
 	return ""
 }
 
-func (x *AccountResponse) GetEmail() string {
+func (x *Account) GetEmail() string {
 	if x != nil {
 		return x.Email
 	}
 	return ""
 }
 
-func (x *AccountResponse) GetPlan() string {
+func (x *Account) GetPlan() string {
 	if x != nil {
 		return x.Plan
 	}
 	return ""
 }
 
-func (x *AccountResponse) GetLimits() []*Limit {
+func (x *Account) GetLimits() []*Limit {
 	if x != nil {
 		return x.Limits
 	}
 	return nil
 }
 
-func (x *AccountResponse) GetSaid() string {
+func (x *Account) GetSaid() string {
 	if x != nil {
 		return x.Said
 	}
 	return ""
 }
 
-func (x *AccountResponse) GetLines() []string {
+func (x *Account) GetLines() []string {
 	if x != nil {
 		return x.Lines
 	}
@@ -1035,7 +920,7 @@ type Limit struct {
 
 func (x *Limit) Reset() {
 	*x = Limit{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[13]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1047,7 +932,7 @@ func (x *Limit) String() string {
 func (*Limit) ProtoMessage() {}
 
 func (x *Limit) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[13]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1060,7 +945,7 @@ func (x *Limit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Limit.ProtoReflect.Descriptor instead.
 func (*Limit) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{13}
+	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Limit) GetUsed() int32 {
@@ -1084,204 +969,6 @@ func (x *Limit) GetResets() *timestamppb.Timestamp {
 	return nil
 }
 
-type SignInRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Use device code flow instead of a local browser flow.
-	Device bool `protobuf:"varint,2,opt,name=device,proto3" json:"device,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignInRequest) Reset() {
-	*x = SignInRequest{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignInRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignInRequest) ProtoMessage() {}
-
-func (x *SignInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignInRequest.ProtoReflect.Descriptor instead.
-func (*SignInRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *SignInRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *SignInRequest) GetDevice() bool {
-	if x != nil {
-		return x.Device
-	}
-	return false
-}
-
-func (x *SignInRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type SignInResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Login URL and optional device verification code.
-	Url           string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
-	Code          string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignInResponse) Reset() {
-	*x = SignInResponse{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignInResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignInResponse) ProtoMessage() {}
-
-func (x *SignInResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignInResponse.ProtoReflect.Descriptor instead.
-func (*SignInResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *SignInResponse) GetUrl() string {
-	if x != nil {
-		return x.Url
-	}
-	return ""
-}
-
-func (x *SignInResponse) GetCode() string {
-	if x != nil {
-		return x.Code
-	}
-	return ""
-}
-
-type SignOutRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignOutRequest) Reset() {
-	*x = SignOutRequest{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignOutRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignOutRequest) ProtoMessage() {}
-
-func (x *SignOutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignOutRequest.ProtoReflect.Descriptor instead.
-func (*SignOutRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *SignOutRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type SignOutResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignOutResponse) Reset() {
-	*x = SignOutResponse{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignOutResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignOutResponse) ProtoMessage() {}
-
-func (x *SignOutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignOutResponse.ProtoReflect.Descriptor instead.
-func (*SignOutResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{17}
-}
-
 type ExtrasRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile name, the active profile when empty.
@@ -1292,7 +979,7 @@ type ExtrasRequest struct {
 
 func (x *ExtrasRequest) Reset() {
 	*x = ExtrasRequest{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[18]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1304,7 +991,7 @@ func (x *ExtrasRequest) String() string {
 func (*ExtrasRequest) ProtoMessage() {}
 
 func (x *ExtrasRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[18]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1317,7 +1004,7 @@ func (x *ExtrasRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtrasRequest.ProtoReflect.Descriptor instead.
 func (*ExtrasRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{18}
+	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ExtrasRequest) GetProfile() string {
@@ -1343,7 +1030,7 @@ type ExtrasResponse struct {
 
 func (x *ExtrasResponse) Reset() {
 	*x = ExtrasResponse{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[19]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1355,7 +1042,7 @@ func (x *ExtrasResponse) String() string {
 func (*ExtrasResponse) ProtoMessage() {}
 
 func (x *ExtrasResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[19]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1368,7 +1055,7 @@ func (x *ExtrasResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtrasResponse.ProtoReflect.Descriptor instead.
 func (*ExtrasResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{19}
+	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ExtrasResponse) GetPlugins() []*Plugin {
@@ -1419,7 +1106,7 @@ type Plugin struct {
 
 func (x *Plugin) Reset() {
 	*x = Plugin{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[20]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1431,7 +1118,7 @@ func (x *Plugin) String() string {
 func (*Plugin) ProtoMessage() {}
 
 func (x *Plugin) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[20]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1444,7 +1131,7 @@ func (x *Plugin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Plugin.ProtoReflect.Descriptor instead.
 func (*Plugin) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{20}
+	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Plugin) GetName() string {
@@ -1506,7 +1193,7 @@ type Server struct {
 
 func (x *Server) Reset() {
 	*x = Server{}
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[21]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1518,7 +1205,7 @@ func (x *Server) String() string {
 func (*Server) ProtoMessage() {}
 
 func (x *Server) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[21]
+	mi := &file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1531,7 +1218,7 @@ func (x *Server) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Server.ProtoReflect.Descriptor instead.
 func (*Server) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{21}
+	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Server) GetName() string {
@@ -1573,10 +1260,11 @@ var File_icebath_plugins_codexappserver_v1_codexappserver_proto protoreflect.Fil
 
 const file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc = "" +
 	"\n" +
-	"6icebath/plugins/codexappserver/v1/codexappserver.proto\x12!icebath.plugins.codexappserver.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\"=\n" +
+	"6icebath/plugins/codexappserver/v1/codexappserver.proto\x12!icebath.plugins.codexappserver.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\"W\n" +
 	"\rStatusRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04look\x18\x02 \x01(\bR\x04look\"\x90\x03\n" +
+	"\x04look\x18\x02 \x01(\bR\x04look\x12\x18\n" +
+	"\aaccount\x18\x03 \x01(\bR\aaccount\"\xff\x03\n" +
 	"\x0eStatusResponse\x12\x18\n" +
 	"\aprogram\x18\x01 \x01(\tR\aprogram\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x18\n" +
@@ -1588,7 +1276,9 @@ const file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc = "" +
 	"\x04live\x18\b \x03(\v2'.icebath.plugins.codexappserver.v1.LiveR\x04live\x12\x14\n" +
 	"\x05least\x18\t \x01(\tR\x05least\x12G\n" +
 	"\bhandover\x18\n" +
-	" \x01(\v2+.icebath.plugins.codexappserver.v1.HandoverR\bhandover\"D\n" +
+	" \x01(\v2+.icebath.plugins.codexappserver.v1.HandoverR\bhandover\x12D\n" +
+	"\aaccount\x18\v \x01(\v2*.icebath.plugins.codexappserver.v1.AccountR\aaccount\x12'\n" +
+	"\x0faccount_problem\x18\f \x01(\tR\x0eaccountProblem\"D\n" +
 	"\bProvider\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x0e\n" +
@@ -1635,15 +1325,8 @@ const file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc = "" +
 	"\n" +
 	"KeptServer\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"*\n" +
-	"\x0eInstallRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"E\n" +
-	"\x0fInstallResponse\x12\x18\n" +
-	"\aprogram\x18\x01 \x01(\tR\aprogram\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\tR\aversion\"*\n" +
-	"\x0eAccountRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xd3\x01\n" +
-	"\x0fAccountResponse\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xcb\x01\n" +
+	"\aAccount\x12\x16\n" +
 	"\x06signed\x18\x01 \x01(\bR\x06signed\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x14\n" +
 	"\x05email\x18\x03 \x01(\tR\x05email\x12\x12\n" +
@@ -1654,18 +1337,7 @@ const file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc = "" +
 	"\x05Limit\x12\x12\n" +
 	"\x04used\x18\x01 \x01(\x05R\x04used\x12\x18\n" +
 	"\aminutes\x18\x02 \x01(\x03R\aminutes\x122\n" +
-	"\x06resets\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x06resets\"`\n" +
-	"\rSignInRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x16\n" +
-	"\x06device\x18\x02 \x01(\bR\x06device\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"6\n" +
-	"\x0eSignInResponse\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url\x12\x12\n" +
-	"\x04code\x18\x02 \x01(\tR\x04code\"*\n" +
-	"\x0eSignOutRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x11\n" +
-	"\x0fSignOutResponse\")\n" +
+	"\x06resets\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x06resets\")\n" +
 	"\rExtrasRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xca\x01\n" +
 	"\x0eExtrasResponse\x12C\n" +
@@ -1685,14 +1357,10 @@ const file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc = "" +
 	"\x05tools\x18\x02 \x01(\x05R\x05tools\x12\x12\n" +
 	"\x04auth\x18\x03 \x01(\tR\x04auth\x12\x14\n" +
 	"\x05state\x18\x04 \x01(\tR\x05state\x12\x18\n" +
-	"\afailure\x18\x05 \x01(\tR\afailure2\xd9\x06\n" +
+	"\afailure\x18\x05 \x01(\tR\afailure2\xf0\x02\n" +
 	"\x0fCodexAppService\x12v\n" +
 	"\x06Status\x120.icebath.plugins.codexappserver.v1.StatusRequest\x1a1.icebath.plugins.codexappserver.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12m\n" +
-	"\x03Use\x12-.icebath.plugins.codexappserver.v1.UseRequest\x1a..icebath.plugins.codexappserver.v1.UseResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12y\n" +
-	"\aInstall\x121.icebath.plugins.codexappserver.v1.InstallRequest\x1a2.icebath.plugins.codexappserver.v1.InstallResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12y\n" +
-	"\aAccount\x121.icebath.plugins.codexappserver.v1.AccountRequest\x1a2.icebath.plugins.codexappserver.v1.AccountResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12v\n" +
-	"\x06SignIn\x120.icebath.plugins.codexappserver.v1.SignInRequest\x1a1.icebath.plugins.codexappserver.v1.SignInResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12y\n" +
-	"\aSignOut\x121.icebath.plugins.codexappserver.v1.SignOutRequest\x1a2.icebath.plugins.codexappserver.v1.SignOutResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12v\n" +
+	"\x03Use\x12-.icebath.plugins.codexappserver.v1.UseRequest\x1a..icebath.plugins.codexappserver.v1.UseResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12v\n" +
 	"\x06Extras\x120.icebath.plugins.codexappserver.v1.ExtrasRequest\x1a1.icebath.plugins.codexappserver.v1.ExtrasResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\xc0\x02\n" +
 	"%com.icebath.plugins.codexappserver.v1B\x13CodexappserverProtoP\x01Z[github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/codexappserver/v1;codexappserverv1\xa2\x02\x03IPC\xaa\x02!Icebath.Plugins.Codexappserver.V1\xca\x02!Icebath\\Plugins\\Codexappserver\\V1\xe2\x02-Icebath\\Plugins\\Codexappserver\\V1\\GPBMetadata\xea\x02$Icebath::Plugins::Codexappserver::V1b\x06proto3"
 
@@ -1708,7 +1376,7 @@ func file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescGZIP() [
 	return file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescData
 }
 
-var file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_icebath_plugins_codexappserver_v1_codexappserver_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_icebath_plugins_codexappserver_v1_codexappserver_proto_goTypes = []any{
 	(*StatusRequest)(nil),         // 0: icebath.plugins.codexappserver.v1.StatusRequest
 	(*StatusResponse)(nil),        // 1: icebath.plugins.codexappserver.v1.StatusResponse
@@ -1719,53 +1387,39 @@ var file_icebath_plugins_codexappserver_v1_codexappserver_proto_goTypes = []any{
 	(*Handover)(nil),              // 6: icebath.plugins.codexappserver.v1.Handover
 	(*HandedServer)(nil),          // 7: icebath.plugins.codexappserver.v1.HandedServer
 	(*KeptServer)(nil),            // 8: icebath.plugins.codexappserver.v1.KeptServer
-	(*InstallRequest)(nil),        // 9: icebath.plugins.codexappserver.v1.InstallRequest
-	(*InstallResponse)(nil),       // 10: icebath.plugins.codexappserver.v1.InstallResponse
-	(*AccountRequest)(nil),        // 11: icebath.plugins.codexappserver.v1.AccountRequest
-	(*AccountResponse)(nil),       // 12: icebath.plugins.codexappserver.v1.AccountResponse
-	(*Limit)(nil),                 // 13: icebath.plugins.codexappserver.v1.Limit
-	(*SignInRequest)(nil),         // 14: icebath.plugins.codexappserver.v1.SignInRequest
-	(*SignInResponse)(nil),        // 15: icebath.plugins.codexappserver.v1.SignInResponse
-	(*SignOutRequest)(nil),        // 16: icebath.plugins.codexappserver.v1.SignOutRequest
-	(*SignOutResponse)(nil),       // 17: icebath.plugins.codexappserver.v1.SignOutResponse
-	(*ExtrasRequest)(nil),         // 18: icebath.plugins.codexappserver.v1.ExtrasRequest
-	(*ExtrasResponse)(nil),        // 19: icebath.plugins.codexappserver.v1.ExtrasResponse
-	(*Plugin)(nil),                // 20: icebath.plugins.codexappserver.v1.Plugin
-	(*Server)(nil),                // 21: icebath.plugins.codexappserver.v1.Server
-	(*timestamppb.Timestamp)(nil), // 22: google.protobuf.Timestamp
+	(*Account)(nil),               // 9: icebath.plugins.codexappserver.v1.Account
+	(*Limit)(nil),                 // 10: icebath.plugins.codexappserver.v1.Limit
+	(*ExtrasRequest)(nil),         // 11: icebath.plugins.codexappserver.v1.ExtrasRequest
+	(*ExtrasResponse)(nil),        // 12: icebath.plugins.codexappserver.v1.ExtrasResponse
+	(*Plugin)(nil),                // 13: icebath.plugins.codexappserver.v1.Plugin
+	(*Server)(nil),                // 14: icebath.plugins.codexappserver.v1.Server
+	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
 }
 var file_icebath_plugins_codexappserver_v1_codexappserver_proto_depIdxs = []int32{
 	2,  // 0: icebath.plugins.codexappserver.v1.StatusResponse.providers:type_name -> icebath.plugins.codexappserver.v1.Provider
 	3,  // 1: icebath.plugins.codexappserver.v1.StatusResponse.live:type_name -> icebath.plugins.codexappserver.v1.Live
 	6,  // 2: icebath.plugins.codexappserver.v1.StatusResponse.handover:type_name -> icebath.plugins.codexappserver.v1.Handover
-	22, // 3: icebath.plugins.codexappserver.v1.Live.served:type_name -> google.protobuf.Timestamp
-	6,  // 4: icebath.plugins.codexappserver.v1.UseResponse.handover:type_name -> icebath.plugins.codexappserver.v1.Handover
-	7,  // 5: icebath.plugins.codexappserver.v1.Handover.handed:type_name -> icebath.plugins.codexappserver.v1.HandedServer
-	8,  // 6: icebath.plugins.codexappserver.v1.Handover.kept:type_name -> icebath.plugins.codexappserver.v1.KeptServer
-	20, // 7: icebath.plugins.codexappserver.v1.Handover.off:type_name -> icebath.plugins.codexappserver.v1.Plugin
-	13, // 8: icebath.plugins.codexappserver.v1.AccountResponse.limits:type_name -> icebath.plugins.codexappserver.v1.Limit
-	22, // 9: icebath.plugins.codexappserver.v1.Limit.resets:type_name -> google.protobuf.Timestamp
-	20, // 10: icebath.plugins.codexappserver.v1.ExtrasResponse.plugins:type_name -> icebath.plugins.codexappserver.v1.Plugin
-	21, // 11: icebath.plugins.codexappserver.v1.ExtrasResponse.servers:type_name -> icebath.plugins.codexappserver.v1.Server
-	0,  // 12: icebath.plugins.codexappserver.v1.CodexAppService.Status:input_type -> icebath.plugins.codexappserver.v1.StatusRequest
-	4,  // 13: icebath.plugins.codexappserver.v1.CodexAppService.Use:input_type -> icebath.plugins.codexappserver.v1.UseRequest
-	9,  // 14: icebath.plugins.codexappserver.v1.CodexAppService.Install:input_type -> icebath.plugins.codexappserver.v1.InstallRequest
-	11, // 15: icebath.plugins.codexappserver.v1.CodexAppService.Account:input_type -> icebath.plugins.codexappserver.v1.AccountRequest
-	14, // 16: icebath.plugins.codexappserver.v1.CodexAppService.SignIn:input_type -> icebath.plugins.codexappserver.v1.SignInRequest
-	16, // 17: icebath.plugins.codexappserver.v1.CodexAppService.SignOut:input_type -> icebath.plugins.codexappserver.v1.SignOutRequest
-	18, // 18: icebath.plugins.codexappserver.v1.CodexAppService.Extras:input_type -> icebath.plugins.codexappserver.v1.ExtrasRequest
-	1,  // 19: icebath.plugins.codexappserver.v1.CodexAppService.Status:output_type -> icebath.plugins.codexappserver.v1.StatusResponse
-	5,  // 20: icebath.plugins.codexappserver.v1.CodexAppService.Use:output_type -> icebath.plugins.codexappserver.v1.UseResponse
-	10, // 21: icebath.plugins.codexappserver.v1.CodexAppService.Install:output_type -> icebath.plugins.codexappserver.v1.InstallResponse
-	12, // 22: icebath.plugins.codexappserver.v1.CodexAppService.Account:output_type -> icebath.plugins.codexappserver.v1.AccountResponse
-	15, // 23: icebath.plugins.codexappserver.v1.CodexAppService.SignIn:output_type -> icebath.plugins.codexappserver.v1.SignInResponse
-	17, // 24: icebath.plugins.codexappserver.v1.CodexAppService.SignOut:output_type -> icebath.plugins.codexappserver.v1.SignOutResponse
-	19, // 25: icebath.plugins.codexappserver.v1.CodexAppService.Extras:output_type -> icebath.plugins.codexappserver.v1.ExtrasResponse
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	9,  // 3: icebath.plugins.codexappserver.v1.StatusResponse.account:type_name -> icebath.plugins.codexappserver.v1.Account
+	15, // 4: icebath.plugins.codexappserver.v1.Live.served:type_name -> google.protobuf.Timestamp
+	6,  // 5: icebath.plugins.codexappserver.v1.UseResponse.handover:type_name -> icebath.plugins.codexappserver.v1.Handover
+	7,  // 6: icebath.plugins.codexappserver.v1.Handover.handed:type_name -> icebath.plugins.codexappserver.v1.HandedServer
+	8,  // 7: icebath.plugins.codexappserver.v1.Handover.kept:type_name -> icebath.plugins.codexappserver.v1.KeptServer
+	13, // 8: icebath.plugins.codexappserver.v1.Handover.off:type_name -> icebath.plugins.codexappserver.v1.Plugin
+	10, // 9: icebath.plugins.codexappserver.v1.Account.limits:type_name -> icebath.plugins.codexappserver.v1.Limit
+	15, // 10: icebath.plugins.codexappserver.v1.Limit.resets:type_name -> google.protobuf.Timestamp
+	13, // 11: icebath.plugins.codexappserver.v1.ExtrasResponse.plugins:type_name -> icebath.plugins.codexappserver.v1.Plugin
+	14, // 12: icebath.plugins.codexappserver.v1.ExtrasResponse.servers:type_name -> icebath.plugins.codexappserver.v1.Server
+	0,  // 13: icebath.plugins.codexappserver.v1.CodexAppService.Status:input_type -> icebath.plugins.codexappserver.v1.StatusRequest
+	4,  // 14: icebath.plugins.codexappserver.v1.CodexAppService.Use:input_type -> icebath.plugins.codexappserver.v1.UseRequest
+	11, // 15: icebath.plugins.codexappserver.v1.CodexAppService.Extras:input_type -> icebath.plugins.codexappserver.v1.ExtrasRequest
+	1,  // 16: icebath.plugins.codexappserver.v1.CodexAppService.Status:output_type -> icebath.plugins.codexappserver.v1.StatusResponse
+	5,  // 17: icebath.plugins.codexappserver.v1.CodexAppService.Use:output_type -> icebath.plugins.codexappserver.v1.UseResponse
+	12, // 18: icebath.plugins.codexappserver.v1.CodexAppService.Extras:output_type -> icebath.plugins.codexappserver.v1.ExtrasResponse
+	16, // [16:19] is the sub-list for method output_type
+	13, // [13:16] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_codexappserver_v1_codexappserver_proto_init() }
@@ -1779,7 +1433,7 @@ func file_icebath_plugins_codexappserver_v1_codexappserver_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc), len(file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

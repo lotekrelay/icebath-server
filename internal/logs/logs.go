@@ -41,6 +41,8 @@ type Named struct {
 	Path  string
 	// Held is set for a log a process writes through a descriptor it keeps open, which is rotated in place (logx.Trim).
 	Held bool
+	// Always lists the log before its first line is written too.
+	Always bool
 }
 
 // Logs routes the records of the server's process to the log files of each profile and to the shared ones, and to the console as the

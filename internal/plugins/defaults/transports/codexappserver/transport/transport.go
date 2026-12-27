@@ -58,8 +58,6 @@ type Codex struct {
 	versions map[string]checked
 	// Optional telemetry callback for turn and exit events.
 	tell func(event Event)
-	// In-progress interactive sign-in flows keyed by profile.
-	signing signings
 	// Short-lived app server processes tracked for cleanup on shutdown.
 	errands map[*appserver.Program]bool
 	// Per-profile index mapping session IDs to bound Codex threads.
@@ -136,6 +134,13 @@ func (c *Codex) told(event Event) {
 	if tell != nil {
 		tell(event)
 	}
+}
+
+// Formats describes the API format this transport serves.
+func (c *Codex) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeCodexAppServer, Title: "Codex app",
+		About: "Run the agent through Codex using the OpenAI Responses API", Order: 60,
+		Traits: provider.Traits{Unlisted: true, Reasoning: provider.ResponsesFields}}}
 }
 
 func (c *Codex) Factories() map[provider.APIMode]provider.Factory {

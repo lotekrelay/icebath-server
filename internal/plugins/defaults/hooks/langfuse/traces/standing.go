@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/spf13/cast"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
@@ -18,6 +21,9 @@ const Starting = "Start it with /services up langfuse."
 
 // Stopped warns that the export service is stopped while export is on, and says how to start it.
 const Stopped = "The Langfuse export service is stopped. " + Starting
+
+// flushLimit bounds how long it takes to export a profile's queued observations on request.
+const flushLimit = 30 * time.Second
 
 // Standing summarizes Langfuse configuration, runtime counters, and exporter status.
 type Standing struct {
@@ -146,9 +152,11 @@ func (t *Traces) Tested(ctx context.Context, cfg *config.Config) (bool, string, 
 	return false, strs.Full(err.Error()), took
 }
 
-// Flushed exports every queued and retrying observation of profile at once and returns what to tell a person, and whether the export
-// failed.
+// Flushed exports every queued and retrying observation of profile at once, waiting at most flushLimit, and returns what to tell a
+// person, and whether the export failed.
 func (t *Traces) Flushed(ctx context.Context, profile string) (string, bool) {
+	ctx, cancel := context.WithTimeout(ctx, flushLimit)
+	defer cancel()
 	sent, err := t.Send(ctx, profile)
 	said := "Exported " + strs.Count(sent, "observation") + " to Langfuse."
 	switch {
@@ -162,28 +170,41 @@ func (t *Traces) Flushed(ctx context.Context, profile string) (string, bool) {
 	return said, false
 }
 
-// Switch enables or disables Langfuse trace export for cfg and returns a status summary.
-func Switch(cfg *config.Config, on bool) (string, error) {
-	if !on {
-		if err := cfg.Set(langfuseconfig.Enabled, false); err != nil {
-			return "", err
-		}
-		target := Of(cfg)
-		return "Langfuse is disabled for profile " + cfg.Profile() + ". No further traces are sent to " + target.Shown +
-			", and traces already exported stay in your Langfuse project.", nil
+// Guarded registers the guard for the setting that turns trace export on. The setting stays off without both project keys or with a problem
+// that would stop export, and a change answers by saying what leaves this computer after it.
+func Guarded(cfg *config.Config) {
+	cfg.Guard(langfuseconfig.Enabled, config.Guard{Check: checked, Noted: switched})
+}
+
+// checked refuses to turn trace export on while the profile's settings, with the ones saved together with it, cannot export.
+func checked(cfg *config.Config, _ string, value any) error {
+	if value == nil || !cast.ToBool(cfg.Expanded(value)) {
+		return nil
 	}
-	target := Of(cfg)
+	target := Of(cfg.Coming())
 	switch {
 	case target.Public == "" || target.Secret == "":
-		return "", errors.New("Both Langfuse project keys are required before enabling trace export. Set the public and secret keys in " +
+		return errors.New("Both Langfuse project keys are required before enabling trace export. Set the public and secret keys in " +
 			"Langfuse settings first.")
 	case len(target.Problems) > 0:
-		return "", errors.New(target.Problems[0])
+		return errors.New(target.Problems[0])
 	}
-	if err := cfg.Set(langfuseconfig.Enabled, true); err != nil {
-		return "", err
+	return nil
+}
+
+// switched saves whether trace export is on and returns what that means for the profile.
+func switched(cfg *config.Config, key string, value any) (string, bool, error) {
+	if err := checked(cfg, key, value); err != nil {
+		return "", false, err
 	}
-	target = Of(cfg)
+	if err := cfg.Set(key, value); err != nil {
+		return "", false, err
+	}
+	target := Of(cfg.Coming())
+	if !target.Enabled {
+		return "Langfuse is disabled for profile " + cfg.Profile() + ". No further traces are sent to " + target.Shown +
+			", and traces already exported stay in your Langfuse project.", true, nil
+	}
 	words := []string{"Langfuse is enabled for profile " + cfg.Profile() + ".", Leaves(target)}
 	if !target.On {
 		words = append(words, strs.Full(target.Off))
@@ -194,5 +215,42 @@ func Switch(cfg *config.Config, on bool) (string, error) {
 	if target.EndUser {
 		words = append(words, "Chat traces include unmasked chat app sender IDs.")
 	}
-	return strings.Join(words, " "), nil
+	return strings.Join(words, " "), true, nil
+}
+
+// Switch turns trace export on or off for cfg through its setting's guard, like a ConfigService write, and returns what the guard says.
+func Switch(cfg *config.Config, on bool) (string, error) {
+	said := ""
+	err := cfg.Noting(func(note string) { said = note }).Change(langfuseconfig.Enabled, on)
+	return said, err
+}
+
+// Fact is one thing about how a profile's trace export is set up, in words for a person.
+type Fact struct {
+	Name, Value string
+}
+
+// Facts returns how target's traces are made, in reading order.
+func Facts(target Target) []Fact {
+	out := []Fact{
+		{"Content", strs.Full(Carried(target.Capture))},
+		{"Sample rate", strconv.FormatFloat(target.Sample*100, 'f', -1, 64) + "%"},
+		{"Include user IDs", yes(target.EndUser)},
+		{"Images", yes(target.Media)},
+	}
+	if target.Environment != "" {
+		out = append(out, Fact{"Environment", target.Environment})
+	}
+	if target.Release != "" {
+		out = append(out, Fact{"Release", target.Release})
+	}
+	return out
+}
+
+// yes formats a boolean as Yes or No.
+func yes(on bool) string {
+	if on {
+		return "Yes"
+	}
+	return "No"
 }

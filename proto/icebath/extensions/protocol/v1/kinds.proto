@@ -858,6 +858,12 @@ message ChatApp {
   ChatSignIn sign_in = 56;
   // Extension setting key specifying an extra HTTP webhook listen address (e.g., "0.0.0.0:8645").
   string listen = 57;
+  // True if the app answers ChatPrepare with the material a user needs to create its bot at the vendor.
+  bool prepares = 58;
+  // Options that ChatPrepare takes, in the order a client asks for them.
+  repeated ChatMaterialOption material_options = 59;
+  // True if the app answers ChatMentionee by finding who a name refers to, so a message can mention people the app has not heard from.
+  bool names_people = 60;
 }
 
 // Provider sign-in configuration for a chat app (e.g., Microsoft Graph app registration for Teams).
@@ -1245,6 +1251,12 @@ message ChatDescribe {
   string id = 1;
 }
 
+// Asks who a name, a handle or an ID in a chat refers to. The answer is a ChatPerson, without an ID when the app cannot tell.
+message ChatMentionee {
+  ChatPlace chat = 1;
+  string who = 2;
+}
+
 // Lists chats the bot account belongs to.
 message ChatList {}
 
@@ -1386,6 +1398,67 @@ message ChatPosted {
   int32 status = 1;
   map<string, string> headers = 2;
   bytes body = 3;
+}
+
+// A value that an option in a chat app's setup material can take.
+message ChatMaterialChoice {
+  string value = 1;
+  string title = 2;
+  string about = 3;
+}
+
+// An option in a chat app's setup material, such as the bot's name.
+message ChatMaterialOption {
+  string key = 1;
+  string title = 2;
+  string about = 3;
+  // The option's default value, used when the request does not give a value, or empty.
+  string default_value = 4;
+  // Allowed values. Empty means free text.
+  repeated ChatMaterialChoice choices = 5;
+  // Fewest and most characters in a given value. A 0 means unlimited.
+  int32 least = 6;
+  int32 most = 7;
+}
+
+// Asks a chat app with prepares set for the material a user needs to create its bot at the vendor. The app may not be connected yet.
+message ChatPrepare {
+  // Value of each option by key, defaults filled in.
+  map<string, string> values = 1;
+  // Commands that icebath offers on the app.
+  repeated ChatMenuItem commands = 2;
+  // Public address for the app's webhooks in the vendor's console. Empty when no address is known or the app doesn't take an address.
+  string webhook = 3;
+  // Folder where the files are saved, or empty when they are not saved.
+  string folder = 4;
+}
+
+// A file to paste or upload in the vendor's console.
+message ChatMaterialFile {
+  // File name, which starts with the name of the chat app and a hyphen, such as pigeon-manifest.json.
+  string name = 1;
+  string about = 2;
+  // Content type, such as application/json.
+  string content_type = 3;
+  bytes data = 4;
+}
+
+// A command the chat app's own command list leaves out, and why.
+message ChatMaterialLeftOut {
+  string name = 1;
+  string reason = 2;
+}
+
+// Answers ChatPrepare.
+message ChatMaterial {
+  repeated ChatMaterialFile files = 1;
+  // The bot's commands at the vendor.
+  repeated ChatMenuItem commands = 2;
+  repeated ChatMaterialLeftOut left_out = 3;
+  // Steps that create the bot and connect it, in order.
+  repeated string steps = 4;
+  // Why the values given cannot be used, or empty.
+  string refused = 5;
 }
 
 // Closes the chat connection.

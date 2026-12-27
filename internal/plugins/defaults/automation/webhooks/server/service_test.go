@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"slices"
@@ -31,12 +32,21 @@ func (noticeTargets) Targets(*config.Config) []runner.Target {
 	}}}
 }
 
-// renewing is a webhook kind that keeps subscriptions Renew refreshes, with change types of its own.
+// renewing is a webhook kind with its own change types and with subscriptions that Renew refreshes. Another feature keeps subscriptions
+// with the same service under the owner meetings.
 type renewing struct{}
 
-func (renewing) Kinds() []Kind {
+func (r renewing) Kinds() []Kind {
 	return []Kind{{Name: "tracked", Title: "Tracked", About: "Subscriptions kept with a service", Changes: []string{"created", "deleted"},
-		Renew: func(context.Context, *config.Config, *Hook) (string, error) { return "Renewed 1 subscription.", nil }}}
+		Renewal: r}}
+}
+
+func (renewing) Owners(*config.Config) []Owner { return []Owner{{Key: "meetings", Title: "Meetings"}} }
+
+func (renewing) OwnerOf(hook *Hook) string { return "webhook:" + hook.Name }
+
+func (renewing) Renew(_ context.Context, _ *config.Config, owner string) (Renewed, error) {
+	return Renewed{Renewed: []string{"sub-1"}, Said: "Renewed 1 subscription for " + cmp.Or(owner, "everything") + "."}, nil
 }
 
 // saving returns a webhook service for a profile of the test's own, which knows signed webhooks and the notice target.
@@ -92,10 +102,11 @@ func TestAWebhookSavedWithOnlyANameIsOnAndDeliversToNotices(t *testing.T) {
 	}
 }
 
-// TestKindsTellTheirChangeTypesAndRenewal verifies that List reports each kind's change types and whether it renews subscriptions, and
-// that Renew refuses a webhook whose kind keeps none with FailedPrecondition while it renews one whose kind does.
+// TestKindsTellTheirChangeTypesAndRenewal verifies that List reports each kind's change types, whether it renews subscriptions, and their
+// owners. When a webhook's kind does not keep subscriptions, the webhook lacks an owner to renew and /webhooks renew refuses it. Renew
+// renews the subscriptions for a webhook, for another feature, or for every owner, and answers NotFound for an owner without subscriptions.
 func TestKindsTellTheirChangeTypesAndRenewal(t *testing.T) {
-	_, s, srv := saving(t)
+	cfg, s, srv := saving(t)
 	s.Register(renewing{})
 	ctx := t.Context()
 	listed, err := srv.List(ctx, &webhooksv1.ListRequest{})
@@ -112,17 +123,36 @@ func TestKindsTellTheirChangeTypesAndRenewal(t *testing.T) {
 	if tracked := kinds["tracked"]; tracked == nil || !tracked.GetRenews() || !slices.Equal(tracked.GetChanges(), []string{"created", "deleted"}) {
 		t.Errorf("the tracked kind = %+v, want renewal and its change types", tracked)
 	}
-	if _, err := srv.Save(ctx, &webhooksv1.SaveRequest{Hook: &webhooksv1.Hook{Name: "deploys"}}); err != nil {
+	if owners := listed.GetOwners(); len(owners) != 1 || owners[0].GetKey() != "meetings" || owners[0].GetTitle() != "Meetings" {
+		t.Errorf("the owners = %v, want the feature that keeps subscriptions", owners)
+	}
+	deploys, err := srv.Save(ctx, &webhooksv1.SaveRequest{Hook: &webhooksv1.Hook{Name: "deploys"}})
+	if err != nil || deploys.GetHook().GetRenewalOwner() != "" {
+		t.Fatalf("saving a signed webhook = %+v, %v, want it without an owner to renew", deploys, err)
+	}
+	if said, err := s.Verbs(ctx, cfg, "renew deploys", false, true); err == nil || !strings.Contains(err.Error(), "do not keep subscriptions") {
+		t.Errorf("/webhooks renew for a signed webhook = %q, %v, want it refused", said, err)
+	}
+	if _, err := srv.Renew(ctx, &webhooksv1.RenewRequest{Owner: "webhook:deploys"}); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("renewing an owner without subscriptions = %v, want NotFound", err)
+	}
+	watched, err := srv.Save(ctx, &webhooksv1.SaveRequest{Hook: &webhooksv1.Hook{Name: "watched", Kind: "tracked"}})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := srv.Renew(ctx, &webhooksv1.NameRequest{Name: "deploys"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Errorf("renewing a signed webhook = %v, want FailedPrecondition", err)
+	for owner, said := range map[string]string{watched.GetHook().GetRenewalOwner(): "Renewed 1 subscription for webhook:watched.",
+		"meetings": "Renewed 1 subscription for meetings.", "": "Renewed 1 subscription for everything."} {
+		renewed, err := srv.Renew(ctx, &webhooksv1.RenewRequest{Owner: owner})
+		if err != nil || renewed.GetSaid() != said || !slices.Equal(renewed.GetRenewed(), []string{"sub-1"}) ||
+			(renewed.GetHook().GetName() == "watched") != (owner == "webhook:watched") {
+			t.Errorf("renewing %q = %+v, %v, want %q", owner, renewed, err, said)
+		}
 	}
-	if _, err := srv.Save(ctx, &webhooksv1.SaveRequest{Hook: &webhooksv1.Hook{Name: "watched", Kind: "tracked"}}); err != nil {
-		t.Fatal(err)
-	}
-	if renewed, err := srv.Renew(ctx, &webhooksv1.NameRequest{Name: "watched"}); err != nil || renewed.GetSaid() != "Renewed 1 subscription." {
-		t.Errorf("renewing a tracked webhook = %+v, %v, want it renewed", renewed, err)
+	for line, want := range map[string]string{"renew watched": "Renewed 1 subscription for webhook:watched.",
+		"renew": "Renewed 1 subscription for everything."} {
+		if said, err := s.Verbs(ctx, cfg, line, false, true); err != nil || said != want {
+			t.Errorf("/webhooks %s = %q, %v, want %q", line, said, err, want)
+		}
 	}
 }
 

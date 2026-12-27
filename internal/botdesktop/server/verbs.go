@@ -178,7 +178,7 @@ func permits(ctx context.Context, from From, verb string, force bool) error {
 	case verb != botdesktop.ActInstall && verb != botdesktop.ActSwitch && verb != botdesktop.ActKeep:
 		return nil
 	}
-	if why := tools.GuardOf(ctx); why != "" {
+	if why := slash.Guard(ctx); why != "" {
 		changes := "/desktop " + verb + " changes the sandbox image setting"
 		if verb == botdesktop.ActInstall {
 			changes = "/desktop install runs the package manager as root on the server's computer"

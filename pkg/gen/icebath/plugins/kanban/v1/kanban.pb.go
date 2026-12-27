@@ -10425,144 +10425,6 @@ func (x *EventKindsResponse) GetKinds() []*EventKind {
 	return nil
 }
 
-// Runs /kanban words.
-type CommandRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile. Defaults to the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Target board slug. Empty uses the board a --board option in words names, else the active board.
-	Board string `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
-	// Words following /kanban.
-	Words string `protobuf:"bytes,3,opt,name=words,proto3" json:"words,omitempty"`
-	// Originating session ID.
-	Session string `protobuf:"bytes,4,opt,name=session,proto3" json:"session,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[113]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[113]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_kanban_v1_kanban_proto_rawDescGZIP(), []int{113}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetBoard() string {
-	if x != nil {
-		return x.Board
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetWords() string {
-	if x != nil {
-		return x.Words
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetSession() string {
-	if x != nil {
-		return x.Session
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// The output of /kanban words.
-type CommandResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if the command succeeded.
-	Ok bool `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
-	// Command output or error message.
-	Output        string `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[114]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[114]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_kanban_v1_kanban_proto_rawDescGZIP(), []int{114}
-}
-
-func (x *CommandResponse) GetOk() bool {
-	if x != nil {
-		return x.Ok
-	}
-	return false
-}
-
-func (x *CommandResponse) GetOutput() string {
-	if x != nil {
-		return x.Output
-	}
-	return ""
-}
-
 // Writable directory list.
 type Folders struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -10574,7 +10436,7 @@ type Folders struct {
 
 func (x *Folders) Reset() {
 	*x = Folders{}
-	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[115]
+	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10586,7 +10448,7 @@ func (x *Folders) String() string {
 func (*Folders) ProtoMessage() {}
 
 func (x *Folders) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[115]
+	mi := &file_icebath_plugins_kanban_v1_kanban_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10599,7 +10461,7 @@ func (x *Folders) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Folders.ProtoReflect.Descriptor instead.
 func (*Folders) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_kanban_v1_kanban_proto_rawDescGZIP(), []int{115}
+	return file_icebath_plugins_kanban_v1_kanban_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *Folders) GetFolders() []string {
@@ -11556,19 +11418,9 @@ const file_icebath_plugins_kanban_v1_kanban_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
 	"\x05about\x18\x03 \x01(\tR\x05about\"P\n" +
 	"\x12EventKindsResponse\x12:\n" +
-	"\x05kinds\x18\x01 \x03(\v2$.icebath.plugins.kanban.v1.EventKindR\x05kinds\"\x8f\x01\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
-	"\x05board\x18\x02 \x01(\tR\x05board\x12\x14\n" +
-	"\x05words\x18\x03 \x01(\tR\x05words\x12\x18\n" +
-	"\asession\x18\x04 \x01(\tR\asession\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\"9\n" +
-	"\x0fCommandResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x16\n" +
-	"\x06output\x18\x02 \x01(\tR\x06output\"#\n" +
+	"\x05kinds\x18\x01 \x03(\v2$.icebath.plugins.kanban.v1.EventKindR\x05kinds\"#\n" +
 	"\aFolders\x12\x18\n" +
-	"\afolders\x18\x01 \x03(\tR\afolders2\xf4/\n" +
+	"\afolders\x18\x01 \x03(\tR\afolders2\x89/\n" +
 	"\rKanbanService\x12b\n" +
 	"\x06Boards\x12(.icebath.plugins.kanban.v1.BoardsRequest\x1a).icebath.plugins.kanban.v1.BoardsResponse\"\x03\x90\x02\x02\x12i\n" +
 	"\vWatchBoards\x12(.icebath.plugins.kanban.v1.BoardsRequest\x1a).icebath.plugins.kanban.v1.BoardsResponse\"\x03\x90\x02\x020\x01\x12l\n" +
@@ -11628,8 +11480,7 @@ const file_icebath_plugins_kanban_v1_kanban_proto_rawDesc = "" +
 	"\x06Events\x12(.icebath.plugins.kanban.v1.EventsRequest\x1a).icebath.plugins.kanban.v1.EventsResponse\"\x03\x90\x02\x02\x12n\n" +
 	"\vWatchEvents\x12-.icebath.plugins.kanban.v1.WatchEventsRequest\x1a).icebath.plugins.kanban.v1.EventsResponse\"\x03\x90\x02\x020\x01\x12n\n" +
 	"\n" +
-	"EventKinds\x12,.icebath.plugins.kanban.v1.EventKindsRequest\x1a-.icebath.plugins.kanban.v1.EventKindsResponse\"\x03\x90\x02\x01\x12i\n" +
-	"\aCommand\x12).icebath.plugins.kanban.v1.CommandRequest\x1a*.icebath.plugins.kanban.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x80\x02\n" +
+	"EventKinds\x12,.icebath.plugins.kanban.v1.EventKindsRequest\x1a-.icebath.plugins.kanban.v1.EventKindsResponse\"\x03\x90\x02\x01B\x80\x02\n" +
 	"\x1dcom.icebath.plugins.kanban.v1B\vKanbanProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/kanban/v1;kanbanv1\xa2\x02\x03IPK\xaa\x02\x19Icebath.Plugins.Kanban.V1\xca\x02\x19Icebath\\Plugins\\Kanban\\V1\xe2\x02%Icebath\\Plugins\\Kanban\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Kanban::V1b\x06proto3"
 
 var (
@@ -11644,7 +11495,7 @@ func file_icebath_plugins_kanban_v1_kanban_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_kanban_v1_kanban_proto_rawDescData
 }
 
-var file_icebath_plugins_kanban_v1_kanban_proto_msgTypes = make([]protoimpl.MessageInfo, 125)
+var file_icebath_plugins_kanban_v1_kanban_proto_msgTypes = make([]protoimpl.MessageInfo, 123)
 var file_icebath_plugins_kanban_v1_kanban_proto_goTypes = []any{
 	(*BoardsRequest)(nil),         // 0: icebath.plugins.kanban.v1.BoardsRequest
 	(*Board)(nil),                 // 1: icebath.plugins.kanban.v1.Board
@@ -11759,49 +11610,47 @@ var file_icebath_plugins_kanban_v1_kanban_proto_goTypes = []any{
 	(*EventKindsRequest)(nil),     // 110: icebath.plugins.kanban.v1.EventKindsRequest
 	(*EventKind)(nil),             // 111: icebath.plugins.kanban.v1.EventKind
 	(*EventKindsResponse)(nil),    // 112: icebath.plugins.kanban.v1.EventKindsResponse
-	(*CommandRequest)(nil),        // 113: icebath.plugins.kanban.v1.CommandRequest
-	(*CommandResponse)(nil),       // 114: icebath.plugins.kanban.v1.CommandResponse
-	(*Folders)(nil),               // 115: icebath.plugins.kanban.v1.Folders
-	nil,                           // 116: icebath.plugins.kanban.v1.Board.CountsEntry
-	nil,                           // 117: icebath.plugins.kanban.v1.ShowBoardResponse.CountsEntry
-	nil,                           // 118: icebath.plugins.kanban.v1.ExportBoardResponse.CountsEntry
-	nil,                           // 119: icebath.plugins.kanban.v1.ImportBoardResponse.SourceEntry
-	nil,                           // 120: icebath.plugins.kanban.v1.ImportBoardResponse.CountsEntry
-	nil,                           // 121: icebath.plugins.kanban.v1.Counts.CountsEntry
-	nil,                           // 122: icebath.plugins.kanban.v1.StatsResponse.ByStatusEntry
-	nil,                           // 123: icebath.plugins.kanban.v1.StatsResponse.ByAssigneeEntry
-	nil,                           // 124: icebath.plugins.kanban.v1.Assignee.CountsEntry
-	(*timestamppb.Timestamp)(nil), // 125: google.protobuf.Timestamp
+	(*Folders)(nil),               // 113: icebath.plugins.kanban.v1.Folders
+	nil,                           // 114: icebath.plugins.kanban.v1.Board.CountsEntry
+	nil,                           // 115: icebath.plugins.kanban.v1.ShowBoardResponse.CountsEntry
+	nil,                           // 116: icebath.plugins.kanban.v1.ExportBoardResponse.CountsEntry
+	nil,                           // 117: icebath.plugins.kanban.v1.ImportBoardResponse.SourceEntry
+	nil,                           // 118: icebath.plugins.kanban.v1.ImportBoardResponse.CountsEntry
+	nil,                           // 119: icebath.plugins.kanban.v1.Counts.CountsEntry
+	nil,                           // 120: icebath.plugins.kanban.v1.StatsResponse.ByStatusEntry
+	nil,                           // 121: icebath.plugins.kanban.v1.StatsResponse.ByAssigneeEntry
+	nil,                           // 122: icebath.plugins.kanban.v1.Assignee.CountsEntry
+	(*timestamppb.Timestamp)(nil), // 123: google.protobuf.Timestamp
 }
 var file_icebath_plugins_kanban_v1_kanban_proto_depIdxs = []int32{
-	116, // 0: icebath.plugins.kanban.v1.Board.counts:type_name -> icebath.plugins.kanban.v1.Board.CountsEntry
-	125, // 1: icebath.plugins.kanban.v1.Board.created:type_name -> google.protobuf.Timestamp
+	114, // 0: icebath.plugins.kanban.v1.Board.counts:type_name -> icebath.plugins.kanban.v1.Board.CountsEntry
+	123, // 1: icebath.plugins.kanban.v1.Board.created:type_name -> google.protobuf.Timestamp
 	1,   // 2: icebath.plugins.kanban.v1.BoardsResponse.boards:type_name -> icebath.plugins.kanban.v1.Board
 	2,   // 3: icebath.plugins.kanban.v1.BoardsResponse.projects:type_name -> icebath.plugins.kanban.v1.Project
-	115, // 4: icebath.plugins.kanban.v1.SaveBoardRequest.writable:type_name -> icebath.plugins.kanban.v1.Folders
+	113, // 4: icebath.plugins.kanban.v1.SaveBoardRequest.writable:type_name -> icebath.plugins.kanban.v1.Folders
 	1,   // 5: icebath.plugins.kanban.v1.ShowBoardResponse.board:type_name -> icebath.plugins.kanban.v1.Board
-	117, // 6: icebath.plugins.kanban.v1.ShowBoardResponse.counts:type_name -> icebath.plugins.kanban.v1.ShowBoardResponse.CountsEntry
-	118, // 7: icebath.plugins.kanban.v1.ExportBoardResponse.counts:type_name -> icebath.plugins.kanban.v1.ExportBoardResponse.CountsEntry
-	119, // 8: icebath.plugins.kanban.v1.ImportBoardResponse.source:type_name -> icebath.plugins.kanban.v1.ImportBoardResponse.SourceEntry
-	120, // 9: icebath.plugins.kanban.v1.ImportBoardResponse.counts:type_name -> icebath.plugins.kanban.v1.ImportBoardResponse.CountsEntry
-	125, // 10: icebath.plugins.kanban.v1.Row.created:type_name -> google.protobuf.Timestamp
-	125, // 11: icebath.plugins.kanban.v1.Row.started:type_name -> google.protobuf.Timestamp
-	125, // 12: icebath.plugins.kanban.v1.Row.completed:type_name -> google.protobuf.Timestamp
-	125, // 13: icebath.plugins.kanban.v1.Row.until:type_name -> google.protobuf.Timestamp
+	115, // 6: icebath.plugins.kanban.v1.ShowBoardResponse.counts:type_name -> icebath.plugins.kanban.v1.ShowBoardResponse.CountsEntry
+	116, // 7: icebath.plugins.kanban.v1.ExportBoardResponse.counts:type_name -> icebath.plugins.kanban.v1.ExportBoardResponse.CountsEntry
+	117, // 8: icebath.plugins.kanban.v1.ImportBoardResponse.source:type_name -> icebath.plugins.kanban.v1.ImportBoardResponse.SourceEntry
+	118, // 9: icebath.plugins.kanban.v1.ImportBoardResponse.counts:type_name -> icebath.plugins.kanban.v1.ImportBoardResponse.CountsEntry
+	123, // 10: icebath.plugins.kanban.v1.Row.created:type_name -> google.protobuf.Timestamp
+	123, // 11: icebath.plugins.kanban.v1.Row.started:type_name -> google.protobuf.Timestamp
+	123, // 12: icebath.plugins.kanban.v1.Row.completed:type_name -> google.protobuf.Timestamp
+	123, // 13: icebath.plugins.kanban.v1.Row.until:type_name -> google.protobuf.Timestamp
 	27,  // 14: icebath.plugins.kanban.v1.Row.moves:type_name -> icebath.plugins.kanban.v1.Move
-	125, // 15: icebath.plugins.kanban.v1.Row.heartbeat:type_name -> google.protobuf.Timestamp
+	123, // 15: icebath.plugins.kanban.v1.Row.heartbeat:type_name -> google.protobuf.Timestamp
 	15,  // 16: icebath.plugins.kanban.v1.TasksResponse.columns:type_name -> icebath.plugins.kanban.v1.Column
 	16,  // 17: icebath.plugins.kanban.v1.TasksResponse.tasks:type_name -> icebath.plugins.kanban.v1.Row
 	2,   // 18: icebath.plugins.kanban.v1.TasksResponse.projects:type_name -> icebath.plugins.kanban.v1.Project
-	125, // 19: icebath.plugins.kanban.v1.Comment.at:type_name -> google.protobuf.Timestamp
-	125, // 20: icebath.plugins.kanban.v1.Run.started:type_name -> google.protobuf.Timestamp
-	125, // 21: icebath.plugins.kanban.v1.Run.ended:type_name -> google.protobuf.Timestamp
-	125, // 22: icebath.plugins.kanban.v1.Run.expires:type_name -> google.protobuf.Timestamp
-	125, // 23: icebath.plugins.kanban.v1.Run.heartbeat:type_name -> google.protobuf.Timestamp
-	125, // 24: icebath.plugins.kanban.v1.Attachment.at:type_name -> google.protobuf.Timestamp
+	123, // 19: icebath.plugins.kanban.v1.Comment.at:type_name -> google.protobuf.Timestamp
+	123, // 20: icebath.plugins.kanban.v1.Run.started:type_name -> google.protobuf.Timestamp
+	123, // 21: icebath.plugins.kanban.v1.Run.ended:type_name -> google.protobuf.Timestamp
+	123, // 22: icebath.plugins.kanban.v1.Run.expires:type_name -> google.protobuf.Timestamp
+	123, // 23: icebath.plugins.kanban.v1.Run.heartbeat:type_name -> google.protobuf.Timestamp
+	123, // 24: icebath.plugins.kanban.v1.Attachment.at:type_name -> google.protobuf.Timestamp
 	24,  // 25: icebath.plugins.kanban.v1.Warning.actions:type_name -> icebath.plugins.kanban.v1.Action
-	125, // 26: icebath.plugins.kanban.v1.Warning.first:type_name -> google.protobuf.Timestamp
-	125, // 27: icebath.plugins.kanban.v1.Warning.last:type_name -> google.protobuf.Timestamp
+	123, // 26: icebath.plugins.kanban.v1.Warning.first:type_name -> google.protobuf.Timestamp
+	123, // 27: icebath.plugins.kanban.v1.Warning.last:type_name -> google.protobuf.Timestamp
 	26,  // 28: icebath.plugins.kanban.v1.Move.kinds:type_name -> icebath.plugins.kanban.v1.Choice
 	16,  // 29: icebath.plugins.kanban.v1.TaskResponse.task:type_name -> icebath.plugins.kanban.v1.Row
 	16,  // 30: icebath.plugins.kanban.v1.TaskResponse.parents:type_name -> icebath.plugins.kanban.v1.Row
@@ -11811,8 +11660,8 @@ var file_icebath_plugins_kanban_v1_kanban_proto_depIdxs = []int32{
 	23,  // 34: icebath.plugins.kanban.v1.TaskResponse.attachments:type_name -> icebath.plugins.kanban.v1.Attachment
 	25,  // 35: icebath.plugins.kanban.v1.TaskResponse.warnings:type_name -> icebath.plugins.kanban.v1.Warning
 	27,  // 36: icebath.plugins.kanban.v1.TaskResponse.moves:type_name -> icebath.plugins.kanban.v1.Move
-	115, // 37: icebath.plugins.kanban.v1.SaveRequest.writable:type_name -> icebath.plugins.kanban.v1.Folders
-	125, // 38: icebath.plugins.kanban.v1.MoveRequest.until:type_name -> google.protobuf.Timestamp
+	113, // 37: icebath.plugins.kanban.v1.SaveRequest.writable:type_name -> icebath.plugins.kanban.v1.Folders
+	123, // 38: icebath.plugins.kanban.v1.MoveRequest.until:type_name -> google.protobuf.Timestamp
 	22,  // 39: icebath.plugins.kanban.v1.ClaimResponse.run:type_name -> icebath.plugins.kanban.v1.Run
 	23,  // 40: icebath.plugins.kanban.v1.DownloadResponse.attachment:type_name -> icebath.plugins.kanban.v1.Attachment
 	48,  // 41: icebath.plugins.kanban.v1.PlanResponse.outcomes:type_name -> icebath.plugins.kanban.v1.PlanOutcome
@@ -11823,25 +11672,25 @@ var file_icebath_plugins_kanban_v1_kanban_proto_depIdxs = []int32{
 	22,  // 46: icebath.plugins.kanban.v1.RunResponse.run:type_name -> icebath.plugins.kanban.v1.Run
 	22,  // 47: icebath.plugins.kanban.v1.Worker.run:type_name -> icebath.plugins.kanban.v1.Run
 	70,  // 48: icebath.plugins.kanban.v1.WorkersResponse.workers:type_name -> icebath.plugins.kanban.v1.Worker
-	125, // 49: icebath.plugins.kanban.v1.WorkersResponse.checked:type_name -> google.protobuf.Timestamp
-	125, // 50: icebath.plugins.kanban.v1.InspectResponse.heartbeat:type_name -> google.protobuf.Timestamp
-	121, // 51: icebath.plugins.kanban.v1.Counts.counts:type_name -> icebath.plugins.kanban.v1.Counts.CountsEntry
-	122, // 52: icebath.plugins.kanban.v1.StatsResponse.by_status:type_name -> icebath.plugins.kanban.v1.StatsResponse.ByStatusEntry
-	123, // 53: icebath.plugins.kanban.v1.StatsResponse.by_assignee:type_name -> icebath.plugins.kanban.v1.StatsResponse.ByAssigneeEntry
-	125, // 54: icebath.plugins.kanban.v1.StatsResponse.at:type_name -> google.protobuf.Timestamp
-	124, // 55: icebath.plugins.kanban.v1.Assignee.counts:type_name -> icebath.plugins.kanban.v1.Assignee.CountsEntry
+	123, // 49: icebath.plugins.kanban.v1.WorkersResponse.checked:type_name -> google.protobuf.Timestamp
+	123, // 50: icebath.plugins.kanban.v1.InspectResponse.heartbeat:type_name -> google.protobuf.Timestamp
+	119, // 51: icebath.plugins.kanban.v1.Counts.counts:type_name -> icebath.plugins.kanban.v1.Counts.CountsEntry
+	120, // 52: icebath.plugins.kanban.v1.StatsResponse.by_status:type_name -> icebath.plugins.kanban.v1.StatsResponse.ByStatusEntry
+	121, // 53: icebath.plugins.kanban.v1.StatsResponse.by_assignee:type_name -> icebath.plugins.kanban.v1.StatsResponse.ByAssigneeEntry
+	123, // 54: icebath.plugins.kanban.v1.StatsResponse.at:type_name -> google.protobuf.Timestamp
+	122, // 55: icebath.plugins.kanban.v1.Assignee.counts:type_name -> icebath.plugins.kanban.v1.Assignee.CountsEntry
 	79,  // 56: icebath.plugins.kanban.v1.AssigneesResponse.assignees:type_name -> icebath.plugins.kanban.v1.Assignee
 	25,  // 57: icebath.plugins.kanban.v1.TaskDiagnostics.warnings:type_name -> icebath.plugins.kanban.v1.Warning
 	82,  // 58: icebath.plugins.kanban.v1.DiagnosticsResponse.tasks:type_name -> icebath.plugins.kanban.v1.TaskDiagnostics
 	15,  // 59: icebath.plugins.kanban.v1.WorkflowResponse.columns:type_name -> icebath.plugins.kanban.v1.Column
 	27,  // 60: icebath.plugins.kanban.v1.WorkflowResponse.moves:type_name -> icebath.plugins.kanban.v1.Move
-	125, // 61: icebath.plugins.kanban.v1.Subscription.created:type_name -> google.protobuf.Timestamp
+	123, // 61: icebath.plugins.kanban.v1.Subscription.created:type_name -> google.protobuf.Timestamp
 	88,  // 62: icebath.plugins.kanban.v1.SubscriptionsResponse.subscriptions:type_name -> icebath.plugins.kanban.v1.Subscription
 	94,  // 63: icebath.plugins.kanban.v1.HomeChannelsResponse.channels:type_name -> icebath.plugins.kanban.v1.HomeChannel
 	98,  // 64: icebath.plugins.kanban.v1.DispatchResponse.started:type_name -> icebath.plugins.kanban.v1.DispatchStart
 	99,  // 65: icebath.plugins.kanban.v1.DispatchResponse.capped:type_name -> icebath.plugins.kanban.v1.DispatchCapped
 	100, // 66: icebath.plugins.kanban.v1.DispatchResponse.guarded:type_name -> icebath.plugins.kanban.v1.DispatchGuarded
-	125, // 67: icebath.plugins.kanban.v1.Event.at:type_name -> google.protobuf.Timestamp
+	123, // 67: icebath.plugins.kanban.v1.Event.at:type_name -> google.protobuf.Timestamp
 	107, // 68: icebath.plugins.kanban.v1.EventsResponse.events:type_name -> icebath.plugins.kanban.v1.Event
 	111, // 69: icebath.plugins.kanban.v1.EventKindsResponse.kinds:type_name -> icebath.plugins.kanban.v1.EventKind
 	76,  // 70: icebath.plugins.kanban.v1.StatsResponse.ByAssigneeEntry.value:type_name -> icebath.plugins.kanban.v1.Counts
@@ -11902,67 +11751,65 @@ var file_icebath_plugins_kanban_v1_kanban_proto_depIdxs = []int32{
 	106, // 125: icebath.plugins.kanban.v1.KanbanService.Events:input_type -> icebath.plugins.kanban.v1.EventsRequest
 	108, // 126: icebath.plugins.kanban.v1.KanbanService.WatchEvents:input_type -> icebath.plugins.kanban.v1.WatchEventsRequest
 	110, // 127: icebath.plugins.kanban.v1.KanbanService.EventKinds:input_type -> icebath.plugins.kanban.v1.EventKindsRequest
-	113, // 128: icebath.plugins.kanban.v1.KanbanService.Command:input_type -> icebath.plugins.kanban.v1.CommandRequest
-	3,   // 129: icebath.plugins.kanban.v1.KanbanService.Boards:output_type -> icebath.plugins.kanban.v1.BoardsResponse
-	3,   // 130: icebath.plugins.kanban.v1.KanbanService.WatchBoards:output_type -> icebath.plugins.kanban.v1.BoardsResponse
-	3,   // 131: icebath.plugins.kanban.v1.KanbanService.SaveBoard:output_type -> icebath.plugins.kanban.v1.BoardsResponse
-	3,   // 132: icebath.plugins.kanban.v1.KanbanService.UseBoard:output_type -> icebath.plugins.kanban.v1.BoardsResponse
-	3,   // 133: icebath.plugins.kanban.v1.KanbanService.RemoveBoard:output_type -> icebath.plugins.kanban.v1.BoardsResponse
-	8,   // 134: icebath.plugins.kanban.v1.KanbanService.ShowBoard:output_type -> icebath.plugins.kanban.v1.ShowBoardResponse
-	10,  // 135: icebath.plugins.kanban.v1.KanbanService.ExportBoard:output_type -> icebath.plugins.kanban.v1.ExportBoardResponse
-	12,  // 136: icebath.plugins.kanban.v1.KanbanService.ImportBoard:output_type -> icebath.plugins.kanban.v1.ImportBoardResponse
-	14,  // 137: icebath.plugins.kanban.v1.KanbanService.InitBoard:output_type -> icebath.plugins.kanban.v1.InitBoardResponse
-	18,  // 138: icebath.plugins.kanban.v1.KanbanService.Tasks:output_type -> icebath.plugins.kanban.v1.TasksResponse
-	28,  // 139: icebath.plugins.kanban.v1.KanbanService.Task:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 140: icebath.plugins.kanban.v1.KanbanService.Save:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 141: icebath.plugins.kanban.v1.KanbanService.Move:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 142: icebath.plugins.kanban.v1.KanbanService.Comment:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 143: icebath.plugins.kanban.v1.KanbanService.Assign:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	34,  // 144: icebath.plugins.kanban.v1.KanbanService.Remove:output_type -> icebath.plugins.kanban.v1.RemoveResponse
-	28,  // 145: icebath.plugins.kanban.v1.KanbanService.Reclaim:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 146: icebath.plugins.kanban.v1.KanbanService.SetModel:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 147: icebath.plugins.kanban.v1.KanbanService.SetWorkspace:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	39,  // 148: icebath.plugins.kanban.v1.KanbanService.Claim:output_type -> icebath.plugins.kanban.v1.ClaimResponse
-	28,  // 149: icebath.plugins.kanban.v1.KanbanService.Heartbeat:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 150: icebath.plugins.kanban.v1.KanbanService.Attach:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	28,  // 151: icebath.plugins.kanban.v1.KanbanService.Detach:output_type -> icebath.plugins.kanban.v1.TaskResponse
-	44,  // 152: icebath.plugins.kanban.v1.KanbanService.Download:output_type -> icebath.plugins.kanban.v1.DownloadResponse
-	46,  // 153: icebath.plugins.kanban.v1.KanbanService.Link:output_type -> icebath.plugins.kanban.v1.LinkResponse
-	46,  // 154: icebath.plugins.kanban.v1.KanbanService.Unlink:output_type -> icebath.plugins.kanban.v1.LinkResponse
-	49,  // 155: icebath.plugins.kanban.v1.KanbanService.Specify:output_type -> icebath.plugins.kanban.v1.PlanResponse
-	49,  // 156: icebath.plugins.kanban.v1.KanbanService.Decompose:output_type -> icebath.plugins.kanban.v1.PlanResponse
-	52,  // 157: icebath.plugins.kanban.v1.KanbanService.Bulk:output_type -> icebath.plugins.kanban.v1.BulkResponse
-	55,  // 158: icebath.plugins.kanban.v1.KanbanService.Swarm:output_type -> icebath.plugins.kanban.v1.SwarmResponse
-	58,  // 159: icebath.plugins.kanban.v1.KanbanService.Blackboard:output_type -> icebath.plugins.kanban.v1.BlackboardResponse
-	58,  // 160: icebath.plugins.kanban.v1.KanbanService.Post:output_type -> icebath.plugins.kanban.v1.BlackboardResponse
-	61,  // 161: icebath.plugins.kanban.v1.KanbanService.Estimate:output_type -> icebath.plugins.kanban.v1.EstimateResponse
-	62,  // 162: icebath.plugins.kanban.v1.KanbanService.Context:output_type -> icebath.plugins.kanban.v1.TextResponse
-	64,  // 163: icebath.plugins.kanban.v1.KanbanService.Log:output_type -> icebath.plugins.kanban.v1.LogResponse
-	66,  // 164: icebath.plugins.kanban.v1.KanbanService.Runs:output_type -> icebath.plugins.kanban.v1.RunsResponse
-	68,  // 165: icebath.plugins.kanban.v1.KanbanService.Run:output_type -> icebath.plugins.kanban.v1.RunResponse
-	71,  // 166: icebath.plugins.kanban.v1.KanbanService.Workers:output_type -> icebath.plugins.kanban.v1.WorkersResponse
-	72,  // 167: icebath.plugins.kanban.v1.KanbanService.Inspect:output_type -> icebath.plugins.kanban.v1.InspectResponse
-	74,  // 168: icebath.plugins.kanban.v1.KanbanService.Terminate:output_type -> icebath.plugins.kanban.v1.TerminateResponse
-	77,  // 169: icebath.plugins.kanban.v1.KanbanService.Stats:output_type -> icebath.plugins.kanban.v1.StatsResponse
-	80,  // 170: icebath.plugins.kanban.v1.KanbanService.Assignees:output_type -> icebath.plugins.kanban.v1.AssigneesResponse
-	83,  // 171: icebath.plugins.kanban.v1.KanbanService.Diagnostics:output_type -> icebath.plugins.kanban.v1.DiagnosticsResponse
-	85,  // 172: icebath.plugins.kanban.v1.KanbanService.Workflow:output_type -> icebath.plugins.kanban.v1.WorkflowResponse
-	87,  // 173: icebath.plugins.kanban.v1.KanbanService.Orchestration:output_type -> icebath.plugins.kanban.v1.OrchestrationResponse
-	91,  // 174: icebath.plugins.kanban.v1.KanbanService.Subscribe:output_type -> icebath.plugins.kanban.v1.SubscriptionsResponse
-	91,  // 175: icebath.plugins.kanban.v1.KanbanService.Subscriptions:output_type -> icebath.plugins.kanban.v1.SubscriptionsResponse
-	91,  // 176: icebath.plugins.kanban.v1.KanbanService.Unsubscribe:output_type -> icebath.plugins.kanban.v1.SubscriptionsResponse
-	95,  // 177: icebath.plugins.kanban.v1.KanbanService.HomeChannels:output_type -> icebath.plugins.kanban.v1.HomeChannelsResponse
-	95,  // 178: icebath.plugins.kanban.v1.KanbanService.HomeSubscribe:output_type -> icebath.plugins.kanban.v1.HomeChannelsResponse
-	95,  // 179: icebath.plugins.kanban.v1.KanbanService.HomeUnsubscribe:output_type -> icebath.plugins.kanban.v1.HomeChannelsResponse
-	101, // 180: icebath.plugins.kanban.v1.KanbanService.Dispatch:output_type -> icebath.plugins.kanban.v1.DispatchResponse
-	103, // 181: icebath.plugins.kanban.v1.KanbanService.Gc:output_type -> icebath.plugins.kanban.v1.GcResponse
-	105, // 182: icebath.plugins.kanban.v1.KanbanService.Repair:output_type -> icebath.plugins.kanban.v1.RepairResponse
-	109, // 183: icebath.plugins.kanban.v1.KanbanService.Events:output_type -> icebath.plugins.kanban.v1.EventsResponse
-	109, // 184: icebath.plugins.kanban.v1.KanbanService.WatchEvents:output_type -> icebath.plugins.kanban.v1.EventsResponse
-	112, // 185: icebath.plugins.kanban.v1.KanbanService.EventKinds:output_type -> icebath.plugins.kanban.v1.EventKindsResponse
-	114, // 186: icebath.plugins.kanban.v1.KanbanService.Command:output_type -> icebath.plugins.kanban.v1.CommandResponse
-	129, // [129:187] is the sub-list for method output_type
-	71,  // [71:129] is the sub-list for method input_type
+	3,   // 128: icebath.plugins.kanban.v1.KanbanService.Boards:output_type -> icebath.plugins.kanban.v1.BoardsResponse
+	3,   // 129: icebath.plugins.kanban.v1.KanbanService.WatchBoards:output_type -> icebath.plugins.kanban.v1.BoardsResponse
+	3,   // 130: icebath.plugins.kanban.v1.KanbanService.SaveBoard:output_type -> icebath.plugins.kanban.v1.BoardsResponse
+	3,   // 131: icebath.plugins.kanban.v1.KanbanService.UseBoard:output_type -> icebath.plugins.kanban.v1.BoardsResponse
+	3,   // 132: icebath.plugins.kanban.v1.KanbanService.RemoveBoard:output_type -> icebath.plugins.kanban.v1.BoardsResponse
+	8,   // 133: icebath.plugins.kanban.v1.KanbanService.ShowBoard:output_type -> icebath.plugins.kanban.v1.ShowBoardResponse
+	10,  // 134: icebath.plugins.kanban.v1.KanbanService.ExportBoard:output_type -> icebath.plugins.kanban.v1.ExportBoardResponse
+	12,  // 135: icebath.plugins.kanban.v1.KanbanService.ImportBoard:output_type -> icebath.plugins.kanban.v1.ImportBoardResponse
+	14,  // 136: icebath.plugins.kanban.v1.KanbanService.InitBoard:output_type -> icebath.plugins.kanban.v1.InitBoardResponse
+	18,  // 137: icebath.plugins.kanban.v1.KanbanService.Tasks:output_type -> icebath.plugins.kanban.v1.TasksResponse
+	28,  // 138: icebath.plugins.kanban.v1.KanbanService.Task:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 139: icebath.plugins.kanban.v1.KanbanService.Save:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 140: icebath.plugins.kanban.v1.KanbanService.Move:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 141: icebath.plugins.kanban.v1.KanbanService.Comment:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 142: icebath.plugins.kanban.v1.KanbanService.Assign:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	34,  // 143: icebath.plugins.kanban.v1.KanbanService.Remove:output_type -> icebath.plugins.kanban.v1.RemoveResponse
+	28,  // 144: icebath.plugins.kanban.v1.KanbanService.Reclaim:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 145: icebath.plugins.kanban.v1.KanbanService.SetModel:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 146: icebath.plugins.kanban.v1.KanbanService.SetWorkspace:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	39,  // 147: icebath.plugins.kanban.v1.KanbanService.Claim:output_type -> icebath.plugins.kanban.v1.ClaimResponse
+	28,  // 148: icebath.plugins.kanban.v1.KanbanService.Heartbeat:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 149: icebath.plugins.kanban.v1.KanbanService.Attach:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	28,  // 150: icebath.plugins.kanban.v1.KanbanService.Detach:output_type -> icebath.plugins.kanban.v1.TaskResponse
+	44,  // 151: icebath.plugins.kanban.v1.KanbanService.Download:output_type -> icebath.plugins.kanban.v1.DownloadResponse
+	46,  // 152: icebath.plugins.kanban.v1.KanbanService.Link:output_type -> icebath.plugins.kanban.v1.LinkResponse
+	46,  // 153: icebath.plugins.kanban.v1.KanbanService.Unlink:output_type -> icebath.plugins.kanban.v1.LinkResponse
+	49,  // 154: icebath.plugins.kanban.v1.KanbanService.Specify:output_type -> icebath.plugins.kanban.v1.PlanResponse
+	49,  // 155: icebath.plugins.kanban.v1.KanbanService.Decompose:output_type -> icebath.plugins.kanban.v1.PlanResponse
+	52,  // 156: icebath.plugins.kanban.v1.KanbanService.Bulk:output_type -> icebath.plugins.kanban.v1.BulkResponse
+	55,  // 157: icebath.plugins.kanban.v1.KanbanService.Swarm:output_type -> icebath.plugins.kanban.v1.SwarmResponse
+	58,  // 158: icebath.plugins.kanban.v1.KanbanService.Blackboard:output_type -> icebath.plugins.kanban.v1.BlackboardResponse
+	58,  // 159: icebath.plugins.kanban.v1.KanbanService.Post:output_type -> icebath.plugins.kanban.v1.BlackboardResponse
+	61,  // 160: icebath.plugins.kanban.v1.KanbanService.Estimate:output_type -> icebath.plugins.kanban.v1.EstimateResponse
+	62,  // 161: icebath.plugins.kanban.v1.KanbanService.Context:output_type -> icebath.plugins.kanban.v1.TextResponse
+	64,  // 162: icebath.plugins.kanban.v1.KanbanService.Log:output_type -> icebath.plugins.kanban.v1.LogResponse
+	66,  // 163: icebath.plugins.kanban.v1.KanbanService.Runs:output_type -> icebath.plugins.kanban.v1.RunsResponse
+	68,  // 164: icebath.plugins.kanban.v1.KanbanService.Run:output_type -> icebath.plugins.kanban.v1.RunResponse
+	71,  // 165: icebath.plugins.kanban.v1.KanbanService.Workers:output_type -> icebath.plugins.kanban.v1.WorkersResponse
+	72,  // 166: icebath.plugins.kanban.v1.KanbanService.Inspect:output_type -> icebath.plugins.kanban.v1.InspectResponse
+	74,  // 167: icebath.plugins.kanban.v1.KanbanService.Terminate:output_type -> icebath.plugins.kanban.v1.TerminateResponse
+	77,  // 168: icebath.plugins.kanban.v1.KanbanService.Stats:output_type -> icebath.plugins.kanban.v1.StatsResponse
+	80,  // 169: icebath.plugins.kanban.v1.KanbanService.Assignees:output_type -> icebath.plugins.kanban.v1.AssigneesResponse
+	83,  // 170: icebath.plugins.kanban.v1.KanbanService.Diagnostics:output_type -> icebath.plugins.kanban.v1.DiagnosticsResponse
+	85,  // 171: icebath.plugins.kanban.v1.KanbanService.Workflow:output_type -> icebath.plugins.kanban.v1.WorkflowResponse
+	87,  // 172: icebath.plugins.kanban.v1.KanbanService.Orchestration:output_type -> icebath.plugins.kanban.v1.OrchestrationResponse
+	91,  // 173: icebath.plugins.kanban.v1.KanbanService.Subscribe:output_type -> icebath.plugins.kanban.v1.SubscriptionsResponse
+	91,  // 174: icebath.plugins.kanban.v1.KanbanService.Subscriptions:output_type -> icebath.plugins.kanban.v1.SubscriptionsResponse
+	91,  // 175: icebath.plugins.kanban.v1.KanbanService.Unsubscribe:output_type -> icebath.plugins.kanban.v1.SubscriptionsResponse
+	95,  // 176: icebath.plugins.kanban.v1.KanbanService.HomeChannels:output_type -> icebath.plugins.kanban.v1.HomeChannelsResponse
+	95,  // 177: icebath.plugins.kanban.v1.KanbanService.HomeSubscribe:output_type -> icebath.plugins.kanban.v1.HomeChannelsResponse
+	95,  // 178: icebath.plugins.kanban.v1.KanbanService.HomeUnsubscribe:output_type -> icebath.plugins.kanban.v1.HomeChannelsResponse
+	101, // 179: icebath.plugins.kanban.v1.KanbanService.Dispatch:output_type -> icebath.plugins.kanban.v1.DispatchResponse
+	103, // 180: icebath.plugins.kanban.v1.KanbanService.Gc:output_type -> icebath.plugins.kanban.v1.GcResponse
+	105, // 181: icebath.plugins.kanban.v1.KanbanService.Repair:output_type -> icebath.plugins.kanban.v1.RepairResponse
+	109, // 182: icebath.plugins.kanban.v1.KanbanService.Events:output_type -> icebath.plugins.kanban.v1.EventsResponse
+	109, // 183: icebath.plugins.kanban.v1.KanbanService.WatchEvents:output_type -> icebath.plugins.kanban.v1.EventsResponse
+	112, // 184: icebath.plugins.kanban.v1.KanbanService.EventKinds:output_type -> icebath.plugins.kanban.v1.EventKindsResponse
+	128, // [128:185] is the sub-list for method output_type
+	71,  // [71:128] is the sub-list for method input_type
 	71,  // [71:71] is the sub-list for extension type_name
 	71,  // [71:71] is the sub-list for extension extendee
 	0,   // [0:71] is the sub-list for field type_name
@@ -11985,7 +11832,7 @@ func file_icebath_plugins_kanban_v1_kanban_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_kanban_v1_kanban_proto_rawDesc), len(file_icebath_plugins_kanban_v1_kanban_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   125,
+			NumMessages:   123,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

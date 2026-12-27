@@ -143,8 +143,10 @@ func (m *Models) validate(ctx context.Context, cfg *config.Config, route provide
 	case len(catalog.IDs) == 0:
 		return accept(fmt.Sprintf("%s returned no models, so `%s` was accepted without validation.", label, model) + elsewhere)
 	}
+	routed, kind := m.providers.Traits(route.Mode), m.providers.Traits(spec.Mode)
 	cutoff := 0.5
-	if route.Mode == provider.ModeAnthropicMessages || spec.Mode == provider.ModeAnthropicMessages {
+	if routed.Aliases || kind.Aliases {
+		// An alias is shorter than the listed ID it stands for, so it resembles that ID less.
 		cutoff = 0.4
 	}
 	similar := suggestions(model, catalog.IDs, cutoff) + elsewhere
@@ -152,13 +154,13 @@ func (m *Models) validate(ctx context.Context, cfg *config.Config, route provide
 	case catalog.StandIn:
 		return accept(fmt.Sprintf("`%s` is not in the models.dev list for %s, and %s could not be queried. It will still work if %s supports it.",
 			model, label, label, label) + similar)
-	case route.Mode == provider.ModeACP || spec.Mode == provider.ModeACP:
+	case routed.Agent || kind.Agent:
 		return accept(fmt.Sprintf("`%s` is not in the models %s offers your account. If unavailable, the program may choose a different model.",
 			model, label) + similar)
 	case own:
 		return accept(fmt.Sprintf("`%s` is not listed at %s. It will still work if the server exposes hidden models or aliases.",
 			model, cmp.Or(spec.ModelsURL, route.Address.Put(strings.TrimRight(route.BaseURL, "/")+"/models"))) + similar)
-	case route.Mode == provider.ModeAnthropicMessages:
+	case routed.Aliases:
 		return accept(fmt.Sprintf("`%s` is not in %s's model list, so it was accepted without validation. It will still work if your account has "+
 			"access or uses an alias.", model, label) + similar)
 	case route.Local || spec.Local:

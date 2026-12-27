@@ -4,30 +4,12 @@ package icebath.plugins.design.v1;
 
 import "icebath/options/v1/options.proto";
 
+// A profile's design skill packs. ConfigService.Set turns a pack on or off through Pack.setting, and chooses where Hallmark lint runs
+// through skills.design.hallmark_lint and skills.design.hallmark_lint_projects. PackageService.Install installs the Impeccable engine as
+// the program impeccable.
 service DesignService {
   // Returns design pack status, Impeccable engine availability, Hallmark lint settings, and runtime check tallies.
   rpc Status(StatusRequest) returns (StatusResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Enables or disables a design pack for the profile.
-  rpc Pack(PackRequest) returns (PackResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Locates the Impeccable engine binary, optionally downloading and verifying it.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Engine(EngineRequest) returns (EngineResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Configures where Hallmark lint runs (globally or per project).
-  rpc Lint(LintRequest) returns (LintResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Executes a /design, /hallmark-install, or /hallmark-install-hook command and returns its output.
-  // A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc Command(CommandRequest) returns (CommandResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -53,6 +35,8 @@ message Pack {
   bool on = 8;
   // Skill names exposed as slash commands.
   repeated string skills = 9;
+  // Setting that turns the pack on or off, such as skills.design.egm.
+  string setting = 10;
 }
 
 // Resolved Impeccable engine binary details.
@@ -61,9 +45,11 @@ message Engine {
   string program = 1;
   // Reported version (or pinned version for a verified download).
   string version = 2;
-  // Discovery source: "named", "bundled", "home", "cached", "path", or "downloaded".
+  // Where it was found: "named" (the engine setting), "home" (Impeccable's own installer), "cached" (a verified download from Impeccable's
+  // own launcher), "managed" (installed by icebath, as the program impeccable in PackageService), or "path".
   string source = 3;
-  // Pinned version, platform release asset name, and local cache path.
+  // The skill's pinned version, the name of the release file for this computer, and the place where Impeccable's own launcher keeps the
+  // engine it downloads.
   string pinned = 4;
   string asset = 5;
   string cache = 6;
@@ -99,46 +85,4 @@ message StatusResponse {
   // Root directory containing the design packs.
   string folder = 8;
   repeated Tally tallies = 9;
-}
-
-message PackRequest {
-  string profile = 1;
-  string name = 2;
-  bool on = 3;
-}
-
-message PackResponse {}
-
-message EngineRequest {
-  string profile = 1;
-  // Downloads and verifies the pinned engine if missing locally.
-  bool install = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
-}
-
-message EngineResponse {
-  Engine engine = 1;
-}
-
-message LintRequest {
-  string profile = 1;
-  bool everywhere = 2;
-  repeated string projects = 3;
-}
-
-message LintResponse {}
-
-message CommandRequest {
-  string profile = 1;
-  // Slash command and arguments without the leading slash (e.g., "hallmark-install --dry-run").
-  string line = 2;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 3;
-}
-
-message CommandResponse {
-  string said = 1;
 }

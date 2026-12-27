@@ -1,5 +1,5 @@
 // Package trajectories saves session transcripts as training trajectories, manages trajectory files,
-// uploads datasets to Hugging Face, and compresses trajectories to a token budget.
+// uploads them to the places registered for sessions, and compresses trajectories to a token budget.
 package trajectories
 
 import (
@@ -10,6 +10,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/tokenizers"
 	trajectoriesconfig "github.com/lotekrelay/icebath/v2/internal/trajectories/config"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
@@ -34,7 +35,7 @@ type File struct {
 	Title string
 	// File category constant.
 	Kind string
-	// Target path in the Hugging Face dataset (for example, "batches/nightly/trajectories.jsonl").
+	// File path inside the upload place (for example, "batches/nightly/trajectories.jsonl").
 	Name string
 }
 
@@ -107,6 +108,8 @@ type Trajectories struct {
 	mu sync.Mutex
 	// Runner host used to gate auto-resume and pause active jobs.
 	runner Host
+	// Registry with the places for file uploads, nil until Uploading sets it.
+	places *sessions.Registry
 	// Optional callbacks for saved trajectories and finished jobs.
 	told  func(Told)
 	ended func(Ended)

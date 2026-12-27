@@ -161,9 +161,37 @@ func (s *Server) guards() map[string]string {
 	return all
 }
 
-// Guarding lists the procedures the server holds to one of capabilities. The approvals guard refuses an agent command that calls one.
+// Commanding is implemented by registrants with procedures that run slash commands. A command holds its caller by its own rules as it
+// runs, so no guard holds such a procedure as a whole, and through it a caller asks for whatever any guarded procedure does.
+type Commanding interface {
+	// Commanding lists the Connect procedure paths that run slash commands.
+	Commanding() []string
+}
+
+// Demanding is implemented by registrants with procedures that hold some requests to a capability in their handlers (Demand), such as a
+// procedure that lowers a protection only for what the request names. No guard holds such a procedure as a whole.
+type Demanding interface {
+	// Demands maps Connect procedure paths to the capability their handler holds some requests to.
+	Demands() map[string]string
+}
+
+// Guarding lists the procedures the server holds to one of capabilities, for every request or for some (Demanding). It also lists the
+// procedures that run slash commands, because a command's rules may hold the caller to any of those capabilities. The approvals guard
+// refuses an agent command that calls a listed procedure.
 func (s *Server) Guarding(capabilities ...string) []string {
 	var out []string
+	for _, registrant := range s.registrants {
+		if runs, ok := registrant.(Commanding); ok {
+			out = append(out, runs.Commanding()...)
+		}
+		if holds, ok := registrant.(Demanding); ok {
+			for procedure, capability := range holds.Demands() {
+				if slices.Contains(capabilities, capability) {
+					out = append(out, procedure)
+				}
+			}
+		}
+	}
 	for procedure, capability := range s.guards() {
 		if slices.Contains(capabilities, capability) {
 			out = append(out, procedure)

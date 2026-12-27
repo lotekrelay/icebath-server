@@ -15,9 +15,9 @@ import (
 	securityguidanceconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/guidance"
 	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/slash/views"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -28,7 +28,7 @@ const Command = "security-guidance"
 // Usage is what /security-guidance takes after its name.
 const Usage = "[@profile] [status | on | off | mode <warn|first|block> | rules | rule <name> <on|off> | scan <path> | help]"
 
-// Verbs implements the /security-guidance verbs for slash commands and RPCs.
+// Verbs implements the /security-guidance verbs, and the scan and status text SecurityGuidanceService shares.
 type Verbs struct {
 	config   *config.Config
 	guidance *guidance.Guidance
@@ -91,10 +91,16 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 		return "", errors.New("Read-only access: /security-guidance " + verb + " modifies profile settings or reads local files, " +
 			"which requires local owner access.")
 	}
-	// Disabling guidance, turning off a pattern, or weakening the action relaxes protections profile-wide, so guarded senders
-	// are rejected (tools.GuardOf). Re-enabling protections is always permitted.
-	if why := tools.GuardOf(ctx); why != "" && lowers(cfg, verb, rest) {
-		return "", errors.New(why)
+	// Disabling guidance, turning off a pattern, or weakening the action relaxes protections profile-wide, so guarded senders are rejected. A
+	// client needs the same capability here as for a ConfigService write to the setting (slash.Demand). Re-enabling protections is always
+	// permitted.
+	if lowers(cfg, verb, rest) {
+		if why := slash.Guard(ctx); why != "" {
+			return "", errors.New(why)
+		}
+		if _, err := slash.Demand(ctx, server.CanLower, "/"+Command+" "+verb); err != nil {
+			return "", err
+		}
 	}
 	usage := func(text string) error { return slash.Wrong(Command, text, "Provide the required arguments.") }
 	switch {
@@ -119,11 +125,10 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 	case verb == "rules":
 		return v.rules(cfg), nil
 	case verb == "rule":
-		if len(rest) != 2 || !switched(rest[1]) {
+		if len(rest) != 2 || !toggles(rest[1]) {
 			return "", usage("rule <name> <on|off>")
 		}
-		_, said, err := v.Rule(cfg, rest[0], strings.EqualFold(rest[1], "on"))
-		return said, err
+		return v.Rule(cfg, rest[0], strings.EqualFold(rest[1], "on"))
 	case verb == "scan":
 		if len(rest) == 0 {
 			return "", usage("scan <path>")
@@ -141,8 +146,8 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 		strs.Typed(words[0].Text)))
 }
 
-// switched reports whether word is "on" or "off" in any letter case.
-func switched(word string) bool {
+// toggles reports whether word is "on" or "off" in any letter case.
+func toggles(word string) bool {
 	return strings.EqualFold(word, "on") || strings.EqualFold(word, "off")
 }
 
@@ -225,13 +230,12 @@ func (v *Verbs) rules(cfg *config.Config) string {
 	return strings.Join(lines, "\n")
 }
 
-// Rule switches the pattern named name on or off for cfg's profile, matching the name without regard to letter case, and returns the
-// pattern after the change with a sentence about the change.
-func (v *Verbs) Rule(cfg *config.Config, name string, on bool) (guidance.Standing, string, error) {
+// Rule switches the pattern named name on or off for cfg's profile, matching the name without regard to letter case, and returns a
+// sentence about the change.
+func (v *Verbs) Rule(cfg *config.Config, name string, on bool) (string, error) {
 	rule, ok := guidance.Find(name)
 	if !ok {
-		return guidance.Standing{}, "", invalid{fmt.Errorf("Unknown pattern %s. Run /security-guidance rules to list patterns.",
-			strs.Typed(name))}
+		return "", invalid{fmt.Errorf("Unknown pattern %s. Run /security-guidance rules to list patterns.", strs.Typed(name))}
 	}
 	off := slices.DeleteFunc(slices.Clone(cfg.GetStringSlice(securityguidanceconfig.RulesOff)), func(n string) bool {
 		return strings.EqualFold(n, rule.Name)
@@ -239,22 +243,46 @@ func (v *Verbs) Rule(cfg *config.Config, name string, on bool) (guidance.Standin
 	if !on {
 		off = append(off, rule.Name)
 	}
-	if err := cfg.Set(securityguidanceconfig.RulesOff, off); err != nil {
-		return guidance.Standing{}, "", err
+	if err := cfg.Change(securityguidanceconfig.RulesOff, off); err != nil {
+		return "", err
 	}
+	return v.switched(cfg, rule, on), nil
+}
+
+// ruled saves the patterns a profile keeps off and says what happened to each pattern the change switches (config.Guard.Noted).
+func (v *Verbs) ruled(cfg *config.Config, key string, value any) (string, bool, error) {
+	holds := func(names []string, name string) bool {
+		return slices.ContainsFunc(names, func(each string) bool { return strings.EqualFold(each, name) })
+	}
+	before := cfg.GetStringSlice(key)
+	if err := cfg.Set(key, value); err != nil {
+		return "", true, err
+	}
+	after := cfg.GetStringSlice(key)
+	var said []string
+	for _, rule := range guidance.Rules {
+		if was, is := holds(before, rule.Name), holds(after, rule.Name); was != is {
+			said = append(said, v.switched(cfg, rule, was))
+		}
+	}
+	return strings.Join(said, " "), true, nil
+}
+
+// switched is the sentence about rule once cfg's profile switched it on or off. For a pattern that is on, it says what still keeps it from
+// checking writes.
+func (v *Verbs) switched(cfg *config.Config, rule guidance.Rule, on bool) string {
+	if !on {
+		return rule.Title + " is off for this profile."
+	}
+	said := rule.Title + " is on for this profile."
 	standing, _ := v.guidance.Standing(cfg, rule.Name)
-	word := "off"
-	if on {
-		word = "on"
-	}
-	said := rule.Title + " is " + word + " for this profile."
 	switch {
-	case on && standing.Broken != "":
+	case standing.Broken != "":
 		said += " Its pattern failed to compile, so it checks nothing until icebath is updated."
-	case on && !guidance.On(cfg):
+	case !guidance.On(cfg):
 		said += " Security guidance itself is off, so no pattern checks writes. Turn it on with /security-guidance on."
 	}
-	return standing, said, nil
+	return said
 }
 
 // Scanned is what a scan found.

@@ -258,7 +258,7 @@ func (r *robot) write(ctx context.Context, id, content string) error {
 	var err error
 	if closed {
 		err = r.call(ctx, http.MethodPut, "/v1.0/card/instances", map[string]any{"outTrackId": id,
-			"cardData":          map[string]any{"cardParamMap": map[string]string{"content": content}},
+			"cardData":          map[string]any{"cardParamMap": map[string]string{cardField: content}},
 			"cardUpdateOptions": map[string]bool{"updateCardDataByKey": true}}, nil)
 	} else {
 		err = r.stream(ctx, id, content, false)
@@ -291,7 +291,7 @@ func (r *robot) write(ctx context.Context, id, content string) error {
 
 // stream sends a streaming update (and optional finalize flag) to an open AI card.
 func (r *robot) stream(ctx context.Context, id, content string, last bool) error {
-	return r.call(ctx, http.MethodPut, "/v1.0/card/streaming", map[string]any{"outTrackId": id, "guid": strs.Random(24), "key": "content",
+	return r.call(ctx, http.MethodPut, "/v1.0/card/streaming", map[string]any{"outTrackId": id, "guid": strs.Random(24), "key": cardField,
 		"content": content, "isFull": true, "isFinalize": last, "isError": false}, nil)
 }
 
@@ -340,7 +340,7 @@ func (c cardRobot) open(ctx context.Context, chat gateway.Chat, text string) (st
 	}
 	id := "icebath_" + strs.Random(16)
 	err = c.call(ctx, http.MethodPost, "/v1.0/card/instances", map[string]any{"cardTemplateId": c.template, "outTrackId": id,
-		"callbackType": "STREAM", "cardData": map[string]any{"cardParamMap": map[string]string{"content": ""}},
+		"callbackType": "STREAM", "cardData": map[string]any{"cardParamMap": map[string]string{cardField: ""}},
 		"imGroupOpenSpaceModel": map[string]bool{"supportForward": true}, "imRobotOpenSpaceModel": map[string]bool{"supportForward": true}}, nil)
 	if err != nil {
 		return "", err

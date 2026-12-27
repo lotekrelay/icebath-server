@@ -12,20 +12,20 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packs"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
 	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
-	designv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/design/v1"
 )
 
 // errWent marks a request that got past every check to the packs.
 var errWent = errors.New("went on to the packs")
 
-// TestTurningADesignPackOnIsKeptToTheUser verifies that what turns a design pack on, /design on, /hallmark-install and DesignService.Pack
-// and Command, is refused to a sender who may not lower a protection (tools.GuardOf) and held to CanLower for a client (server.Demand)
-// before anything is written, that DesignService.Command keeps the refusal's own code, and that turning a pack off and a dry install
-// are not held.
+// TestTurningADesignPackOnIsKeptToTheUser verifies that what turns a design pack on, /design on and /hallmark-install, is refused to a
+// sender who may not lower a protection (tools.GuardOf) and needs CanLower from a client (server.Demand) before anything is written.
+// Turning a pack off and a dry install do not need it. Each pack's setting declares that turning it off is free and that turning it on is
+// not.
 func TestTurningADesignPackOnIsKeptToTheUser(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -39,7 +39,6 @@ func TestTurningADesignPackOnIsKeptToTheUser(t *testing.T) {
 	}
 	// No packs are given, so a request that gets past the checks to them panics, which counts as going on.
 	v := &Verbs{config: cfg}
-	svc := &service{config: cfg, verbs: v}
 	from := From{Profile: "default"}
 	went := func(do func() error) (err error) {
 		defer func() {
@@ -67,23 +66,22 @@ func TestTurningADesignPackOnIsKeptToTheUser(t *testing.T) {
 		return connect.CodeOf(err) == connect.CodePermissionDenied && strings.Contains(err.Error(), "does not allow")
 	}
 	servertest.Ticketed(t, cfg)("default", server.PurposeNativeHTTP, server.ScopeProfile, func(ctx context.Context) {
-		if said, err := v.Run(ctx, from, "on hallmark"); !held(err) {
+		if said, err := v.Line(ctx, from, "/design on hallmark"); !held(err) ||
+			!strings.HasPrefix(err.Error(), "permission_denied: This connection's") {
 			t.Errorf("/design on through a ticket without CanLower = %q, %v, want PermissionDenied", said, err)
 		}
 		if said, err := v.Install(ctx, from, ""); !held(err) {
 			t.Errorf("/hallmark-install through a ticket without CanLower = %q, %v, want PermissionDenied", said, err)
 		}
-		if _, err := svc.Pack(ctx, &designv1.PackRequest{Profile: "default", Name: "hallmark", On: true}); !held(err) {
-			t.Errorf("DesignService.Pack on through a ticket without CanLower = %v, want PermissionDenied", err)
-		}
-		if _, err := svc.Command(ctx, &designv1.CommandRequest{Profile: "default", Line: "/design on hallmark"}); !held(err) ||
-			!strings.HasPrefix(err.Error(), "permission_denied: This connection's") {
-			t.Errorf("DesignService.Command /design on through a ticket without CanLower = %v, want PermissionDenied", err)
-		}
-		if _, err := svc.Pack(ctx, &designv1.PackRequest{Profile: "default", Name: "hallmark"}); err != nil {
-			t.Errorf("DesignService.Pack off through a ticket without CanLower = %v, want it allowed", err)
-		}
 	})
+	profile := cfg.In("default")
+	for _, pack := range packs.List() {
+		_, setting, ok := profile.Setting(pack.Key)
+		if !ok || !profile.Frees(setting, false) || profile.Frees(setting, true) || profile.Frees(setting, nil) {
+			t.Errorf("free changes of %s: found %v, off %v, on %v, reset %v, want only turning the pack off", pack.Key, ok,
+				profile.Frees(setting, false), profile.Frees(setting, true), profile.Frees(setting, nil))
+		}
+	}
 	if cfg.In("default").GetBool(designconfig.Hallmark) {
 		t.Fatal("a refused request turned Hallmark on")
 	}

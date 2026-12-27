@@ -6,18 +6,18 @@ import "icebath/extensions/v1/extensions.proto";
 import "icebath/options/v1/options.proto";
 
 // Serves the widgets extensions bring to a client that shows them. The client holds each widget's state, sends its keys and ticks,
-// and draws the lines Render returns at the size it names. Every call names the widget by its extension and key, as Widget gives them.
+// and draws the lines Render returns at the size it names. Every call identifies the widget by its extension and key from Widget.
 // A client that shows widgets declares the client feature "widgets", and does this:
 //   - It follows the widget list with Watch (or asks with List). It closes a widget it shows when the widget leaves the list or its
 //     mode changes.
-//   - It opens a widget with Open, giving it whole the argument its slash command was given. When the answer is closed it shows the
+//   - It opens a widget with Open and passes on the whole argument from its slash command. When the answer is closed it shows the
 //     usage line instead.
 //   - It renders with Render at the size it shows the widget at, and again whenever the state or that size changes.
-//   - When the spec sets tick and refresh, it calls Tick once per refresh and renders the state Tick returns. A view equal to the one
-//     it shows needs no redraw.
-//   - When the spec sets input, it sends the keys a person presses, or the text they paste, with Press. Keys go one at a time, each
+//   - When the spec sets tick and refresh, it calls Tick once per refresh and renders the state Tick returns. When the spec sets
+//     refresh without tick, it renders again once per refresh. It can skip the redraw when the view has not changed.
+//   - When the spec sets input, it sends the keys the user presses, or the text they paste, with Press. Keys go one at a time, each
 //     with the state the call before it returned, and no tick is sent while a key is on its way.
-//   - It closes the widget when any call returns open false, and when the person closes it (a widget that takes no keys never sees
+//   - It closes the widget when any call returns open false, and when the user closes it (a widget that does not take keys never sees
 //     the key that closes it). It shows a failure once, until a later call succeeds.
 service WidgetService {
   // Lists the widgets of the profile: the built-in ones first, then those of each enabled extension that has started, starting the

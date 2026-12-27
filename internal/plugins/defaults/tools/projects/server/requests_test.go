@@ -3,6 +3,7 @@ package server
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -230,13 +231,16 @@ func TestProjectChangesAnswerARepeatOnce(t *testing.T) {
 		}
 	})
 
-	sentOnce(t, "Command", func(id string) (*projectsv1.CommandResponse, error) {
-		said, err := s.Command(ctx, &projectsv1.CommandRequest{Profile: "default", Words: "create Docs " + docs, RequestId: id})
-		if err == nil && !said.GetOk() {
-			t.Fatalf("/projects create = %q", said.GetOutput())
-		}
-		return said, err
-	}, count, func() { gone("docs") })
+	// /projects create takes any folder on the server's computer from a client outside a session, and /projects switch says it needs a
+	// session.
+	before := count()
+	if said, err := s.verbs.Run(ctx, From{Profile: "default"}, "create Docs "+docs); err != nil || count() != before+1 {
+		t.Fatalf("/projects create = %q, %v with %d projects made, want one", said, err, count()-before)
+	}
+	if said, err := s.verbs.Run(ctx, From{Profile: "default"}, "switch docs"); err == nil || !strings.Contains(err.Error(), "active session") {
+		t.Errorf("/projects switch outside a session = %q, %v, want it to say it needs one", said, err)
+	}
+	gone("docs")
 
 	must(s.Archive(ctx, &projectsv1.ArchiveRequest{Profile: "default", Project: "site"}))
 	sentOnce(t, "Delete", func(id string) (*projectsv1.ChangeResponse, error) {

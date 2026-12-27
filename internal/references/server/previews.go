@@ -7,6 +7,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/lotekrelay/icebath/v2/internal/references"
 	"github.com/lotekrelay/icebath/v2/internal/references/preview"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	referencesv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/references/v1"
@@ -34,21 +35,65 @@ func failed(err error) error {
 	return connect.NewError(connect.CodeCanceled, "The preview was canceled before it finished.")
 }
 
-// PullRequest previews a GitHub pull request, read with the profile's GitHub credentials.
+// stages maps how far along an item is to its wire value.
+var stages = sync.OnceValue(func() map[preview.Stage]referencesv1.Stage {
+	return map[preview.Stage]referencesv1.Stage{
+		preview.Draft:   referencesv1.Stage_STAGE_DRAFT,
+		preview.Waiting: referencesv1.Stage_STAGE_WAITING,
+		preview.Active:  referencesv1.Stage_STAGE_ACTIVE,
+		preview.Done:    referencesv1.Stage_STAGE_DONE,
+		preview.Dropped: referencesv1.Stage_STAGE_DROPPED,
+	}
+})
+
+// Preview previews the item a link points to, read with the credentials the profile lends its previewer.
+func (s *service) Preview(ctx context.Context, request *referencesv1.PreviewRequest) (*referencesv1.PreviewResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	card, source, err := s.references.Preview(ctx, cfg, request.GetLink())
+	if err != nil {
+		return nil, failed(err)
+	}
+	out := &referencesv1.PreviewResponse{Source: source.Name, SourceTitle: source.Title, Kind: card.Kind, KindTitle: card.KindTitle,
+		Name: card.Name, Title: card.Title, State: card.State, Stage: stages()[card.Stage], Author: card.Author, Assignees: card.Assignees,
+		Excerpt: card.Excerpt, Url: card.URL, Private: card.Private, UpdatedAt: card.UpdatedAt, Stale: card.Stale,
+		Reference: references.Written("@"+source.Prefix+":", card.Target)}
+	for _, label := range card.Labels {
+		out.Labels = append(out.Labels, &referencesv1.Label{Name: label.Name, Color: label.Color})
+	}
+	for _, fact := range card.Facts {
+		out.Facts = append(out.Facts, &referencesv1.Fact{Name: fact.Name, Title: fact.Title, Value: fact.Value, Number: fact.Number})
+	}
+	return out, nil
+}
+
+// Previewers lists the services with link previews.
+func (s *service) Previewers(ctx context.Context, request *referencesv1.PreviewersRequest) (*referencesv1.PreviewersResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	out := &referencesv1.PreviewersResponse{}
+	for _, previewer := range s.references.Previewers() {
+		about := previewer.Previewed()
+		shown := &referencesv1.Previewer{Name: about.Name, Title: about.Title, About: about.About, Example: about.Example, Hosts: about.Hosts}
+		if about.Lacks != nil {
+			shown.Lacks = about.Lacks(cfg)
+		}
+		out.Previewers = append(out.Previewers, shown)
+	}
+	return out, nil
+}
+
+// PullRequest previews a pull request in its typed form, read with the credentials the profile lends its previewer.
 func (s *service) PullRequest(ctx context.Context, request *referencesv1.PullRequestRequest) (*referencesv1.PullRequestResponse, error) {
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {
 		return nil, err
 	}
-	owner, repo, number := request.GetOwner(), request.GetRepo(), request.GetNumber()
-	if owner == "" && repo == "" && number == 0 {
-		var ok bool
-		if owner, repo, number, ok = preview.PullLink(request.GetLink()); !ok {
-			return nil, connect.NewError(connect.CodeInvalidArgument,
-				"Give the owner, repository and number of the pull request, or paste its GitHub link.")
-		}
-	}
-	pr, err := s.references.Previews().PullRequest(ctx, cfg, owner, repo, number)
+	pr, err := s.references.PullRequest(ctx, cfg, request.GetOwner(), request.GetRepo(), request.GetNumber(), request.GetLink())
 	if err != nil {
 		return nil, failed(err)
 	}
@@ -58,28 +103,20 @@ func (s *service) PullRequest(ctx context.Context, request *referencesv1.PullReq
 		Stale: pr.Stale}, nil
 }
 
-// Issue previews a Linear issue, read with the profile's LINEAR_API_KEY.
+// Issue previews an issue in its typed form, read with the credentials the profile lends its previewer.
 func (s *service) Issue(ctx context.Context, request *referencesv1.IssueRequest) (*referencesv1.IssueResponse, error) {
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {
 		return nil, err
 	}
-	workspace, identifier := request.GetWorkspace(), request.GetIdentifier()
-	if workspace == "" && identifier == "" {
-		var ok bool
-		if workspace, identifier, ok = preview.IssueLink(request.GetLink()); !ok {
-			return nil, connect.NewError(connect.CodeInvalidArgument,
-				"Give the workspace and identifier of the issue, or paste its Linear link.")
-		}
-	}
-	issue, err := s.references.Previews().Issue(ctx, cfg, workspace, identifier)
+	issue, err := s.references.Issue(ctx, cfg, request.GetWorkspace(), request.GetIdentifier(), request.GetLink())
 	if err != nil {
 		return nil, failed(err)
 	}
 	out := &referencesv1.IssueResponse{Workspace: issue.Workspace, Identifier: issue.Identifier, Title: issue.Title,
-		StateName: issue.StateName, StateType: issue.StateType, Priority: int32(issue.Priority),
-		PriorityLabel: issue.PriorityLabel, Assignee: issue.Assignee, TeamKey: issue.TeamKey, TeamName: issue.TeamName,
-		ProjectName: issue.ProjectName, Excerpt: issue.Excerpt, Url: issue.URL, UpdatedAt: issue.UpdatedAt, Stale: issue.Stale}
+		StateName: issue.StateName, StateType: issue.StateType, Priority: int32(issue.Priority), PriorityLabel: issue.PriorityLabel,
+		Assignee: issue.Assignee, TeamKey: issue.TeamKey, TeamName: issue.TeamName, ProjectName: issue.ProjectName, Excerpt: issue.Excerpt,
+		Url: issue.URL, UpdatedAt: issue.UpdatedAt, Stale: issue.Stale}
 	for _, label := range issue.Labels {
 		out.Labels = append(out.Labels, &referencesv1.IssueLabel{Name: label.Name})
 	}

@@ -53,10 +53,12 @@ const (
 )
 
 // listing fetches models available to the Copilot account.
-type listing struct{}
+type listing struct {
+	providers *provider.Registry
+}
 
-func Register(registry *models.Registry) {
-	registry.Register(listing{})
+func Register(registry *models.Registry, providers *provider.Registry) {
+	registry.Register(listing{providers: providers})
 }
 
 func (listing) Kinds() []string {
@@ -64,7 +66,7 @@ func (listing) Kinds() []string {
 }
 
 // List fetches the Copilot account's model catalog from its /models endpoint. CLI routes list their own models.
-func (listing) List(ctx context.Context, env *models.Env) ([]provider.Facts, bool) {
+func (l listing) List(ctx context.Context, env *models.Env) ([]provider.Facts, bool) {
 	route := env.Route
 	if route.Mode == provider.ModeACP {
 		return nil, false
@@ -82,15 +84,16 @@ func (listing) List(ctx context.Context, env *models.Env) ([]provider.Facts, boo
 		log.Debug().Err(err).Str("url", route.Address.Put(base)+"/models").Msg("Failed to fetch Copilot model list")
 		return nil, false
 	}
-	rows, ok := Rows(data)
+	rows, ok := Rows(data, l.providers.APIOfEndpoint)
 	if !ok {
 		log.Debug().Str("url", route.Address.Put(base)+"/models").Msg("Copilot model list response missing data array")
 	}
 	return rows, ok
 }
 
-// Rows parses Copilot /models items into Facts, preserving order. Models with model_picker_enabled=false are hidden unless no chat model is enabled in the picker. Returns false if data is not a list.
-func Rows(data any) ([]provider.Facts, bool) {
+// Rows parses Copilot /models items into Facts, preserving order. Models with model_picker_enabled=false are hidden unless no chat model
+// is enabled in the picker. The speaks function returns the API mode served at an endpoint path. Rows returns false if data is not a list.
+func Rows(data any, speaks func(path string) provider.APIMode) ([]provider.Facts, bool) {
 	items, ok := data.([]any)
 	if reply, isObject := data.(map[string]any); isObject {
 		items, ok = reply["data"].([]any)
@@ -106,7 +109,7 @@ func Rows(data any) ([]provider.Facts, bool) {
 		if !isObject {
 			continue
 		}
-		facts, read := Row(item)
+		facts, read := Row(item, speaks)
 		if !read || seen[facts.ID] {
 			continue
 		}
@@ -123,7 +126,7 @@ func Rows(data any) ([]provider.Facts, bool) {
 }
 
 // Row parses a single Copilot model item into Facts, returning false if id is missing.
-func Row(item map[string]any) (provider.Facts, bool) {
+func Row(item map[string]any, speaks func(path string) provider.APIMode) (provider.Facts, bool) {
 	id := strings.TrimSpace(text(item["id"]))
 	if id == "" {
 		return provider.Facts{}, false
@@ -166,7 +169,7 @@ func Row(item map[string]any) (provider.Facts, bool) {
 	if len(endpoints) > 0 {
 		extra[ExtraEndpoints] = endpoints
 		for _, endpoint := range endpoints {
-			if api := provider.APIOfEndpoint(endpoint); api != "" && !slices.Contains(facts.APIs, api) {
+			if api := speaks(endpoint); api != "" && !slices.Contains(facts.APIs, api) {
 				facts.APIs = append(facts.APIs, api)
 			}
 		}

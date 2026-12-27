@@ -63,8 +63,8 @@ func TestTheSignInProxyIsChangedOnlyHereAndWithConsent(t *testing.T) {
 			t.Errorf("/%s %s from %s = %v, want it refused", proxyconfig.Name, call.Argument, call.Platform, err)
 		}
 	}
-	// Turning the proxy on and retargeting it lower a protection, as SignInProxyService.Start and Choose hold them, so a sender who may
-	// not lower one is refused before anything is written.
+	// Turning the proxy on and retargeting it lower a protection, and ConfigService treats writes to the proxy's settings the same way.
+	// A sender who may not lower a protection is therefore refused before anything is written.
 	const why = "This session answers everyone in this chat, so a protection cannot be turned off for all of them from here."
 	for _, argument := range []string{"start upstream-a confirm", "upstream auto"} {
 		_, err := command.Run(tools.WithGuard(ctx, why), &slash.Call{Platform: "tui", Argument: argument, Config: settings})

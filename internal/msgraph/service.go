@@ -152,7 +152,7 @@ func (g *Graph) pass(ctx context.Context) time.Time {
 			soon(time.Now().Add(keepEvery))
 			continue
 		}
-		upkept, err := g.keep(ctx, cfg, false)
+		upkept, err := g.keep(ctx, cfg, "", false)
 		release()
 		switch {
 		case err != nil && ctx.Err() == nil:

@@ -290,6 +290,8 @@ func npmEnv(cache, home string, base map[string]string) map[string]string {
 		env[k] = v
 	}
 	env["npm_config_cache"] = cache
+	// Corepack shims for pnpm or yarn prompt interactively on first use unless download prompts are turned off.
+	env["COREPACK_ENABLE_DOWNLOAD_PROMPT"] = "0"
 	// The user's npmrc (registry, auth) still applies. icebath's own npmrc replaces ~/.npmrc when it exists.
 	if npmrc := userNpmrc(func(name string) string { return getenvFold(base, name) }, home); npmrc != "" && fsx.IsFile(npmrc) {
 		env["npm_config_userconfig"] = npmrc
@@ -455,7 +457,7 @@ func gitLacking() string {
 
 // git defines PortableGit for Windows. Every other computer runs its own git, which icebath finds on PATH.
 func git(pin Pin) Package {
-	system := []string{Android}
+	system := []string{Android, "linux-riscv64", "linux-riscv64-musl"}
 	for _, target := range Targets {
 		if !strings.HasPrefix(target, "win32") {
 			system = append(system, target)

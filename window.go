@@ -10,7 +10,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	configv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1/configv1connect"
@@ -138,11 +137,11 @@ func (c *Client) FollowSettings(ctx context.Context, profile string, keys []stri
 }
 
 // BrowserElsewhere reports whether the user's web browser is on another computer than the server the client reaches, which a sign-in
-// the window starts tells the server in StartSignInRequest.remote, so the sign-in gives steps the user can follow from another computer:
+// the window starts tells the server in signin.v1.StartRequest.remote, so the sign-in gives steps the user can follow from another computer:
 // this process runs in a remote shell with no browser of its own, such as one reached over SSH, or the server runs on another
 // computer, which a server that names another host than this computer's also shows.
 func (c *Client) BrowserElsewhere(ctx context.Context) bool {
-	if credentials.Remote() || !SameComputer(c.Reach().Server) {
+	if RemoteShell() || !SameComputer(c.Reach().Server) {
 		return true
 	}
 	files, err := configv1connect.NewConfigServiceClient(c.conn).Files(ctx, &configv1.FilesRequest{Profile: c.Profile()})

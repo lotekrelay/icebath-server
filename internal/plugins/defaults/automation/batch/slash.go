@@ -26,5 +26,6 @@ func (c commands) Commands(*config.Config) []slash.Command {
 
 // batch executes /batch commands for the active profile, restricting limited chat callers to read-only operations.
 func (c commands) batch(ctx context.Context, call *slash.Call) (string, error) {
-	return slash.Answered(c.verbs.Run(ctx, server.From{Config: call.Config, Limited: call.Commands != nil, Session: call.SessionID}, call.Argument))
+	return slash.Answered(c.verbs.Run(ctx, server.From{Config: call.Config, Limited: call.Commands != nil, Held: true,
+		Session: call.SessionID}, call.Argument))
 }

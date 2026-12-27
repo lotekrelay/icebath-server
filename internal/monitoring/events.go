@@ -81,6 +81,7 @@ func (m *Monitoring) keep(read *tables, event Event, enqueue bool) Told {
 			m.dropped += int64(over)
 		}
 		m.nudge()
+		m.heard.Moved("")
 	}
 	return told
 }
@@ -125,6 +126,9 @@ func (m *Monitoring) take(n int) []Told {
 	n = min(n, len(m.queue))
 	batch := slices.Clone(m.queue[:n])
 	m.queue = slices.Clone(m.queue[n:])
+	if n > 0 {
+		m.heard.Moved("")
+	}
 	return batch
 }
 
@@ -138,6 +142,7 @@ func (m *Monitoring) taken(events, logs bool, most int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.queue = slices.DeleteFunc(m.queue, func(told Told) bool { return diagnostic(told.Name) && !logs || !diagnostic(told.Name) && !events })
+	m.heard.Moved("")
 }
 
 // tally aggregates event counts or histogram buckets for one metric and label set.

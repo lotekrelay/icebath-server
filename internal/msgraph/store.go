@@ -40,9 +40,10 @@ const (
 // Subscription represents a persisted Microsoft Graph subscription managed by icebath.
 type Subscription struct {
 	ID string `json:"id"`
-	// Feature owner identifier and display title.
-	Owner string `json:"owner"`
-	Title string `json:"title,omitempty"`
+	// Holder key, owner identifier and display title for the subscription.
+	Holder string `json:"holder,omitempty"`
+	Owner  string `json:"owner"`
+	Title  string `json:"title,omitempty"`
 	// Subscribed Graph resource, change types, and whether encrypted resource data is included.
 	Resource string `json:"resource"`
 	Change   string `json:"change"`
@@ -78,6 +79,7 @@ func (s Subscription) Missed() bool {
 
 // Refusal records the last subscription creation or renewal error for an owner.
 type Refusal struct {
+	Holder   string    `json:"holder,omitempty"`
 	Owner    string    `json:"owner"`
 	Title    string    `json:"title,omitempty"`
 	Resource string    `json:"resource"`

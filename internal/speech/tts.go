@@ -29,23 +29,11 @@ const speedKey = speechconfig.Speed
 // Default maximum character count per TTS request when neither the voice nor config specifies one.
 const fallbackLimit = 4000
 
-// Chat platforms that display Ogg Opus audio as voice bubbles.
-var bubblePlatforms = setOf("telegram", "matrix", "feishu", "whatsapp", "signal")
+// audioLimit is the default audio upload limit, 10 MiB, for a chat app that does not state a limit.
+const audioLimit = 10 << 20
 
-// Built-in upload limits per chat platform, with "default" as fallback.
-var platformLimits = sync.OnceValue(func() map[string]Delivery {
-	return map[string]Delivery{
-		"discord":  {Platform: "discord", MaxFileBytes: 10 << 20, SafetyRatio: speechconfig.DefaultFill},
-		"telegram": {Platform: "telegram", MaxFileBytes: 50 << 20, SafetyRatio: speechconfig.DefaultFill},
-		"default":  {Platform: "default", MaxFileBytes: 10 << 20, SafetyRatio: speechconfig.DefaultFill},
-	}
-})
-
-// Display titles for built-in chat platforms.
-var appTitles = sync.OnceValue(func() map[string]string {
-	return map[string]string{"telegram": "Telegram", "discord": "Discord", "matrix": "Matrix", "feishu": "Feishu", "whatsapp": "WhatsApp",
-		"signal": "Signal"}
-})
+// everyApp keys the delivery profile for the chat apps that do not have their own profile.
+const everyApp = "default"
 
 // mediaDirective matches a MEDIA: directive followed by a quoted, drive-letter, or home-relative or absolute path.
 var mediaDirective = compiled("(?i)media:\\s*[`'\"*_]*(?:[`'\"]|[a-z]:[/\\\\]|~?/)")
@@ -223,15 +211,18 @@ func (j *Job) Limit(voice Voice) int {
 	return fallbackLimit
 }
 
-// delivery resolves upload limits for j.Platform, merging tts.delivery_profiles overrides over built-in defaults.
+// delivery resolves upload limits for j.Platform, merging tts.delivery_profiles overrides over the limit the chat app states.
 func (j *Job) delivery() Delivery {
-	key := cmp.Or(Normal(j.Platform), "default")
-	limits := platformLimits()
-	base, ok := limits[key]
-	if !ok {
-		base = limits["default"]
+	key := cmp.Or(Normal(j.Platform), everyApp)
+	base := Delivery{Platform: key, MaxFileBytes: audioLimit, SafetyRatio: speechconfig.DefaultFill}
+	for _, registrant := range j.Speech.all() {
+		if chats, ok := registrant.(Chats); ok {
+			if limit := chats.AudioLimit(j.Config, key); limit > 0 {
+				base.MaxFileBytes = limit
+				break
+			}
+		}
 	}
-	base.Platform = key
 	// Match platform names case-insensitively with surrounding whitespace trimmed.
 	for name, entry := range cast.ToStringMap(j.Config.Get(speechconfig.Delivery)) {
 		own, ok := entry.(map[string]any)

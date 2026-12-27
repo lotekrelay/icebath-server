@@ -43,6 +43,21 @@ import (
 //go:embed sidecar/*
 var sidecar embed.FS
 
+// patchScript fixes spectrum-ts so text accompanying attachments is preserved. It changes nothing a second time.
+const patchScript = "patch-spectrum-mixed-attachments.mjs"
+
+// Sidecar returns the sidecar's Node project: its scripts, package.json and package-lock.json.
+func Sidecar() fs.FS {
+	project, err := fs.Sub(sidecar, "sidecar")
+	if err != nil {
+		panic("photon: the embedded sidecar is missing: " + err.Error())
+	}
+	return project
+}
+
+// Patch applies patchScript to the sidecar being installed.
+func Patch(b *packages.Build) error { return b.Node(patchScript, b.Dir) }
+
 // messageLimit caps the character count per iMessage; longer replies are split by the host.
 const messageLimit = 8000
 
@@ -51,14 +66,13 @@ const lineLimit = 1 << 20
 
 // Sidecar lifecycle, HTTP call, setup, and health check timeouts.
 const (
-	readyLimit   = 15 * time.Second
-	callLimit    = 30 * time.Second
-	installLimit = 10 * time.Minute
-	patchLimit   = time.Minute
-	healthEvery  = 15 * time.Second
-	probeMargin  = 5 * time.Second
-	grace        = 3 * time.Second
-	drain        = 3 * time.Second
+	readyLimit  = 15 * time.Second
+	callLimit   = 30 * time.Second
+	patchLimit  = time.Minute
+	healthEvery = 15 * time.Second
+	probeMargin = 5 * time.Second
+	grace       = 3 * time.Second
+	drain       = 3 * time.Second
 )
 
 // purpose and setupPurpose identify managed sidecar and setup processes in the process registry.
@@ -83,7 +97,9 @@ const hint = "You are texting via iMessage (Photon). Write like a person texting
 	"video appear inline, audio as voice notes, other files as attachments). Recipient identifiers are E.164 phone numbers. Never expose " +
 	"them in responses unless the user asked."
 
-func Register(registry *gateway.Registry, manager *packages.Packages, commands *terminal.Terminal) {
+// Register adds iMessage by Photon to registry, and returns the sidecars its connections run.
+func Register(registry *gateway.Registry, manager *packages.Packages, commands *terminal.Terminal) *Sidecars {
+	sidecars := &Sidecars{}
 	registry.Register(gateway.Platform{
 		Name:    photonconfig.Name,
 		IDFree:  true,
@@ -102,9 +118,10 @@ func Register(registry *gateway.Registry, manager *packages.Packages, commands *
 		},
 		Lacks: lacks,
 		Connect: func(ctx context.Context, link *gateway.Link) (gateway.Connection, error) {
-			return connect(ctx, link, manager, commands)
+			return connect(ctx, link, manager, commands, sidecars)
 		},
 	})
+	return sidecars
 }
 
 // unpaired says which of Project and Project secret is missing when only the other is set, which keeps Photon from connecting, or
@@ -143,6 +160,8 @@ func lacks(cfg *config.Config) string {
 
 // running tracks an active sidecar endpoint and optional managed child process.
 type running struct {
+	// Runs from the managed program rather than the profile's own folder
+	managed     bool
 	base, token string
 	// tree and in are nil for externally managed sidecars; closing in signals a managed sidecar to exit.
 	tree *terminal.HostProc
@@ -162,6 +181,7 @@ type bridge struct {
 	link     *gateway.Link
 	packages *packages.Packages
 	terminal *terminal.Terminal
+	sidecars *Sidecars
 	client   *http.Client
 	markdown bool
 	// Photon Spectrum project credentials.
@@ -227,13 +247,15 @@ func (b *bridge) mention(text string) []int {
 	return found
 }
 
-func connect(ctx context.Context, link *gateway.Link, manager *packages.Packages, commands *terminal.Terminal) (gateway.Connection, error) {
+func connect(ctx context.Context, link *gateway.Link, manager *packages.Packages, commands *terminal.Terminal, sidecars *Sidecars) (gateway.Connection,
+	error) {
 	cfg := link.Config
 	// Local sidecar requests bypass proxies and reject redirects so the sidecar token never leaks.
 	b := &bridge{
 		link:     link,
 		packages: manager,
 		terminal: commands,
+		sidecars: sidecars,
 		client: &http.Client{Transport: &http.Transport{Proxy: nil, DialContext: httpx.Dial},
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		markdown: cfg.GetBool(photonconfig.Markdown),
@@ -272,9 +294,11 @@ func connect(ctx context.Context, link *gateway.Link, manager *packages.Packages
 	} else {
 		b.markReady()
 	}
+	sidecars.add(b)
 	// Start setup and sidecar asynchronously because initial npm install can take several minutes.
 	go func() {
 		defer close(b.done)
+		defer sidecars.drop(b)
 		if code.Device != "" {
 			if err := b.setUp(alive, code); err != nil {
 				if alive.Err() == nil {
@@ -313,7 +337,7 @@ func (b *bridge) Close() error {
 	return nil
 }
 
-// dir returns the profile directory for the extracted sidecar and its dependencies.
+// dir returns the profile directory for the extracted sidecar. People who start the sidecar themselves run it from there.
 func (b *bridge) dir() string {
 	return filepath.Join(b.link.Folder(), "sidecar")
 }
@@ -363,9 +387,13 @@ func (b *bridge) node(ctx context.Context) (string, map[string]string, error) {
 	return found.Binary, runner.Env, nil
 }
 
-// consenting returns a context that requests installation of missing programs via the chat apps UI.
+// consenting returns a context that requests installation of missing programs via the chat apps UI. The sidecar is part of a chat app the
+// user turned on, so it does not need separate approval.
 func (b *bridge) consenting(ctx context.Context) context.Context {
 	return packages.WithConsent(ctx, func(_ context.Context, program, _ string) error {
+		if program == photonconfig.Program {
+			return nil
+		}
 		b.link.Needs(program)
 		return errors.New("Install " + program + " in /chatapps " + photonconfig.Name + ".")
 	})
@@ -381,39 +409,36 @@ func stale(dir string) bool {
 	return err == nil && lock.ModTime().After(installed.ModTime())
 }
 
-// install runs npm ci (falling back to npm install) when spectrum-ts is missing or outdated.
-func (b *bridge) install(ctx context.Context, base map[string]string) error {
-	dir := b.dir()
-	present := fsx.IsDir(filepath.Join(dir, "node_modules", "spectrum-ts"))
-	if present && !stale(dir) {
-		return nil
+// home returns the folder the sidecar runs from and whether it belongs to the profile. That is the profile's folder when Node packages are
+// installed in it, or else the managed program, which the packages host installs when it is missing.
+func (b *bridge) home(ctx context.Context) (string, bool, error) {
+	if own := b.dir(); fsx.IsDir(filepath.Join(own, "node_modules", "spectrum-ts")) && !stale(own) {
+		return own, true, nil
 	}
-	runner, err := b.packages.Ensure(b.consenting(ctx), b.link.Config, packages.NPM, packages.Ensuring{Base: base})
-	if err != nil {
-		return errors.New("Failed to set up npm for Photon iMessage: " + strs.Full(err.Error()))
+	if got, err := b.packages.Installed(photonconfig.Program, false); err == nil && got != nil {
+		return got.Path, false, nil
 	}
-	b.link.Log().Info().Msg("Installing Photon iMessage sidecar dependencies (first run may take a few minutes)")
-	b.link.Tell("Setting up iMessage; the first run takes a few minutes.")
+	b.link.Log().Info().Msg("Installing the Photon iMessage sidecar (first run may take a few minutes)")
+	b.link.Tell("Setting up iMessage. The first run takes a few minutes.")
 	defer b.link.Tell("")
-	var last string
-	for _, verb := range []string{"ci", "install"} {
-		out, err := b.step(ctx, installLimit, dir, runner.Env, "npm", verb, "--no-fund", "--no-audit")
-		if err == nil && fsx.IsDir(filepath.Join(dir, "node_modules", "spectrum-ts")) {
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if last = strings.TrimSpace(out); last == "" && err != nil {
-			last = err.Error()
-		}
+	_, failed := b.packages.Stored(b.consenting(ctx), b.link.Config, photonconfig.Program, true)
+	if ctx.Err() != nil {
+		return "", false, ctx.Err()
 	}
-	if present {
-		b.link.Log().Warn().Str("npm", last).
-			Msg("Failed to update Photon sidecar dependencies; continuing with existing install")
-		return nil
+	got, err := b.packages.Installed(photonconfig.Program, true)
+	switch {
+	case failed == nil && err == nil && got != nil:
+		return got.Path, false, nil
+	case err == nil && got != nil:
+		b.link.Log().Warn().Err(failed).Msg("Failed to update the Photon sidecar. Continuing with the existing install")
+		return got.Path, false, nil
+	case failed == nil:
+		failed = err
 	}
-	return errors.New("Failed to install Photon sidecar dependencies; npm output: " + strs.Full(strs.Filled(last, "none")))
+	if failed == nil {
+		failed = errors.New("Its files are missing. Install it again with /programs install " + photonconfig.Program + " again.")
+	}
+	return "", false, errors.New("Failed to set up Photon iMessage: " + strs.Full(failed.Error()))
 }
 
 // step runs a setup command in a supervised process tree with a timeout.
@@ -456,12 +481,13 @@ func (b *bridge) step(ctx context.Context, limit time.Duration, dir string, env 
 	}
 }
 
-// patch applies a local fix to spectrum-ts so text accompanying attachments is preserved.
+// patch applies patchScript to Node packages that were installed by hand in the profile's folder. The managed program is patched when it is
+// installed.
 func (b *bridge) patch(ctx context.Context, node string, env map[string]string) {
 	dir := b.dir()
-	if out, err := b.step(ctx, patchLimit, dir, env, node, filepath.Join(dir, "patch-spectrum-mixed-attachments.mjs"), dir); err != nil {
+	if out, err := b.step(ctx, patchLimit, dir, env, node, filepath.Join(dir, patchScript), dir); err != nil {
 		b.link.Log().Warn().Err(err).Str("output", strs.Line(out)).
-			Msg("Failed to patch spectrum-ts; text in messages with attachments may be lost")
+			Msg("Failed to patch spectrum-ts. Text in messages with attachments may be lost")
 	}
 }
 
@@ -492,9 +518,48 @@ func (b *bridge) start(ctx context.Context) (*running, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := b.install(ctx, env); err != nil {
-		return nil, err
+	for {
+		round, err := b.sidecars.await(ctx)
+		if err != nil {
+			return nil, err
+		}
+		dir, own, err := b.home(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if own {
+			b.patch(ctx, node, env)
+			return b.serve(ctx, dir, false, node, env)
+		}
+		if program, replaced, err := b.begin(ctx, round, dir, node, env); !replaced {
+			return program, err
+		}
 	}
+}
+
+// begin starts the managed program in dir, which was found in round. It reports true when the program was replaced since then, which ends
+// the start, so the caller finds the program again after the replacement.
+func (b *bridge) begin(ctx context.Context, round int, dir, node string, env map[string]string) (*running, bool, error) {
+	starting, over := b.sidecars.begin(ctx, round)
+	if starting == nil {
+		return nil, true, nil
+	}
+	defer over()
+	program, err := b.serve(starting, dir, true, node, env)
+	if err != nil {
+		return nil, ctx.Err() == nil && starting.Err() != nil, err
+	}
+	// The program is known before its start is over, so a replacement that begins right then stops it.
+	b.mu.Lock()
+	b.program = program
+	b.mu.Unlock()
+	return program, false, nil
+}
+
+// serve runs the sidecar in dir with node and waits until it answers. managed says whether it is the managed program.
+func (b *bridge) serve(ctx context.Context, dir string, managed bool, node string, env map[string]string) (*running, error) {
+	cfg := b.link.Config
+	port, token := cfg.GetInt(photonconfig.Port), strings.TrimSpace(cfg.GetString(photonconfig.Token))
 	// Verify a non-zero configured port is available before starting.
 	if port != 0 {
 		listener, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
@@ -504,7 +569,6 @@ func (b *bridge) start(ctx context.Context) (*running, error) {
 		}
 		listener.Close()
 	}
-	b.patch(ctx, node, env)
 	token = strs.Filled(token, strs.Random(48))
 	// Configure project credentials, listener options, and feature flags for the sidecar.
 	env = maps.Clone(env)
@@ -515,7 +579,6 @@ func (b *bridge) start(ctx context.Context) (*running, error) {
 	env["PHOTON_READ_RECEIPTS"] = strconv.FormatBool(cfg.GetBool(photonconfig.ReadReceipts))
 	env["PHOTON_STREAM_PROBE_TIMEOUT_MS"] = strconv.FormatInt(cfg.GetDuration(photonconfig.ProbeTimeout).Milliseconds(), 10)
 	env["PHOTON_MAX_INLINE_ATTACHMENT_BYTES"] = strconv.Itoa(cfg.GetInt(gatewayconfig.MaxInbound))
-	dir := b.dir()
 	command := exec.Command(packages.Lookup(node, env), filepath.Join(dir, "index.mjs"))
 	command.Dir, command.Env = dir, proc.Environ(env)
 	inR, inW, err := os.Pipe()
@@ -539,7 +602,7 @@ func (b *bridge) start(ctx context.Context) (*running, error) {
 	tree := terminal.Watch(command)
 	tree.Own(b.terminal.Supervisor)
 	terminal.RegisterChild(cfg, tree.Pid(), purpose)
-	program := &running{token: token, tree: tree, in: inW, done: make(chan struct{})}
+	program := &running{managed: managed, token: token, tree: tree, in: inW, done: make(chan struct{})}
 	late := time.NewTimer(readyLimit)
 	defer late.Stop()
 	// Stream sidecar output to the logger and capture its listening port.
@@ -726,6 +789,9 @@ func (b *bridge) run(ctx context.Context) {
 	for tries := 0; ; {
 		program, err := launch(b, ctx)
 		if ctx.Err() != nil {
+			if program != nil {
+				b.end(program)
+			}
 			return
 		}
 		if err != nil {

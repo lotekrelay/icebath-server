@@ -26,6 +26,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
 	telegramconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/telegram/config"
@@ -655,5 +656,111 @@ func TestFloodWaitPastTheDeadlineFailsAtOnce(t *testing.T) {
 		if asked := len(api.of("getChat")); ended != nil || asked != i+1 {
 			t.Errorf("%d: context err = %v, getChat calls = %d", c.seconds, ended, asked)
 		}
+	}
+}
+
+// TestTelegramMaterial verifies the Telegram bot's setup material: steps without a file, the privacy step only for a bot that reads groups
+// without a mention, the forwarding target for webhook requests, a menu with the names Telegram takes and at most the size the profile
+// sets, and the commands it leaves out with the reason. The token never appears.
+func TestTelegramMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, func(registry *gateway.Registry) { Register(registry, nil) }, telegramconfig.Register,
+		map[string]any{telegramconfig.Token: "123456789:" + strings.Repeat("Q", 35), telegramconfig.WebhookSecret: "hidden-hook",
+			telegramconfig.MenuSize: 5, telegramconfig.MenuFirst: []string{"cmd009"}},
+		append(gatewaytest.Commands("set-home", "\u00fcber"), gatewaytest.Numbered(9)...)...)
+	made := setup.Made("telegram", nil)
+	if len(made.Files) > 0 || gatewaytest.Said(made, "/setprivacy") || gatewaytest.Said(made, "Forward requests for") {
+		t.Errorf("material = %+v, want neither a file nor a privacy step nor an address", made)
+	}
+	var names []string
+	for _, command := range made.Commands {
+		names = append(names, command.Name)
+	}
+	if want := []string{"cmd009", "set_home", "cmd001", "cmd002", "cmd003"}; strings.Join(names, " ") != strings.Join(want, " ") {
+		t.Errorf("menu = %q, want %q", names, want)
+	}
+	for name, left := range map[string]bool{"set-home": false, "cmd009": false, "cmd004": true, "\u00fcber": true} {
+		if why := gatewaytest.LeftOut(made, name); (why != "") != left || left && !strings.Contains(why, "The menu lists 5 commands") {
+			t.Errorf("%s is left out because %q, want it left out %t", name, why, left)
+		}
+	}
+	gatewaytest.Secretless(t, made, strings.Repeat("Q", 35), "hidden-hook")
+
+	setup.Set(accessconfig.Of(telegramconfig.Key, accessconfig.FreeChats), []string{"-100200"})
+	setup.Set(telegramconfig.WebhookURL, "https://bot.example.com/telegram")
+	setup.Set(telegramconfig.WebhookListen, "127.0.0.1:8443")
+	made = setup.Made("telegram", nil)
+	if !gatewaytest.Said(made, "/setprivacy") ||
+		!gatewaytest.Said(made, "Forward requests for https://bot.example.com/telegram to 127.0.0.1:8443 through your tunnel or proxy") {
+		t.Errorf("steps = %q, want the privacy step and the forwarding target", made.Steps)
+	}
+	gatewaytest.Secretless(t, made, strings.Repeat("Q", 35), "hidden-hook")
+}
+
+// TestTelegramMentionee verifies that a user ID finds only somebody who is in the chat, that an admin is found by name or username, that a
+// username nobody can look up is taken unchanged, that a name two admins share finds nobody, and that only a username works in a chat with
+// hidden admins. For a name, a Telegram failure is an error.
+func TestTelegramMentionee(t *testing.T) {
+	api := &fake{t: t, refuse: map[string][]string{}, results: map[string]string{
+		"getChatAdministrators": `[{"user":{"id":77,"first_name":"Ada","last_name":"L","username":"ada_l"}},{"user":{"id":78,"first_name":"Sam"}},` +
+			`{"user":{"id":79,"first_name":"Sam"}}]`}}
+	conn, _, _ := connected(t, api)
+	mentioner := conn.(gateway.Mentioner)
+	team := gateway.Chat{ID: "-100", Kind: gateway.Group}
+	refuse := func(method, answer string) {
+		api.mu.Lock()
+		defer api.mu.Unlock()
+		api.refuse[method] = append(api.refuse[method], answer)
+	}
+	const ada = `"user":{"id":77,"first_name":"Ada","last_name":"L","username":"ada_l"}`
+	for standing, want := range map[string]string{`"status":"member"`: "77", `"status":"administrator"`: "77", `"status":"left"`: "", `"status":"kicked"`: "",
+		`"status":"restricted","is_member":true`: "77", `"status":"restricted","is_member":false`: ""} {
+		api.mu.Lock()
+		api.results["getChatMember"] = "{" + standing + "," + ada + "}"
+		api.mu.Unlock()
+		if person, err := mentioner.Mentionee(t.Context(), team, " 77 "); err != nil || person.ID != want {
+			t.Errorf("Mentionee for a user with %s = %+v, %v, want %q", standing, person, err, want)
+		}
+	}
+	if asked := api.of("getChatMember"); asked[0].params["chat_id"] != float64(-100) || asked[0].params["user_id"] != float64(77) {
+		t.Errorf("getChatMember params = %v, want the chat and the user", asked[0].params)
+	}
+	refuse("getChatMember", `{"ok":false,"error_code":400,"description":"Bad Request: user not found"}`)
+	if person, err := mentioner.Mentionee(t.Context(), team, "99"); err != nil || person.ID != "" {
+		t.Errorf("Mentionee for an unknown user = %+v, %v, want nobody and no error", person, err)
+	}
+	refuse("getChatMember", `{"ok":false,"error_code":403,"description":"Forbidden: bot was kicked from the supergroup chat"}`)
+	person, err := mentioner.Mentionee(t.Context(), team, "77")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+		t.Errorf("Mentionee in a chat the bot was removed from = %+v, %v, want the refusal", person, err)
+	}
+
+	for who, want := range map[string][2]string{"ada l": {"77", "Ada L"}, "@ada_l": {"77", "Ada L"}, "Sam": {}, "Cy": {},
+		"@grace_h": {"@grace_h", "grace_h"}, "grace_h": {}, "@abc": {}} {
+		if person, err := mentioner.Mentionee(t.Context(), team, who); err != nil || person.ID != want[0] || person.Name != want[1] {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q called %q", who, person, err, want[0], want[1])
+		}
+	}
+	for _, c := range []struct {
+		answer string
+		failed bool
+	}{
+		{`{"ok":false,"error_code":400,"description":"Bad Request: member list is inaccessible"}`, false},
+		{`{"ok":false,"error_code":500,"description":"Internal Server Error"}`, true},
+	} {
+		refuse("getChatAdministrators", c.answer)
+		if person, err := mentioner.Mentionee(t.Context(), team, "Ada L"); (err != nil) != c.failed || person.ID != "" {
+			t.Errorf("Mentionee for a name after %s = %+v, %v, want nobody, and an error %t", c.answer, person, err, c.failed)
+		}
+		refuse("getChatAdministrators", c.answer)
+		if person, err := mentioner.Mentionee(t.Context(), team, "@grace_h"); err != nil || person.ID != "@grace_h" {
+			t.Errorf("Mentionee for a username after %s = %+v, %v, want it taken as written", c.answer, person, err)
+		}
+	}
+	before := len(api.of("getChatAdministrators"))
+	if person, err := mentioner.Mentionee(t.Context(), gateway.Chat{ID: "77", Kind: gateway.Direct}, "Ada L"); err != nil || person.ID != "" {
+		t.Errorf("Mentionee by name in a direct chat = %+v, %v, want nobody and no error", person, err)
+	}
+	if after := len(api.of("getChatAdministrators")); after != before {
+		t.Error("a direct chat was asked for its admins")
 	}
 }

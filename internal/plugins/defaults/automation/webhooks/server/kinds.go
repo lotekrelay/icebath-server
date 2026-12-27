@@ -36,8 +36,35 @@ type Kind struct {
 	// Watched returns the files whose changes move the Detail lines of cfg's webhooks of this kind, so a watch of the webhook list hears
 	// them. Nil when the details come from nothing on disk.
 	Watched func(cfg *config.Config) []string
-	// Renew refreshes external state such as subscriptions and returns a status message, nil if unsupported.
-	Renew func(ctx context.Context, cfg *config.Config, hook *Hook) (string, error)
+	// Renewal renews the external subscriptions this kind's hooks keep. It is nil when they do not keep any.
+	Renewal Renewal
+}
+
+// Owner is something with external subscriptions, such as a webhook.
+type Owner struct {
+	// Key identifies the owner in a renewal, and Title is its display name.
+	Key, Title string
+}
+
+// Renewed is what a renewal of external subscriptions did.
+type Renewed struct {
+	// Subscriptions renewed, made again, removed because nothing wants them, and found missing at the service
+	Renewed, Made, Removed, Lost []string
+	// What went wrong with single subscriptions, in sentences
+	Problems []string
+	// Said sums the renewal up in sentences.
+	Said string
+}
+
+// Renewal keeps subscriptions with an external service. When other features keep subscriptions there too, it renews those as well.
+type Renewal interface {
+	// Owners returns what the service keeps subscriptions for in cfg's profile: hooks, and whatever other features keep them for.
+	Owners(cfg *config.Config) []Owner
+	// OwnerOf returns the key for hook's subscriptions.
+	OwnerOf(hook *Hook) string
+	// Renew renews the subscriptions kept for owner, or for every owner when it is empty. It makes missing subscriptions again and removes
+	// unwanted subscriptions.
+	Renew(ctx context.Context, cfg *config.Config, owner string) (Renewed, error)
 }
 
 // Registrant supplies webhook kinds to the registry.
@@ -67,6 +94,22 @@ func (r *Registry) Kinds() []Kind {
 // Host returns the enclosing webhook service.
 func (r *Registry) Host() *Service {
 	return r.host
+}
+
+// renewal returns the Renewal for owner's subscriptions in cfg's profile, and the webhook in hooks that owns them. The hook is nil when
+// another feature owns them. The Renewal is nil when nothing keeps subscriptions for owner.
+func (r *Registry) renewal(cfg *config.Config, hooks map[string]*Hook, owner string) (Renewal, *Hook) {
+	for _, hook := range hooks {
+		if kind := r.of(hook); kind.Renewal != nil && kind.Renewal.OwnerOf(hook) == owner {
+			return kind.Renewal, hook
+		}
+	}
+	for _, kind := range r.Kinds() {
+		if kind.Renewal != nil && slices.ContainsFunc(kind.Renewal.Owners(cfg), func(known Owner) bool { return known.Key == owner }) {
+			return kind.Renewal, nil
+		}
+	}
+	return nil, nil
 }
 
 // kind looks up a registered kind by name, defaulting empty names to Signed.

@@ -26,8 +26,7 @@ type service struct {
 	verbs  *Verbs
 	// Answers of the Resend and Command requests that carried a request ID, so a request sent again gets the first answer instead of
 	// acting twice
-	resent    server.Receipts[*botsv1.ResendResponse]
-	commanded server.Receipts[*botsv1.CommandResponse]
+	resent server.Receipts[*botsv1.ResendResponse]
 	// Answers of the Remove and Stop requests that carried a request ID, so a request sent again gets the first answer instead of
 	// finding the bot gone or the message ended
 	removed server.Receipts[*botsv1.RemoveResponse]
@@ -280,24 +279,6 @@ func (s *service) Unpause(ctx context.Context, request *botsv1.UnpauseRequest) (
 		return nil, failure(err)
 	}
 	return &botsv1.UnpauseResponse{Paused: paused}, nil
-}
-
-// Command executes a /bots command string and returns its formatted output without failing the RPC on command errors. A command runs
-// once per request ID and to its end even when the caller stops waiting, so a request sent again gets the first output.
-func (s *service) Command(ctx context.Context, request *botsv1.CommandRequest) (*botsv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	asked := cfg.Profile() + "\x00" + strings.TrimSpace(request.GetSession())
-	return s.commanded.Once(ctx, asked, request.GetRequestId(), func() (*botsv1.CommandResponse, error) {
-		said, ok, err := s.verbs.Run(context.WithoutCancel(ctx), From{Profile: cfg.Profile(), Session: request.GetSession(),
-			Scoped: confined(ctx)}, request.GetWords())
-		if err != nil {
-			return &botsv1.CommandResponse{Output: err.Error()}, nil
-		}
-		return &botsv1.CommandResponse{Ok: ok, Output: said}, nil
-	})
 }
 
 func (s *service) Deliveries(ctx context.Context, request *botsv1.DeliveriesRequest) (*botsv1.DeliveriesResponse, error) {

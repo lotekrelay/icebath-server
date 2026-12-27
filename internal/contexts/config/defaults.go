@@ -88,10 +88,6 @@ func Register(cfg *config.Config, engines func(values *config.Config) []config.O
 				Counts: "replies", Least: config.Num(1), Advanced: true},
 			{Key: MicroDefragTokens, Title: "Running summary repack", About: "Running summary size that triggers recompression.",
 				Default: 2000, Counts: "tokens", Least: config.Num(1), Clamp: true, Advanced: true},
-			{Key: CodexNative, Title: "Codex compaction", About: "Use Codex compaction through the Responses API.", Default: false,
-				Advanced: true},
-			{Key: CodexCompactThreshold, Title: "Compaction threshold", About: "Context size that triggers Codex compaction.", Default: 0,
-				Empty: true, Counts: "tokens", Least: config.Num(1), Advanced: true},
 		},
 	}})
 	cfg.Register(config.Sections{{

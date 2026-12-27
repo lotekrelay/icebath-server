@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/spf13/cast"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
@@ -20,7 +21,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// Verbs runs the sign-in proxy actions, for SignInProxyService and for /signin-proxy.
+// Verbs runs the sign-in proxy actions for writes to the proxy's settings, for SignInProxyService and for /signin-proxy.
 type Verbs struct {
 	proxy  *proxy.Proxy
 	runner *runner.Runner
@@ -30,7 +31,7 @@ type Verbs struct {
 type Voice int
 
 const (
-	// Plain says it in words that hold in any client, for SignInProxyService.
+	// Plain says it in words that hold in any client, for SignInProxyService and the notes on a settings write.
 	Plain Voice = iota
 	// Slashed gives the slash commands that do it, for /signin-proxy.
 	Slashed
@@ -65,10 +66,13 @@ type service struct {
 	verbs  *Verbs
 }
 
-// Register adds SignInProxyService to srv and returns its verbs, which /signin-proxy runs too.
+// Register adds SignInProxyService to srv and returns the verbs, which /signin-proxy runs too. A write to the proxy's switch or upstream
+// setting then acts and answers the same way /signin-proxy does.
 func Register(srv *server.Server, cfg *config.Config, px *proxy.Proxy, rn *runner.Runner) *Verbs {
 	verbs := &Verbs{proxy: px, runner: rn}
 	srv.Register(&service{config: cfg, verbs: verbs})
+	cfg.Guard(proxyconfig.Enabled, config.Guard{Noted: verbs.switched})
+	cfg.Guard(proxyconfig.Upstream, config.Guard{Noted: verbs.retargeted})
 	return verbs
 }
 
@@ -76,29 +80,11 @@ func (s *service) Mount(services *connect.Server) {
 	proxyv1connect.RegisterSignInProxyServiceHandler(services, s)
 }
 
-// Guards keeps to the user turning the proxy on and choosing its upstream, which let apps use the profile's provider sign-in through
-// it. ConfigService writes to its settings are kept to the user the same way. Turning it off only takes that away.
-func (s *service) Guards() map[string]string {
+// Demands lists Status, whose handler holds revealing the proxy access key to CanLower.
+func (s *service) Demands() map[string]string {
 	return map[string]string{
-		proxyv1connect.SignInProxyServiceStartProcedure:  server.CanLower,
-		proxyv1connect.SignInProxyServiceChooseProcedure: server.CanLower,
+		proxyv1connect.SignInProxyServiceStatusProcedure: server.CanLower,
 	}
-}
-
-// Wide refuses a connection with a ticket that reaches one profile alone, because the proxy is a service for the whole server.
-func Wide(ctx context.Context) error {
-	if _, scoped := server.Scoped(ctx); scoped {
-		return connect.NewError(connect.CodePermissionDenied, "The sign-in proxy is server-wide, but this connection's ticket is "+
-			"scoped to a single profile. Change it from a client on this computer.")
-	}
-	return nil
-}
-
-func refuse(err error) error {
-	if _, ok := err.(*connect.Error); ok {
-		return err
-	}
-	return connect.NewError(connect.CodeFailedPrecondition, err.Error())
 }
 
 func (s *service) Status(ctx context.Context, request *proxyv1.StatusRequest) (*proxyv1.StatusResponse, error) {
@@ -112,54 +98,6 @@ func (s *service) Status(ctx context.Context, request *proxyv1.StatusRequest) (*
 		}
 	}
 	return s.verbs.Status(cfg, request.GetReveal()), nil
-}
-
-func (s *service) Start(ctx context.Context, request *proxyv1.StartRequest) (*proxyv1.ChangeResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	if !request.GetConsented() && !cfg.GetBool(proxyconfig.Enabled) {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "Turning the sign-in proxy on needs the user to confirm "+
-			"this first: "+proxyconfig.Notice)
-	}
-	lines, err := s.verbs.Start(cfg, request.GetUpstream(), Plain)
-	if err != nil {
-		return nil, refuse(err)
-	}
-	return &proxyv1.ChangeResponse{Lines: lines, Status: s.verbs.Status(cfg, false)}, nil
-}
-
-func (s *service) Stop(ctx context.Context, request *proxyv1.StopRequest) (*proxyv1.ChangeResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	lines, err := s.verbs.Stop(cfg)
-	if err != nil {
-		return nil, refuse(err)
-	}
-	return &proxyv1.ChangeResponse{Lines: lines, Status: s.verbs.Status(cfg, false)}, nil
-}
-
-func (s *service) Choose(ctx context.Context, request *proxyv1.ChooseRequest) (*proxyv1.ChangeResponse, error) {
-	cfg, err := s.profile(ctx, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	lines, err := s.verbs.Choose(cfg, request.GetUpstream(), Plain)
-	if err != nil {
-		return nil, refuse(err)
-	}
-	return &proxyv1.ChangeResponse{Lines: lines, Status: s.verbs.Status(cfg, false)}, nil
-}
-
-// profile resolves the profile a change applies to, refusing a ticket scoped to one profile.
-func (s *service) profile(ctx context.Context, name string) (*config.Config, error) {
-	if err := Wide(ctx); err != nil {
-		return nil, err
-	}
-	return server.Profile(ctx, s.config, name)
 }
 
 // Check returns the upstream name to save for name: "auto" or a registered upstream.
@@ -181,6 +119,14 @@ func (v *Verbs) Check(name string) (string, error) {
 	return "", fmt.Errorf("No upstream is called %q. Choose %s.", name, strs.Or(append([]string{proxyconfig.Automatic}, names...)))
 }
 
+// retargeted saves the upstream a settings write chooses and says what it chose (config.Guard.Noted).
+func (v *Verbs) retargeted(cfg *config.Config, key string, value any) (string, bool, error) {
+	if err := cfg.Set(key, value); err != nil {
+		return "", true, err
+	}
+	return v.chose(cfg, Plain), true, nil
+}
+
 // Choose saves the upstream forwarded requests carry and says what it chose, telling what to do next in voice w.
 func (v *Verbs) Choose(cfg *config.Config, name string, w Voice) ([]string, error) {
 	name, err := v.Check(name)
@@ -190,12 +136,37 @@ func (v *Verbs) Choose(cfg *config.Config, name string, w Voice) ([]string, erro
 	if err := cfg.Set(proxyconfig.Upstream, name); err != nil {
 		return nil, err
 	}
+	return []string{v.chose(cfg, w)}, nil
+}
+
+// chose says which upstream the profile's proxy forwards with, and what it still needs, in voice w.
+func (v *Verbs) chose(cfg *config.Config, w Voice) string {
 	standing := v.proxy.Standing(cfg)
+	if standing.Upstream.Name == "" {
+		return strs.Full(standing.Problem)
+	}
 	said := "The sign-in proxy forwards with " + standing.Upstream.Title + "."
 	if !standing.On {
 		said += " The proxy is off. " + w.start()
 	}
-	return []string{said + v.unready(cfg, standing.Upstream, w)}, nil
+	return said + v.unready(cfg, standing.Upstream, w)
+}
+
+// switched turns the proxy on or off for a settings write and says what that does (config.Guard.Noted).
+func (v *Verbs) switched(cfg *config.Config, key string, value any) (string, bool, error) {
+	on := cast.ToBool(cfg.Expanded(value))
+	if on {
+		if err := v.raise(); err != nil {
+			return "", true, err
+		}
+	}
+	if err := cfg.Set(key, value); err != nil {
+		return "", true, err
+	}
+	if !on {
+		return stopped, true, nil
+	}
+	return strings.Join(v.started(cfg, Plain), " "), true, nil
 }
 
 // Start turns the proxy on, choosing the upstream called name first when name is not empty, brings its service back when it was stopped,
@@ -210,51 +181,57 @@ func (v *Verbs) Start(cfg *config.Config, name string, w Voice) ([]string, error
 			return nil, err
 		}
 	}
+	if err := v.raise(); err != nil {
+		return nil, err
+	}
 	if err := cfg.Set(proxyconfig.Enabled, true); err != nil {
 		return nil, err
 	}
-	if v.runner != nil {
-		for _, standing := range v.runner.Services() {
-			if standing.Name == proxyconfig.Name && (standing.Held || standing.Gone != "") {
-				if _, err := v.runner.Control(proxyconfig.Name, runner.VerbUp, 0); err != nil {
-					return nil, err
-				}
-				break
-			}
+	return v.started(cfg, w), nil
+}
+
+// raise brings the proxy's service back when it was stopped, so a proxy that turns on opens.
+func (v *Verbs) raise() error {
+	if v.runner == nil {
+		return nil
+	}
+	for _, standing := range v.runner.Services() {
+		if standing.Name == proxyconfig.Name && (standing.Held || standing.Gone != "") {
+			_, err := v.runner.Control(proxyconfig.Name, runner.VerbUp, 0)
+			return err
 		}
 	}
+	return nil
+}
+
+// started says where apps reach the proxy that just turned on, with the access key a non-loopback address requires, or why it cannot
+// forward yet, telling what to do next in voice w.
+func (v *Verbs) started(cfg *config.Config, w Voice) []string {
 	standing := v.proxy.Standing(cfg)
 	if standing.Upstream.Name == "" {
-		return nil, errors.New(strs.Full(standing.Problem))
+		return []string{"The sign-in proxy is on, but it cannot forward requests yet. " + strs.Full(standing.Problem), proxyconfig.Notice}
 	}
 	authHint := "Point apps there with any key."
 	if !standing.Local {
 		if standing.Key != "" {
 			authHint = "Send access key " + standing.Key + " as Authorization: Bearer <key> or X-Api-Key: <key>."
 		} else {
-			authHint = "An access key is generated in " + proxyconfig.KeyVariable + " when the proxy opens."
-			if key := w.key(); key != "" {
-				authHint += " " + key
-			}
+			authHint = "An access key is generated in " + proxyconfig.KeyVariable + " when the proxy opens. " + w.key()
 		}
 	}
-	parts := []string{"The sign-in proxy will listen at " + BaseURL(standing.Address) + " within a few seconds and forward with " +
-		standing.Upstream.Title + "."}
-	if authHint != "" {
-		parts = append(parts, authHint)
-	}
-	if need := strings.TrimSpace(v.unready(cfg, standing.Upstream, w)); need != "" {
-		parts = append(parts, need)
-	}
-	return []string{strings.Join(parts, " "), proxyconfig.Notice}, nil
+	return []string{"The sign-in proxy will listen at " + BaseURL(standing.Address) + " within a few seconds and forward with " +
+		standing.Upstream.Title + ". " + authHint + v.unready(cfg, standing.Upstream, w), proxyconfig.Notice}
 }
+
+// stopped says that the proxy was turned off.
+const stopped = "The sign-in proxy will stop within a few seconds."
 
 // Stop turns the proxy off.
 func (v *Verbs) Stop(cfg *config.Config) ([]string, error) {
 	if err := cfg.Set(proxyconfig.Enabled, false); err != nil {
 		return nil, err
 	}
-	return []string{"The sign-in proxy will stop within a few seconds."}, nil
+	return []string{stopped}, nil
 }
 
 // BaseURL is the base URL an app is configured with for a proxy listening at address.

@@ -108,7 +108,7 @@ func (c *client) replayHeader(p *prepared, sent *provider.Sent, cfg *config.Conf
 	for name, value := range c.route.Headers {
 		given.Set(name, value)
 	}
-	if err := transport.Extra(given, cfg, p.spec, c.route, p.settings, "", false); err != nil {
+	if err := transport.Extra(given, cfg, p.spec, c.route, p.settings, ""); err != nil {
 		return nil, err
 	}
 	form := c.route.KeyForm()

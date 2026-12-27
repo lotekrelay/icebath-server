@@ -15,11 +15,11 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 )
 
-// Dependency describes an installed package tracked by OSV across the store, Python sets, side environments, and Node trees.
+// Dependency describes an installed package tracked by OSV across the store, Python sets, and side environments.
 type Dependency struct {
 	// Ecosystem (PyPI, npm, crates.io, Go) and ecosystem-specific name and version.
 	Ecosystem, Name, Version string
-	// Human-readable owner label (program, Python set, environment, or Node directory).
+	// Human-readable owner label (program, Python set, or environment).
 	Of string
 	// Package or extra name used to update this dependency, empty if updated only globally.
 	Update string
@@ -27,18 +27,26 @@ type Dependency struct {
 	Shared bool
 }
 
-// Dependencies inspects installed store packages, Python extras, side environments, and Node trees for the active profile without running subprocesses.
+// Dependencies inspects installed store packages, the packages that a package manager installed beside them, Python extras, and side
+// environments for the active profile. It does not run subprocesses.
 func (h *Packages) Dependencies(cfg *config.Config) ([]Dependency, error) {
 	var out []Dependency
 	var errs []error
 	byName, extras := h.index()
-	f, err := readFacts(h.store().root, false)
+	s := h.store()
+	f, err := readFacts(s.root, false)
 	if err != nil {
 		errs = append(errs, err)
 	} else {
 		for _, name := range slices.Sorted(maps.Keys(byName)) {
 			p := byName[name]
 			got, ok := f.get(name)
+			if ok && p.Via != nil {
+				for _, d := range p.Via.brought(s.entry(got.Entry), got.Version) {
+					d.Of, d.Update, d.Shared = "program "+p.Name, p.Name, true
+					out = append(out, d)
+				}
+			}
 			if p.Ecosystem == "" || !ok || got.Version == "" {
 				continue
 			}
@@ -72,12 +80,27 @@ func (h *Packages) Dependencies(cfg *config.Config) ([]Dependency, error) {
 			}
 		}
 	}
-	for _, tree := range h.trees(cfg) {
-		for _, d := range NodeModules(tree) {
-			out = append(out, Dependency{Ecosystem: "npm", Name: d[0], Version: d[1], Of: "Node packages in " + tree})
+	return out, errors.Join(errs...)
+}
+
+// brought returns the packages that a package manager installed into entry, with their ecosystem. They include the package itself at
+// version. pnpm and yarn do not leave a list that icebath reads, so for them brought knows only the package itself.
+func (v *Via) brought(entry, version string) []Dependency {
+	var out []Dependency
+	switch v.With {
+	case ViaNode:
+		for _, d := range NodeModules(entry) {
+			out = append(out, Dependency{Ecosystem: "npm", Name: d[0], Version: d[1]})
+		}
+		if len(out) == 0 && v.Module != "" {
+			out = append(out, Dependency{Ecosystem: "npm", Name: v.Module, Version: version})
+		}
+	case ViaPython:
+		for _, d := range distributionsIn(filepath.Join(entry, "venv")) {
+			out = append(out, Dependency{Ecosystem: "PyPI", Name: d[0], Version: d[1]})
 		}
 	}
-	return out, errors.Join(errs...)
+	return out
 }
 
 // distributions reads installed package names and versions from dist-info METADATA in the active venv under root.
@@ -87,7 +110,11 @@ func distributions(root string) ([][2]string, error) {
 		return nil, err
 	}
 	generation, _ := record["generation"].(string)
-	venv := filepath.Join(root, generation, "venv")
+	return distributionsIn(filepath.Join(root, generation, "venv")), nil
+}
+
+// distributionsIn reads installed package names and versions from dist-info METADATA in venv.
+func distributionsIn(venv string) [][2]string {
 	var infos []string
 	for _, pattern := range []string{filepath.Join(venv, "lib", "python*", "site-packages", "*.dist-info"),
 		filepath.Join(venv, "Lib", "site-packages", "*.dist-info")} {
@@ -100,7 +127,7 @@ func distributions(root string) ([][2]string, error) {
 			out = append(out, [2]string{name, version})
 		}
 	}
-	return out, nil
+	return out
 }
 
 // described extracts Name and Version headers from a dist-info METADATA file.

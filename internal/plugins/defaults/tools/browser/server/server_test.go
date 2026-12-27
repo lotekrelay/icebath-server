@@ -463,3 +463,35 @@ func TestADowngradedWindowHandsItsShownCodeRequestOn(t *testing.T) {
 		t.Fatalf("Ask() = %q, want 445566", got)
 	}
 }
+
+// TestServicesTellWhereAPlaceRunsAndWhoItBrowsesAs verifies that Services returns a place's server address with the password in it masked,
+// and says which browser user the sessions browse as. It returns both while the place does not answer too. For a place that declares
+// neither, both are blank.
+func TestServicesTellWhereAPlaceRunsAndWhoItBrowsesAs(t *testing.T) {
+	client, _, _, host := servedWithHost(t)
+	host.Register(browser.Declared{Holders: []browser.Page{{Name: "page-a", Title: "Page A",
+		State: func(context.Context, *config.Config) (string, string, bool) { return browser.Silent, "", false },
+		Where: func(*config.Config) (string, string) {
+			return "http://user-a:pass-secret-a@pages.test:9377", "One user per session"
+		},
+	}, {Name: "page-b", Title: "Page B"}}})
+	listed, err := client.Services(t.Context(), &browserv1.ServicesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]*browserv1.Service{}
+	for _, service := range listed.GetServices() {
+		found[service.GetName()] = service
+	}
+	first, second := found["page-a"], found["page-b"]
+	if first == nil || second == nil {
+		t.Fatalf("Services() = %v, want both places listed", listed)
+	}
+	showsNoKey(t, "place address", first.GetAddress(), "pages.test:9377")
+	if first.GetIdentity() != "One user per session" || first.GetReady() || first.GetState() != browser.Silent {
+		t.Errorf("page-a = %v, want its browser user while it does not answer", first)
+	}
+	if second.GetAddress() != "" || second.GetIdentity() != "" || !second.GetReady() {
+		t.Errorf("page-b = %v, want a ready place with no address and no browser user", second)
+	}
+}

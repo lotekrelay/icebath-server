@@ -19,6 +19,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	lspconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/config"
+	lsppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/packages"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 )
 
@@ -95,7 +96,9 @@ type server struct {
 	// Candidate binary names on PATH and the unexpanded program name for custom servers.
 	names   []string
 	program string
-	// Manual installation instructions when auto-install is unavailable.
+	// Name of the program that provides this server in the packages host, empty when icebath does not install it.
+	managed string
+	// Manual installation instructions when icebath does not install the server.
 	install string
 	// Unexpanded display values from custom server settings.
 	shown shown
@@ -215,17 +218,17 @@ func (m *Servers) which(cfg *config.Config, names ...string) string {
 	return m.fresh(cfg).which(names...)
 }
 
-// binary resolves a server executable from settings, PATH, or automatic installation.
-func (b *build) binary(id string, names []string, recipe string) (string, error) {
+// binary resolves a server executable from settings, PATH, or the managed program, which it installs when the profile allows that.
+func (b *build) binary(id string, names []string, managed string) string {
 	if command := b.s.settings.commands[id]; len(command) > 0 && command[0] != "" {
 		if fsx.Exists(command[0]) {
-			return command[0], nil
+			return command[0]
 		}
 	}
-	if found := b.s.m.which(b.s.cfg, names...); found != "" || recipe == "" {
-		return found, nil
+	if found := b.s.m.which(b.s.cfg, names...); found != "" || managed == "" {
+		return found
 	}
-	return b.s.m.install(b.s.m.ctx, b.s.cfg, recipe, b.s.installs(), false)
+	return b.s.m.install(b.s.m.ctx, b.s.cfg, managed, b.s.installs())
 }
 
 // spec constructs a spawn spec merging configured options and environment variables.
@@ -239,11 +242,11 @@ func (b *build) spec(id string, command []string, base map[string]any, seeds boo
 }
 
 // simple builds a standard spawn function for a single binary with fixed flags.
-func simple(id string, names, args []string, recipe string, base map[string]any, seeds bool, untrusted map[string]any) func(b *build) (*spec, error) {
+func simple(id string, names, args []string, managed string, base map[string]any, seeds bool, untrusted map[string]any) func(b *build) (*spec, error) {
 	return func(b *build) (*spec, error) {
-		bin, err := b.binary(id, names, recipe)
-		if err != nil || bin == "" {
-			return nil, err
+		bin := b.binary(id, names, managed)
+		if bin == "" {
+			return nil, nil
 		}
 		init := base
 		if !b.trusted && untrusted != nil {
@@ -255,9 +258,9 @@ func simple(id string, names, args []string, recipe string, base map[string]any,
 
 // spawnPyright configures pyright using the project virtualenv when trusted.
 func spawnPyright(b *build) (*spec, error) {
-	bin, err := b.binary("pyright", []string{"pyright-langserver", "pyright"}, "pyright")
-	if err != nil || bin == "" {
-		return nil, err
+	bin := b.binary("pyright", []string{"pyright-langserver", "pyright"}, lsppackages.Pyright)
+	if bin == "" {
+		return nil, nil
 	}
 	name := filepath.Base(bin)
 	if ext := filepath.Ext(name); strings.TrimSuffix(name, ext) == "pyright" {
@@ -351,9 +354,9 @@ func spawnBash(b *build) (*spec, error) {
 	if shellcheck == "" {
 		return nil, nil
 	}
-	bin, err := b.binary("bash-language-server", []string{"bash-language-server"}, "bash-language-server")
-	if err != nil || bin == "" {
-		return nil, err
+	bin := b.binary("bash-language-server", []string{"bash-language-server"}, lsppackages.Bash)
+	if bin == "" {
+		return nil, nil
 	}
 	sp := b.spec("bash-language-server", []string{bin, "start"}, nil, false)
 	if value, nested := shellcheckOption(sp.init); value != nil {
@@ -368,15 +371,10 @@ func spawnBash(b *build) (*spec, error) {
 	return sp, nil
 }
 
-// vueReinstall returns instructions to reinstall @vue/language-server.
-func vueReinstall(dir string) string {
-	return "delete " + filepath.Join(dir, "node_modules", "@vue") + " and " + filepath.Join(dir, "bin", "vue-language-server") +
-		"*, then run /lsp install vue-language-server"
-}
-
-// nodeTrees returns candidate node_modules directories ordered by priority.
-func (s *service) nodeTrees(bin, root string) []string {
-	trees := []string{filepath.Join(s.m.dir(s.cfg), "node_modules")}
+// nodeTrees returns candidate node_modules directories in priority order: the directory that contains the server bin, then the project's
+// own directory.
+func nodeTrees(bin, root string) []string {
+	var trees []string
 	if root != "" {
 		trees = append(trees, filepath.Join(root, "node_modules"))
 	}
@@ -432,21 +430,20 @@ func typescriptSDK(trees []string) string {
 
 // spawnVue configures @vue/language-server 2.x with hybrid mode disabled and an explicit TypeScript SDK.
 func spawnVue(b *build) (*spec, error) {
-	bin, err := b.binary("vue-language-server", []string{"vue-language-server"}, "@vue/language-server")
-	if err != nil || bin == "" {
-		return nil, err
+	bin := b.binary("vue-language-server", []string{"vue-language-server"}, lsppackages.Vue)
+	if bin == "" {
+		return nil, nil
 	}
-	trees := b.s.nodeTrees(bin, b.root)
-	dir := b.s.m.dir(b.s.cfg)
+	trees := nodeTrees(bin, b.root)
 	if vueMajor(trees) >= 3 {
 		b.s.m.warnOnce("vue-tunnel", "Installed @vue/language-server is 3.x, which requires a client tsserver tunnel that icebath does not support. "+
-			"To use 2.x instead, "+vueReinstall(dir)+".")
+			"To use 2.x instead, take "+bin+" off your PATH, or run /programs reset "+lsppackages.Vue+" when icebath installed it.")
 		return nil, nil
 	}
 	sdk := typescriptSDK(trees)
 	if sdk == "" {
-		b.s.m.warnOnce("vue-tsdk", "vue-language-server could not find a TypeScript SDK (typescript/lib/typescript.js); Vue files will not be checked. "+
-			"Reinstall it to include one: "+vueReinstall(dir)+".")
+		b.s.m.warnOnce("vue-tsdk", "vue-language-server could not find a TypeScript SDK (typescript/lib/typescript.js), so Vue files are not checked. "+
+			"The copy icebath installs includes the SDK. Take "+bin+" off your PATH, then run /programs install "+lsppackages.Vue+" again.")
 		return nil, nil
 	}
 	return b.spec("vue-language-server", []string{bin, "--stdio"}, map[string]any{"typescript": map[string]any{"tsdk": sdk},
@@ -455,16 +452,17 @@ func spawnVue(b *build) (*spec, error) {
 
 // spawnTypescript configures typescript-language-server, pinning its bundled SDK in untrusted workspaces.
 func spawnTypescript(b *build) (*spec, error) {
-	bin, err := b.binary("typescript", []string{"typescript-language-server"}, "typescript-language-server")
-	if err != nil || bin == "" {
-		return nil, err
+	bin := b.binary("typescript", []string{"typescript-language-server"}, lsppackages.TypeScript)
+	if bin == "" {
+		return nil, nil
 	}
 	base := map[string]any{}
 	if !b.trusted {
-		sdk := typescriptSDK(b.s.nodeTrees(bin, ""))
+		sdk := typescriptSDK(nodeTrees(bin, ""))
 		if sdk == "" {
 			b.s.m.warnOnce("ts-untrusted", "typescript-language-server cannot check this untrusted workspace without a bundled TypeScript SDK. "+
-				"Reinstall it with /lsp install typescript, or trust this workspace with /lsp trust.")
+				"The copy icebath installs includes the SDK. Take "+bin+" off your PATH and run /programs install "+lsppackages.TypeScript+
+				" again, or trust this workspace with /lsp trust.")
 			return nil, nil
 		}
 		base = map[string]any{"tsserver": map[string]any{"path": sdk}}
@@ -528,9 +526,9 @@ func tsrsNative(launcher string) string {
 
 // spawnTsrs configures the Rust-based tsrs TypeScript 7 language server.
 func spawnTsrs(b *build) (*spec, error) {
-	bin, err := b.binary("tsrs", []string{"tsrs"}, "tsrs")
-	if err != nil || bin == "" {
-		return nil, err
+	bin := b.binary("tsrs", []string{"tsrs"}, lsppackages.Tsrs)
+	if bin == "" {
+		return nil, nil
 	}
 	if len(b.s.settings.commands["tsrs"]) == 0 {
 		bin = tsrsNative(bin)
@@ -602,7 +600,7 @@ type entryOptions struct {
 	spawn     func(b *build) (*spec, error)
 	names     []string
 	args      []string
-	recipe    string
+	managed   string
 	init      map[string]any
 	seeds     bool
 	untrusted map[string]any
@@ -624,10 +622,10 @@ func entry(id string, extensions []string, about string, o entryOptions) *server
 	}
 	spawn := o.spawn
 	if spawn == nil {
-		spawn = simple(id, names, o.args, o.recipe, o.init, o.seeds, o.untrusted)
+		spawn = simple(id, names, o.args, o.managed, o.init, o.seeds, o.untrusted)
 	}
 	return &server{id: id, extensions: extensions, root: root, spawn: spawn, seeds: o.seeds, about: about, multiRoot: o.multiRoot, names: names,
-		install: o.install, defersTo: o.defersTo, declines: o.declines}
+		managed: o.managed, install: o.install, defersTo: o.defersTo, declines: o.declines}
 }
 
 var (
@@ -641,43 +639,44 @@ var (
 var builtins = sync.OnceValue(func() []*server {
 	rootTypescript := markersRoot(jsMarkers, []string{"deno.json", "deno.jsonc"})
 	return []*server{
-		entry("ty", []string{".py", ".pyi"}, "Python: Astral ty", entryOptions{markers: pyMarkers, args: []string{"server"}, recipe: "ty",
+		entry("ty", []string{".py", ".pyi"}, "Python: Astral ty", entryOptions{markers: pyMarkers, args: []string{"server"}, managed: lsppackages.Ty,
 			untrusted: map[string]any{"untrustedWorkspace": true}, multiRoot: true, defersTo: "pyright", declines: configuresPyright}),
 		entry("pyright", []string{".py", ".pyi"}, "Python: Microsoft pyright", entryOptions{markers: pyMarkers, spawn: spawnPyright, multiRoot: true,
-			names: []string{"pyright-langserver", "pyright"}}),
+			names: []string{"pyright-langserver", "pyright"}, managed: lsppackages.Pyright}),
 		entry("tsrs", tsExts, "JavaScript/TypeScript: tsrs, TypeScript 7 in Rust", entryOptions{root: rootTypescript, spawn: spawnTsrs,
-			names: []string{"tsrs"}, defersTo: "typescript", declines: needsTypeScript6}),
+			names: []string{"tsrs"}, managed: lsppackages.Tsrs, defersTo: "typescript", declines: needsTypeScript6}),
 		entry("typescript", tsExts, "JavaScript/TypeScript: typescript-language-server", entryOptions{root: rootTypescript, spawn: spawnTypescript,
-			seeds: true, names: []string{"typescript-language-server"}}),
+			seeds: true, names: []string{"typescript-language-server"}, managed: lsppackages.TypeScript}),
 		entry("vue-language-server", []string{".vue"}, "Vue.js: @vue/language-server", entryOptions{root: rootTypescript, spawn: spawnVue,
-			names: []string{"vue-language-server"}}),
+			names: []string{"vue-language-server"}, managed: lsppackages.Vue}),
 		entry("svelte-language-server", []string{".svelte"}, "Svelte: svelte-language-server", entryOptions{root: rootTypescript,
-			names: []string{"svelteserver", "svelte-language-server"}, args: []string{"--stdio"}, recipe: "svelte-language-server",
+			names: []string{"svelteserver", "svelte-language-server"}, args: []string{"--stdio"}, managed: lsppackages.Svelte,
 			untrusted: map[string]any{"isTrusted": false}}),
 		entry("astro-language-server", []string{".astro"}, "Astro: @astrojs/language-server", entryOptions{root: rootTypescript,
-			names: []string{"astro-ls", "astro-language-server"}, args: []string{"--stdio"}, recipe: "@astrojs/language-server"}),
-		entry("gopls", []string{".go"}, "Go: gopls", entryOptions{markers: []string{"go.work", "go.mod", "go.sum"}, recipe: "gopls"}),
-		entry("rust-analyzer", []string{".rs"}, "Rust: rust-analyzer", entryOptions{markers: []string{"Cargo.toml", "Cargo.lock"}, recipe: "rust-analyzer",
+			names: []string{"astro-ls", "astro-language-server"}, args: []string{"--stdio"}, managed: lsppackages.Astro}),
+		entry("gopls", []string{".go"}, "Go: gopls", entryOptions{markers: []string{"go.work", "go.mod", "go.sum"}, managed: lsppackages.Gopls}),
+		entry("rust-analyzer", []string{".rs"}, "Rust: rust-analyzer", entryOptions{markers: []string{"Cargo.toml", "Cargo.lock"},
 			install: "Install rust-analyzer with rustup component add rust-analyzer."}),
 		entry("clangd", []string{".c", ".cpp", ".cc", ".cxx", ".h", ".hh", ".hpp", ".hxx"}, "C/C++: clangd", entryOptions{
-			markers: []string{"compile_commands.json", "compile_flags.txt", ".clangd"}, args: []string{"--background-index", "--clang-tidy"}, recipe: "clangd",
+			markers: []string{"compile_commands.json", "compile_flags.txt", ".clangd"}, args: []string{"--background-index", "--clang-tidy"},
 			install: "Install clangd with your system's package manager, such as apt install clangd or brew install llvm."}),
-		entry("bash-language-server", []string{".sh", ".bash", ".zsh", ".ksh"}, "Bash: bash-language-server", entryOptions{spawn: spawnBash, names: []string{"bash-language-server"}}),
+		entry("bash-language-server", []string{".sh", ".bash", ".zsh", ".ksh"}, "Bash: bash-language-server", entryOptions{spawn: spawnBash, names: []string{"bash-language-server"},
+			managed: lsppackages.Bash}),
 		entry("yaml-language-server", []string{".yaml", ".yml"}, "YAML: yaml-language-server", entryOptions{args: []string{"--stdio"},
-			recipe: "yaml-language-server"}),
+			managed: lsppackages.YAML}),
 		entry("lua-language-server", []string{".lua"}, "Lua: emmylua_ls or lua-language-server", entryOptions{
 			markers: []string{".emmyrc.json", ".luarc.json", ".luarc.jsonc", ".luacheckrc", ".stylua.toml", "stylua.toml", "selene.toml", "selene.yml"},
-			names:   []string{"emmylua_ls", "lua-language-server"}, recipe: "lua-language-server",
+			names:   []string{"emmylua_ls", "lua-language-server"},
 			install: "Install emmylua_ls with cargo install emmylua_ls, or lua-language-server with your system's package manager, such as brew " +
 				"install lua-language-server."}),
 		entry("laravel-lsp", []string{".blade.php"}, "Laravel Blade: laravel-lsp, installed with composer global require laravel/lsp", entryOptions{
 			markers: []string{"artisan", "composer.json", "composer.lock"}, args: []string{"lsp"}, install: "Install laravel-lsp with composer global require laravel/lsp."}),
 		entry("intelephense", []string{".php"}, "PHP: intelephense", entryOptions{markers: []string{"composer.json", "composer.lock", ".php-version"},
-			args: []string{"--stdio"}, recipe: "intelephense", init: map[string]any{"telemetry": map[string]any{"enabled": false}}}),
+			args: []string{"--stdio"}, managed: lsppackages.Intelephense, init: map[string]any{"telemetry": map[string]any{"enabled": false}}}),
 		entry("ocaml-lsp", []string{".ml", ".mli"}, "OCaml: ocaml-lsp", entryOptions{markers: []string{"dune-project", "dune-workspace", ".merlin", "opam"},
 			names: []string{"ocamllsp"}, install: "Install ocaml-lsp with opam install ocaml-lsp-server."}),
 		entry("dockerfile-ls", []string{".dockerfile", "Dockerfile"}, "Dockerfile: dockerfile-language-server-nodejs", entryOptions{
-			names: []string{"docker-langserver"}, args: []string{"--stdio"}, recipe: "dockerfile-language-server-nodejs"}),
+			names: []string{"docker-langserver"}, args: []string{"--stdio"}, managed: lsppackages.Dockerfile}),
 		entry("terraform-ls", []string{".tf", ".tfvars"}, "Terraform: terraform-ls", entryOptions{markers: []string{".terraform.lock.hcl", "terraform.tfstate"},
 			args: []string{"serve"}, init: map[string]any{"experimentalFeatures": map[string]any{"prefillRequiredFields": true, "validateOnSave": true}},
 			install: "Install terraform-ls from HashiCorp, such as brew install hashicorp/tap/terraform-ls."}),

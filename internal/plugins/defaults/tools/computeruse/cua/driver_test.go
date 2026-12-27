@@ -374,26 +374,56 @@ func TestDoctorReportIsTyped(t *testing.T) {
 	}
 }
 
-// TestPermissionsAreReadFromTheDriver verifies that the driver's permission status becomes typed states, a missing value staying unknown
-// and its source kept as text, and that a missing permission gets /computer grant and the tccutil reset steps as its fixes.
+// TestPermissionsAreReadFromTheDriver verifies that the driver's permission status becomes typed states, with a missing value left unknown
+// and its source kept as text. It verifies that a missing permission says how to get it with /computer grant and the tccutil reset steps.
+// It also verifies that a refused window capture is reported with its fix only once Screen Recording is granted.
 func TestPermissionsAreReadFromTheDriver(t *testing.T) {
 	p := &computerusev1.DriverPermissions{}
-	readGrants(p, map[string]any{"accessibility": true, "screen_recording": false,
+	fact := func(name string) *computerusev1.Fact {
+		if at := slices.IndexFunc(p.GetFacts(), func(one *computerusev1.Fact) bool { return one.GetName() == name }); at >= 0 {
+			return p.GetFacts()[at]
+		}
+		return nil
+	}
+	readGrants(p, map[string]any{"accessibility": true, "screen_recording": false, "screen_recording_capturable": false,
 		"source": map[string]any{"bundle_id": "com.trycua.driver", "trusted": true}})
-	if p.GetAccessibility() != stateGranted || p.GetScreenRecording() != stateDenied || p.GetCapture() != stateUnknown {
-		t.Errorf("states = %v, %v, %v, want granted, denied, unknown", p.GetAccessibility(), p.GetScreenRecording(), p.GetCapture())
+	if len(p.GetPermissions()) != 2 {
+		t.Fatalf("permissions = %v, want Accessibility and Screen Recording", p.GetPermissions())
 	}
-	if source := p.GetSource(); source["bundle_id"] != "com.trycua.driver" || source["trusted"] != "true" {
-		t.Errorf("source = %v, want the bundle ID and trusted as text", source)
+	control, screen := p.GetPermissions()[0], p.GetPermissions()[1]
+	if control.GetName() != "accessibility" || control.GetState() != stateGranted || control.GetHow() != "" ||
+		screen.GetName() != "screen_recording" || screen.GetState() != stateDenied {
+		t.Errorf("permissions = %v, want Accessibility granted and Screen Recording denied", p.GetPermissions())
 	}
-	fixes := []string{"Ask macOS for the missing permissions with /computer grant.", staleGrantHint("screen_recording")}
-	if !slices.Equal(p.GetFixes(), fixes) {
-		t.Errorf("fixes = %q, want %q", p.GetFixes(), fixes)
+	if want := "Ask macOS for it with /computer grant screen_recording. " + staleGrantHint("screen_recording"); screen.GetHow() != want {
+		t.Errorf("how to get Screen Recording = %q, want %q", screen.GetHow(), want)
 	}
-	readGrants(p, map[string]any{"accessibility": true, "screen_recording": true, "screen_recording_capturable": false})
-	fixes = []string{"Restart CuaDriver, or grant Screen Recording again in System Settings."}
-	if !slices.Equal(p.GetFixes(), fixes) || len(p.GetSource()) != 0 {
-		t.Errorf("fixes = %q and source = %v, want the restart step and no source", p.GetFixes(), p.GetSource())
+	if fact("source bundle_id").GetValue() != "com.trycua.driver" || fact("source trusted").GetValue() != "true" || fact("capture") != nil {
+		t.Errorf("facts = %v, want the bundle ID and trusted as text, and no capture while Screen Recording is not granted", p.GetFacts())
+	}
+	readGrants(p, map[string]any{"screen_recording": true, "screen_recording_capturable": false})
+	if p.GetPermissions()[0].GetState() != stateUnknown || granted(p) {
+		t.Errorf("permissions = %v, want Accessibility unknown when the driver does not report it", p.GetPermissions())
+	}
+	if got := fact("capture"); got.GetState() != factBad || got.GetFix() != "Restart CuaDriver, or grant Screen Recording again in System Settings." {
+		t.Errorf("capture = %v, want it refused with the restart step", got)
+	}
+	if fact("source trusted") != nil {
+		t.Errorf("facts = %v, want the earlier status's source gone", p.GetFacts())
+	}
+}
+
+// TestServicesThatDoNotAnswerSayHowToCheckThem verifies that the fact for a background service that does not answer says how to check it,
+// based on the kind of file that starts the service.
+func TestServicesThatDoNotAnswerSayHowToCheckThem(t *testing.T) {
+	down := serviceFact(unit{unit: "cua-driver.service"}, computerusev1.Serving_SERVING_DOWN)
+	if down.GetState() != factBad || down.GetValue() != "Does not answer on the default socket" ||
+		!strings.Contains(down.GetFix(), "systemctl --user status cua-driver.service") {
+		t.Errorf("serviceFact for a systemd unit = %v, want it down with the systemctl step", down)
+	}
+	entry := serviceFact(unit{unit: "cua.desktop", path: "/home/ada/.config/autostart/cua.desktop"}, computerusev1.Serving_SERVING_DOWN)
+	if !strings.Contains(entry.GetFix(), entry.GetTitle()[len("Background service "):]) || strings.Contains(entry.GetFix(), "systemctl") {
+		t.Errorf("serviceFact for an autostart entry = %v, want its path as the fix", entry)
 	}
 }
 

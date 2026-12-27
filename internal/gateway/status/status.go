@@ -53,7 +53,7 @@ func (r report) Sections(ctx context.Context, ask status.Ask) []status.Section {
 	}
 	if len(rows) == 0 {
 		rows = append(rows, status.Row{Label: "Chat apps", Value: "None enabled", Mark: status.Off,
-			Notes: []string{"Configure a chat app in /chatapps (e.g., Telegram or Slack) to message the agent there."}})
+			Notes: []string{"Configure a chat app in /chatapps to message the agent there."}})
 	}
 	if chats, err := r.gateway.Untidied(ctx, cfg); err == nil && len(chats) > 0 {
 		rows = append(rows, untidied(chats))

@@ -36,8 +36,6 @@ const (
 	DiskCleanupServiceForgetProcedure = "/icebath.plugins.diskcleanup.v1.DiskCleanupService/Forget"
 	// DiskCleanupServiceDeleteProcedure is the procedure name of the DiskCleanupService's Delete RPC.
 	DiskCleanupServiceDeleteProcedure = "/icebath.plugins.diskcleanup.v1.DiskCleanupService/Delete"
-	// DiskCleanupServiceCommandProcedure is the procedure name of the DiskCleanupService's Command RPC.
-	DiskCleanupServiceCommandProcedure = "/icebath.plugins.diskcleanup.v1.DiskCleanupService/Command"
 )
 
 var (
@@ -89,14 +87,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	diskCleanupServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_diskcleanup_v1_diskcleanup_proto.Services().ByName("DiskCleanupService").Methods().ByName("Command"),
-			Procedure:        DiskCleanupServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // DiskCleanupServiceClient is a client for the icebath.plugins.diskcleanup.v1.DiskCleanupService
@@ -121,9 +111,6 @@ type DiskCleanupServiceClient interface {
 	// reason. Item.question is what to ask a person first. A request sent again with the same request_id gets the first answer and does
 	// nothing twice.
 	Delete(context.Context, *v1.DeleteRequest) (*v1.RunResponse, error)
-	// Executes the words that follow /disk-cleanup in a typed slash command, and returns the formatted answer. A request sent again with
-	// the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewDiskCleanupServiceClient constructs a client for the
@@ -175,9 +162,6 @@ type DiskCleanupServiceHandler interface {
 	// reason. Item.question is what to ask a person first. A request sent again with the same request_id gets the first answer and does
 	// nothing twice.
 	Delete(context.Context, *v1.DeleteRequest) (*v1.RunResponse, error)
-	// Executes the words that follow /disk-cleanup in a typed slash command, and returns the formatted answer. A request sent again with
-	// the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterDiskCleanupServiceHandler registers svc as the
@@ -191,7 +175,6 @@ func RegisterDiskCleanupServiceHandler(server *connect.Server, svc DiskCleanupSe
 		connect.Method{Spec: diskCleanupServiceTrackSpec(), Handler: adapter.track},
 		connect.Method{Spec: diskCleanupServiceForgetSpec(), Handler: adapter.forget},
 		connect.Method{Spec: diskCleanupServiceDeleteSpec(), Handler: adapter.delete},
-		connect.Method{Spec: diskCleanupServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -235,10 +218,6 @@ func (UnimplementedDiskCleanupServiceHandler) Forget(context.Context, *v1.Forget
 
 func (UnimplementedDiskCleanupServiceHandler) Delete(context.Context, *v1.DeleteRequest) (*v1.RunResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.diskcleanup.v1.DiskCleanupService.Delete is not implemented")
-}
-
-func (UnimplementedDiskCleanupServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.diskcleanup.v1.DiskCleanupService.Command is not implemented")
 }
 
 type diskCleanupServiceClient struct {
@@ -288,14 +267,6 @@ func (c *diskCleanupServiceClient) Forget(ctx context.Context, req *v1.ForgetReq
 func (c *diskCleanupServiceClient) Delete(ctx context.Context, req *v1.DeleteRequest) (*v1.RunResponse, error) {
 	var res v1.RunResponse
 	if err := c.client.CallUnary(ctx, diskCleanupServiceDeleteSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *diskCleanupServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, diskCleanupServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -365,18 +336,6 @@ func (h diskCleanupServiceHandler) delete(ctx context.Context, _ connect.Spec, s
 		return err
 	}
 	res, err := h.svc.Delete(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h diskCleanupServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

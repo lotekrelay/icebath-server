@@ -2,13 +2,10 @@ package server
 
 import (
 	"context"
-	"errors"
-	"strings"
 
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/extensions"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	extensionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/v1"
@@ -91,116 +88,6 @@ func (s *service) PauseIdleTask(ctx context.Context, request *extensionsv1.Pause
 		return nil, connect.NewError(connect.CodeNotFound, err.Error())
 	}
 	return idleState(state), nil
-}
-
-// signIn converts an extension sign-in state into its wire form.
-func signIn(state extensions.SignInState) *extensionsv1.ExtensionSignIn {
-	out := &extensionsv1.ExtensionSignIn{Extension: state.Extension, Id: state.ID, AuthorizeHost: state.AuthorizeHost, TokenHost: state.TokenHost,
-		Hosts: state.Hosts, Scopes: state.Scopes, State: state.State, Detail: state.Detail}
-	if !state.Expires.IsZero() {
-		out.Expires = timestamppb.New(state.Expires)
-	}
-	return out
-}
-
-func (s *service) SignIns(ctx context.Context, request *extensionsv1.SignInsRequest) (*extensionsv1.SignInsResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	states, err := s.host.SignIns(cfg, request.GetExtension())
-	if err != nil {
-		return nil, failed(err)
-	}
-	out := &extensionsv1.SignInsResponse{}
-	for _, state := range states {
-		out.SignIns = append(out.SignIns, signIn(state))
-	}
-	return out, nil
-}
-
-func (s *service) SignIn(ctx context.Context, request *extensionsv1.SignInRequest, out extensionsv1connect.ExtensionServiceSignInServerStream) error {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return err
-	}
-	state, err := s.host.SignIn(ctx, cfg, request.GetExtension(), request.GetId(), request.GetRemote(),
-		func(flowID, url, redirectURI, text string) error {
-			return out.Send(&extensionsv1.SignInStep{Step: &extensionsv1.SignInStep_Open{
-				Open: &extensionsv1.SignInOpen{Url: url, Text: text, FlowId: flowID, RedirectUri: redirectURI},
-			}})
-		},
-		func() error {
-			return out.Send(&extensionsv1.SignInStep{Step: &extensionsv1.SignInStep_Keepalive{Keepalive: true}})
-		})
-	if err != nil {
-		if errors.Is(err, credentials.ErrCancelled) {
-			return connect.NewError(connect.CodeCanceled, "Sign-in was canceled.")
-		}
-		return failed(err)
-	}
-	return out.Send(&extensionsv1.SignInStep{Step: &extensionsv1.SignInStep_Done{Done: signIn(state)}})
-}
-
-func (s *service) CompleteSignIn(ctx context.Context, request *extensionsv1.CompleteSignInRequest) (*extensionsv1.CompleteSignInResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	flowID := strings.TrimSpace(request.GetFlowId())
-	if flowID == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "Sign-in flow ID is required.")
-	}
-	pasted := strings.TrimSpace(request.GetPasted())
-	if pasted == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "Pasted callback URL is required.")
-	}
-	return s.completed.Once(ctx, whose(cfg, flowID), request.GetRequestId(), func() (*extensionsv1.CompleteSignInResponse, error) {
-		if err := s.host.CompleteSignIn(cfg.Profile(), flowID, pasted); err != nil {
-			if errors.Is(err, extensions.ErrSignInNotFound) {
-				return nil, connect.NewError(connect.CodeNotFound, err.Error())
-			}
-			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
-		}
-		return &extensionsv1.CompleteSignInResponse{}, nil
-	})
-}
-
-func (s *service) CancelSignIn(ctx context.Context, request *extensionsv1.CancelSignInRequest) (*extensionsv1.CancelSignInResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	flowID := strings.TrimSpace(request.GetFlowId())
-	if flowID == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "Sign-in flow ID is required.")
-	}
-	s.host.CancelSignIn(cfg.Profile(), flowID)
-	return &extensionsv1.CancelSignInResponse{}, nil
-}
-
-func (s *service) RefreshSignIn(ctx context.Context, request *extensionsv1.SignInGrantRequest) (*extensionsv1.ExtensionSignIn, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	state, err := s.host.RefreshSignIn(ctx, cfg, request.GetExtension(), request.GetId())
-	if err != nil {
-		return nil, failed(err)
-	}
-	return signIn(state), nil
-}
-
-func (s *service) SignOut(ctx context.Context, request *extensionsv1.SignInGrantRequest) (*extensionsv1.ExtensionSignIn, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	state, err := s.host.SignOut(ctx, cfg, request.GetExtension(), request.GetId())
-	if err != nil {
-		return nil, failed(err)
-	}
-	return signIn(state), nil
 }
 
 func (s *service) Events(ctx context.Context, request *extensionsv1.EventsRequest, out extensionsv1connect.ExtensionServiceEventsServerStream) error {

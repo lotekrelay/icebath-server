@@ -6,7 +6,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
 	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/bitwarden/v1/bitwardenv1connect"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1/secretsv1connect"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/vault/v1/vaultv1connect"
 )
@@ -32,8 +31,8 @@ func Register(cfg *config.Config) {
 				{Key: ProjectID, Title: "Project", About: "Bitwarden project ID to load secrets from.", Default: "", Custom: true,
 					Domain: &config.Domain{
 						Domain:   "secrets",
-						Service:  bitwardenv1connect.BitwardenServiceName,
-						RPCs:     []string{"State", "Projects", "Setup", "Validate"},
+						Service:  secretsv1connect.SecretServiceName,
+						RPCs:     []string{"Sources", "SetupForm", "Setup", "Check"},
 						Resource: Name,
 						Label:    "Secrets",
 					}},
@@ -43,8 +42,8 @@ func Register(cfg *config.Config) {
 				{Key: ServerURL, Title: "Server", About: "URL for another Bitwarden region or a self-hosted server.", Default: "", Empty: true,
 					Starts: []string{"https://", "http://"}, Custom: true, Domain: &config.Domain{
 						Domain:   "secrets",
-						Service:  bitwardenv1connect.BitwardenServiceName,
-						RPCs:     []string{"State", "Projects", "Setup"},
+						Service:  secretsv1connect.SecretServiceName,
+						RPCs:     []string{"Sources", "SetupForm", "Setup"},
 						Resource: Name,
 						Label:    "Secrets",
 					}},

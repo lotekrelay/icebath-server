@@ -70,62 +70,6 @@ func (x *ProfileRequest) GetProfile() string {
 	return ""
 }
 
-// Asks to restart a profile's NeMo Relay runtime.
-type RestartRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, defaults to the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RestartRequest) Reset() {
-	*x = RestartRequest{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RestartRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RestartRequest) ProtoMessage() {}
-
-func (x *RestartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RestartRequest.ProtoReflect.Descriptor instead.
-func (*RestartRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *RestartRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *RestartRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
 // NeMo Relay runtime and plugin state of a profile, with the words a client shows for it.
 type Standing struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -133,7 +77,8 @@ type Standing struct {
 	On bool `protobuf:"varint,1,opt,name=on,proto3" json:"on,omitempty"`
 	// Runtime phase: "stopped", "installing", "starting", "running", "waiting" or "broken".
 	Phase string `protobuf:"bytes,2,opt,name=phase,proto3" json:"phase,omitempty"`
-	// Why the runtime is in its phase, empty while it runs and when nothing explains the phase.
+	// Why the runtime is in its phase, empty while it runs and when nothing explains the phase. While turning NeMo Relay on installs the
+	// runtime, this is the latest installation step.
 	Why string `protobuf:"bytes,3,opt,name=why,proto3" json:"why,omitempty"`
 	// When the runtime entered its phase.
 	Since *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=since,proto3" json:"since,omitempty"`
@@ -172,13 +117,13 @@ type Standing struct {
 	NextStart *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=next_start,json=nextStart,proto3" json:"next_start,omitempty"`
 	// The plugins file or the plugins the profile keeps out changed since the runtime started, so a restart applies them.
 	RestartNeeded bool `protobuf:"varint,21,opt,name=restart_needed,json=restartNeeded,proto3" json:"restart_needed,omitempty"`
-	// Short state for a person: "Off", "On", "Running, but plugins are inactive", "Enabled, but the runtime cannot start", or "On, "
-	// followed by the phase.
+	// Short state for a person: "Off", "Installing", "On", "Running, but plugins are inactive", "Enabled, but the runtime cannot start", or
+	// "On, " followed by the phase.
 	Headline string `protobuf:"bytes,22,opt,name=headline,proto3" json:"headline,omitempty"`
 	// How the headline reads at a glance.
 	Mark v1.Mark `protobuf:"varint,23,opt,name=mark,proto3,enum=icebath.status.v1.Mark" json:"mark,omitempty"`
 	// Label of the runtime phase, such as "Starts with the next message" or "Waiting to restart". While on is false no runtime starts,
-	// and it reads "Off, starts when NeMo Relay is turned on".
+	// and it reads "Off", or "Installing" while turning NeMo Relay on installs the runtime.
 	PhaseSaid string `protobuf:"bytes,24,opt,name=phase_said,json=phaseSaid,proto3" json:"phase_said,omitempty"`
 	// Label of the Python environment state, such as "Installed at the pinned version".
 	InstalledSaid string `protobuf:"bytes,25,opt,name=installed_said,json=installedSaid,proto3" json:"installed_said,omitempty"`
@@ -186,18 +131,20 @@ type Standing struct {
 	Warning string `protobuf:"bytes,26,opt,name=warning,proto3" json:"warning,omitempty"`
 	// Sentence that tells a person to restart NeMo Relay to apply plugin changes, empty unless restart_needed is set.
 	RestartSaid string `protobuf:"bytes,27,opt,name=restart_said,json=restartSaid,proto3" json:"restart_said,omitempty"`
-	// Question a client asks before Switch moves the profile to the other state: turning NeMo Relay on while it is off, or off while it is
-	// on.
+	// The question for a client to ask before Switch, or a write to nemo_relay.enabled, moves the profile to the other state: turning NeMo
+	// Relay on while it is off, or off while it is on.
 	Confirm string `protobuf:"bytes,28,opt,name=confirm,proto3" json:"confirm,omitempty"`
 	// Status summary for a person, one sentence or fact per line, as /nemorelay status answers.
-	Said          string `protobuf:"bytes,29,opt,name=said,proto3" json:"said,omitempty"`
+	Said string `protobuf:"bytes,29,opt,name=said,proto3" json:"said,omitempty"`
+	// Name of the runtime's log, which LogsService.Files lists while NeMo Relay is on and LogsService.Read and Follow take as file.
+	Log           string `protobuf:"bytes,30,opt,name=log,proto3" json:"log,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Standing) Reset() {
 	*x = Standing{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[2]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -209,7 +156,7 @@ func (x *Standing) String() string {
 func (*Standing) ProtoMessage() {}
 
 func (x *Standing) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[2]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -222,7 +169,7 @@ func (x *Standing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Standing.ProtoReflect.Descriptor instead.
 func (*Standing) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{2}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Standing) GetOn() bool {
@@ -428,10 +375,17 @@ func (x *Standing) GetSaid() string {
 	return ""
 }
 
+func (x *Standing) GetLog() string {
+	if x != nil {
+		return x.Log
+	}
+	return ""
+}
+
 // One plugin the runtime resolved from the plugins file, or one the profile keeps out.
 type Plugin struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Name Keep takes and the nemo_relay.off setting lists: the component kind, or the dynamic plugin ID.
+	// Name to list in the nemo_relay.off setting to keep the plugin out: the component kind, or the dynamic plugin ID.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Kind the plugin implements, equal to name for a component.
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
@@ -449,14 +403,17 @@ type Plugin struct {
 	// Name to show: the name, followed by the kind in parentheses for a dynamic plugin.
 	Title string `protobuf:"bytes,8,opt,name=title,proto3" json:"title,omitempty"`
 	// Label of the effective state, ending with the failure for a failed plugin.
-	Said          string `protobuf:"bytes,9,opt,name=said,proto3" json:"said,omitempty"`
+	Said string `protobuf:"bytes,9,opt,name=said,proto3" json:"said,omitempty"`
+	// Items in the nemo_relay.off setting that keep the plugin out, by its name or by another name for the same plugin. Without them the
+	// plugin runs again. Empty for a plugin the profile does not keep out.
+	KeptBy        []string `protobuf:"bytes,10,rep,name=kept_by,json=keptBy,proto3" json:"kept_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Plugin) Reset() {
 	*x = Plugin{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[3]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -468,7 +425,7 @@ func (x *Plugin) String() string {
 func (*Plugin) ProtoMessage() {}
 
 func (x *Plugin) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[3]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -481,7 +438,7 @@ func (x *Plugin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Plugin.ProtoReflect.Descriptor instead.
 func (*Plugin) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{3}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Plugin) GetName() string {
@@ -547,6 +504,13 @@ func (x *Plugin) GetSaid() string {
 	return ""
 }
 
+func (x *Plugin) GetKeptBy() []string {
+	if x != nil {
+		return x.KeptBy
+	}
+	return nil
+}
+
 // Runtime activity of a profile since icebath started.
 type Counts struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -572,7 +536,7 @@ type Counts struct {
 
 func (x *Counts) Reset() {
 	*x = Counts{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[4]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -584,7 +548,7 @@ func (x *Counts) String() string {
 func (*Counts) ProtoMessage() {}
 
 func (x *Counts) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[4]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -597,7 +561,7 @@ func (x *Counts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Counts.ProtoReflect.Descriptor instead.
 func (*Counts) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{4}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Counts) GetStarts() int32 {
@@ -669,7 +633,7 @@ type Failure struct {
 
 func (x *Failure) Reset() {
 	*x = Failure{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[5]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +645,7 @@ func (x *Failure) String() string {
 func (*Failure) ProtoMessage() {}
 
 func (x *Failure) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[5]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +658,7 @@ func (x *Failure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Failure.ProtoReflect.Descriptor instead.
 func (*Failure) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{5}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Failure) GetAt() *timestamppb.Timestamp {
@@ -728,7 +692,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[6]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -740,7 +704,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[6]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -753,7 +717,7 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{6}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Event) GetKind() string {
@@ -795,7 +759,7 @@ type StatusResponse struct {
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[7]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -807,7 +771,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[7]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -820,65 +784,10 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{7}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *StatusResponse) GetStanding() *Standing {
-	if x != nil {
-		return x.Standing
-	}
-	return nil
-}
-
-// Outcome of a change to a profile's NeMo Relay runtime or plugins.
-type ChangeResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Sentence saying what changed, for a person.
-	Message string `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	// State of NeMo Relay after the change.
-	Standing      *Standing `protobuf:"bytes,2,opt,name=standing,proto3" json:"standing,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChangeResponse) Reset() {
-	*x = ChangeResponse{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChangeResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChangeResponse) ProtoMessage() {}
-
-func (x *ChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChangeResponse.ProtoReflect.Descriptor instead.
-func (*ChangeResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *ChangeResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
-func (x *ChangeResponse) GetStanding() *Standing {
 	if x != nil {
 		return x.Standing
 	}
@@ -898,7 +807,7 @@ type SwitchRequest struct {
 
 func (x *SwitchRequest) Reset() {
 	*x = SwitchRequest{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[9]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -910,7 +819,7 @@ func (x *SwitchRequest) String() string {
 func (*SwitchRequest) ProtoMessage() {}
 
 func (x *SwitchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[9]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -923,7 +832,7 @@ func (x *SwitchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwitchRequest.ProtoReflect.Descriptor instead.
 func (*SwitchRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{9}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SwitchRequest) GetProfile() string {
@@ -940,7 +849,7 @@ func (x *SwitchRequest) GetOn() bool {
 	return false
 }
 
-// Progress step of Switch or Reinstall. The last event of a stream has done set.
+// Progress step of Switch. The last event of a stream has done set.
 type SwitchEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Progress line for a person. On the last event, the outcome: the last progress line when ok is set, or what went wrong.
@@ -957,7 +866,7 @@ type SwitchEvent struct {
 
 func (x *SwitchEvent) Reset() {
 	*x = SwitchEvent{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[10]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -969,7 +878,7 @@ func (x *SwitchEvent) String() string {
 func (*SwitchEvent) ProtoMessage() {}
 
 func (x *SwitchEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[10]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -982,7 +891,7 @@ func (x *SwitchEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwitchEvent.ProtoReflect.Descriptor instead.
 func (*SwitchEvent) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{10}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SwitchEvent) GetLine() string {
@@ -1032,7 +941,7 @@ type Diagnostic struct {
 
 func (x *Diagnostic) Reset() {
 	*x = Diagnostic{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[11]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1044,7 +953,7 @@ func (x *Diagnostic) String() string {
 func (*Diagnostic) ProtoMessage() {}
 
 func (x *Diagnostic) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[11]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1057,7 +966,7 @@ func (x *Diagnostic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Diagnostic.ProtoReflect.Descriptor instead.
 func (*Diagnostic) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{11}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Diagnostic) GetLevel() string {
@@ -1122,7 +1031,7 @@ type PluginsResponse struct {
 
 func (x *PluginsResponse) Reset() {
 	*x = PluginsResponse{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[12]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1134,7 +1043,7 @@ func (x *PluginsResponse) String() string {
 func (*PluginsResponse) ProtoMessage() {}
 
 func (x *PluginsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[12]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1147,7 +1056,7 @@ func (x *PluginsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginsResponse.ProtoReflect.Descriptor instead.
 func (*PluginsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{12}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PluginsResponse) GetFile() string {
@@ -1228,7 +1137,7 @@ type SaveRequest struct {
 
 func (x *SaveRequest) Reset() {
 	*x = SaveRequest{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[13]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1240,7 +1149,7 @@ func (x *SaveRequest) String() string {
 func (*SaveRequest) ProtoMessage() {}
 
 func (x *SaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[13]
+	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1253,7 +1162,7 @@ func (x *SaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRequest.ProtoReflect.Descriptor instead.
 func (*SaveRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{13}
+	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SaveRequest) GetProfile() string {
@@ -1277,200 +1186,13 @@ func (x *SaveRequest) GetCheck() bool {
 	return false
 }
 
-// Asks to keep a plugin out of a profile or let it run again.
-type KeepRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, defaults to the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Plugin.name from Standing.plugins: the component kind or the dynamic plugin ID.
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Keep the plugin out, or let it run again when false.
-	Off           bool `protobuf:"varint,3,opt,name=off,proto3" json:"off,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KeepRequest) Reset() {
-	*x = KeepRequest{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KeepRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KeepRequest) ProtoMessage() {}
-
-func (x *KeepRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KeepRequest.ProtoReflect.Descriptor instead.
-func (*KeepRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *KeepRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *KeepRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *KeepRequest) GetOff() bool {
-	if x != nil {
-		return x.Off
-	}
-	return false
-}
-
-// Asks for the end of a profile runtime's log.
-type LogRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, defaults to the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Number of trailing log lines to return, 200 when zero.
-	Lines         int32 `protobuf:"varint,2,opt,name=lines,proto3" json:"lines,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LogRequest) Reset() {
-	*x = LogRequest{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LogRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LogRequest) ProtoMessage() {}
-
-func (x *LogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LogRequest.ProtoReflect.Descriptor instead.
-func (*LogRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *LogRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *LogRequest) GetLines() int32 {
-	if x != nil {
-		return x.Lines
-	}
-	return 0
-}
-
-// End of a profile runtime's log.
-type LogResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Path of the log file.
-	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	// Trailing lines of the log, without a final line break.
-	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	// Sentence for a person when the log has no lines yet, empty otherwise.
-	Message       string `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LogResponse) Reset() {
-	*x = LogResponse{}
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LogResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LogResponse) ProtoMessage() {}
-
-func (x *LogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LogResponse.ProtoReflect.Descriptor instead.
-func (*LogResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *LogResponse) GetPath() string {
-	if x != nil {
-		return x.Path
-	}
-	return ""
-}
-
-func (x *LogResponse) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
-}
-
-func (x *LogResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
 var File_icebath_plugins_nemorelay_v1_nemorelay_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDesc = "" +
 	"\n" +
 	",icebath/plugins/nemorelay/v1/nemorelay.proto\x12\x1cicebath.plugins.nemorelay.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\x1a\x1eicebath/status/v1/status.proto\"*\n" +
 	"\x0eProfileRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"I\n" +
-	"\x0eRestartRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"\x94\t\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xa6\t\n" +
 	"\bStanding\x12\x0e\n" +
 	"\x02on\x18\x01 \x01(\bR\x02on\x12\x14\n" +
 	"\x05phase\x18\x02 \x01(\tR\x05phase\x12\x10\n" +
@@ -1503,10 +1225,11 @@ const file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDesc = "" +
 	"\awarning\x18\x1a \x01(\tR\awarning\x12!\n" +
 	"\frestart_said\x18\x1b \x01(\tR\vrestartSaid\x12\x18\n" +
 	"\aconfirm\x18\x1c \x01(\tR\aconfirm\x12\x12\n" +
-	"\x04said\x18\x1d \x01(\tR\x04said\x1a>\n" +
+	"\x04said\x18\x1d \x01(\tR\x04said\x12\x10\n" +
+	"\x03log\x18\x1e \x01(\tR\x03log\x1a>\n" +
 	"\x10EventCountsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"\xcf\x01\n" +
+	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"\xe8\x01\n" +
 	"\x06Plugin\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x0e\n" +
@@ -1516,7 +1239,9 @@ const file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDesc = "" +
 	"\afailure\x18\x06 \x01(\tR\afailure\x12\x14\n" +
 	"\x05state\x18\a \x01(\tR\x05state\x12\x14\n" +
 	"\x05title\x18\b \x01(\tR\x05title\x12\x12\n" +
-	"\x04said\x18\t \x01(\tR\x04said\"\xcc\x01\n" +
+	"\x04said\x18\t \x01(\tR\x04said\x12\x17\n" +
+	"\akept_by\x18\n" +
+	" \x03(\tR\x06keptBy\"\xcc\x01\n" +
 	"\x06Counts\x12\x16\n" +
 	"\x06starts\x18\x01 \x01(\x05R\x06starts\x12\x14\n" +
 	"\x05exits\x18\x02 \x01(\x05R\x05exits\x12\x14\n" +
@@ -1535,10 +1260,7 @@ const file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDesc = "" +
 	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x0e\n" +
 	"\x02at\x18\x04 \x01(\tR\x02at\"T\n" +
 	"\x0eStatusResponse\x12B\n" +
-	"\bstanding\x18\x01 \x01(\v2&.icebath.plugins.nemorelay.v1.StandingR\bstanding\"n\n" +
-	"\x0eChangeResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\x12B\n" +
-	"\bstanding\x18\x02 \x01(\v2&.icebath.plugins.nemorelay.v1.StandingR\bstanding\"9\n" +
+	"\bstanding\x18\x01 \x01(\v2&.icebath.plugins.nemorelay.v1.StandingR\bstanding\"9\n" +
 	"\rSwitchRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
 	"\x02on\x18\x02 \x01(\bR\x02on\"\x89\x01\n" +
@@ -1567,29 +1289,13 @@ const file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDesc = "" +
 	"\vSaveRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
-	"\x05check\x18\x03 \x01(\bR\x05check\"M\n" +
-	"\vKeepRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
-	"\x03off\x18\x03 \x01(\bR\x03off\"<\n" +
-	"\n" +
-	"LogRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
-	"\x05lines\x18\x02 \x01(\x05R\x05lines\"O\n" +
-	"\vLogResponse\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
-	"\amessage\x18\x03 \x01(\tR\amessage2\xda\a\n" +
+	"\x05check\x18\x03 \x01(\bR\x05check2\xb2\x04\n" +
 	"\x10NemoRelayService\x12m\n" +
 	"\x06Status\x12,.icebath.plugins.nemorelay.v1.ProfileRequest\x1a,.icebath.plugins.nemorelay.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12j\n" +
 	"\x05Watch\x12,.icebath.plugins.nemorelay.v1.ProfileRequest\x1a,.icebath.plugins.nemorelay.v1.StatusResponse\"\x03\x90\x02\x010\x01\x12g\n" +
 	"\x06Switch\x12+.icebath.plugins.nemorelay.v1.SwitchRequest\x1a).icebath.plugins.nemorelay.v1.SwitchEvent\"\x03\x90\x02\x020\x01\x12o\n" +
 	"\aPlugins\x12,.icebath.plugins.nemorelay.v1.ProfileRequest\x1a-.icebath.plugins.nemorelay.v1.PluginsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12i\n" +
-	"\x04Save\x12).icebath.plugins.nemorelay.v1.SaveRequest\x1a-.icebath.plugins.nemorelay.v1.PluginsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12h\n" +
-	"\x04Keep\x12).icebath.plugins.nemorelay.v1.KeepRequest\x1a,.icebath.plugins.nemorelay.v1.ChangeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12n\n" +
-	"\aRestart\x12,.icebath.plugins.nemorelay.v1.RestartRequest\x1a,.icebath.plugins.nemorelay.v1.ChangeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12k\n" +
-	"\tReinstall\x12,.icebath.plugins.nemorelay.v1.ProfileRequest\x1a).icebath.plugins.nemorelay.v1.SwitchEvent\"\x03\x90\x02\x020\x01\x12_\n" +
-	"\x03Log\x12(.icebath.plugins.nemorelay.v1.LogRequest\x1a).icebath.plugins.nemorelay.v1.LogResponse\"\x03\x90\x02\x01B\x98\x02\n" +
+	"\x04Save\x12).icebath.plugins.nemorelay.v1.SaveRequest\x1a-.icebath.plugins.nemorelay.v1.PluginsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x98\x02\n" +
 	" com.icebath.plugins.nemorelay.v1B\x0eNemorelayProtoP\x01ZQgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/nemorelay/v1;nemorelayv1\xa2\x02\x03IPN\xaa\x02\x1cIcebath.Plugins.Nemorelay.V1\xca\x02\x1cIcebath\\Plugins\\Nemorelay\\V1\xe2\x02(Icebath\\Plugins\\Nemorelay\\V1\\GPBMetadata\xea\x02\x1fIcebath::Plugins::Nemorelay::V1b\x06proto3"
 
 var (
@@ -1604,67 +1310,53 @@ func file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDescData
 }
 
-var file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_icebath_plugins_nemorelay_v1_nemorelay_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_icebath_plugins_nemorelay_v1_nemorelay_proto_goTypes = []any{
 	(*ProfileRequest)(nil),        // 0: icebath.plugins.nemorelay.v1.ProfileRequest
-	(*RestartRequest)(nil),        // 1: icebath.plugins.nemorelay.v1.RestartRequest
-	(*Standing)(nil),              // 2: icebath.plugins.nemorelay.v1.Standing
-	(*Plugin)(nil),                // 3: icebath.plugins.nemorelay.v1.Plugin
-	(*Counts)(nil),                // 4: icebath.plugins.nemorelay.v1.Counts
-	(*Failure)(nil),               // 5: icebath.plugins.nemorelay.v1.Failure
-	(*Event)(nil),                 // 6: icebath.plugins.nemorelay.v1.Event
-	(*StatusResponse)(nil),        // 7: icebath.plugins.nemorelay.v1.StatusResponse
-	(*ChangeResponse)(nil),        // 8: icebath.plugins.nemorelay.v1.ChangeResponse
-	(*SwitchRequest)(nil),         // 9: icebath.plugins.nemorelay.v1.SwitchRequest
-	(*SwitchEvent)(nil),           // 10: icebath.plugins.nemorelay.v1.SwitchEvent
-	(*Diagnostic)(nil),            // 11: icebath.plugins.nemorelay.v1.Diagnostic
-	(*PluginsResponse)(nil),       // 12: icebath.plugins.nemorelay.v1.PluginsResponse
-	(*SaveRequest)(nil),           // 13: icebath.plugins.nemorelay.v1.SaveRequest
-	(*KeepRequest)(nil),           // 14: icebath.plugins.nemorelay.v1.KeepRequest
-	(*LogRequest)(nil),            // 15: icebath.plugins.nemorelay.v1.LogRequest
-	(*LogResponse)(nil),           // 16: icebath.plugins.nemorelay.v1.LogResponse
-	nil,                           // 17: icebath.plugins.nemorelay.v1.Standing.EventCountsEntry
-	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
-	(v1.Mark)(0),                  // 19: icebath.status.v1.Mark
+	(*Standing)(nil),              // 1: icebath.plugins.nemorelay.v1.Standing
+	(*Plugin)(nil),                // 2: icebath.plugins.nemorelay.v1.Plugin
+	(*Counts)(nil),                // 3: icebath.plugins.nemorelay.v1.Counts
+	(*Failure)(nil),               // 4: icebath.plugins.nemorelay.v1.Failure
+	(*Event)(nil),                 // 5: icebath.plugins.nemorelay.v1.Event
+	(*StatusResponse)(nil),        // 6: icebath.plugins.nemorelay.v1.StatusResponse
+	(*SwitchRequest)(nil),         // 7: icebath.plugins.nemorelay.v1.SwitchRequest
+	(*SwitchEvent)(nil),           // 8: icebath.plugins.nemorelay.v1.SwitchEvent
+	(*Diagnostic)(nil),            // 9: icebath.plugins.nemorelay.v1.Diagnostic
+	(*PluginsResponse)(nil),       // 10: icebath.plugins.nemorelay.v1.PluginsResponse
+	(*SaveRequest)(nil),           // 11: icebath.plugins.nemorelay.v1.SaveRequest
+	nil,                           // 12: icebath.plugins.nemorelay.v1.Standing.EventCountsEntry
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
+	(v1.Mark)(0),                  // 14: icebath.status.v1.Mark
 }
 var file_icebath_plugins_nemorelay_v1_nemorelay_proto_depIdxs = []int32{
-	18, // 0: icebath.plugins.nemorelay.v1.Standing.since:type_name -> google.protobuf.Timestamp
-	3,  // 1: icebath.plugins.nemorelay.v1.Standing.plugins:type_name -> icebath.plugins.nemorelay.v1.Plugin
-	4,  // 2: icebath.plugins.nemorelay.v1.Standing.counts:type_name -> icebath.plugins.nemorelay.v1.Counts
-	5,  // 3: icebath.plugins.nemorelay.v1.Standing.failures:type_name -> icebath.plugins.nemorelay.v1.Failure
-	6,  // 4: icebath.plugins.nemorelay.v1.Standing.events:type_name -> icebath.plugins.nemorelay.v1.Event
-	17, // 5: icebath.plugins.nemorelay.v1.Standing.event_counts:type_name -> icebath.plugins.nemorelay.v1.Standing.EventCountsEntry
-	18, // 6: icebath.plugins.nemorelay.v1.Standing.next_start:type_name -> google.protobuf.Timestamp
-	19, // 7: icebath.plugins.nemorelay.v1.Standing.mark:type_name -> icebath.status.v1.Mark
-	18, // 8: icebath.plugins.nemorelay.v1.Failure.at:type_name -> google.protobuf.Timestamp
-	2,  // 9: icebath.plugins.nemorelay.v1.StatusResponse.standing:type_name -> icebath.plugins.nemorelay.v1.Standing
-	2,  // 10: icebath.plugins.nemorelay.v1.ChangeResponse.standing:type_name -> icebath.plugins.nemorelay.v1.Standing
-	2,  // 11: icebath.plugins.nemorelay.v1.SwitchEvent.standing:type_name -> icebath.plugins.nemorelay.v1.Standing
-	11, // 12: icebath.plugins.nemorelay.v1.PluginsResponse.diagnostics:type_name -> icebath.plugins.nemorelay.v1.Diagnostic
-	3,  // 13: icebath.plugins.nemorelay.v1.PluginsResponse.plugins:type_name -> icebath.plugins.nemorelay.v1.Plugin
-	0,  // 14: icebath.plugins.nemorelay.v1.NemoRelayService.Status:input_type -> icebath.plugins.nemorelay.v1.ProfileRequest
-	0,  // 15: icebath.plugins.nemorelay.v1.NemoRelayService.Watch:input_type -> icebath.plugins.nemorelay.v1.ProfileRequest
-	9,  // 16: icebath.plugins.nemorelay.v1.NemoRelayService.Switch:input_type -> icebath.plugins.nemorelay.v1.SwitchRequest
-	0,  // 17: icebath.plugins.nemorelay.v1.NemoRelayService.Plugins:input_type -> icebath.plugins.nemorelay.v1.ProfileRequest
-	13, // 18: icebath.plugins.nemorelay.v1.NemoRelayService.Save:input_type -> icebath.plugins.nemorelay.v1.SaveRequest
-	14, // 19: icebath.plugins.nemorelay.v1.NemoRelayService.Keep:input_type -> icebath.plugins.nemorelay.v1.KeepRequest
-	1,  // 20: icebath.plugins.nemorelay.v1.NemoRelayService.Restart:input_type -> icebath.plugins.nemorelay.v1.RestartRequest
-	0,  // 21: icebath.plugins.nemorelay.v1.NemoRelayService.Reinstall:input_type -> icebath.plugins.nemorelay.v1.ProfileRequest
-	15, // 22: icebath.plugins.nemorelay.v1.NemoRelayService.Log:input_type -> icebath.plugins.nemorelay.v1.LogRequest
-	7,  // 23: icebath.plugins.nemorelay.v1.NemoRelayService.Status:output_type -> icebath.plugins.nemorelay.v1.StatusResponse
-	7,  // 24: icebath.plugins.nemorelay.v1.NemoRelayService.Watch:output_type -> icebath.plugins.nemorelay.v1.StatusResponse
-	10, // 25: icebath.plugins.nemorelay.v1.NemoRelayService.Switch:output_type -> icebath.plugins.nemorelay.v1.SwitchEvent
-	12, // 26: icebath.plugins.nemorelay.v1.NemoRelayService.Plugins:output_type -> icebath.plugins.nemorelay.v1.PluginsResponse
-	12, // 27: icebath.plugins.nemorelay.v1.NemoRelayService.Save:output_type -> icebath.plugins.nemorelay.v1.PluginsResponse
-	8,  // 28: icebath.plugins.nemorelay.v1.NemoRelayService.Keep:output_type -> icebath.plugins.nemorelay.v1.ChangeResponse
-	8,  // 29: icebath.plugins.nemorelay.v1.NemoRelayService.Restart:output_type -> icebath.plugins.nemorelay.v1.ChangeResponse
-	10, // 30: icebath.plugins.nemorelay.v1.NemoRelayService.Reinstall:output_type -> icebath.plugins.nemorelay.v1.SwitchEvent
-	16, // 31: icebath.plugins.nemorelay.v1.NemoRelayService.Log:output_type -> icebath.plugins.nemorelay.v1.LogResponse
-	23, // [23:32] is the sub-list for method output_type
-	14, // [14:23] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	13, // 0: icebath.plugins.nemorelay.v1.Standing.since:type_name -> google.protobuf.Timestamp
+	2,  // 1: icebath.plugins.nemorelay.v1.Standing.plugins:type_name -> icebath.plugins.nemorelay.v1.Plugin
+	3,  // 2: icebath.plugins.nemorelay.v1.Standing.counts:type_name -> icebath.plugins.nemorelay.v1.Counts
+	4,  // 3: icebath.plugins.nemorelay.v1.Standing.failures:type_name -> icebath.plugins.nemorelay.v1.Failure
+	5,  // 4: icebath.plugins.nemorelay.v1.Standing.events:type_name -> icebath.plugins.nemorelay.v1.Event
+	12, // 5: icebath.plugins.nemorelay.v1.Standing.event_counts:type_name -> icebath.plugins.nemorelay.v1.Standing.EventCountsEntry
+	13, // 6: icebath.plugins.nemorelay.v1.Standing.next_start:type_name -> google.protobuf.Timestamp
+	14, // 7: icebath.plugins.nemorelay.v1.Standing.mark:type_name -> icebath.status.v1.Mark
+	13, // 8: icebath.plugins.nemorelay.v1.Failure.at:type_name -> google.protobuf.Timestamp
+	1,  // 9: icebath.plugins.nemorelay.v1.StatusResponse.standing:type_name -> icebath.plugins.nemorelay.v1.Standing
+	1,  // 10: icebath.plugins.nemorelay.v1.SwitchEvent.standing:type_name -> icebath.plugins.nemorelay.v1.Standing
+	9,  // 11: icebath.plugins.nemorelay.v1.PluginsResponse.diagnostics:type_name -> icebath.plugins.nemorelay.v1.Diagnostic
+	2,  // 12: icebath.plugins.nemorelay.v1.PluginsResponse.plugins:type_name -> icebath.plugins.nemorelay.v1.Plugin
+	0,  // 13: icebath.plugins.nemorelay.v1.NemoRelayService.Status:input_type -> icebath.plugins.nemorelay.v1.ProfileRequest
+	0,  // 14: icebath.plugins.nemorelay.v1.NemoRelayService.Watch:input_type -> icebath.plugins.nemorelay.v1.ProfileRequest
+	7,  // 15: icebath.plugins.nemorelay.v1.NemoRelayService.Switch:input_type -> icebath.plugins.nemorelay.v1.SwitchRequest
+	0,  // 16: icebath.plugins.nemorelay.v1.NemoRelayService.Plugins:input_type -> icebath.plugins.nemorelay.v1.ProfileRequest
+	11, // 17: icebath.plugins.nemorelay.v1.NemoRelayService.Save:input_type -> icebath.plugins.nemorelay.v1.SaveRequest
+	6,  // 18: icebath.plugins.nemorelay.v1.NemoRelayService.Status:output_type -> icebath.plugins.nemorelay.v1.StatusResponse
+	6,  // 19: icebath.plugins.nemorelay.v1.NemoRelayService.Watch:output_type -> icebath.plugins.nemorelay.v1.StatusResponse
+	8,  // 20: icebath.plugins.nemorelay.v1.NemoRelayService.Switch:output_type -> icebath.plugins.nemorelay.v1.SwitchEvent
+	10, // 21: icebath.plugins.nemorelay.v1.NemoRelayService.Plugins:output_type -> icebath.plugins.nemorelay.v1.PluginsResponse
+	10, // 22: icebath.plugins.nemorelay.v1.NemoRelayService.Save:output_type -> icebath.plugins.nemorelay.v1.PluginsResponse
+	18, // [18:23] is the sub-list for method output_type
+	13, // [13:18] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_nemorelay_v1_nemorelay_proto_init() }
@@ -1678,7 +1370,7 @@ func file_icebath_plugins_nemorelay_v1_nemorelay_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDesc), len(file_icebath_plugins_nemorelay_v1_nemorelay_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

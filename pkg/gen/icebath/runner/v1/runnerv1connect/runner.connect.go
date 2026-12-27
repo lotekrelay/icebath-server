@@ -43,6 +43,18 @@ const (
 	RunnerServiceControlProcedure = "/icebath.runner.v1.RunnerService/Control"
 	// RunnerServiceWaitProcedure is the procedure name of the RunnerService's Wait RPC.
 	RunnerServiceWaitProcedure = "/icebath.runner.v1.RunnerService/Wait"
+	// RunnerServiceJobsProcedure is the procedure name of the RunnerService's Jobs RPC.
+	RunnerServiceJobsProcedure = "/icebath.runner.v1.RunnerService/Jobs"
+	// RunnerServiceWatchJobsProcedure is the procedure name of the RunnerService's WatchJobs RPC.
+	RunnerServiceWatchJobsProcedure = "/icebath.runner.v1.RunnerService/WatchJobs"
+	// RunnerServiceFollowJobProcedure is the procedure name of the RunnerService's FollowJob RPC.
+	RunnerServiceFollowJobProcedure = "/icebath.runner.v1.RunnerService/FollowJob"
+	// RunnerServiceStopJobProcedure is the procedure name of the RunnerService's StopJob RPC.
+	RunnerServiceStopJobProcedure = "/icebath.runner.v1.RunnerService/StopJob"
+	// RunnerServiceResumeJobProcedure is the procedure name of the RunnerService's ResumeJob RPC.
+	RunnerServiceResumeJobProcedure = "/icebath.runner.v1.RunnerService/ResumeJob"
+	// RunnerServiceRemoveJobProcedure is the procedure name of the RunnerService's RemoveJob RPC.
+	RunnerServiceRemoveJobProcedure = "/icebath.runner.v1.RunnerService/RemoveJob"
 	// RunnerServiceAttemptsProcedure is the procedure name of the RunnerService's Attempts RPC.
 	RunnerServiceAttemptsProcedure = "/icebath.runner.v1.RunnerService/Attempts"
 	// RunnerServiceRunOfProcedure is the procedure name of the RunnerService's RunOf RPC.
@@ -134,6 +146,54 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
+	runnerServiceJobsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_runner_v1_runner_proto.Services().ByName("RunnerService").Methods().ByName("Jobs"),
+			Procedure:        RunnerServiceJobsProcedure,
+			IdempotencyLevel: connect.IdempotencyNoSideEffects,
+		}
+	})
+	runnerServiceWatchJobsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeServer,
+			Schema:           v1.File_icebath_runner_v1_runner_proto.Services().ByName("RunnerService").Methods().ByName("WatchJobs"),
+			Procedure:        RunnerServiceWatchJobsProcedure,
+			IdempotencyLevel: connect.IdempotencyNoSideEffects,
+		}
+	})
+	runnerServiceFollowJobSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeServer,
+			Schema:           v1.File_icebath_runner_v1_runner_proto.Services().ByName("RunnerService").Methods().ByName("FollowJob"),
+			Procedure:        RunnerServiceFollowJobProcedure,
+			IdempotencyLevel: connect.IdempotencyNoSideEffects,
+		}
+	})
+	runnerServiceStopJobSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_runner_v1_runner_proto.Services().ByName("RunnerService").Methods().ByName("StopJob"),
+			Procedure:        RunnerServiceStopJobProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
+	runnerServiceResumeJobSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_runner_v1_runner_proto.Services().ByName("RunnerService").Methods().ByName("ResumeJob"),
+			Procedure:        RunnerServiceResumeJobProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
+	runnerServiceRemoveJobSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_runner_v1_runner_proto.Services().ByName("RunnerService").Methods().ByName("RemoveJob"),
+			Procedure:        RunnerServiceRemoveJobProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
 	runnerServiceAttemptsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -218,15 +278,41 @@ type RunnerServiceClient interface {
 	Check(context.Context, *v1.CheckRequest) (*v1.CheckResponse, error)
 	// Lists background services across this instance and peer icebath instances sharing the same config directory.
 	Services(context.Context, *v1.ServicesRequest) (*v1.ServicesResponse, error)
-	// Streams the Services answer: the services at once, then the whole answer again each time it differs from the last one sent, when a
-	// service of this or a peer instance starts, stops, becomes ready or unready, fails, or a peer instance starts or exits. Every message
-	// is the whole answer, so a client that lost the stream opens it again with no cursor and holds the services as they are.
+	// Streams the Services answer: the services at once, then the whole answer again each time it differs from the last one sent. It changes
+	// when a service in this or a peer instance starts, stops, becomes ready or unready, or fails, when a process that a service runs
+	// (Service.units) changes state, or when a peer instance starts or exits. Every message is the whole answer, so a client that lost the
+	// stream opens it again without a cursor and gets the current services.
 	WatchServices(context.Context, *v1.ServicesRequest) (RunnerServiceWatchServicesClientStream, error)
-	// Controls a background service (start, stop, run once, or restart). A request sent again with the same request_id gets the first
-	// answer and does nothing twice.
+	// Controls a background service (start, stop, run once, or restart), or with a unit one process the service runs for a profile. A verb
+	// on a unit runs to its end when the caller leaves. A request sent again with the same request_id gets the first answer and does
+	// nothing twice.
 	Control(context.Context, *v1.ControlRequest) (*v1.ControlResponse, error)
 	// Blocks until target services reach the requested state or the timeout expires.
 	Wait(context.Context, *v1.WaitRequest) (*v1.WaitResponse, error)
+	// Lists a profile's background jobs from every service, such as downloads and compressions, newest first: the active jobs, and the jobs
+	// that a service still keeps. A process that the agent started gets jobs only from the services that let it read them. When it asks for
+	// another service, here or in WatchJobs or FollowJob, the request is refused with PermissionDenied.
+	Jobs(context.Context, *v1.JobsRequest) (*v1.JobsResponse, error)
+	// Streams the Jobs answer: the jobs at once, then the whole answer again each time it differs from the last one sent, when a job
+	// starts, moves, stops, ends or is removed. Every message is the whole answer, so a client that lost the stream opens it again without a
+	// cursor and gets the current jobs.
+	WatchJobs(context.Context, *v1.JobsRequest) (RunnerServiceWatchJobsClientStream, error)
+	// Streams one job at once and again each time it changes, until it no longer runs, and then ends. A job that its service never had, or
+	// no longer keeps, answers NotFound.
+	FollowJob(context.Context, *v1.JobRequest) (RunnerServiceFollowJobClientStream, error)
+	// Stops a running job. A job with Job.pauses set keeps what it did so far, and ResumeJob continues it. Job.stoppable says which jobs it
+	// takes, and any other is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and
+	// does nothing twice.
+	StopJob(context.Context, *v1.StopJobRequest) (*v1.StopJobResponse, error)
+	// Runs a job that stopped, failed or was cut off again under the same ID, and answers with it. Job.resumable says which jobs it takes,
+	// and any other is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does
+	// nothing twice.
+	ResumeJob(context.Context, *v1.ResumeJobRequest) (*v1.ResumeJobResponse, error)
+	// Removes a job's record, stopping the job first when it runs. Everything the job made stays, apart from the items in Job.deletes.
+	// Job.removable says which jobs it takes, and any other, such as a job that another icebath instance runs, is refused with
+	// FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice. A removal with a
+	// request_id continues when its caller goes away.
+	RemoveJob(context.Context, *v1.RemoveJobRequest) (*v1.RemoveJobResponse, error)
 	// Queries the execution ledger for run attempts and delivery tries (newest first), with optional filters.
 	Attempts(context.Context, *v1.AttemptsRequest) (*v1.AttemptsResponse, error)
 	// Looks up the run attempt associated with a session or its compression chain.
@@ -296,6 +382,46 @@ func (s RunnerServiceWatchServicesClientStream) Close() error {
 	return s.stream.Close()
 }
 
+// RunnerServiceWatchJobsClientStream is the client stream for the RunnerService's WatchJobs RPC.
+type RunnerServiceWatchJobsClientStream struct {
+	stream connect.ClientStream
+}
+
+// Receive returns the next response message from the server.
+func (s RunnerServiceWatchJobsClientStream) Receive() (*v1.JobsResponse, error) {
+	var res v1.JobsResponse
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
+// stream abandoned before io.EOF.
+func (s RunnerServiceWatchJobsClientStream) Close() error {
+	return s.stream.Close()
+}
+
+// RunnerServiceFollowJobClientStream is the client stream for the RunnerService's FollowJob RPC.
+type RunnerServiceFollowJobClientStream struct {
+	stream connect.ClientStream
+}
+
+// Receive returns the next response message from the server.
+func (s RunnerServiceFollowJobClientStream) Receive() (*v1.Job, error) {
+	var res v1.Job
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
+// stream abandoned before io.EOF.
+func (s RunnerServiceFollowJobClientStream) Close() error {
+	return s.stream.Close()
+}
+
 // RunnerServiceHandler is an implementation of the icebath.runner.v1.RunnerService service.
 type RunnerServiceHandler interface {
 	// Lists active unattended runs across all icebath instances (oldest first) and recently finished runs (newest first).
@@ -314,15 +440,41 @@ type RunnerServiceHandler interface {
 	Check(context.Context, *v1.CheckRequest) (*v1.CheckResponse, error)
 	// Lists background services across this instance and peer icebath instances sharing the same config directory.
 	Services(context.Context, *v1.ServicesRequest) (*v1.ServicesResponse, error)
-	// Streams the Services answer: the services at once, then the whole answer again each time it differs from the last one sent, when a
-	// service of this or a peer instance starts, stops, becomes ready or unready, fails, or a peer instance starts or exits. Every message
-	// is the whole answer, so a client that lost the stream opens it again with no cursor and holds the services as they are.
+	// Streams the Services answer: the services at once, then the whole answer again each time it differs from the last one sent. It changes
+	// when a service in this or a peer instance starts, stops, becomes ready or unready, or fails, when a process that a service runs
+	// (Service.units) changes state, or when a peer instance starts or exits. Every message is the whole answer, so a client that lost the
+	// stream opens it again without a cursor and gets the current services.
 	WatchServices(context.Context, *v1.ServicesRequest, RunnerServiceWatchServicesServerStream) error
-	// Controls a background service (start, stop, run once, or restart). A request sent again with the same request_id gets the first
-	// answer and does nothing twice.
+	// Controls a background service (start, stop, run once, or restart), or with a unit one process the service runs for a profile. A verb
+	// on a unit runs to its end when the caller leaves. A request sent again with the same request_id gets the first answer and does
+	// nothing twice.
 	Control(context.Context, *v1.ControlRequest) (*v1.ControlResponse, error)
 	// Blocks until target services reach the requested state or the timeout expires.
 	Wait(context.Context, *v1.WaitRequest) (*v1.WaitResponse, error)
+	// Lists a profile's background jobs from every service, such as downloads and compressions, newest first: the active jobs, and the jobs
+	// that a service still keeps. A process that the agent started gets jobs only from the services that let it read them. When it asks for
+	// another service, here or in WatchJobs or FollowJob, the request is refused with PermissionDenied.
+	Jobs(context.Context, *v1.JobsRequest) (*v1.JobsResponse, error)
+	// Streams the Jobs answer: the jobs at once, then the whole answer again each time it differs from the last one sent, when a job
+	// starts, moves, stops, ends or is removed. Every message is the whole answer, so a client that lost the stream opens it again without a
+	// cursor and gets the current jobs.
+	WatchJobs(context.Context, *v1.JobsRequest, RunnerServiceWatchJobsServerStream) error
+	// Streams one job at once and again each time it changes, until it no longer runs, and then ends. A job that its service never had, or
+	// no longer keeps, answers NotFound.
+	FollowJob(context.Context, *v1.JobRequest, RunnerServiceFollowJobServerStream) error
+	// Stops a running job. A job with Job.pauses set keeps what it did so far, and ResumeJob continues it. Job.stoppable says which jobs it
+	// takes, and any other is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and
+	// does nothing twice.
+	StopJob(context.Context, *v1.StopJobRequest) (*v1.StopJobResponse, error)
+	// Runs a job that stopped, failed or was cut off again under the same ID, and answers with it. Job.resumable says which jobs it takes,
+	// and any other is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does
+	// nothing twice.
+	ResumeJob(context.Context, *v1.ResumeJobRequest) (*v1.ResumeJobResponse, error)
+	// Removes a job's record, stopping the job first when it runs. Everything the job made stays, apart from the items in Job.deletes.
+	// Job.removable says which jobs it takes, and any other, such as a job that another icebath instance runs, is refused with
+	// FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice. A removal with a
+	// request_id continues when its caller goes away.
+	RemoveJob(context.Context, *v1.RemoveJobRequest) (*v1.RemoveJobResponse, error)
 	// Queries the execution ledger for run attempts and delivery tries (newest first), with optional filters.
 	Attempts(context.Context, *v1.AttemptsRequest) (*v1.AttemptsResponse, error)
 	// Looks up the run attempt associated with a session or its compression chain.
@@ -359,6 +511,12 @@ func RegisterRunnerServiceHandler(server *connect.Server, svc RunnerServiceHandl
 		connect.Method{Spec: runnerServiceWatchServicesSpec(), Handler: adapter.watchServices},
 		connect.Method{Spec: runnerServiceControlSpec(), Handler: adapter.control},
 		connect.Method{Spec: runnerServiceWaitSpec(), Handler: adapter.wait},
+		connect.Method{Spec: runnerServiceJobsSpec(), Handler: adapter.jobs},
+		connect.Method{Spec: runnerServiceWatchJobsSpec(), Handler: adapter.watchJobs},
+		connect.Method{Spec: runnerServiceFollowJobSpec(), Handler: adapter.followJob},
+		connect.Method{Spec: runnerServiceStopJobSpec(), Handler: adapter.stopJob},
+		connect.Method{Spec: runnerServiceResumeJobSpec(), Handler: adapter.resumeJob},
+		connect.Method{Spec: runnerServiceRemoveJobSpec(), Handler: adapter.removeJob},
 		connect.Method{Spec: runnerServiceAttemptsSpec(), Handler: adapter.attempts},
 		connect.Method{Spec: runnerServiceRunOfSpec(), Handler: adapter.runOf},
 		connect.Method{Spec: runnerServiceRunsSpec(), Handler: adapter.runs},
@@ -401,6 +559,36 @@ func (s RunnerServiceWatchServicesServerStream) Send(res *v1.ServicesResponse) e
 	return s.stream.Send(res)
 }
 
+// RunnerServiceWatchJobsServerStream is the server stream for the RunnerService's WatchJobs RPC.
+type RunnerServiceWatchJobsServerStream struct {
+	stream connect.ServerStream
+}
+
+// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
+func (s RunnerServiceWatchJobsServerStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a response message to the client.
+func (s RunnerServiceWatchJobsServerStream) Send(res *v1.JobsResponse) error {
+	return s.stream.Send(res)
+}
+
+// RunnerServiceFollowJobServerStream is the server stream for the RunnerService's FollowJob RPC.
+type RunnerServiceFollowJobServerStream struct {
+	stream connect.ServerStream
+}
+
+// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
+func (s RunnerServiceFollowJobServerStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a response message to the client.
+func (s RunnerServiceFollowJobServerStream) Send(res *v1.Job) error {
+	return s.stream.Send(res)
+}
+
 // UnimplementedRunnerServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedRunnerServiceHandler struct{}
 
@@ -438,6 +626,30 @@ func (UnimplementedRunnerServiceHandler) Control(context.Context, *v1.ControlReq
 
 func (UnimplementedRunnerServiceHandler) Wait(context.Context, *v1.WaitRequest) (*v1.WaitResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.runner.v1.RunnerService.Wait is not implemented")
+}
+
+func (UnimplementedRunnerServiceHandler) Jobs(context.Context, *v1.JobsRequest) (*v1.JobsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.runner.v1.RunnerService.Jobs is not implemented")
+}
+
+func (UnimplementedRunnerServiceHandler) WatchJobs(context.Context, *v1.JobsRequest, RunnerServiceWatchJobsServerStream) error {
+	return connect.NewError(connect.CodeUnimplemented, "icebath.runner.v1.RunnerService.WatchJobs is not implemented")
+}
+
+func (UnimplementedRunnerServiceHandler) FollowJob(context.Context, *v1.JobRequest, RunnerServiceFollowJobServerStream) error {
+	return connect.NewError(connect.CodeUnimplemented, "icebath.runner.v1.RunnerService.FollowJob is not implemented")
+}
+
+func (UnimplementedRunnerServiceHandler) StopJob(context.Context, *v1.StopJobRequest) (*v1.StopJobResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.runner.v1.RunnerService.StopJob is not implemented")
+}
+
+func (UnimplementedRunnerServiceHandler) ResumeJob(context.Context, *v1.ResumeJobRequest) (*v1.ResumeJobResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.runner.v1.RunnerService.ResumeJob is not implemented")
+}
+
+func (UnimplementedRunnerServiceHandler) RemoveJob(context.Context, *v1.RemoveJobRequest) (*v1.RemoveJobResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.runner.v1.RunnerService.RemoveJob is not implemented")
 }
 
 func (UnimplementedRunnerServiceHandler) Attempts(context.Context, *v1.AttemptsRequest) (*v1.AttemptsResponse, error) {
@@ -543,6 +755,54 @@ func (c *runnerServiceClient) Control(ctx context.Context, req *v1.ControlReques
 func (c *runnerServiceClient) Wait(ctx context.Context, req *v1.WaitRequest) (*v1.WaitResponse, error) {
 	var res v1.WaitResponse
 	if err := c.client.CallUnary(ctx, runnerServiceWaitSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *runnerServiceClient) Jobs(ctx context.Context, req *v1.JobsRequest) (*v1.JobsResponse, error) {
+	var res v1.JobsResponse
+	if err := c.client.CallUnary(ctx, runnerServiceJobsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *runnerServiceClient) WatchJobs(ctx context.Context, req *v1.JobsRequest) (RunnerServiceWatchJobsClientStream, error) {
+	stream, err := c.client.CallServerStream(ctx, runnerServiceWatchJobsSpec(), req)
+	if err != nil {
+		return RunnerServiceWatchJobsClientStream{}, err
+	}
+	return RunnerServiceWatchJobsClientStream{stream: stream}, nil
+}
+
+func (c *runnerServiceClient) FollowJob(ctx context.Context, req *v1.JobRequest) (RunnerServiceFollowJobClientStream, error) {
+	stream, err := c.client.CallServerStream(ctx, runnerServiceFollowJobSpec(), req)
+	if err != nil {
+		return RunnerServiceFollowJobClientStream{}, err
+	}
+	return RunnerServiceFollowJobClientStream{stream: stream}, nil
+}
+
+func (c *runnerServiceClient) StopJob(ctx context.Context, req *v1.StopJobRequest) (*v1.StopJobResponse, error) {
+	var res v1.StopJobResponse
+	if err := c.client.CallUnary(ctx, runnerServiceStopJobSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *runnerServiceClient) ResumeJob(ctx context.Context, req *v1.ResumeJobRequest) (*v1.ResumeJobResponse, error) {
+	var res v1.ResumeJobResponse
+	if err := c.client.CallUnary(ctx, runnerServiceResumeJobSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *runnerServiceClient) RemoveJob(ctx context.Context, req *v1.RemoveJobRequest) (*v1.RemoveJobResponse, error) {
+	var res v1.RemoveJobResponse
+	if err := c.client.CallUnary(ctx, runnerServiceRemoveJobSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -708,6 +968,70 @@ func (h runnerServiceHandler) wait(ctx context.Context, _ connect.Spec, stream c
 		return err
 	}
 	res, err := h.svc.Wait(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h runnerServiceHandler) jobs(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.JobsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Jobs(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h runnerServiceHandler) watchJobs(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.JobsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	return h.svc.WatchJobs(ctx, &req, RunnerServiceWatchJobsServerStream{stream: stream})
+}
+
+func (h runnerServiceHandler) followJob(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.JobRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	return h.svc.FollowJob(ctx, &req, RunnerServiceFollowJobServerStream{stream: stream})
+}
+
+func (h runnerServiceHandler) stopJob(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.StopJobRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.StopJob(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h runnerServiceHandler) resumeJob(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ResumeJobRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ResumeJob(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h runnerServiceHandler) removeJob(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RemoveJobRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RemoveJob(ctx, &req)
 	if err != nil {
 		return err
 	}

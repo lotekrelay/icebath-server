@@ -143,7 +143,7 @@ func (c checks) programs(_ context.Context, cfg *config.Config) ([]doctor.Findin
 			}
 			return "Reinstalled " + title, nil
 		}
-		held := packagesserver.Held(repair, "Reinstalling "+title)
+		held := packagesserver.HeldFor(c.packages, cfg, name, repair, "Reinstalling "+title)
 		switch program.Standing {
 		case packages.Broken:
 			out = append(out, doctor.Finding{Status: doctor.Fail, Text: title + " is installed but broken", Key: "broken:" + name,

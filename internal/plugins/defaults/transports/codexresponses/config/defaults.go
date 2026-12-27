@@ -34,6 +34,11 @@ func Register(cfg *config.Config) {
 				Default: 1500 * time.Second, Empty: true, Min: config.Bound(time.Second), Env: []string{HardTimeoutEnv}, Advanced: true},
 			{Key: Compress, Title: "Compressed Codex requests", About: "Compress request bodies sent to ChatGPT's Codex service.",
 				Help: "Turn off if a network filter refuses compressed uploads.", Default: true, Advanced: true},
+			{Key: Compaction, Title: "Provider summaries", About: "Let the provider summarize long sessions on models that support it.",
+				Help: "Works while Shorten long sessions is on and Require a checkpoint is off.", Default: false, Advanced: true},
+			{Key: CompactThreshold, Title: "Summary threshold", About: "Session size at which the provider starts to summarize.",
+				Help: "Leave blank to start shortly before icebath would summarize.", Default: 0, Empty: true, Counts: "tokens",
+				Least: config.Num(1), Advanced: true},
 		},
 	}})
 }

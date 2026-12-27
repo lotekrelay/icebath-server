@@ -13,6 +13,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
@@ -35,6 +36,9 @@ func NewVerbs(batches *Batches) *Verbs {
 type From struct {
 	Config  *config.Config
 	Limited bool
+	// Held limits starting and resuming a batch to a caller that may lower a protection, like the matching RPCs. The HTTP API checks its
+	// callers itself.
+	Held bool
 	// Session is the originating session ID, or empty if omitted by the client.
 	Session string
 }
@@ -58,7 +62,9 @@ type verb struct {
 	name, usage, help string
 	flags, values     string
 	reads             bool
-	run               func(c *call) (string, error)
+	// lowers marks a verb that lets rows write to the batch's folders without asking
+	lowers bool
+	run    func(c *call) (string, error)
 }
 
 // call holds the parsed context and arguments for a /batch verb invocation.
@@ -76,11 +82,11 @@ func (v *Verbs) verbs() []verb {
 			"[--samples N] [--timeout 10m] [--retries N] [--reasoning on|off] [--compress on|off]",
 			help: "Start a batch from a JSONL file with a prompt object on each line",
 			values: "size workers distribution toolsets turns provider model effort speed instructions prefill samples timeout retries " +
-				"reasoning compress name", run: v.start},
+				"reasoning compress name", lowers: true, run: v.start},
 		{name: "show", usage: "show <name>", help: "Show batch status, statistics and recent logs", reads: true, run: v.show},
 		{name: "rows", usage: "rows <name> [running|done|discarded|failed|stopped]", help: "Show batch rows", reads: true, run: v.rows},
 		{name: "stop", usage: "stop <name>", help: "Stop a batch and keep completed rows", run: v.stop},
-		{name: "continue", usage: "continue <name>", help: "Resume a batch without repeating completed rows", run: v.resume},
+		{name: "continue", usage: "continue <name>", help: "Resume a batch without repeating completed rows", lowers: true, run: v.resume},
 		{name: "remove", usage: "remove <name>", help: "Delete a batch, its files and row sessions", run: v.remove},
 		{name: "distributions", usage: "distributions", help: "List toolset sampling distributions", reads: true,
 			run: v.distributions},
@@ -117,6 +123,11 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 	}
 	if slash.Asked(words[1:], 0) {
 		return "/batch " + verb.usage + "\n" + verb.help + ".", nil
+	}
+	if from.Held && verb.lowers {
+		if ctx, err = slash.Demand(ctx, server.CanLower, "/batch "+verb.name); err != nil {
+			return "", err
+		}
 	}
 	given, err := slash.Parse("batch", verb.name, verb.usage, slash.Options{Flags: verb.flags, Values: verb.values}, line, words[1:])
 	if err != nil {

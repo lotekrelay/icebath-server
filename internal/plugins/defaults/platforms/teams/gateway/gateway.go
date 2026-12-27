@@ -62,8 +62,14 @@ func Register(registry *gateway.Registry) {
 		Render:  func(markdown string) string { return markup.Render(markdown, dialect) },
 		Buttons: true,
 		Hint:    hint,
-		// Channel thread addresses append :<rootMessageID> after the conversation ID, which itself contains colons.
+		// Channel thread addresses append :<rootMessageID> after the conversation ID, which itself contains colons. When only one person
+		// sees a place, its address appends :, the thread if any, onlyMark and that user's Teams ID.
 		Address: func(address string) gateway.Chat {
+			if held, person, ok := strings.Cut(strings.TrimSpace(address), onlyMark); ok {
+				if at := strings.LastIndexByte(held, ':'); at > 0 && person != "" {
+					return gateway.Chat{ID: held[:at], Thread: held[at+1:] + onlyMark + person}
+				}
+			}
 			at := strings.LastIndexByte(address, ':')
 			if at > 0 && at < len(address)-1 && strings.Trim(address[at+1:], "0123456789") == "" && strings.Contains(address[:at], ":") {
 				return gateway.Chat{ID: strings.TrimSpace(address[:at]), Thread: address[at+1:]}
@@ -86,6 +92,7 @@ func Register(registry *gateway.Registry) {
 				Secret: secret, Login: strings.TrimSpace(cfg.GetString(teamsconfig.LoginURL))}, true
 		},
 	})
+	registry.Register(gateway.Preparation{App: teamsconfig.Name, Options: materialOptions, Build: material})
 }
 
 // conversation stores metadata for a seen Teams chat so outbound messages survive restarts.
@@ -121,6 +128,10 @@ type bot struct {
 	// Recent outgoing activity IDs for detecting replies to the bot.
 	sent  map[string]bool
 	sends []string
+	// Where each sent message is when only some people in the chat see it, by ID.
+	placed map[string]placed
+	// Names of the commands the bot has, in lower case.
+	commands map[string]bool
 	// Pending direct-chat file consent offers keyed by offer token.
 	offers map[string]offer
 }
@@ -135,7 +146,7 @@ func connect(ctx context.Context, link *gateway.Link) (gateway.Connection, error
 		service:   cfg.GetString(teamsconfig.ServiceURL),
 		graphBase: strings.TrimRight(cfg.GetString(teamsconfig.GraphURL), "/"),
 		client:    link.Client(0), tenants: map[string]*wire.Keys{}, chats: map[string]conversation{}, sent: map[string]bool{},
-		offers: map[string]offer{}}
+		placed: map[string]placed{}, offers: map[string]offer{}}
 	b.keys = &wire.Keys{URL: cfg.GetString(teamsconfig.KeysURL), Client: b.client}
 	b.token = &wire.Token{Fetch: func(ctx context.Context) (string, time.Duration, error) {
 		return b.signIn(ctx, strs.Filled(b.tenant, "botframework.com"), "https://api.botframework.com/.default")
@@ -322,6 +333,8 @@ type activity struct {
 	Recipient struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
+		// Targeted marks a message in a group that only its sender and the bot see.
+		Targeted bool `json:"isTargeted"`
 	} `json:"recipient"`
 	Conversation struct {
 		ID     string `json:"id"`
@@ -432,14 +445,52 @@ func (b *bot) learn(a activity) {
 // atTag matches Teams <at>...</at> mention tags.
 var atTag = lazyRegexp(`(?s)<at[^>]*>.*?</at>`)
 
-// pressed decodes button callback data from an Adaptive Card submission.
+// pressed decodes button callback data from an Adaptive Card submission. Private says whether the card is in a targeted message.
 type pressed struct {
-	Data   string `json:"icebath"`
-	Action struct {
+	Data    string `json:"icebath"`
+	Private bool   `json:"private"`
+	Action  struct {
 		Data struct {
-			Data string `json:"icebath"`
+			Data    string `json:"icebath"`
+			Private bool   `json:"private"`
 		} `json:"data"`
 	} `json:"action"`
+}
+
+// private returns the place in chat for targeted messages with a's sender. A targeted message at the top of a channel does not start a
+// thread, since Teams does not take replies to it, so these messages share one place. on is the activity ID for the card with the pressed
+// button, or "".
+func private(chat gateway.Chat, a activity, on string) gateway.Chat {
+	if chat.Thread == a.ID || chat.Thread == on {
+		chat.Thread = ""
+	}
+	chat.Topic = "private messages with " + strs.Filled(a.From.Name, "one person")
+	return secluded(chat, a.From.ID)
+}
+
+// Menu remembers the names of the commands the bot has. Teams reads the menu itself from the app package.
+func (b *bot) Menu(_ context.Context, commands []gateway.Command) error {
+	names := map[string]bool{}
+	for _, command := range commands {
+		for _, name := range append([]string{command.Name}, command.Aliases...) {
+			names[strings.ToLower(strings.TrimPrefix(strings.TrimSpace(name), "/"))] = true
+		}
+	}
+	b.mu.Lock()
+	b.commands = names
+	b.mu.Unlock()
+	return nil
+}
+
+// slashed returns text with a slash before it when it is a bare command name. Teams sends a bare name when someone picks a command in the /
+// menu and the client leaves out the text from the app package.
+func (b *bot) slashed(text string) string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.commands[strings.ToLower(text)] {
+		return "/" + text
+	}
+	return text
 }
 
 // arrived dispatches an incoming activity (message, edit, delete, card action, or file consent) to the host.
@@ -452,6 +503,14 @@ func (b *bot) arrived(a activity) string {
 	}
 	var press pressed
 	json.Unmarshal(a.Value, &press)
+	alone := chat.Kind != gateway.Direct && (a.Recipient.Targeted || press.Private || press.Action.Data.Private)
+	if alone {
+		on := ""
+		if strs.Filled(press.Data, press.Action.Data.Data) != "" {
+			on = a.ReplyTo
+		}
+		chat = private(chat, a, on)
+	}
 	switch {
 	case a.Type == "invoke" && a.Name == "fileConsent/invoke":
 		go b.consented(a)
@@ -461,7 +520,8 @@ func (b *bot) arrived(a activity) string {
 		if data == "" {
 			return "That option is no longer available."
 		}
-		b.link.Receive(gateway.Message{ID: strs.Filled(a.ID, strs.Random(12)), Chat: chat, From: from,
+		// A card that went to a direct chat instead of the group still belongs to the group.
+		b.link.Receive(gateway.Message{ID: strs.Filled(a.ID, strs.Random(12)), Chat: b.whereabouts(chat, a.ReplyTo).from, From: from,
 			Press: &gateway.Press{Data: data, Message: a.ReplyTo}})
 		return "Got it."
 	case a.Type == "messageDelete":
@@ -472,7 +532,7 @@ func (b *bot) arrived(a activity) string {
 	case a.Type != "message" && a.Type != "messageUpdate":
 		return ""
 	}
-	out := gateway.Message{ID: a.ID, Chat: chat, From: from, Mentioned: chat.Kind == gateway.Direct, Edited: a.Type == "messageUpdate"}
+	out := gateway.Message{ID: a.ID, Chat: chat, From: from, Mentioned: chat.Kind == gateway.Direct || alone, Edited: a.Type == "messageUpdate"}
 	out.Time, _ = time.Parse(time.RFC3339, a.Timestamp)
 	text := a.Text
 	for _, entity := range a.Entities {
@@ -493,6 +553,9 @@ func (b *bot) arrived(a activity) string {
 		open := strings.IndexByte(tag, '>')
 		return "@" + strings.TrimSuffix(tag[open+1:], "</at>")
 	}))
+	if alone {
+		out.Text = b.slashed(out.Text)
+	}
 	if a.ReplyTo != "" {
 		b.mu.Lock()
 		mine := b.sent[a.ReplyTo]

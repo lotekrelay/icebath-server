@@ -67,6 +67,22 @@ func applyOf(apply config.Apply) configv1.Apply {
 	return configv1.Apply_APPLY_UNSPECIFIED
 }
 
+// freeOf returns the wire form for free, or the unspecified value when free has no wire form. free says which changes to a setting are
+// free.
+func freeOf(free config.Free) configv1.Free {
+	switch free {
+	case config.FreeNever:
+		return configv1.Free_FREE_NEVER
+	case config.FreeOff:
+		return configv1.Free_FREE_OFF
+	case config.FreeAdd:
+		return configv1.Free_FREE_ADD
+	case config.FreeAlways:
+		return configv1.Free_FREE_ALWAYS
+	}
+	return configv1.Free_FREE_UNSPECIFIED
+}
+
 // sourceOf returns the wire form of where a setting value comes from, or the unspecified value for a source without a wire form.
 func sourceOf(source config.Source) configv1.Source {
 	switch source {
@@ -265,17 +281,24 @@ func (s *service) Mount(services *connect.Server) {
 	configv1connect.RegisterConfigServiceHandler(services, s)
 }
 
-// Guards restricts all config write RPCs to user-authorized callers since settings control security policies.
-// Agent processes are blocked from modifying settings, and unverified callers require user confirmation.
+// Guards keeps to the user the writes that rename an entry or replace a whole file. No setting can declare these writes free, since
+// settings control security policies. The handlers for Set, SetAll, Put and Unset hold the caller themselves (server.Demand) unless every
+// change is one that its setting declares free (config.Setting.Free). An agent process cannot change a setting either way.
 func (s *service) Guards() map[string]string {
+	return map[string]string{
+		configv1connect.ConfigServiceRenameProcedure: server.CanLower,
+		configv1connect.ConfigServiceWriteProcedure:  server.CanLower,
+		configv1connect.ConfigServiceSeedProcedure:   server.CanLower,
+	}
+}
+
+// Demands lists the writes that hold the caller in their handlers unless every change is free.
+func (s *service) Demands() map[string]string {
 	return map[string]string{
 		configv1connect.ConfigServiceSetProcedure:    server.CanLower,
 		configv1connect.ConfigServiceSetAllProcedure: server.CanLower,
-		configv1connect.ConfigServiceRenameProcedure: server.CanLower,
 		configv1connect.ConfigServicePutProcedure:    server.CanLower,
 		configv1connect.ConfigServiceUnsetProcedure:  server.CanLower,
-		configv1connect.ConfigServiceWriteProcedure:  server.CanLower,
-		configv1connect.ConfigServiceSeedProcedure:   server.CanLower,
 	}
 }
 
@@ -518,6 +541,8 @@ const (
 	GoneRefusal = "config_profile_gone"
 	// CustomRefusal indicates a write to a custom setting, which only the service its domain names changes.
 	CustomRefusal = "config_custom"
+	// WideRefusal indicates that a connection held to one profile tried to change a setting that reaches the whole server.
+	WideRefusal = "config_wide"
 	// ConsentRefusal indicates a write that turns on a toggle with consent text the request did not say the person confirmed.
 	ConsentRefusal = "config_consent"
 )
@@ -695,6 +720,8 @@ func (m *shapes) shape(setting config.Setting, place string, options bool) (*for
 		Kind:         k.kind,
 		Secret:       setting.Secret,
 		Consent:      setting.Consent,
+		Free:         freeOf(setting.Free),
+		Wide:         setting.Wide,
 		Internal:     setting.Internal,
 		Advanced:     setting.Advanced,
 		Apply:        applyOf(setting.Apply),
@@ -798,6 +825,8 @@ func copyOf(template *configv1.Setting) *configv1.Setting {
 		Kind:         template.Kind,
 		Secret:       template.Secret,
 		Consent:      template.Consent,
+		Free:         template.Free,
+		Wide:         template.Wide,
 		Internal:     template.Internal,
 		DefaultValue: template.DefaultValue,
 		Env:          template.Env,

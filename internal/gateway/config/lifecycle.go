@@ -48,7 +48,7 @@ func registerLifecycle(cfg *config.Config) {
 				Help:    "The loop ends once the server stays up longer than this.",
 				Default: 5 * time.Minute, Min: config.Bound(time.Second), Advanced: true},
 			{Key: Suspend, Title: "Suspend when idle", About: "Ask the host to suspend this machine when nothing has happened for a while.",
-				Help: "Needs a suspend address unless this machine can suspend itself, as a Fly machine can. Chat apps must reach icebath " +
+				Help: "Needs a suspend address unless this machine can suspend itself. Chat apps must reach icebath " +
 					"through a connector that holds messages while it sleeps, or be off.",
 				Default: false, Advanced: true},
 			{Key: SuspendIdle, Title: "Idle before suspend", About: "Time without messages, clients or work before the machine is suspended.",

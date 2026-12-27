@@ -4,14 +4,15 @@ package icebath.plugins.mcp.v1;
 
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
+import "icebath/signin/v1/signin.proto";
 
-// The MCP servers a profile's agent uses (adding, changing, testing, signing in, choosing their tools), the catalog, the connection
+// The MCP servers a profile's agent uses (adding, changing, testing, choosing their tools), the catalog, the connection
 // prompts a session asks the user to answer, event subscriptions, and icebath serving MCP to other programs: the tools it offers
-// (ServeTools, CallTool, Bridge), a session carried over a stream (Serve), and the address and key of its endpoint on the server's
-// listener (Endpoint).
+// (ServeTools, CallTool, Bridge), a session carried over a stream (Serve), and the address and key for its endpoint on the server's
+// listener (Endpoint). A server with OAuth signs in and out through SignInService, as a subject with the kind "mcp".
 //
 // The endpoint, for an MCP client in any language: POST, GET and DELETE at <server address>/p/<profile>/v1/mcp (or /v1/mcp for the
-// server's active profile), the Streamable HTTP transport of the MCP specification. Every request sends "Authorization: Bearer <key>",
+// server's active profile), the Streamable HTTP transport from the MCP specification. Every request sends "Authorization: Bearer <key>",
 // the profile's API key (Endpoint gives it), or comes on a local client's connection that redeemed an Icebath-Ticket minted for purpose
 // "native-http". The server password does not open a session, and OPTIONS answers a browser's preflight without a key. The POST of
 // initialize starts a session and its answer carries Mcp-Session-Id, which every later request sends. A refused initialize does not
@@ -22,7 +23,7 @@ import "icebath/options/v1/options.proto";
 // once its client listed them, and replays from Last-Event-ID. DELETE ends the session. A request for an unknown, ended or expired
 // session is answered 404 with -32001, and so is a POST when the session ended before it answered any request in it. The client then
 // starts a new session. A request with an Origin passes when api.cors_origins lists that origin or "*", and is answered 403 otherwise. A
-// profile with tools.mcp.serve.enabled off answers 404. Query parameters of the POST of initialize: tools=1 or 0 (the agent's tools
+// profile with tools.mcp.serve.enabled off answers 404. Query parameters for the initialize POST: tools=1 or 0 (the agent's tools
 // besides the chat app tools, default tools.mcp.serve.tools), accept_hooks=1 or 0 (run hooks unasked, default
 // tools.mcp.serve.accept_hooks), directory=<folder on the server's computer> (where the agent's tools work, default the profile's folder
 // for new sessions).
@@ -56,11 +57,6 @@ service McpService {
   }
   // Returns one server, and with probe connects to it once to list its tools.
   rpc Get(GetRequest) returns (GetResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Clears the saved OAuth sign-in of one server or of every server, keeping their settings.
-  rpc Logout(LogoutRequest) returns (LogoutResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
@@ -123,19 +119,9 @@ service McpService {
   // Adds a server in one step: checks the name and the command or address, probes an address and asks for a token when it refuses one,
   // installs a catalog entry with its values, signs in to a server that signs in with OAuth before anything is saved, turns on the tools
   // asked for, and saves. A failure, and the end of the stream before the last event, undoes everything the call did, so no half-added
-  // server and no orphaned value stays. A sign-in sends a login event first, which the client finishes through Callback or CancelLogin.
+  // server and no orphaned value stays. A sign-in sends a sign_in event first, which is a SignInService step. SignInService.Answer and
+  // SignInService.Cancel take its ID.
   rpc Add(AddRequest) returns (stream AddEvent);
-  // Starts a sign-in to a server and streams its link or device code, then how it ended.
-  rpc Login(LoginRequest) returns (stream LoginEvent);
-  // Finishes a sign-in with the address the browser was sent back to. A request sent again with the same request_id gets the first
-  // answer and does nothing twice.
-  rpc Callback(CallbackRequest) returns (CallbackResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Cancels a sign-in under way.
-  rpc CancelLogin(CancelLoginRequest) returns (CancelLoginResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
   // Reconnects the profile's MCP servers. A request sent again with the same request_id gets the first answer and does nothing twice.
   rpc Reload(ReloadRequest) returns (ReloadResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
@@ -567,22 +553,6 @@ message GetResponse {
   ProbeResponse probe = 2;
 }
 
-// A sign-in to clear.
-message LogoutRequest {
-  // Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-  string profile = 1;
-  // Name of the server.
-  string name = 2;
-  // Signs out of every server instead of the named one.
-  bool all = 3;
-}
-
-// The outcome of a Logout.
-message LogoutResponse {
-  // Servers whose saved sign-in was cleared.
-  repeated string cleared = 1;
-}
-
 // A tool filter to save.
 message SetFilterRequest {
   // Target profile. Defaults to the profile of the connection, then the active profile, when empty.
@@ -780,15 +750,19 @@ message AddRequest {
   repeated string include = 14;
   // Sign-in flow, "browser" or "device". Empty uses the server's own choice.
   string flow = 15;
-  // Loopback http address the client receives the browser's callback on, as LoginRequest.client_redirect.
-  string client_redirect = 16;
+  // Where the user's browser is for a sign-in the Add starts, and whether the client catches the browser's return there, as in
+  // SignInService.StartRequest.
+  bool remote = 16;
+  bool relay = 17;
+  bool here = 18;
 }
 
 // One step of an Add.
 message AddEvent {
   oneof event {
-    // The sign-in the Add started. Open link and enter code, or hand the callback over through Callback with its id.
-    LoginEvent login = 1;
+    // The sign-in that the Add started, as a SignInService step: its link and code, and what to do with the browser's return.
+    // SignInService.Answer and Cancel take its ID. The stream's last event says how the sign-in ended.
+    icebath.signin.v1.Step sign_in = 1;
     // How the Add ended, the last event of the stream.
     AddDone done = 2;
   }
@@ -816,74 +790,6 @@ message AddDone {
   // True when it was saved turned on.
   bool enabled = 9;
 }
-
-// A sign-in to start.
-message LoginRequest {
-  // Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-  string profile = 1;
-  // Name of the server.
-  string name = 2;
-  // "browser" or "device". Empty uses the server's own choice.
-  string flow = 3;
-  // Settings to sign in with, as a JSON object, instead of the saved ones.
-  string settings = 4;
-  // Loopback http address on which the client receives the browser callback, such as http://127.0.0.1:<port>/callback.
-  // The client hands the callback over through Callback, so no listener starts on the server. A server whose OAuth client pins a
-  // redirect port keeps that port.
-  string client_redirect = 5;
-}
-
-// One step of a sign-in.
-message LoginEvent {
-  // ID of the sign-in, for Callback and CancelLogin.
-  string id = 1;
-  // Address to open, and the code to enter there for a device sign-in.
-  string link = 2;
-  string code = 3;
-  // Address the browser is sent back to.
-  string redirect = 4;
-  // True on the last event.
-  bool done = 5;
-  // Why it failed.
-  string error = 6;
-  // Tools the server offered once signed in.
-  int32 tools = 7;
-  // True when it finished without getting a token.
-  bool no_token = 8;
-  // How to finish when the browser cannot reach the callback, such as when the server runs on a computer reached over SSH.
-  string note = 9;
-  // Tools the server listed once sign-in finished.
-  repeated ToolSummary listed = 10;
-  // Why listing the tools failed after the server accepted the sign-in, which is kept.
-  string discovery_error = 11;
-}
-
-// The address a browser was sent back to.
-message CallbackRequest {
-  // ID of the sign-in.
-  string id = 1;
-  // The address, as the person pasted it.
-  string pasted = 2;
-  // Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-  string profile = 3;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 4;
-}
-
-// The answer to a Callback.
-message CallbackResponse {}
-
-// A sign-in to cancel.
-message CancelLoginRequest {
-  // ID of the sign-in.
-  string id = 1;
-  // Target profile. Defaults to the profile of the connection, then the active profile, when empty.
-  string profile = 2;
-}
-
-// The answer to a CancelLogin.
-message CancelLoginResponse {}
 
 // A reconnect of the profile's servers.
 message ReloadRequest {
@@ -957,7 +863,7 @@ message Target {
   repeated string tools = 8;
   // Why listing its tools failed.
   string discovery_error = 9;
-  // ID of the sign-in connect_url belongs to, for Callback.
+  // The sign-in ID for connect_url, for SignInService.Answer and Cancel.
   string signin = 10;
   // "mcp", "plugin" or "skill".
   string kind = 11;

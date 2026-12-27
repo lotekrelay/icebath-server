@@ -33,8 +33,8 @@ func lazyRegexp(expr string) func() *regexp.Regexp {
 // insightsGuide is the /insights help text.
 const insightsGuide = "/insights summarizes recent sessions, messages, tokens, costs by model, " +
 	"sources, tools, skills, and busiest times.\n" +
-	"/insights 7 covers the last 7 days (default 30), /insights telegram filters by source, and both combine " +
-	"as /insights 7 telegram. --days and --source do the same."
+	"/insights 7 covers the last 7 days (default 30), /insights cron filters by source, and both combine " +
+	"as /insights 7 cron. --days and --source do the same."
 
 // insights runs the /insights slash command and returns a formatted summary report.
 func (c commands) insights(ctx context.Context, call *slash.Call) (string, error) {
@@ -68,7 +68,7 @@ func (c commands) insighted(ctx context.Context, call *slash.Call) (string, erro
 			continue
 		}
 		if source != "" {
-			return "", given.Wrong("Specify at most one source, such as telegram.")
+			return "", given.Wrong("Specify at most one source, such as cron.")
 		}
 		source = word
 	}

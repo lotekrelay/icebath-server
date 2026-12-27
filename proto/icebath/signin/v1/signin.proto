@@ -1,0 +1,470 @@
+syntax = "proto3";
+
+package icebath.signin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "icebath/options/v1/options.proto";
+
+// Signs a profile in to everything a user signs in to: model providers, MCP servers, the OAuth clients extensions declare, and the
+// accounts for tools and for programs that icebath runs. Every sign-in runs on the server, which keeps the credential it obtains. A
+// client in any language drives every sign-in the same way and never receives a credential. The client does only the steps that need the
+// user's own computer, and it receives them as data on Start's stream.
+//
+// The protocol, step by step:
+//  1. Subjects. A Subject identifies a sign-in target by its kind and its name, such as a configured model provider or an MCP server.
+//     List lists a profile's subjects, each with the state of its sign-in and its sign-in methods, in the order a client offers
+//     them. A client shows each method's title and about. For a method with outside set it shows the elsewhere instructions instead of
+//     starting it. For a method with reads_computer set, a client on another computer than the server tells the user the method uses
+//     what the server's computer has, not theirs. For a method with needs_name set it asks the user for the new account's title. For a
+//     subject with unready set it shows what has to be set up first.
+//  2. Where the user is. The server needs to know whether the user's browser can reach a loopback address on the server's computer. A
+//     client that knows the user is at another computer (a web client, a program reached over SSH) sets StartRequest.remote. A client
+//     that knows it runs on the server's computer although it connected to a non-loopback address sets here. Without either field, the
+//     server decides. An in-process client is on the server's computer, and so is a client with a ticket minted over this
+//     computer's control channel, unless the server itself runs in a remote session such as SSH. A client that signed in with a
+//     password or a web login is elsewhere. A client that can catch the browser's return on the user's computer and open links there
+//     sets relay.
+//  3. Start. Start starts the sign-in and streams its steps. It fails before any step with InvalidArgument for a bad request, NotFound
+//     when the subject or the method does not exist, and FailedPrecondition for a sign-in that cannot run. The FailedPrecondition
+//     message says what to do. The first step carries the flow ID alone (Step.id), which Answer and Cancel take.
+//  4. Steps. A client handles each step by what it sets, and a step may set several of these:
+//     - say: lines to show, in order.
+//     - link and code: a link to show, with the code the user enters there.
+//     - open: the client opens link in the user's browser now, once per step that sets it. A client that cannot open a browser shows
+//       the link instead.
+//     - redirect: the loopback address the browser comes back to at the end of a browser sign-in. Without relay, a browser on another
+//       computer ends on an address that does not load. The flow has then explained that, and the client asks the user to paste the
+//       address the browser ended on, which it sends as Answer.pasted.
+//     - relay: the client catches the browser's return at redirect on the user's computer (step 6).
+//     - ask, with question, secret, file, choices and confirm: a question (step 5).
+//     - keepalive: the server still waits, and nothing changed. A client ignores it.
+//     - done: the last step (step 8). The stream ends after it.
+//  5. Questions. A step with ask opens a question numbered by question. The client answers with Answer{id, question, text}. A secret
+//     question is answered with masked input. A question with file set takes a file: the answer is the file's whole contents, unchanged
+//     when they are UTF-8 text and in standard base64 otherwise, or a path on the server's computer. A client on the user's computer
+//     reads the contents from a file the user picks there and never shows them. A question with choices is answered with a value from
+//     one of its choices, or with typed text when other is set. A question with confirm set asks the user to do something and say when
+//     it is done, such as signing in in a browser window the server opened, and any answer confirms it. A question stays open while
+//     say, link and open steps arrive. It closes when it is answered, when a step opens the next question, and with the last step. An
+//     answer to a question that closed is dropped, and Answer fails with NotFound once the flow ended. The client then reads the stream
+//     up to its last step.
+//  6. The relay. For a step with relay set, the client listens at the host and port of redirect on the user's computer, over TLS when
+//     redirect uses https. The server does not listen on that port itself for such a redirect, so a client on the server's computer is
+//     free to listen there too. When the browser asks for the path of redirect there, the client sends Answer{id, relayed} with the path
+//     and query the browser asked for, and answers the browser with AnswerResponse.page as an HTML page. It answers any other path with
+//     Not Found. A return that carries another state than the link the flow sent, or none, belongs to another sign-in. The server
+//     refuses it before anything else, its page explains the refusal, and the flow keeps waiting for its own return. Once a return was
+//     accepted, the client answers later returns with the same page and does not pass them on. It stops listening when the stream ends
+//     or a later step sets another redirect. A client that cannot listen there, for example because another program uses the port, falls
+//     back to the paste in step 4 and has the user paste the address the browser ended on.
+//  7. Cancel. Cancel, or closing the stream, ends a flow that is still waiting: its last step says it was cancelled. A flow that already
+//     obtained its credential keeps it even when its client left, since a sign-in used up at the other end cannot be repeated. A second
+//     Start for the same profile and subject ends the first, and the first one's last step says a newer sign-in replaced it.
+//  8. The end. The last step sets done. After a successful sign-in it carries the subject in its new state (sign_in), the signed-in
+//     identity, added when the sign-in added the subject and again when it signed in to it again, and tools for a subject that offers
+//     tools. After a failed sign-in it carries failure, error and the advice lines to show. No step ever carries a credential.
+//
+// Another call or an agent prompt can also begin a sign-in, such as a sign-in for an added MCP server. It gives the sign-in's ID with its
+// link, and Answer and Cancel take that ID too.
+service SignInService {
+  // Lists the subjects a profile can sign in to, each with the state of its sign-in and its sign-in methods, in the order a client offers
+  // them.
+  rpc List(ListRequest) returns (ListResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Starts a sign-in on the server, streaming its steps: what it says, links, codes, questions, and the last step with how it ended. The
+  // service comment gives the whole protocol. A request sent again with the same request_id gets the first answer and does nothing
+  // twice: after the first flow ended, its flow ID and then its last step.
+  rpc Start(StartRequest) returns (stream Step) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Answers a sign-in's open question, gives it the browser's final address that the user pasted, or gives it the browser's return that a
+  // client relayed from the user's computer. It fails with NotFound once the flow ended, InvalidArgument for a pasted address with neither
+  // a code nor an error, and FailedPrecondition for a pasted address while the flow is not waiting for a browser. A relayed return always
+  // gets a page for the browser, and that page says the sign-in stopped waiting when it did. A request sent again with the same
+  // request_id gets the first answer and does nothing twice.
+  rpc Answer(AnswerRequest) returns (AnswerResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Cancels a running sign-in. Its stream ends with a cancelled last step. Cancelling a sign-in that ended does nothing.
+  rpc Cancel(CancelRequest) returns (CancelResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Renews what a sign-in saved now, without the user, or checks it again where it is not renewed. It fails with Unimplemented for a
+  // subject that does neither (SignIn.renews). A request sent again with the same request_id gets the first answer and does nothing
+  // twice.
+  rpc Renew(RenewRequest) returns (RenewResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Signs out of a subject, or out of every subject with a given kind. It cancels a running sign-in to the subject and removes its saved
+  // sign-in. A request sent again with the same request_id gets the first answer and does nothing twice.
+  rpc SignOut(SignOutRequest) returns (SignOutResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// Identifies a sign-in target.
+message Subject {
+  // Kind of the subject: "provider" for a configured model provider, "provider_kind" for a model provider kind, where the sign-in adds a
+  // provider with that kind, "mcp" for an MCP server, "extension" for an OAuth client an extension declares, "tool" for the account a
+  // tool uses, and "program" for the account in a program that icebath runs. A client treats an unknown kind like any other.
+  string kind = 1;
+  // Name of the subject within its kind, such as the name of an MCP server, or "<extension>:<client>" for an extension's OAuth client.
+  string name = 2;
+  // One account in a subject that holds several, such as a model provider account to sign in again. Empty for the subject itself, and
+  // then a sign-in saves a new account (or signs in again the account the signed-in identity already has).
+  string account = 3;
+}
+
+// State of a sign-in.
+enum State {
+  // Not known, such as for a program that was not asked (ListRequest.look).
+  STATE_UNSPECIFIED = 0;
+  // Nothing is saved.
+  STATE_SIGNED_OUT = 1;
+  // Signed in, or connected with a key.
+  STATE_SIGNED_IN = 2;
+  // The saved sign-in is refused at the other end, or ran out and cannot be renewed, so the user signs in again.
+  STATE_REVOKED = 3;
+  // The subject changed since the sign-in, so the saved sign-in is not used and the user signs in again.
+  STATE_CHANGED = 4;
+  // The subject does not need its own sign-in.
+  STATE_UNNEEDED = 5;
+}
+
+// How a method signs in.
+enum MethodKind {
+  // Not known.
+  METHOD_KIND_UNSPECIFIED = 0;
+  // A sign-in: in a browser, with a code, or with what the computer icebath runs on has.
+  METHOD_KIND_SIGN_IN = 1;
+  // An API key the user pastes, checked before it is saved, or a plan's key together with the other values that plan needs.
+  METHOD_KIND_API_KEY = 2;
+  // An environment variable of the profile that holds the key.
+  METHOD_KIND_KEY_ENV = 3;
+}
+
+// A subject a profile can sign in to, and the state of its sign-in.
+message SignIn {
+  Subject subject = 1;
+  // Title to show, and a short description.
+  string title = 2;
+  string about = 3;
+  State state = 4;
+  // Why the saved sign-in cannot be used and what to do about it, or the state of the sign-in in words.
+  string detail = 5;
+  // The setup that the subject still needs before a sign-in, or empty when a sign-in can start.
+  string unready = 6;
+  // Who is signed in, such as an email address or a name, or empty when the subject does not say.
+  string identity = 7;
+  // When the saved sign-in expires. Unset when it does not expire or nobody knows. It is renewed automatically when renews is set.
+  google.protobuf.Timestamp expires = 8;
+  // True when Renew renews or checks what was saved.
+  bool renews = 9;
+  // True when there is something SignOut removes.
+  bool signs_out = 10;
+  // True when Start takes unsaved settings for the subject (StartRequest.draft).
+  bool drafts = 11;
+  // Permissions that the sign-in requests or has, and the needed permissions that the saved sign-in lacks.
+  repeated string scopes = 12;
+  repeated string missing_scopes = 13;
+  // Host of the sign-in page, host that receives the code, and hosts that receive the saved credential, when the subject declares them.
+  string page_host = 14;
+  string token_host = 15;
+  repeated string hosts = 16;
+  // More about the sign-in, for people, such as an account's plan.
+  repeated Detail details = 17;
+  // ID for the subject's running sign-in, which Answer and Cancel take, or empty.
+  string flow = 18;
+  // Ways to sign in, in the order a client offers them.
+  repeated Method methods = 19;
+}
+
+// A labeled fact.
+message Detail {
+  string name = 1;
+  string value = 2;
+}
+
+// A way to sign in to a subject, run on the server by Start.
+message Method {
+  // The method's name for StartRequest.method.
+  string name = 1;
+  // Title shown for the method, and a short description shown with it.
+  string title = 2;
+  string about = 3;
+  // Flow type, which StartRequest.method also takes to choose the method, such as "oauth", "api-key", "key-env", "browser" or "device".
+  string type = 4;
+  // What the method does.
+  MethodKind kind = 5;
+  // The subject that owns the method when this subject reaches it through another one, such as a model provider kind with a sign-in that
+  // serves this kind too. The new sign-in is then saved to a subject with that name (StartRequest.into).
+  Subject through = 6;
+  // Instructions for signing in outside icebath, to show a user who asks for a browser sign-in the subject lacks.
+  string elsewhere = 7;
+  // What the flow's browser variant does, for a flow that signs in with a device code unless its "browser" setting is "true".
+  string browser = 8;
+  // True when the flow needs a person to answer it, so a caller with nobody attending does not pick it by itself.
+  bool attended = 9;
+  // True when signing in with an identity ends that identity's earlier sign-ins, so a second account of the same identity adds nothing.
+  bool exclusive = 10;
+  // Environment variables the subject shares with other programs, each with a note to show about it.
+  map<string, string> shared = 11;
+  // True when the server cannot run the method. The method then only gives the elsewhere instructions, and Start refuses it with them.
+  bool outside = 12;
+  // True when the method signs in with something on the server's computer: another program's sign-in, a program or a browser window it
+  // opens there, or credential files or profiles it finds there. A client on another computer tells the user it uses that computer,
+  // not theirs.
+  bool reads_computer = 13;
+  // True when the method may end with the browser coming back to a loopback address (Step.redirect), which a client on another computer
+  // relays or has the user paste.
+  bool loopback = 14;
+  // True when the method asks for a file, such as a key file (Step.file).
+  bool asks_file = 15;
+  // True when the subject already has an account connected this way, so a client asks for a title of the new account
+  // (StartRequest.title). Without one, the account is titled after the identity it signs in as, or after the method with a number.
+  bool needs_name = 16;
+}
+
+message ListRequest {
+  // Target profile. Defaults to the active profile when empty.
+  string profile = 1;
+  // What to list: every subject when unset or empty, the subjects with one kind when only kind is set, and one subject when name is set
+  // too, which fails with NotFound when the profile has no such subject. With account set, only the methods that sign in to that account
+  // again are listed: sign-ins for an account that signs in, key methods for an account with a key, and never a method that saves to
+  // another subject.
+  Subject subject = 2;
+  // True also reads the state of a sign-in only another program knows, which starts that program and can take seconds.
+  bool look = 3;
+}
+
+message ListResponse {
+  repeated SignIn sign_ins = 1;
+}
+
+message StartRequest {
+  // Target profile. Defaults to the active profile when empty.
+  string profile = 1;
+  // What to sign in to.
+  Subject subject = 2;
+  // Method.name, type or title. Empty takes the subject's browser sign-in, or its first method.
+  string method = 3;
+  // The flow's settings and options by name, such as "base_url" for a model provider the sign-in adds, or "browser".
+  map<string, string> settings = 4;
+  // True when the user's browser is not on the server's computer. Without relay, the flow then gives manual steps instead of expecting
+  // the browser's return to reach it. A connection from another computer counts as remote without it.
+  bool remote = 5;
+  // True when the client does the steps that need the user's computer. For every step that sets open, it opens the link in the user's
+  // browser. For every step that sets relay, it catches the browser's return at the step's redirect on the user's computer and sends it in
+  // AnswerRequest.relayed. It answers a question that sets file with a file from the user's computer. The flow then runs the same way as
+  // for a browser on the server's computer, wherever the user is.
+  bool relay = 6;
+  // True when the client knows it runs on the server's computer, such as one that reached the server at an address of that computer
+  // other than a loopback one. Ignored when remote is set.
+  bool here = 7;
+  // How long each wait of the flow lasts, such as the wait for the browser, in seconds. Zero keeps the wait the flow sets itself.
+  double timeout_seconds = 8;
+  // Display title for a new account, or empty for the signed-in identity.
+  string title = 9;
+  // Name of the subject that keeps the new sign-in, for a method with through set. The subject has the kind that owns the method. Empty
+  // takes the first configured subject with that kind, or adds a new one.
+  string into = 10;
+  // Subject settings to sign in with instead of the saved settings, as a JSON object, for a subject that is not saved yet or has unsaved
+  // changes (SignIn.drafts). They are not saved.
+  string draft = 11;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 12;
+}
+
+// Why a sign-in ended without signing in.
+enum Failure {
+  // Not a failure.
+  FAILURE_UNSPECIFIED = 0;
+  // The sign-in failed for the reason error gives.
+  FAILURE_FAILED = 1;
+  // The user or the caller cancelled it.
+  FAILURE_CANCELLED = 2;
+  // The sign-in service could not be reached.
+  FAILURE_UNREACHABLE = 3;
+  // A code or link of the flow ran out before it was used.
+  FAILURE_EXPIRED = 4;
+  // A newer sign-in replaced it.
+  FAILURE_REPLACED = 5;
+  // The sign-in worked and what it obtained could not be saved.
+  FAILURE_UNSAVED = 6;
+  // The sign-in finished without getting anything to sign in with, such as a service that wants the user's own app.
+  FAILURE_EMPTY = 7;
+}
+
+// Something the user can choose to answer a question.
+message Choice {
+  // The answer this choice stands for (AnswerRequest.text).
+  string value = 1;
+  // Title to show, and a short description.
+  string title = 2;
+  string about = 3;
+}
+
+// Single step in a sign-in. For every sign-in that Start began, the first step carries the ID and nothing else.
+message Step {
+  // The sign-in's ID, which Answer and Cancel take.
+  string id = 1;
+  // Lines the flow says, in order.
+  repeated string say = 2;
+  // Verification or sign-in URL.
+  string link = 3;
+  // User code to enter at link, or empty.
+  string code = 4;
+  // True when the flow asks the client to open link in the user's browser now. A client opens each such link once, and one that cannot
+  // open a browser shows the link. The server never opens the user's browser itself.
+  bool open = 5;
+  // Loopback address on the server's computer that receives the browser after the sign-in, sent with the link that contains it. A browser
+  // that cannot reach it ends on an address that does not load, which the user pastes for AnswerRequest.pasted. A relaying client instead
+  // catches the return on the user's computer at the same address and sends it in AnswerRequest.relayed.
+  string redirect = 6;
+  // True on a step with redirect when the client must catch the browser's return there on the user's computer and send it in
+  // AnswerRequest.relayed: the request set relay and the user's browser is on another computer than the server. The client listens at
+  // the host and port in redirect, over TLS when it uses https, answers the browser with AnswerResponse.page, and stops when the stream
+  // ends or a later step sets another redirect. A client that cannot listen at that address, for example because another program uses the
+  // port, has the user paste the address the browser ended on instead (AnswerRequest.pasted).
+  bool relay = 7;
+  // Question for the user, answered with AnswerRequest.text and question.
+  string ask = 8;
+  // Number of the question ask opens, which AnswerRequest.question names, so an answer to a question that closed is never taken for the
+  // next one. Zero on a step that asks nothing.
+  int32 question = 9;
+  // True when the answer to ask is secret, so a client masks it.
+  bool secret = 10;
+  // True when the question asks for a file: the answer is the file's whole contents, as they are when they are UTF-8 text and in
+  // standard base64 otherwise, or a path on the server's computer. A client on the user's computer may offer to pick a file there and
+  // send its contents. The contents are secret: a client never shows them.
+  bool file = 11;
+  // Answers to choose from, in the order a client offers them. Empty for a typed answer.
+  repeated Choice choices = 12;
+  // True when a question with choices takes a typed answer too.
+  bool other = 13;
+  // True when the question asks the user to do something and say when it is done. A client shows one button, and any text answers it.
+  bool confirm = 14;
+  // True on a step that only says the server still waits.
+  bool keepalive = 15;
+  // True on the last step. A sign-in that did not sign in sets failure, error, and advice, and one that did sets sign_in and identity. No
+  // step carries a credential.
+  bool done = 16;
+  // Why the sign-in ended without signing in.
+  Failure failure = 17;
+  // The reason, as one sentence.
+  string error = 18;
+  // What to tell the user about the failure and what to do next, one line each.
+  repeated string advice = 19;
+  // The subject in its new state after the sign-in. SignIn.subject.account is the saved account, when the subject holds several.
+  SignIn sign_in = 20;
+  // Signed-in identity, such as an email address, or empty when the flow learned none.
+  string identity = 21;
+  // True when the sign-in added the subject, which was not configured before.
+  bool added = 22;
+  // True when the subject, or its account, was signed in to before and was signed in to again.
+  bool again = 23;
+  // The subject's tools after the sign-in, for a subject that offers tools.
+  repeated Tool tools = 24;
+  // Why the tools could not be listed, although the sign-in worked and is kept.
+  string tools_error = 25;
+}
+
+// A tool a subject offers once it is signed in to.
+message Tool {
+  // Name of the tool, and what it does.
+  string name = 1;
+  string description = 2;
+  // True when the subject's settings let the agent use it.
+  bool enabled = 3;
+  // The tool's behavior according to the subject. Each field is unset when the subject does not declare it.
+  optional bool read_only = 4;
+  optional bool destructive = 5;
+  optional bool idempotent = 6;
+  optional bool open_world = 7;
+}
+
+message AnswerRequest {
+  // Target profile. Defaults to the active profile when empty.
+  string profile = 1;
+  // The sign-in's ID, from its first step, or from the call or prompt that began it.
+  string id = 2;
+  // Number of the question answered (Step.question), or zero for whichever question is open.
+  int32 question = 3;
+  // Answer to the open question: what the user typed or chose, or for a question with file set, the file's whole contents, in standard
+  // base64 when they are not UTF-8 text, or a path on the server's computer. Empty says a question with confirm set is done.
+  string text = 4;
+  // The address the browser ended on, as the user pasted it, even when that address did not load. It answers the open question when
+  // the flow asks for the address itself, and otherwise goes to where the flow waits for the browser, which refuses it with
+  // InvalidArgument when it carries another state than the link the flow sent, or none.
+  string pasted = 5;
+  // The browser's return a relaying client caught at the step's redirect on the user's computer: the whole address it asked for, or
+  // its path and query. The response carries the page to answer the browser with.
+  string relayed = 6;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 7;
+}
+
+// The answer to a relayed browser return: the page for the browser, and whether the flow took the return.
+message AnswerResponse {
+  // For relayed: the page to answer the browser with, as HTML: signed in, failed, or no longer waiting.
+  string page = 1;
+  // For relayed: true when the flow took this return as its answer. A return that came after the flow had its answer or stopped
+  // waiting is not taken, and its page says what the flow went on with. A return that carries another state than the link the flow
+  // sent, or none, is not taken either, and its page says it belongs to another sign-in.
+  bool accepted = 2;
+}
+
+message CancelRequest {
+  // Target profile. Defaults to the active profile when empty.
+  string profile = 1;
+  // The sign-in's ID, from its first step, or from the call or prompt that began it.
+  string id = 2;
+}
+
+message CancelResponse {}
+
+message RenewRequest {
+  // Target profile. Defaults to the active profile when empty.
+  string profile = 1;
+  // What to renew. A subject that holds several accounts renews the one in use when account is empty.
+  Subject subject = 2;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 3;
+}
+
+message RenewResponse {
+  // The sign-in after its renewal.
+  SignIn sign_in = 1;
+  // The result, in a sentence.
+  string said = 2;
+}
+
+message SignOutRequest {
+  // Target profile. Defaults to the active profile when empty.
+  string profile = 1;
+  // The subject to sign out. A subject with only kind set needs all, and then covers every subject with that kind.
+  Subject subject = 2;
+  // Signs out of every account in the subject, or out of every subject with its kind when subject.name is empty.
+  bool all = 3;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 4;
+}
+
+message SignOutResponse {
+  // The subjects that had something saved, which is removed now.
+  repeated Subject cleared = 1;
+  // The subject after the sign-out. Unset when the request signed out of every subject with a kind.
+  SignIn sign_in = 2;
+  // The result, in a sentence.
+  string said = 3;
+}

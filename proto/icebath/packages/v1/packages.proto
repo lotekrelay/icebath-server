@@ -19,8 +19,11 @@ service PackageService {
   rpc List(ListRequest) returns (ListResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Installs the named programs and Python package sets for the profile, or the required programs and the defaults the profile did
-  // not remove when none are named.
+  // Installs the named programs and Python package sets for the profile. When none are named, it installs the required programs and the
+  // defaults that the profile did not remove. With again set, it installs the named items again although they are installed and work, and
+  // the features that run them stop meanwhile and start again after. Some programs, such as language servers, are installed, changed and
+  // removed by name only for a client on the server's computer, and refused with PermissionDenied otherwise.
+  // A request sent again with the same request_id waits for the first one to end, gets its final event, and does nothing twice.
   rpc Install(InstallRequest) returns (stream Event) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -73,7 +76,7 @@ service PackageService {
   rpc Environment(EnvironmentRequest) returns (stream Event) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Reports where a command resolves, listing every place checked in order.
+  // Reports where a command, or a program's command, resolves, and lists every place checked in order.
   rpc Resolve(ResolveRequest) returns (ResolveResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -273,6 +276,11 @@ message InstallRequest {
   string target = 4;
   // True to trust each installed program's recorded digest instead of re-hashing its files.
   bool trust = 5;
+  // True to install the named programs and sets again although they are installed and work. It needs names, and no target.
+  bool again = 6;
+  // Client-made ID for this request. A request sent again with the same request_id, after its stream was lost, gets the first one's final
+  // event and does nothing twice, and the first one finishes although its client went away. Empty sends every request as a new one.
+  string request_id = 7;
 }
 
 // Asks to remove programs and Python package sets from a profile.
@@ -324,11 +332,8 @@ message UpdatesResponse {
   // Names of the Python packages that the profile's own Python environments list in their requirements, sorted. An update upgrades them
   // within those requirements.
   repeated string environments = 3;
-  // Names of the Node packages that the package.json files in the profile's tracked Node folders list as dependencies, sorted. An update
-  // runs npm update in those folders.
-  repeated string node = 4;
-  // Node packages whose newer versions are held back by the minimum release age, as name@version.
-  repeated string held = 5;
+  // Newer versions that the minimum release age holds back for the programs' Node packages, as name@version, sorted.
+  repeated string held = 4;
 }
 
 // Asks to update programs and Python package sets.
@@ -337,8 +342,7 @@ message UpdateRequest {
   string profile = 1;
   // Programs and Python sets to update. A named program with a newer version is pinned to it and installed, and a named set is resolved
   // to newer packages. When empty, every program with a newer version is pinned to it, the new version is installed only for the
-  // programs installed on this computer, and the outdated and broken sets, the profile's own Python environments and its tracked Node
-  // folders are updated too.
+  // programs installed on this computer, and the outdated and broken sets and the profile's own Python environments are updated too.
   repeated string names = 2;
 }
 
@@ -572,7 +576,7 @@ message Candidate {
 message ResolveRequest {
   // Target profile: the window's profile, else the server's active profile, when empty.
   string profile = 1;
-  // Command name or absolute path to resolve.
+  // Command name or absolute path to resolve. Empty resolves the command that runs program.
   string command = 2;
   // Managed program providing the command, or the program whose binary has the command's name when empty.
   string program = 3;

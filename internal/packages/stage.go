@@ -75,6 +75,10 @@ func (h *Packages) stage(ctx context.Context, cfg *config.Config, p *Package, l 
 	if reason := p.unavailable(target); reason != "" {
 		return "", Failure(p.Name, fmt.Sprintf("Unsupported on %s: %s", target, reason), "none")
 	}
+	if p.Via != nil {
+		return "", Failure(p.Name, p.Name+" is installed with "+p.Via.Installer(cfg)+" on the computer that runs it, so it cannot be staged for "+
+			"another one.", "none")
+	}
 	if err := paused(ctx); err != nil {
 		return "", err
 	}
@@ -118,7 +122,7 @@ func (h *Packages) stage(ctx context.Context, cfg *config.Config, p *Package, l 
 	}
 	err = func() error {
 		build := &Build{Ctx: ctx, Version: version, Target: target, Archives: artifacts, host: h, report: reporter(r), logs: h.logsDir(cfg),
-			env: h.spawned(cfg), closure: planned}
+			env: h.spawned(cfg), cfg: cfg, closure: planned}
 		staged, err := h.prepare(ctx, p, s, scratch, artifacts, build, realizing{step: step, held: true, report: r, logs: h.logsDir(cfg),
 			env: cfg.Getenv, child: build.env})
 		if err != nil {

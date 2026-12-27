@@ -387,3 +387,33 @@ func TestWatchServicesSendsEachChangeOfAService(t *testing.T) {
 		last = next
 	}
 }
+
+// TestWatchServicesSendsEachChangeOfAUnit verifies that WatchServices sends the services again when a service starts one of its processes,
+// although the service itself did not change.
+func TestWatchServicesSendsEachChangeOfAUnit(t *testing.T) {
+	kept := &engines{testStarter: testStarter{name: "engines"}, profiles: []string{profile.Default}}
+	_, rn, rpc := composed(t, kept)
+	rn.Start(t.Context())
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	stream, err := rpc.WatchServices(ctx, &runnerv1.ServicesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	until := func(want ...string) {
+		t.Helper()
+		for {
+			answer, err := stream.Receive()
+			if err != nil {
+				t.Fatalf("WatchServices ended before the units were %v: %v", want, err)
+			}
+			if slices.Equal(unitsOf(answer, "engines"), want) {
+				return
+			}
+		}
+	}
+	until("engine@default stopped", "shared@ running")
+	kept.turn(profile.Default, true)
+	until("engine@default running", "shared@ running")
+}

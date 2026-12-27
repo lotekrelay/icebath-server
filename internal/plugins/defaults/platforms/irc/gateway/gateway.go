@@ -527,7 +527,7 @@ func (c *client) Send(ctx context.Context, place gateway.Chat, out gateway.Outgo
 		limit = lineLimit
 	}
 	limit = min(limit, 510-len("PRIVMSG "+target+" :")-2)
-	for _, text := range strings.Split(out.Text, "\n") {
+	for _, text := range strings.Split(mentioned(out.Text, out.Mentions), "\n") {
 		for _, part := range wrapped(strings.TrimRight(text, " \t\r"), limit) {
 			c.mu.Lock()
 			if time.Since(c.last) > 4*spacing {

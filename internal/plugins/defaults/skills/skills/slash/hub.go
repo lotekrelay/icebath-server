@@ -45,7 +45,8 @@ const skillsGuide = "**/skills** browses the skills hub, manages installed skill
 	"- `modified [--json]` lists built-in skills you edited, which updates leave alone\n" +
 	"- `diff <name>` compares your copy of a built-in skill with the shipped one, and `diff <id>` previews a pending change\n" +
 	"- `reset <name> [--restore] [--now]` stops marking a built-in skill as edited, and --restore also puts the shipped copy back\n" +
-	"- `publish <path> [--to github|clawhub] [--repo owner/repo]` publishes a skill\n" +
+	"- `publish <path> [--to <registry>] [--set <name>=<value>]...` publishes a skill, and `publish` alone lists the registries and " +
+	"what each asks for\n" +
 	"- `snapshot export <file>` and `snapshot import <file> [--force]` save and reinstall your hub skills and taps\n" +
 	"- `tap [list]`, `tap add <owner/repo> [path]` and `tap remove <owner/repo>` manage GitHub skill taps\n" +
 	"- `opt-out [--remove] [--dry]` stops seeding built-in skills, and `opt-in [--sync]` resumes it\n" +
@@ -71,7 +72,7 @@ var skillsOptions = sync.OnceValue(func() map[string]slash.Options {
 		"reset":           {Flags: "restore now"},
 		"modified":        {Flags: "json"},
 		"list-modified":   {Flags: "json"},
-		"publish":         {Values: "to repo"},
+		"publish":         {Values: "to", Lists: "set"},
 		"snapshot":        {Flags: "force now"},
 		"opt-out":         {Flags: "remove dry"},
 		"opt-in":          {Flags: "sync"},
@@ -519,20 +520,56 @@ func bundledDiff(scope *skills.Scope, name string) (string, error) {
 	return t.String(), nil
 }
 
+// publish publishes the skill in a folder, or without a folder lists where skills can be published.
 func (c *commands) publish(ctx context.Context, _ *slash.Call, scope *skills.Scope, given slash.Given) (string, error) {
+	if len(given.Words) == 0 && !given.Has("to") && !given.Has("set") {
+		return c.targets(ctx, scope)
+	}
 	path, err := given.One("Specify the folder of the skill to publish.")
 	if err != nil {
 		return "", err
 	}
-	to := strings.ToLower(cmp.Or(given.Value("to"), "github"))
-	if to != "github" && to != "clawhub" {
-		return "", given.Wrong("--to must be github or clawhub.")
+	values := map[string]string{}
+	for _, set := range given.All("set") {
+		name, value, ok := strings.Cut(set, "=")
+		if name = strings.TrimSpace(name); !ok || name == "" {
+			return "", given.Wrong("--set takes a name and a value, such as --set repo=owner/name.")
+		}
+		values[name] = strings.TrimSpace(value)
 	}
 	var t transcript
-	if _, err := c.hub.Publish(ctx, scope, path, to, given.Value("repo"), t.say); err != nil {
+	_, err = c.hub.Publish(ctx, scope, path, given.Value("to"), values, t.say)
+	if misasked, ok := errors.AsType[*hub.Misasked](err); ok {
+		return "", given.Wrong(misasked.Text)
+	}
+	if err != nil {
 		return "", err
 	}
 	return cmp.Or(t.String(), "Nothing was published."), nil
+}
+
+// targets lists the registries skills can be published to and what each asks for.
+func (c *commands) targets(ctx context.Context, scope *skills.Scope) (string, error) {
+	targets, err := c.hub.Targets(ctx, scope)
+	if err != nil {
+		return "", err
+	}
+	var t transcript
+	t.add("**Registries skills can be published to**")
+	for _, target := range targets {
+		t.add("- `--to %s` %s: %s", target.Name, target.Title, target.About)
+		if target.Lacks != "" {
+			t.add("  - %s", target.Lacks)
+		}
+		for _, ask := range target.Asks {
+			need := ""
+			if ask.Need {
+				need = ", required"
+			}
+			t.add("  - `--set %s=...`%s: %s", ask.Name, need, ask.About)
+		}
+	}
+	return t.String(), nil
 }
 
 // located resolves a file path typed in a session against the session's working directory.

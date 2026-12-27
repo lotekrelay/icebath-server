@@ -565,6 +565,16 @@ func (l *Link) connection() (Connection, error) {
 	return l.conn, nil
 }
 
+// secluded reports whether chat is a place inside a group chat that only one person there sees.
+func (l *Link) secluded(chat Chat) bool {
+	conn, err := l.connection()
+	if err != nil {
+		return false
+	}
+	place, ok := conn.(Secluded)
+	return ok && place.Secluded(chat)
+}
+
 // standing returns the timestamp when the link (or its parent link) entered its current state.
 func (l *Link) standing() time.Time {
 	if l.parent != nil {

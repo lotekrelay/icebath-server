@@ -1,11 +1,16 @@
 package sessions
 
 import (
+	"context"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/lotekrelay/icebath/v2/internal/config"
 )
 
 // TestUploadsNothingUsedLeaveTheDisk verifies that a sweep removes an upload, and the part of one that never ended, once it received
@@ -69,4 +74,61 @@ func TestUploadsNothingUsedLeaveTheDisk(t *testing.T) {
 	if _, err := host.Uploaded(filepath.Base(old)); err == nil {
 		t.Error("Uploaded of a removed upload = nil, want the refusal of an upload that is gone")
 	}
+}
+
+// destined is a place to upload to that takes every file, named name and described by about.
+type destined struct{ name, about string }
+
+func (destined) Stores() map[string]Store { return nil }
+
+func (d destined) Destination() Destination {
+	return Destination{Name: d.name, About: d.about, Kinds: []string{KindTrace}}
+}
+
+func (d destined) Upload(context.Context, *config.Config, Sending) (Sent, error) {
+	return Sent{Destination: d.name}, nil
+}
+
+// storeless is a registrant that is no place to upload to.
+type storeless struct{}
+
+func (storeless) Stores() map[string]Store { return nil }
+
+// TestTheFirstPlaceOfANameTakesTheUploads verifies that the places to upload to are listed in registration order through nested registries,
+// with the first of each name alone, and that one is found by its name in any letter case, by no name when it is the only one, and
+// refused with the names there are otherwise.
+func TestTheFirstPlaceOfANameTakesTheUploads(t *testing.T) {
+	places, nested := &Registry{}, &Registry{}
+	if got := places.Uploadings(); len(got) != 0 {
+		t.Errorf("Uploadings of an empty registry = %v, want none", got)
+	}
+	refused := func(name, want string) {
+		t.Helper()
+		if place, err := places.Uploading(name); place != nil || err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Uploading(%q) = %v, %v, want it refused with %q", name, place, err, want)
+		}
+	}
+	refused("", "There is no place to upload")
+	refused("place-a", "There is no place to upload")
+
+	places.Register(storeless{})
+	places.Register(nested)
+	nested.Register(destined{"place-a", "the first"})
+	if place, err := places.Uploading(""); err != nil || place.Destination().Name != "place-a" {
+		t.Errorf("Uploading of the only place = %v, %v, want place-a", place, err)
+	}
+	places.Register(destined{"place-b", "the only one"})
+	places.Register(destined{"place-a", "the second"})
+	var listed []string
+	for _, place := range places.Uploadings() {
+		listed = append(listed, place.Destination().Name+" "+place.Destination().About)
+	}
+	if !slices.Equal(listed, []string{"place-a the first", "place-b the only one"}) {
+		t.Errorf("Uploadings = %q, want the first place of each name in order", listed)
+	}
+	if place, err := places.Uploading(" PLACE-A "); err != nil || place.Destination().About != "the first" {
+		t.Errorf("Uploading(PLACE-A) = %v, %v, want the first place-a", place, err)
+	}
+	refused("", "Choose a place to upload to: place-a or place-b.")
+	refused("place-c", "no upload destination named place-c. Choose place-a or place-b.")
 }

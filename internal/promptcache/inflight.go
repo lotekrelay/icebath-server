@@ -64,7 +64,7 @@ func stablePrefix(body map[string]any, image int) int64 {
 	return tokens(nil, headOf(body), image)
 }
 
-// bodyOf decodes the JSON request body from sent, unwrapping Gemini native envelopes, or returns nil.
+// bodyOf decodes the JSON request from sent, taken out of the envelope its API format puts it in, or returns nil.
 func bodyOf(sent *provider.Sent) map[string]any {
 	if sent == nil {
 		return nil
@@ -73,10 +73,7 @@ func bodyOf(sent *provider.Sent) map[string]any {
 	if json.Unmarshal(sent.Body, &body) != nil {
 		return nil
 	}
-	if inner, ok := body["request"].(map[string]any); ok && sent.Mode == provider.ModeGeminiNative {
-		return inner
-	}
-	return body
+	return sent.Attempt.Opened(body)
 }
 
 // itemsOf extracts the message or input item slice from body.

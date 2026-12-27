@@ -95,12 +95,18 @@ func wordy(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
 }
 
-// calls scans markdown outside code and links for @mentions matching chat participants, preferring the longest match.
-func (g *Gateway) calls(ctx context.Context, link *Link, chat Chat, markdown string) []Mention {
+// calls scans markdown outside code and links for @mentions matching chat participants, preferring the longest match. The people named
+// come before the participants, who may not include them.
+func (g *Gateway) calls(ctx context.Context, link *Link, chat Chat, markdown string, named ...Person) []Mention {
 	if !strings.Contains(markdown, "@") {
 		return nil
 	}
-	people := g.people(ctx, link, chat)
+	people := slices.Clone(named)
+	for _, person := range g.people(ctx, link, chat) {
+		if !slices.ContainsFunc(named, func(known Person) bool { return known.ID == person.ID }) {
+			people = append(people, person)
+		}
+	}
 	if len(people) == 0 {
 		return nil
 	}

@@ -100,6 +100,7 @@ func Register(registry *gateway.Registry, offered *tools.Registry) {
 		Requires: []string{slackconfig.BotToken, slackconfig.AppToken},
 		Connect:  connect,
 	})
+	registry.Register(preparation(registry))
 }
 
 // tokens extracts deduplicated bot tokens from a comma- or whitespace-separated config string.
@@ -322,6 +323,12 @@ func (a *app) signIn(ctx context.Context, token, appToken string) (workspace, er
 	if granted["im:history"] && !granted["mpim:history"] {
 		a.link.Log().Warn().Str("workspace", place).Msg("Slack app lacks mpim:history scope and cannot read group DMs. " +
 			"Add mpim:history and mpim:read bot scopes plus the message.mpim event, then reinstall the app")
+	}
+	// An app made before its manifest asked for this scope works without it, except for people named by email address.
+	if granted["users:read"] && !granted[emailScope] {
+		a.link.Log().Warn().Str("workspace", place).Msg("Slack app lacks the " + emailScope + " scope and cannot look people up by email " +
+			"address. Add it to the bot scopes under OAuth & Permissions, then reinstall the app")
+		a.link.Tell(errNoEmail.Error())
 	}
 	return workspace{api: api, token: token, user: who.UserID, name: who.User, bot: who.BotID, team: who.TeamID}, nil
 }

@@ -20,7 +20,7 @@ import (
 
 // VerbsUsage is the syntax of /webhooks.
 const VerbsUsage = "[@profile] [list|show <name>|add <name> [key=value...]|edit <name> key=value...|enable <name>|disable <name>|" +
-	"test <name> [event] [json]|events [<name>]|sign <name>|rotate <name>|renew <name>|remove <name>]"
+	"test <name> [event] [json]|events [<name>]|sign <name>|rotate <name>|renew [<name>]|remove <name>]"
 
 // keysUsage names the keys add and edit take.
 const keysUsage = "Keys: name, description, kind, events, prompt, deliver, deliver_only, mirror, skills, writable, cron_job, script, " +
@@ -69,7 +69,9 @@ func (s *Service) Verbs(ctx context.Context, cfg *config.Config, line string, re
 		return v.list(ctx)
 	case "events":
 		return v.events(ctx, name)
-	case "show", "sign", "enable", "disable", "rotate", "renew", "remove", "rm", "delete":
+	case "renew":
+		return v.renew(ctx, name)
+	case "show", "sign", "enable", "disable", "rotate", "remove", "rm", "delete":
 		if err := needs(verb + " <name>"); err != nil {
 			return "", err
 		}
@@ -103,8 +105,6 @@ func (s *Service) Verbs(ctx context.Context, cfg *config.Config, line string, re
 		return v.turn(ctx, name, verb == "disable")
 	case "rotate":
 		return v.rotate(ctx, name)
-	case "renew":
-		return v.renew(ctx, name)
 	}
 	return v.remove(ctx, name)
 }
@@ -436,9 +436,19 @@ func (v verbs) rotate(ctx context.Context, name string) (string, error) {
 	return strings.Join(append(lines, v.secretLines(rotated.GetSecret(), rotated.GetHook())...), "\n"), nil
 }
 
-// renew refreshes the external subscriptions of the webhook named name.
+// renew renews the external subscriptions for the webhook named name, or all the profile's subscriptions when name is empty.
 func (v verbs) renew(ctx context.Context, name string) (string, error) {
-	renewed, err := v.srv.Renew(ctx, &webhooksv1.NameRequest{Profile: v.cfg.Profile(), Name: name})
+	owner := ""
+	if name != "" {
+		hook, listed, err := v.find(ctx, name)
+		if err != nil {
+			return "", err
+		}
+		if owner = hook.GetRenewalOwner(); owner == "" {
+			return "", fmt.Errorf("%s webhooks do not keep subscriptions, so there is nothing to renew.", kindTitle(listed, hook.GetKind()))
+		}
+	}
+	renewed, err := v.srv.Renew(ctx, &webhooksv1.RenewRequest{Profile: v.cfg.Profile(), Owner: owner})
 	if err != nil {
 		return "", err
 	}

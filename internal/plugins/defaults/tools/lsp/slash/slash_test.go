@@ -72,7 +72,7 @@ func TestLspVerbsRunOnTheServer(t *testing.T) {
 	if asked.UiAction == nil || asked.UiAction.Target != "lsp" || asked.UiAction.Argument != "gopls" {
 		t.Errorf("/lsp gopls UiAction = %+v, want the lsp view on gopls", asked.UiAction)
 	}
-	for _, argument := range []string{"stop", "trust", "off gopls", "remove custom"} {
+	for _, argument := range []string{"install gopls", "install-all", "stop", "trust", "off gopls", "remove custom"} {
 		if _, said, err := call(argument); connect.CodeOf(err) != connect.CodePermissionDenied {
 			t.Errorf("/lsp %s from a caller off the server's computer = (%q, %v), want PermissionDenied", argument, said, err)
 		}

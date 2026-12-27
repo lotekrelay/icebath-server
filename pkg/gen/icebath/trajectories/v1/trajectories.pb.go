@@ -8,6 +8,7 @@ package trajectoriesv1
 
 import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -23,108 +24,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// One message of a Watch stream.
-type WatchJobsResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Event:
-	//
-	//	*WatchJobsResponse_Job
-	//	*WatchJobsResponse_Listed
-	//	*WatchJobsResponse_Removed
-	Event         isWatchJobsResponse_Event `protobuf_oneof:"event"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *WatchJobsResponse) Reset() {
-	*x = WatchJobsResponse{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WatchJobsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WatchJobsResponse) ProtoMessage() {}
-
-func (x *WatchJobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WatchJobsResponse.ProtoReflect.Descriptor instead.
-func (*WatchJobsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *WatchJobsResponse) GetEvent() isWatchJobsResponse_Event {
-	if x != nil {
-		return x.Event
-	}
-	return nil
-}
-
-func (x *WatchJobsResponse) GetJob() *Job {
-	if x != nil {
-		if x, ok := x.Event.(*WatchJobsResponse_Job); ok {
-			return x.Job
-		}
-	}
-	return nil
-}
-
-func (x *WatchJobsResponse) GetListed() bool {
-	if x != nil {
-		if x, ok := x.Event.(*WatchJobsResponse_Listed); ok {
-			return x.Listed
-		}
-	}
-	return false
-}
-
-func (x *WatchJobsResponse) GetRemoved() string {
-	if x != nil {
-		if x, ok := x.Event.(*WatchJobsResponse_Removed); ok {
-			return x.Removed
-		}
-	}
-	return ""
-}
-
-type isWatchJobsResponse_Event interface {
-	isWatchJobsResponse_Event()
-}
-
-type WatchJobsResponse_Job struct {
-	// A job: one the profile held when the stream began, or one that started or changed since.
-	Job *Job `protobuf:"bytes,1,opt,name=job,proto3,oneof"`
-}
-
-type WatchJobsResponse_Listed struct {
-	// Every job the profile held when the stream began has been sent.
-	Listed bool `protobuf:"varint,2,opt,name=listed,proto3,oneof"`
-}
-
-type WatchJobsResponse_Removed struct {
-	// ID of a job that was removed.
-	Removed string `protobuf:"bytes,3,opt,name=removed,proto3,oneof"`
-}
-
-func (*WatchJobsResponse_Job) isWatchJobsResponse_Event() {}
-
-func (*WatchJobsResponse_Listed) isWatchJobsResponse_Event() {}
-
-func (*WatchJobsResponse_Removed) isWatchJobsResponse_Event() {}
-
 // JSONL trajectory file metadata.
 type File struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -137,7 +36,7 @@ type File struct {
 	// Number of trajectory lines in the file.
 	Lines    int64                  `protobuf:"varint,5,opt,name=lines,proto3" json:"lines,omitempty"`
 	Modified *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=modified,proto3" json:"modified,omitempty"`
-	// Target path within the Hugging Face dataset.
+	// The file's path at the upload destination.
 	Name          string `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -145,7 +44,7 @@ type File struct {
 
 func (x *File) Reset() {
 	*x = File{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[1]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -157,7 +56,7 @@ func (x *File) String() string {
 func (*File) ProtoMessage() {}
 
 func (x *File) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[1]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -170,7 +69,7 @@ func (x *File) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use File.ProtoReflect.Descriptor instead.
 func (*File) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{1}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *File) GetPath() string {
@@ -232,7 +131,7 @@ type FilesRequest struct {
 
 func (x *FilesRequest) Reset() {
 	*x = FilesRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[2]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -244,7 +143,7 @@ func (x *FilesRequest) String() string {
 func (*FilesRequest) ProtoMessage() {}
 
 func (x *FilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[2]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -257,7 +156,7 @@ func (x *FilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilesRequest.ProtoReflect.Descriptor instead.
 func (*FilesRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{2}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *FilesRequest) GetProfile() string {
@@ -281,7 +180,7 @@ type FilesResponse struct {
 
 func (x *FilesResponse) Reset() {
 	*x = FilesResponse{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[3]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -293,7 +192,7 @@ func (x *FilesResponse) String() string {
 func (*FilesResponse) ProtoMessage() {}
 
 func (x *FilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[3]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -306,7 +205,7 @@ func (x *FilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilesResponse.ProtoReflect.Descriptor instead.
 func (*FilesResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{3}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *FilesResponse) GetFiles() []*File {
@@ -347,7 +246,7 @@ type SaveRequest struct {
 
 func (x *SaveRequest) Reset() {
 	*x = SaveRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[4]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +258,7 @@ func (x *SaveRequest) String() string {
 func (*SaveRequest) ProtoMessage() {}
 
 func (x *SaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[4]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +271,7 @@ func (x *SaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRequest.ProtoReflect.Descriptor instead.
 func (*SaveRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{4}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SaveRequest) GetProfile() string {
@@ -394,20 +293,23 @@ type UploadRequest struct {
 	Profile string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Path to the trajectory file to upload.
 	Path string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
-	// Create a public dataset when true, and a private one otherwise.
-	Public bool `protobuf:"varint,3,opt,name=public,proto3" json:"public,omitempty"`
-	// Hugging Face API token. Empty uses the profile's token.
-	Token string `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
+	// Destination.name from SessionService.Destinations. Empty takes the only destination, and is refused when several exist.
+	Destination string `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
+	// Values of the destination's fields by UploadField.key. A toggle is on with "true". A field left out takes the value the profile keeps,
+	// and an upload without a needed value is refused.
+	Values map[string]string `protobuf:"bytes,4,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Saves the values given for fields with keeps set in the profile's keys file before the upload, so later uploads can leave them out.
+	Keep bool `protobuf:"varint,5,opt,name=keep,proto3" json:"keep,omitempty"`
 	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
 	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId     string `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UploadRequest) Reset() {
 	*x = UploadRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[5]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -419,7 +321,7 @@ func (x *UploadRequest) String() string {
 func (*UploadRequest) ProtoMessage() {}
 
 func (x *UploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[5]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -432,7 +334,7 @@ func (x *UploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadRequest.ProtoReflect.Descriptor instead.
 func (*UploadRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{5}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *UploadRequest) GetProfile() string {
@@ -449,18 +351,25 @@ func (x *UploadRequest) GetPath() string {
 	return ""
 }
 
-func (x *UploadRequest) GetPublic() bool {
+func (x *UploadRequest) GetDestination() string {
 	if x != nil {
-		return x.Public
-	}
-	return false
-}
-
-func (x *UploadRequest) GetToken() string {
-	if x != nil {
-		return x.Token
+		return x.Destination
 	}
 	return ""
+}
+
+func (x *UploadRequest) GetValues() map[string]string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+func (x *UploadRequest) GetKeep() bool {
+	if x != nil {
+		return x.Keep
+	}
+	return false
 }
 
 func (x *UploadRequest) GetRequestId() string {
@@ -472,7 +381,7 @@ func (x *UploadRequest) GetRequestId() string {
 
 type UploadResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Status message and whether the upload succeeded.
+	// Status message, and whether the file was sent, which is false when the destination already held it.
 	Message       string `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
 	Sent          bool   `protobuf:"varint,2,opt,name=sent,proto3" json:"sent,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -481,7 +390,7 @@ type UploadResponse struct {
 
 func (x *UploadResponse) Reset() {
 	*x = UploadResponse{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[6]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -493,7 +402,7 @@ func (x *UploadResponse) String() string {
 func (*UploadResponse) ProtoMessage() {}
 
 func (x *UploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[6]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -506,7 +415,7 @@ func (x *UploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadResponse.ProtoReflect.Descriptor instead.
 func (*UploadResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{6}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UploadResponse) GetMessage() string {
@@ -548,7 +457,7 @@ type CompressOptions struct {
 
 func (x *CompressOptions) Reset() {
 	*x = CompressOptions{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[7]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -560,7 +469,7 @@ func (x *CompressOptions) String() string {
 func (*CompressOptions) ProtoMessage() {}
 
 func (x *CompressOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[7]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,7 +482,7 @@ func (x *CompressOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompressOptions.ProtoReflect.Descriptor instead.
 func (*CompressOptions) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{7}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CompressOptions) GetInput() string {
@@ -674,7 +583,7 @@ type Metrics struct {
 
 func (x *Metrics) Reset() {
 	*x = Metrics{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[8]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -686,7 +595,7 @@ func (x *Metrics) String() string {
 func (*Metrics) ProtoMessage() {}
 
 func (x *Metrics) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[8]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -699,7 +608,7 @@ func (x *Metrics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Metrics.ProtoReflect.Descriptor instead.
 func (*Metrics) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{8}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Metrics) GetTotal() int32 {
@@ -877,6 +786,7 @@ func (x *Metrics) GetSavedMedian() int64 {
 	return 0
 }
 
+// One compression job, which icebath.runner.v1.Job carries as its record.
 type Job struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -894,9 +804,10 @@ type Job struct {
 	Failed     int32 `protobuf:"varint,11,opt,name=failed,proto3" json:"failed,omitempty"`
 	Timeouts   int32 `protobuf:"varint,12,opt,name=timeouts,proto3" json:"timeouts,omitempty"`
 	// Active in-flight trajectory count and total summary requests.
-	InFlight  int32    `protobuf:"varint,13,opt,name=in_flight,json=inFlight,proto3" json:"in_flight,omitempty"`
-	Summaries int32    `protobuf:"varint,14,opt,name=summaries,proto3" json:"summaries,omitempty"`
-	Metrics   *Metrics `protobuf:"bytes,15,opt,name=metrics,proto3" json:"metrics,omitempty"`
+	InFlight  int32 `protobuf:"varint,13,opt,name=in_flight,json=inFlight,proto3" json:"in_flight,omitempty"`
+	Summaries int32 `protobuf:"varint,14,opt,name=summaries,proto3" json:"summaries,omitempty"`
+	// Unset until the job is done.
+	Metrics *Metrics `protobuf:"bytes,15,opt,name=metrics,proto3" json:"metrics,omitempty"`
 	// Output file or directory path and metrics JSON file path.
 	Output      string `protobuf:"bytes,16,opt,name=output,proto3" json:"output,omitempty"`
 	MetricsFile string `protobuf:"bytes,17,opt,name=metrics_file,json=metricsFile,proto3" json:"metrics_file,omitempty"`
@@ -908,7 +819,7 @@ type Job struct {
 
 func (x *Job) Reset() {
 	*x = Job{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[9]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -920,7 +831,7 @@ func (x *Job) String() string {
 func (*Job) ProtoMessage() {}
 
 func (x *Job) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[9]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -933,7 +844,7 @@ func (x *Job) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Job.ProtoReflect.Descriptor instead.
 func (*Job) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{9}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Job) GetId() string {
@@ -1075,7 +986,7 @@ type CompressRequest struct {
 
 func (x *CompressRequest) Reset() {
 	*x = CompressRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[10]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1087,7 +998,7 @@ func (x *CompressRequest) String() string {
 func (*CompressRequest) ProtoMessage() {}
 
 func (x *CompressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[10]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1100,7 +1011,7 @@ func (x *CompressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompressRequest.ProtoReflect.Descriptor instead.
 func (*CompressRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{10}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CompressRequest) GetProfile() string {
@@ -1124,28 +1035,32 @@ func (x *CompressRequest) GetRequestId() string {
 	return ""
 }
 
-type JobsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+type CompressResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The compression as a background job. Its facts give its options, its counts and, once it is done, what it saved.
+	// RunnerService.FollowJob follows it.
+	Job *v1.Job `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
+	// The same job in full, which is also the record in job.
+	Compression   *Job `protobuf:"bytes,2,opt,name=compression,proto3" json:"compression,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *JobsRequest) Reset() {
-	*x = JobsRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[11]
+func (x *CompressResponse) Reset() {
+	*x = CompressResponse{}
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *JobsRequest) String() string {
+func (x *CompressResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*JobsRequest) ProtoMessage() {}
+func (*CompressResponse) ProtoMessage() {}
 
-func (x *JobsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[11]
+func (x *CompressResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1156,73 +1071,39 @@ func (x *JobsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use JobsRequest.ProtoReflect.Descriptor instead.
-func (*JobsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{11}
+// Deprecated: Use CompressResponse.ProtoReflect.Descriptor instead.
+func (*CompressResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *JobsRequest) GetProfile() string {
+func (x *CompressResponse) GetJob() *v1.Job {
 	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type JobsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Jobs          []*Job                 `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *JobsResponse) Reset() {
-	*x = JobsResponse{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *JobsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*JobsResponse) ProtoMessage() {}
-
-func (x *JobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use JobsResponse.ProtoReflect.Descriptor instead.
-func (*JobsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *JobsResponse) GetJobs() []*Job {
-	if x != nil {
-		return x.Jobs
+		return x.Job
 	}
 	return nil
 }
 
+func (x *CompressResponse) GetCompression() *Job {
+	if x != nil {
+		return x.Compression
+	}
+	return nil
+}
+
+// Names one compression job.
 type JobRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name. Empty names the calling window's profile, then the active profile.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// ID of the job, as Job.id gives it.
+	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *JobRequest) Reset() {
 	*x = JobRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[13]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1234,7 +1115,7 @@ func (x *JobRequest) String() string {
 func (*JobRequest) ProtoMessage() {}
 
 func (x *JobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[13]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1247,7 +1128,7 @@ func (x *JobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobRequest.ProtoReflect.Descriptor instead.
 func (*JobRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{13}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *JobRequest) GetProfile() string {
@@ -1264,201 +1145,6 @@ func (x *JobRequest) GetId() string {
 	return ""
 }
 
-// The compression job Stop stops.
-type StopRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name. Empty names the calling window's profile, then the active profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// ID of the job, as Job.id gives it.
-	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopRequest) Reset() {
-	*x = StopRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopRequest) ProtoMessage() {}
-
-func (x *StopRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopRequest.ProtoReflect.Descriptor instead.
-func (*StopRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *StopRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *StopRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *StopRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// The compression job Continue resumes.
-type ContinueRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name. Empty names the calling window's profile, then the active profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// ID of the job, as Job.id gives it.
-	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ContinueRequest) Reset() {
-	*x = ContinueRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ContinueRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ContinueRequest) ProtoMessage() {}
-
-func (x *ContinueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ContinueRequest.ProtoReflect.Descriptor instead.
-func (*ContinueRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *ContinueRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *ContinueRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *ContinueRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// The compression job record Remove removes.
-type RemoveRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name. Empty names the calling window's profile, then the active profile.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// ID of the job, as Job.id gives it.
-	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RemoveRequest) Reset() {
-	*x = RemoveRequest{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RemoveRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RemoveRequest) ProtoMessage() {}
-
-func (x *RemoveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RemoveRequest.ProtoReflect.Descriptor instead.
-func (*RemoveRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *RemoveRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *RemoveRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *RemoveRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
 type JobResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Job           *Job                   `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
@@ -1468,7 +1154,7 @@ type JobResponse struct {
 
 func (x *JobResponse) Reset() {
 	*x = JobResponse{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[17]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1480,7 +1166,7 @@ func (x *JobResponse) String() string {
 func (*JobResponse) ProtoMessage() {}
 
 func (x *JobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[17]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1493,7 +1179,7 @@ func (x *JobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobResponse.ProtoReflect.Descriptor instead.
 func (*JobResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{17}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *JobResponse) GetJob() *Job {
@@ -1512,7 +1198,7 @@ type ChangeResponse struct {
 
 func (x *ChangeResponse) Reset() {
 	*x = ChangeResponse{}
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[18]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1524,7 +1210,7 @@ func (x *ChangeResponse) String() string {
 func (*ChangeResponse) ProtoMessage() {}
 
 func (x *ChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[18]
+	mi := &file_icebath_trajectories_v1_trajectories_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1537,7 +1223,7 @@ func (x *ChangeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeResponse.ProtoReflect.Descriptor instead.
 func (*ChangeResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{18}
+	return file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ChangeResponse) GetMessage() string {
@@ -1551,12 +1237,7 @@ var File_icebath_trajectories_v1_trajectories_proto protoreflect.FileDescriptor
 
 const file_icebath_trajectories_v1_trajectories_proto_rawDesc = "" +
 	"\n" +
-	"*icebath/trajectories/v1/trajectories.proto\x12\x17icebath.trajectories.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\"\x84\x01\n" +
-	"\x11WatchJobsResponse\x120\n" +
-	"\x03job\x18\x01 \x01(\v2\x1c.icebath.trajectories.v1.JobH\x00R\x03job\x12\x18\n" +
-	"\x06listed\x18\x02 \x01(\bH\x00R\x06listed\x12\x1a\n" +
-	"\aremoved\x18\x03 \x01(\tH\x00R\aremovedB\a\n" +
-	"\x05event\"\xba\x01\n" +
+	"*icebath/trajectories/v1/trajectories.proto\x12\x17icebath.trajectories.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\x1a\x1eicebath/runner/v1/runner.proto\"\xba\x01\n" +
 	"\x04File\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -1574,14 +1255,18 @@ const file_icebath_trajectories_v1_trajectories_proto_rawDesc = "" +
 	"\bdefaults\x18\x04 \x01(\v2(.icebath.trajectories.v1.CompressOptionsR\bdefaults\"7\n" +
 	"\vSaveRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02on\x18\x02 \x01(\bR\x02on\"\x8a\x01\n" +
+	"\x02on\x18\x02 \x01(\bR\x02on\"\x99\x02\n" +
 	"\rUploadRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04path\x18\x02 \x01(\tR\x04path\x12\x16\n" +
-	"\x06public\x18\x03 \x01(\bR\x06public\x12\x14\n" +
-	"\x05token\x18\x04 \x01(\tR\x05token\x12\x1d\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12 \n" +
+	"\vdestination\x18\x03 \x01(\tR\vdestination\x12J\n" +
+	"\x06values\x18\x04 \x03(\v22.icebath.trajectories.v1.UploadRequest.ValuesEntryR\x06values\x12\x12\n" +
+	"\x04keep\x18\x05 \x01(\bR\x04keep\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\">\n" +
+	"request_id\x18\x06 \x01(\tR\trequestId\x1a9\n" +
+	"\vValuesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\">\n" +
 	"\x0eUploadResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12\x12\n" +
 	"\x04sent\x18\x02 \x01(\bR\x04sent\"\xe3\x01\n" +
@@ -1652,45 +1337,24 @@ const file_icebath_trajectories_v1_trajectories_proto_rawDesc = "" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12B\n" +
 	"\aoptions\x18\x02 \x01(\v2(.icebath.trajectories.v1.CompressOptionsR\aoptions\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"'\n" +
-	"\vJobsRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"@\n" +
-	"\fJobsResponse\x120\n" +
-	"\x04jobs\x18\x01 \x03(\v2\x1c.icebath.trajectories.v1.JobR\x04jobs\"6\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\"|\n" +
+	"\x10CompressResponse\x12(\n" +
+	"\x03job\x18\x01 \x01(\v2\x16.icebath.runner.v1.JobR\x03job\x12>\n" +
+	"\vcompression\x18\x02 \x01(\v2\x1c.icebath.trajectories.v1.JobR\vcompression\"6\n" +
 	"\n" +
 	"JobRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\"V\n" +
-	"\vStopRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"Z\n" +
-	"\x0fContinueRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"X\n" +
-	"\rRemoveRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"=\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"=\n" +
 	"\vJobResponse\x12.\n" +
 	"\x03job\x18\x01 \x01(\v2\x1c.icebath.trajectories.v1.JobR\x03job\"*\n" +
 	"\x0eChangeResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage2\xc7\a\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage2\xef\x03\n" +
 	"\x13TrajectoriesService\x12[\n" +
 	"\x05Files\x12%.icebath.trajectories.v1.FilesRequest\x1a&.icebath.trajectories.v1.FilesResponse\"\x03\x90\x02\x01\x12Z\n" +
 	"\x04Save\x12$.icebath.trajectories.v1.SaveRequest\x1a'.icebath.trajectories.v1.ChangeResponse\"\x03\x90\x02\x02\x12b\n" +
-	"\x06Upload\x12&.icebath.trajectories.v1.UploadRequest\x1a'.icebath.trajectories.v1.UploadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12_\n" +
-	"\bCompress\x12(.icebath.trajectories.v1.CompressRequest\x1a$.icebath.trajectories.v1.JobResponse\"\x03\x90\x02\x02\x12X\n" +
-	"\x04Jobs\x12$.icebath.trajectories.v1.JobsRequest\x1a%.icebath.trajectories.v1.JobsResponse\"\x03\x90\x02\x01\x12`\n" +
-	"\x05Watch\x12$.icebath.trajectories.v1.JobsRequest\x1a*.icebath.trajectories.v1.WatchJobsResponse\"\x03\x90\x02\x010\x01\x12U\n" +
-	"\x03Job\x12#.icebath.trajectories.v1.JobRequest\x1a$.icebath.trajectories.v1.JobResponse\"\x03\x90\x02\x01\x12^\n" +
-	"\x04Stop\x12$.icebath.trajectories.v1.StopRequest\x1a'.icebath.trajectories.v1.ChangeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12_\n" +
-	"\bContinue\x12(.icebath.trajectories.v1.ContinueRequest\x1a$.icebath.trajectories.v1.JobResponse\"\x03\x90\x02\x02\x12^\n" +
-	"\x06Remove\x12&.icebath.trajectories.v1.RemoveRequest\x1a'.icebath.trajectories.v1.ChangeResponse\"\x03\x90\x02\x02B\xff\x01\n" +
+	"\x06Upload\x12&.icebath.trajectories.v1.UploadRequest\x1a'.icebath.trajectories.v1.UploadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12d\n" +
+	"\bCompress\x12(.icebath.trajectories.v1.CompressRequest\x1a).icebath.trajectories.v1.CompressResponse\"\x03\x90\x02\x02\x12U\n" +
+	"\x03Job\x12#.icebath.trajectories.v1.JobRequest\x1a$.icebath.trajectories.v1.JobResponse\"\x03\x90\x02\x01B\xff\x01\n" +
 	"\x1bcom.icebath.trajectories.v1B\x11TrajectoriesProtoP\x01ZOgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1;trajectoriesv1\xa2\x02\x03ITX\xaa\x02\x17Icebath.Trajectories.V1\xca\x02\x17Icebath\\Trajectories\\V1\xe2\x02#Icebath\\Trajectories\\V1\\GPBMetadata\xea\x02\x19Icebath::Trajectories::V1b\x06proto3"
 
 var (
@@ -1705,66 +1369,54 @@ func file_icebath_trajectories_v1_trajectories_proto_rawDescGZIP() []byte {
 	return file_icebath_trajectories_v1_trajectories_proto_rawDescData
 }
 
-var file_icebath_trajectories_v1_trajectories_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_icebath_trajectories_v1_trajectories_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_icebath_trajectories_v1_trajectories_proto_goTypes = []any{
-	(*WatchJobsResponse)(nil),     // 0: icebath.trajectories.v1.WatchJobsResponse
-	(*File)(nil),                  // 1: icebath.trajectories.v1.File
-	(*FilesRequest)(nil),          // 2: icebath.trajectories.v1.FilesRequest
-	(*FilesResponse)(nil),         // 3: icebath.trajectories.v1.FilesResponse
-	(*SaveRequest)(nil),           // 4: icebath.trajectories.v1.SaveRequest
-	(*UploadRequest)(nil),         // 5: icebath.trajectories.v1.UploadRequest
-	(*UploadResponse)(nil),        // 6: icebath.trajectories.v1.UploadResponse
-	(*CompressOptions)(nil),       // 7: icebath.trajectories.v1.CompressOptions
-	(*Metrics)(nil),               // 8: icebath.trajectories.v1.Metrics
-	(*Job)(nil),                   // 9: icebath.trajectories.v1.Job
-	(*CompressRequest)(nil),       // 10: icebath.trajectories.v1.CompressRequest
-	(*JobsRequest)(nil),           // 11: icebath.trajectories.v1.JobsRequest
-	(*JobsResponse)(nil),          // 12: icebath.trajectories.v1.JobsResponse
-	(*JobRequest)(nil),            // 13: icebath.trajectories.v1.JobRequest
-	(*StopRequest)(nil),           // 14: icebath.trajectories.v1.StopRequest
-	(*ContinueRequest)(nil),       // 15: icebath.trajectories.v1.ContinueRequest
-	(*RemoveRequest)(nil),         // 16: icebath.trajectories.v1.RemoveRequest
-	(*JobResponse)(nil),           // 17: icebath.trajectories.v1.JobResponse
-	(*ChangeResponse)(nil),        // 18: icebath.trajectories.v1.ChangeResponse
-	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
+	(*File)(nil),                  // 0: icebath.trajectories.v1.File
+	(*FilesRequest)(nil),          // 1: icebath.trajectories.v1.FilesRequest
+	(*FilesResponse)(nil),         // 2: icebath.trajectories.v1.FilesResponse
+	(*SaveRequest)(nil),           // 3: icebath.trajectories.v1.SaveRequest
+	(*UploadRequest)(nil),         // 4: icebath.trajectories.v1.UploadRequest
+	(*UploadResponse)(nil),        // 5: icebath.trajectories.v1.UploadResponse
+	(*CompressOptions)(nil),       // 6: icebath.trajectories.v1.CompressOptions
+	(*Metrics)(nil),               // 7: icebath.trajectories.v1.Metrics
+	(*Job)(nil),                   // 8: icebath.trajectories.v1.Job
+	(*CompressRequest)(nil),       // 9: icebath.trajectories.v1.CompressRequest
+	(*CompressResponse)(nil),      // 10: icebath.trajectories.v1.CompressResponse
+	(*JobRequest)(nil),            // 11: icebath.trajectories.v1.JobRequest
+	(*JobResponse)(nil),           // 12: icebath.trajectories.v1.JobResponse
+	(*ChangeResponse)(nil),        // 13: icebath.trajectories.v1.ChangeResponse
+	nil,                           // 14: icebath.trajectories.v1.UploadRequest.ValuesEntry
+	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
+	(*v1.Job)(nil),                // 16: icebath.runner.v1.Job
 }
 var file_icebath_trajectories_v1_trajectories_proto_depIdxs = []int32{
-	9,  // 0: icebath.trajectories.v1.WatchJobsResponse.job:type_name -> icebath.trajectories.v1.Job
-	19, // 1: icebath.trajectories.v1.File.modified:type_name -> google.protobuf.Timestamp
-	1,  // 2: icebath.trajectories.v1.FilesResponse.files:type_name -> icebath.trajectories.v1.File
-	7,  // 3: icebath.trajectories.v1.FilesResponse.defaults:type_name -> icebath.trajectories.v1.CompressOptions
-	7,  // 4: icebath.trajectories.v1.Job.options:type_name -> icebath.trajectories.v1.CompressOptions
-	19, // 5: icebath.trajectories.v1.Job.started:type_name -> google.protobuf.Timestamp
-	19, // 6: icebath.trajectories.v1.Job.ended:type_name -> google.protobuf.Timestamp
-	8,  // 7: icebath.trajectories.v1.Job.metrics:type_name -> icebath.trajectories.v1.Metrics
-	7,  // 8: icebath.trajectories.v1.CompressRequest.options:type_name -> icebath.trajectories.v1.CompressOptions
-	9,  // 9: icebath.trajectories.v1.JobsResponse.jobs:type_name -> icebath.trajectories.v1.Job
-	9,  // 10: icebath.trajectories.v1.JobResponse.job:type_name -> icebath.trajectories.v1.Job
-	2,  // 11: icebath.trajectories.v1.TrajectoriesService.Files:input_type -> icebath.trajectories.v1.FilesRequest
-	4,  // 12: icebath.trajectories.v1.TrajectoriesService.Save:input_type -> icebath.trajectories.v1.SaveRequest
-	5,  // 13: icebath.trajectories.v1.TrajectoriesService.Upload:input_type -> icebath.trajectories.v1.UploadRequest
-	10, // 14: icebath.trajectories.v1.TrajectoriesService.Compress:input_type -> icebath.trajectories.v1.CompressRequest
-	11, // 15: icebath.trajectories.v1.TrajectoriesService.Jobs:input_type -> icebath.trajectories.v1.JobsRequest
-	11, // 16: icebath.trajectories.v1.TrajectoriesService.Watch:input_type -> icebath.trajectories.v1.JobsRequest
-	13, // 17: icebath.trajectories.v1.TrajectoriesService.Job:input_type -> icebath.trajectories.v1.JobRequest
-	14, // 18: icebath.trajectories.v1.TrajectoriesService.Stop:input_type -> icebath.trajectories.v1.StopRequest
-	15, // 19: icebath.trajectories.v1.TrajectoriesService.Continue:input_type -> icebath.trajectories.v1.ContinueRequest
-	16, // 20: icebath.trajectories.v1.TrajectoriesService.Remove:input_type -> icebath.trajectories.v1.RemoveRequest
-	3,  // 21: icebath.trajectories.v1.TrajectoriesService.Files:output_type -> icebath.trajectories.v1.FilesResponse
-	18, // 22: icebath.trajectories.v1.TrajectoriesService.Save:output_type -> icebath.trajectories.v1.ChangeResponse
-	6,  // 23: icebath.trajectories.v1.TrajectoriesService.Upload:output_type -> icebath.trajectories.v1.UploadResponse
-	17, // 24: icebath.trajectories.v1.TrajectoriesService.Compress:output_type -> icebath.trajectories.v1.JobResponse
-	12, // 25: icebath.trajectories.v1.TrajectoriesService.Jobs:output_type -> icebath.trajectories.v1.JobsResponse
-	0,  // 26: icebath.trajectories.v1.TrajectoriesService.Watch:output_type -> icebath.trajectories.v1.WatchJobsResponse
-	17, // 27: icebath.trajectories.v1.TrajectoriesService.Job:output_type -> icebath.trajectories.v1.JobResponse
-	18, // 28: icebath.trajectories.v1.TrajectoriesService.Stop:output_type -> icebath.trajectories.v1.ChangeResponse
-	17, // 29: icebath.trajectories.v1.TrajectoriesService.Continue:output_type -> icebath.trajectories.v1.JobResponse
-	18, // 30: icebath.trajectories.v1.TrajectoriesService.Remove:output_type -> icebath.trajectories.v1.ChangeResponse
-	21, // [21:31] is the sub-list for method output_type
-	11, // [11:21] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	15, // 0: icebath.trajectories.v1.File.modified:type_name -> google.protobuf.Timestamp
+	0,  // 1: icebath.trajectories.v1.FilesResponse.files:type_name -> icebath.trajectories.v1.File
+	6,  // 2: icebath.trajectories.v1.FilesResponse.defaults:type_name -> icebath.trajectories.v1.CompressOptions
+	14, // 3: icebath.trajectories.v1.UploadRequest.values:type_name -> icebath.trajectories.v1.UploadRequest.ValuesEntry
+	6,  // 4: icebath.trajectories.v1.Job.options:type_name -> icebath.trajectories.v1.CompressOptions
+	15, // 5: icebath.trajectories.v1.Job.started:type_name -> google.protobuf.Timestamp
+	15, // 6: icebath.trajectories.v1.Job.ended:type_name -> google.protobuf.Timestamp
+	7,  // 7: icebath.trajectories.v1.Job.metrics:type_name -> icebath.trajectories.v1.Metrics
+	6,  // 8: icebath.trajectories.v1.CompressRequest.options:type_name -> icebath.trajectories.v1.CompressOptions
+	16, // 9: icebath.trajectories.v1.CompressResponse.job:type_name -> icebath.runner.v1.Job
+	8,  // 10: icebath.trajectories.v1.CompressResponse.compression:type_name -> icebath.trajectories.v1.Job
+	8,  // 11: icebath.trajectories.v1.JobResponse.job:type_name -> icebath.trajectories.v1.Job
+	1,  // 12: icebath.trajectories.v1.TrajectoriesService.Files:input_type -> icebath.trajectories.v1.FilesRequest
+	3,  // 13: icebath.trajectories.v1.TrajectoriesService.Save:input_type -> icebath.trajectories.v1.SaveRequest
+	4,  // 14: icebath.trajectories.v1.TrajectoriesService.Upload:input_type -> icebath.trajectories.v1.UploadRequest
+	9,  // 15: icebath.trajectories.v1.TrajectoriesService.Compress:input_type -> icebath.trajectories.v1.CompressRequest
+	11, // 16: icebath.trajectories.v1.TrajectoriesService.Job:input_type -> icebath.trajectories.v1.JobRequest
+	2,  // 17: icebath.trajectories.v1.TrajectoriesService.Files:output_type -> icebath.trajectories.v1.FilesResponse
+	13, // 18: icebath.trajectories.v1.TrajectoriesService.Save:output_type -> icebath.trajectories.v1.ChangeResponse
+	5,  // 19: icebath.trajectories.v1.TrajectoriesService.Upload:output_type -> icebath.trajectories.v1.UploadResponse
+	10, // 20: icebath.trajectories.v1.TrajectoriesService.Compress:output_type -> icebath.trajectories.v1.CompressResponse
+	12, // 21: icebath.trajectories.v1.TrajectoriesService.Job:output_type -> icebath.trajectories.v1.JobResponse
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_icebath_trajectories_v1_trajectories_proto_init() }
@@ -1772,18 +1424,13 @@ func file_icebath_trajectories_v1_trajectories_proto_init() {
 	if File_icebath_trajectories_v1_trajectories_proto != nil {
 		return
 	}
-	file_icebath_trajectories_v1_trajectories_proto_msgTypes[0].OneofWrappers = []any{
-		(*WatchJobsResponse_Job)(nil),
-		(*WatchJobsResponse_Listed)(nil),
-		(*WatchJobsResponse_Removed)(nil),
-	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_trajectories_v1_trajectories_proto_rawDesc), len(file_icebath_trajectories_v1_trajectories_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

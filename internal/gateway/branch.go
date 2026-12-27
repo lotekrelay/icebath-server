@@ -143,10 +143,11 @@ func (g *Gateway) branchChat(ctx context.Context, link *Link, r *route, argument
 }
 
 // sibling opens a new thread beside the route's chat for a branch titled title, reporting false when the chat app cannot open one
-// there (no threads, a direct chat that cannot hold threads, or a failure), so the branch continues in place.
+// there (no threads, a direct chat that cannot hold threads, or a failure), so the branch continues in place. A place only one person sees
+// keeps its branch too, since everyone in the chat around it would see the thread.
 func (g *Gateway) sibling(ctx context.Context, link *Link, r *route, title string) (Chat, bool) {
 	conn, err := link.connection()
-	if err != nil {
+	if err != nil || link.secluded(r.chat()) {
 		return Chat{}, false
 	}
 	threader, ok := conn.(Threader)

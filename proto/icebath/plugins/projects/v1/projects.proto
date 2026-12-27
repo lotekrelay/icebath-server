@@ -66,12 +66,6 @@ service ProjectService {
   rpc Bind(BindRequest) returns (ChangeResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Executes a /projects slash command and returns its output. A request sent again with the same request_id gets the first answer and
-  // does nothing twice.
-  rpc Command(CommandRequest) returns (CommandResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
   // Builds the tree of projects, repositories, lanes, and sessions, optionally paging each project's sessions.
   rpc Tree(TreeRequest) returns (TreeResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -314,47 +308,30 @@ message BindRequest {
   bool archived = 5;
 }
 
-// Asks to run a /projects slash command.
-message CommandRequest {
-  // Target profile; defaults to the window's profile, else the server's active profile, if empty.
-  string profile = 1;
-  // Originating session ID, if any.
-  string session = 2;
-  // Arguments following /projects.
-  string words = 3;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 4;
-}
-
-// Output of a /projects slash command.
-message CommandResponse {
-  // Command output or error message.
-  string output = 1;
-  // True if the command succeeded.
-  bool ok = 2;
-  // New working directory if the session moved.
-  string folder = 3;
-}
-
-// Lane inside a repository: the main checkout's branch, a linked worktree, the task board worktrees, or a plain folder.
+// Lane inside a repository: the main checkout's branch, a linked worktree, all worktrees with the same owner, or a plain folder.
 message TreeLane {
-  // Stable lane ID: "<repo>::branch::<branch>" for the main checkout, "<repo>::kanban" for task board worktrees, or the worktree path.
+  // Stable lane ID: "<repo>::branch::<branch>" for the main checkout, "<repo>::owner::<owner>" for the lane with all
+  // worktrees from that owner, or the worktree path.
   string id = 1;
-  // Name of the lane: the branch, "kanban", the worktree or folder name, or "Home" for the folderless lane.
+  // Name of the lane: the branch, the title of the owner, the worktree or folder name, or "Home" for the folderless lane.
   string label = 2;
   // Folder of the lane, or empty for the folderless lane.
   string path = 3;
   // True for the repository's main checkout.
   bool main = 4;
-  // True for the lane collecting task board worktrees.
-  bool kanban = 5;
+  // Purpose of the lane's worktree, stated by whoever made it: "session", "subagent", "task" (assigned work), or the feature's own kind.
+  // Empty for the main checkout, a plain folder, and a worktree without a stated purpose.
+  string kind = 5;
   // False when the folder is not a git checkout, so clients never switch branches in it.
   bool git = 6;
   // Session rows in the lane, newest first; empty in overview trees that only carry counts.
   repeated icebath.sessions.v1.Session sessions = 7;
   // Number of sessions placed in the lane.
   int32 count = 8;
+  // The worktree's owner, when kind is set: the name of the feature that made it, a session's conversation, or a subagent's ID.
+  string owner = 9;
+  // True for a lane that collects all of its owner's worktrees in the repository.
+  bool shared = 10;
 }
 
 // Repository grouping lanes of one project.

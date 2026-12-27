@@ -28,12 +28,12 @@ const impeccableSkill = packs.Impeccable + ":impeccable"
 func (c commands) Commands(cfg *config.Config) []slash.Command {
 	out := []slash.Command{
 		{Name: server.Command, UiAction: slash.OpenView(server.Command), Usage: "[status | on <pack> | off <pack> | engine [install]]",
-			Help: "Show and turn on or off the design skill packs", Run: c.run(server.Command), Shows: []string{"status", "engine"},
+			Help: "Show and turn on or off the design skill packs", Run: c.run(server.Command), Sessionless: true, Shows: []string{"status", "engine"},
 			ShowsNot: []string{"engine install ..."}},
 		{Name: server.Install, Usage: "[--dry-run] [--force] [--remove]", Help: "Enable Hallmark after validating themes and references",
-			Run: c.run(server.Install)},
+			Run: c.run(server.Install), Sessionless: true},
 		{Name: server.InstallHook, Usage: "[--global] [--print] [--remove]", Help: "Lint agent-written files against Hallmark rules",
-			Run: c.run(server.InstallHook)},
+			Run: c.run(server.InstallHook), Sessionless: true},
 	}
 	if cfg != nil && packs.On(cfg, packs.Impeccable) {
 		if _, hint, err := c.packs.Usage(cfg); err == nil {
@@ -49,9 +49,6 @@ func (c commands) Commands(cfg *config.Config) []slash.Command {
 // run wraps a Verbs command, restricting mutations for limited chat callers.
 func (c commands) run(command string) func(ctx context.Context, call *slash.Call) (string, error) {
 	return func(ctx context.Context, call *slash.Call) (string, error) {
-		if call.Config == nil {
-			return "", errors.New("/" + command + " requires an active session.")
-		}
 		return slash.Answered(c.verbs.Line(ctx, server.From{Profile: call.Config.Profile(), Limited: call.Commands != nil, Cwd: call.Cwd},
 			command+" "+call.Argument))
 	}

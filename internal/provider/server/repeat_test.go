@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,10 +14,13 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
 	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
+	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 )
 
 // renewing is a credential source that resolves nothing, renews every account it is asked to and counts the renewals.
@@ -308,9 +312,9 @@ func TestAMoveOfARetiredModelSentAgainWithItsRequestIDAnswersAsTheFirst(t *testi
 	}
 }
 
-// TestASignInSentAgainWithItsRequestIDGetsTheFirstFlowsLastStep verifies that StartSignIn sent again with the request ID of a sign-in
-// that ended streams that sign-in's flow ID and then its last step, and saves no second account, and that another request ID, or none,
-// runs a sign-in of its own.
+// TestASignInSentAgainWithItsRequestIDGetsTheFirstFlowsLastStep verifies that Start sent again with an ended sign-in's request
+// ID streams that sign-in's flow ID and then its last step, and does not save a second account. Start with another request ID, or without
+// an ID, runs a new sign-in, which saves its account in the profile's existing provider for that server.
 func TestASignInSentAgainWithItsRequestIDGetsTheFirstFlowsLastStep(t *testing.T) {
 	ways := func() []credentials.SignIn {
 		return []credentials.SignIn{{Spec: "acme", Title: "Acme Account", Type: credentials.OAuth,
@@ -321,51 +325,69 @@ func TestASignInSentAgainWithItsRequestIDGetsTheFirstFlowsLastStep(t *testing.T)
 	client, s, cfg := signInClient(t, ways)
 	ctx := t.Context()
 	address := listing(t)
-	count := func() int { return len(s.providers.Every(cfg.In("default"))) }
-	signIn := func(id string) []*providerv1.SignInStep {
+	// count returns how many providers the profile has, and how many accounts they hold together.
+	count := func() (providers, accounts int) {
+		every := s.providers.Every(cfg.In("default"))
+		for _, instance := range every {
+			accounts += len(instance.Accounts)
+		}
+		return len(every), accounts
+	}
+	kept := func(accounts int) bool {
+		providers, saved := count()
+		return providers == 1 && saved == accounts
+	}
+	said := func() string {
+		providers, accounts := count()
+		return fmt.Sprintf("%d providers holding %d accounts", providers, accounts)
+	}
+	signIn := func(id string) []*signinv1.Step {
 		t.Helper()
-		stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+		stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 			Settings: map[string]string{providerconfig.BaseURL: address}, RequestId: id})
 		if err != nil {
-			t.Fatalf("StartSignIn with request ID %q: %v", id, err)
+			t.Fatalf("Start with request ID %q: %v", id, err)
 		}
 		defer stream.Close()
-		var steps []*providerv1.SignInStep
+		var steps []*signinv1.Step
 		for {
 			step, err := stream.Receive()
 			if errors.Is(err, io.EOF) {
 				break
 			}
 			if err != nil {
-				t.Fatalf("StartSignIn with request ID %q ended with %v after %v", id, err, steps)
+				t.Fatalf("Start with request ID %q ended with %v after %v", id, err, steps)
 			}
 			steps = append(steps, step)
 		}
-		if len(steps) < 2 || steps[0].GetId() == "" || !steps[len(steps)-1].GetDone() || steps[len(steps)-1].GetAccount().GetName() == "" {
-			t.Fatalf("StartSignIn with request ID %q streamed %v, want the flow ID first and a saved account last", id, steps)
+		if len(steps) < 2 || steps[0].GetId() == "" || !steps[len(steps)-1].GetDone() || steps[len(steps)-1].GetSignIn().GetSubject().GetAccount() == "" {
+			t.Fatalf("Start with request ID %q streamed %v, want the flow ID first and a saved account last", id, steps)
 		}
 		return steps
 	}
 	first := signIn("sign-a")
-	if count() != 1 {
-		t.Fatalf("the first sign-in left %d providers, want one", count())
+	if !kept(1) {
+		t.Fatalf("the first sign-in left %s, want one provider with one account", said())
 	}
 	again := signIn("sign-a")
-	if len(again) != 2 || !proto.Equal(again[0], first[0]) || !proto.Equal(again[1], first[len(first)-1]) || count() != 1 {
-		t.Fatalf("StartSignIn sent again with its request ID streamed %v with %d providers, want the first flow ID and last step and one "+
-			"provider", again, count())
+	if len(again) != 2 || !proto.Equal(again[0], first[0]) || !proto.Equal(again[1], first[len(first)-1]) || !kept(1) {
+		t.Fatalf("Start sent again with its request ID streamed %v with %s, want the first flow ID and last step and one account", again,
+			said())
 	}
-	if other := signIn("sign-b"); other[0].GetId() == first[0].GetId() || count() != 2 {
-		t.Fatalf("StartSignIn with another request ID streamed %v with %d providers, want a sign-in of its own", other, count())
+	// The profile already has a provider for this server, so each further sign-in adds an account to that provider.
+	other := signIn("sign-b")
+	if other[0].GetId() == first[0].GetId() || !kept(2) ||
+		other[len(other)-1].GetSignIn().GetSubject().GetAccount() == first[len(first)-1].GetSignIn().GetSubject().GetAccount() {
+		t.Fatalf("Start with another request ID streamed %v with %s, want a new sign-in that saved a second account", other, said())
 	}
-	if bare := signIn(""); bare[0].GetId() == first[0].GetId() || count() != 3 {
-		t.Fatalf("StartSignIn with no request ID streamed %v with %d providers, want a sign-in of its own", bare, count())
+	if bare := signIn(""); bare[0].GetId() == first[0].GetId() || bare[0].GetId() == other[0].GetId() || !kept(3) {
+		t.Fatalf("Start with no request ID streamed %v with %s, want a new sign-in that saved a third account", bare, said())
 	}
 }
 
-// TestAnAnswerSentAgainWithItsRequestIDAnswersOneQuestion verifies that AnswerSignIn sent again with the request ID of an answer that
-// was taken answers as the first did and does not answer the question the flow asks next, which a request with another ID answers, and
-// that after the flow ended the first request ID still gets its answer while another one finds the flow gone.
+// TestAnAnswerSentAgainWithItsRequestIDAnswersOneQuestion verifies that Answer sent again with a taken answer's request ID
+// gives the first answer again and does not answer the question that the flow asks next. A request with another ID answers that question.
+// After the flow ended, the first request ID still gets its answer, while another ID finds the flow gone.
 func TestAnAnswerSentAgainWithItsRequestIDAnswersOneQuestion(t *testing.T) {
 	ways := func() []credentials.SignIn {
 		return []credentials.SignIn{{Spec: "acme", Title: "Acme Account", Type: credentials.OAuth,
@@ -383,25 +405,25 @@ func TestAnAnswerSentAgainWithItsRequestIDAnswersOneQuestion(t *testing.T) {
 	}
 	client, s, cfg := signInClient(t, ways)
 	ctx := t.Context()
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 		Settings: map[string]string{providerconfig.BaseURL: listing(t)}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
 	var flow string
-	var first *providerv1.AnswerSignInResponse
-	answer := func(id, text string) (*providerv1.AnswerSignInResponse, error) {
-		return client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flow, Text: text, RequestId: id})
+	var first *signinv1.AnswerResponse
+	answer := func(id, text string) (*signinv1.AnswerResponse, error) {
+		return client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flow, Text: text, RequestId: id})
 	}
-	var last *providerv1.SignInStep
+	var last *signinv1.Step
 	for {
 		step, err := stream.Receive()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			t.Fatalf("StartSignIn ended with %v", err)
+			t.Fatalf("Start ended with %v", err)
 		}
 		if step.GetId() != "" {
 			flow = step.GetId()
@@ -409,14 +431,14 @@ func TestAnAnswerSentAgainWithItsRequestIDAnswersOneQuestion(t *testing.T) {
 		switch step.GetQuestion() {
 		case 1:
 			if first, err = answer("answer-a", "one"); err != nil {
-				t.Fatalf("AnswerSignIn to the first question: %v", err)
+				t.Fatalf("Answer to the first question: %v", err)
 			}
 		case 2:
 			if again, err := answer("answer-a", "one"); err != nil || !proto.Equal(again, first) {
-				t.Fatalf("AnswerSignIn sent again with its request ID = %v, %v, want the first answer %v", again, err, first)
+				t.Fatalf("Answer sent again with its request ID = %v, %v, want the first answer %v", again, err, first)
 			}
 			if _, err := answer("answer-b", "two"); err != nil {
-				t.Fatalf("AnswerSignIn to the second question: %v", err)
+				t.Fatalf("Answer to the second question: %v", err)
 			}
 		}
 		if step.GetDone() {
@@ -430,9 +452,100 @@ func TestAnAnswerSentAgainWithItsRequestIDAnswersOneQuestion(t *testing.T) {
 		t.Fatalf("saved key = %q, want the first answer to the first question alone and the second answer to the second", got)
 	}
 	if again, err := answer("answer-a", "one"); err != nil || !proto.Equal(again, first) {
-		t.Fatalf("AnswerSignIn sent again with its request ID after the flow ended = %v, %v, want the first answer", again, err)
+		t.Fatalf("Answer sent again with its request ID after the flow ended = %v, %v, want the first answer", again, err)
 	}
 	if _, err := answer("answer-c", "three"); connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("AnswerSignIn with another request ID after the flow ended = %v, want NotFound", err)
+		t.Fatalf("Answer with another request ID after the flow ended = %v, want NotFound", err)
+	}
+}
+
+// shelving is a provider kind with a server that keeps models in memory. It counts the requests to load and to unload.
+type shelving struct {
+	loads, unloads atomic.Int32
+}
+
+func (*shelving) Specs() []provider.Spec {
+	return []provider.Spec{{Name: "shelf", DisplayName: "Shelf", BaseURL: "http://127.0.0.1:9/v1", Mode: provider.ModeChatCompletions,
+		Auth: provider.AuthAPIKey, Local: true}}
+}
+
+func (*shelving) Loads(instance provider.Instance) bool { return instance.Spec.Name == "shelf" }
+
+func (s *shelving) Load(_ context.Context, _ *config.Config, _ provider.Route, model string) (*runnerv1.Job, error) {
+	return &runnerv1.Job{Id: fmt.Sprintf("job-%d", s.loads.Add(1)), Owner: "shelves", Kind: "load", Title: model}, nil
+}
+
+func (s *shelving) Unload(_ context.Context, _ *config.Config, _ provider.Route, model string) (string, error) {
+	s.unloads.Add(1)
+	return "Unloaded " + model + ".", nil
+}
+
+// TestLoadsAndUnloadsSentAgainWithTheirRequestIDActOnce verifies that List says which providers load models when asked, that Load sent
+// again with an earlier request ID answers with the first job and does not start a second job, that Unload sent again does not unload
+// again, that a request with another ID or without an ID acts again, and that a provider that does not load models, and a request without a
+// model, are refused.
+func TestLoadsAndUnloadsSentAgainWithTheirRequestIDActOnce(t *testing.T) {
+	s, cfg, _ := serving(t)
+	shelf := &shelving{}
+	s.providers.Register(shelf)
+	s.credentials.Register(credentials.Keyed{Provider: "shelf", Variables: []string{"ICEBATH_TEST_SHELF_KEY"}})
+	t.Setenv("ICEBATH_TEST_SHELF_KEY", "key-a")
+	ctx := t.Context()
+	for _, kind := range []string{"shelf", "acme"} {
+		if _, err := s.providers.Add(cfg.In("default"), kind, kind, "", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	listed, err := s.List(ctx, &providerv1.ListRequest{Profile: "default"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, each := range listed.GetProviders() {
+		if each.GetLoads() != (each.GetName() == "shelf") {
+			t.Errorf("%s loads = %v, want only the shelf to load models", each.GetName(), each.GetLoads())
+		}
+	}
+	load := func(id string) *providerv1.LoadResponse {
+		t.Helper()
+		loaded, err := s.Load(ctx, &providerv1.LoadRequest{Profile: "default", Provider: "shelf", Model: "model-a", RequestId: id})
+		if err != nil || loaded.GetJob().GetId() == "" {
+			t.Fatalf("Load with request ID %q = %v, %v, want a job", id, loaded, err)
+		}
+		return loaded
+	}
+	first := load("load-a")
+	if again := load("load-a"); !proto.Equal(again, first) || shelf.loads.Load() != 1 {
+		t.Fatalf("Load sent again with its request ID = %v after %d loads, want the first answer %v after one", again, shelf.loads.Load(), first)
+	}
+	load("load-b")
+	load("")
+	if shelf.loads.Load() != 3 {
+		t.Fatalf("Load with another request ID and without an ID loaded %d times in all, want three", shelf.loads.Load())
+	}
+	unload := func(id string) *providerv1.UnloadResponse {
+		t.Helper()
+		unloaded, err := s.Unload(ctx, &providerv1.UnloadRequest{Profile: "default", Provider: "shelf", Model: "model-a", RequestId: id})
+		if err != nil || unloaded.GetSaid() != "Unloaded model-a." {
+			t.Fatalf("Unload with request ID %q = %v, %v, want the model unloaded", id, unloaded, err)
+		}
+		return unloaded
+	}
+	gone := unload("unload-a")
+	if again := unload("unload-a"); !proto.Equal(again, gone) || shelf.unloads.Load() != 1 {
+		t.Fatalf("Unload sent again with its request ID = %v after %d unloads, want the first answer after one", again, shelf.unloads.Load())
+	}
+	unload("unload-b")
+	unload("")
+	if shelf.unloads.Load() != 3 {
+		t.Fatalf("Unload with another request ID and without an ID unloaded %d times in all, want three", shelf.unloads.Load())
+	}
+	for _, bad := range []struct {
+		provider, model string
+		want            connect.Code
+	}{{"acme", "model-a", connect.CodeFailedPrecondition}, {"shelf", " ", connect.CodeInvalidArgument}, {"nobody", "model-a", connect.CodeNotFound}} {
+		if _, err := s.Load(ctx, &providerv1.LoadRequest{Profile: "default", Provider: bad.provider, Model: bad.model}); connect.CodeOf(err) !=
+			bad.want {
+			t.Errorf("Load(%q) on %s = %v, want %v", bad.model, bad.provider, err, bad.want)
+		}
 	}
 }

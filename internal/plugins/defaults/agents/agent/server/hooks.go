@@ -433,7 +433,7 @@ func (a *Agent) preRequest(ctx context.Context, r *run, settings *config.Config,
 			a.dumpRequest(r, route, provider.Sent{Route: route, Mode: route.Mode, Body: body, At: time.Now()}, "preflight", nil)
 		}
 	}
-	if !transport.Exchanges(route) {
+	if !a.transports.Format(route).Exchanges {
 		viewed()
 		return func() {}
 	}

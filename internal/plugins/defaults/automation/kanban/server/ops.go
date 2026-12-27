@@ -685,14 +685,14 @@ func (v *Verbs) log(c *call) (string, error) {
 		return "", err
 	case tail < 0:
 		return "", c.Wrong("--tail requires a non-negative byte count.")
-	case !given && c.from.Chat:
+	case !given && c.from.talks():
 		tail = chatTail
 	}
 	read, err := v.logOf(c.ctx, c.store, id, tail)
 	if err != nil {
 		return "", c.usage(err)
 	}
-	if !given && c.from.Chat && read.truncated {
+	if !given && c.from.talks() && read.truncated {
 		return fmt.Sprintf("(log tail for %s, run /kanban log %s --tail N to show the last N bytes)\n%s", id, id,
 			strings.TrimRight(read.text, "\n")), nil
 	}

@@ -18,7 +18,7 @@ func Register(cfg *config.Config) {
 		Domain: &config.Domain{
 			Domain:  "codex",
 			Service: codexappserverv1connect.CodexAppServiceName,
-			RPCs:    []string{"Status", "Use", "Install", "Account", "SignIn", "SignOut", "Extras"},
+			RPCs:    []string{"Status", "Use", "Extras"},
 			Label:   "Codex app",
 		},
 		Settings: []config.Setting{

@@ -22,12 +22,14 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/surface"
+	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/internal/uninstall"
 	uninstallserver "github.com/lotekrelay/icebath/v2/internal/uninstall/server"
 	uninstallslash "github.com/lotekrelay/icebath/v2/internal/uninstall/slash"
 	"github.com/lotekrelay/icebath/v2/internal/update"
 	updatedoctor "github.com/lotekrelay/icebath/v2/internal/update/doctor"
 	updateserver "github.com/lotekrelay/icebath/v2/internal/update/server"
+	updateslash "github.com/lotekrelay/icebath/v2/internal/update/slash"
 	installv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/install/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/install/v1/installv1connect"
 	uninstallv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/uninstall/v1"
@@ -84,6 +86,7 @@ func TestStoppingStartingOrUpdatingTheServerHoldsAnUnprovenClient(t *testing.T) 
 	commands := slash.New()
 	installslash.Register(commands, srv, daemon, cfg)
 	uninstallslash.Register(commands, un)
+	updateslash.Register(commands, verbs)
 	// /restart is refused or held before it reaches the chat apps, so it needs none.
 	gatewayslash.Register(commands, nil)
 	checks := doctor.New(cfg)
@@ -119,7 +122,6 @@ func TestStoppingStartingOrUpdatingTheServerHoldsAnUnprovenClient(t *testing.T) 
 		{installv1connect.DaemonServiceStopProcedure, &installv1.StopRequest{Interrupt: true}},
 		{updatev1connect.UpdateServiceRestartServerProcedure, &updatev1.RestartServerRequest{How: updatev1.ServerRestart_SERVER_RESTART_CANCEL}},
 		{updatev1connect.UpdateServiceChannelProcedure, &updatev1.ChannelRequest{Name: "stable"}},
-		{updatev1connect.UpdateServiceCommandProcedure, &updatev1.CommandRequest{Line: "channel stable"}},
 		{uninstallv1connect.UninstallServiceRunProcedure, &uninstallv1.RunRequest{Scope: &uninstallv1.Scope{Mode: string(uninstall.Keep)},
 			Confirm: "nothing"}},
 	} {
@@ -152,11 +154,22 @@ func TestStoppingStartingOrUpdatingTheServerHoldsAnUnprovenClient(t *testing.T) 
 		if !ok {
 			t.Fatalf("Command(%s) unmatched", line)
 		}
-		_, err := command.Run(held(grant), &slash.Call{Argument: argument, Config: cfg, Platform: surface.TUI})
+		// The agent runs a client's command under the guard its connection carries, which a /confirm settles.
+		ctx := held(grant)
+		_, err := command.Run(tools.WithGuard(ctx, server.Held(ctx)), &slash.Call{Argument: argument, Config: cfg, Platform: surface.TUI})
 		return err
 	}
-	for _, line := range []string{"/service stop --yes", "/restart", "/uninstall --confirm nothing"} {
+	for _, line := range []string{"/service stop --yes", "/restart", "/uninstall --confirm nothing", "/update channel stable", "/update settle"} {
 		refused(line, run(unproven, line))
+	}
+	// What these commands do outlives the server, so their answers to a request ID do too.
+	for _, name := range []string{"/service", "/restart", "/update"} {
+		if command, _, ok := commands.Command(cfg, name); !ok || !command.Lasting {
+			t.Errorf("%s keeps its answers only in memory, want them kept for the server that takes over", name)
+		}
+	}
+	if err := run(scoped, "/update channel stable"); err == nil || !strings.Contains(err.Error(), "cannot modify host installations") {
+		t.Errorf("/update channel stable over a connection held to one profile = %v, want it refused", err)
 	}
 	if err := run(scoped, "/restart"); err == nil || !strings.Contains(err.Error(), "cannot restart the icebath server") {
 		t.Errorf("/restart over a connection held to one profile = %v, want it refused", err)

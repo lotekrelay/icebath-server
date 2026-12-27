@@ -298,7 +298,7 @@ func TestTheInFlightWindowStartsAtTheSend(t *testing.T) {
 	}
 }
 
-// Verify Split partitions tokens at the last cache marker and unwraps native Gemini envelopes.
+// Verify that Split partitions tokens at the last cache marker and takes the request out of its envelope.
 func TestSplitCutsThePromptAtTheLastMarker(t *testing.T) {
 	t.Parallel()
 	words := strings.Repeat("word ", 400)
@@ -333,8 +333,8 @@ func TestSplitCutsThePromptAtTheLastMarker(t *testing.T) {
 		t.Fatalf("system marker split = (%d, %d), want (>0, >0)", held, billed)
 	}
 	wrapped := []byte(`{"project":"p","request":` + string(body(-1)) + `}`)
-	if inner, _ := Split(&provider.Sent{Body: wrapped, Mode: provider.ModeGeminiNative}, provider.ImageTokens); inner != whole {
-		t.Fatalf("native envelope cached=%d, want %d", inner, whole)
+	if inner, _ := Split(&provider.Sent{Body: wrapped, Attempt: provider.Attempt{Envelope: "request"}}, provider.ImageTokens); inner != whole {
+		t.Fatalf("envelope cached=%d, want %d", inner, whole)
 	}
 }
 

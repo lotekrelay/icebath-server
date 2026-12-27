@@ -42,20 +42,18 @@ type candidate struct {
 	force bool
 }
 
-var kanbanPrefix = lazyRegexp(`^t_[0-9a-f]+`)
-
-// candidates lists .worktrees subdirectories past their idle tier by mtime, excluding kanban trees.
-func candidates(dir string, hours float64, now time.Time) []candidate {
+// candidates lists .worktrees subdirectories past their idle tier by mtime, leaving out the trees their owner
+// looks after.
+func candidates(dir string, hours float64, now time.Time, purposes *Purposes) []candidate {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
 	var out []candidate
-	prefixPattern := kanbanPrefix()
 	for _, entry := range entries {
 		path := filepath.Join(dir, entry.Name())
 		info, err := os.Stat(path)
-		if err != nil || !info.IsDir() || prefixPattern.MatchString(entry.Name()) {
+		if err != nil || !info.IsDir() || purposes.managed(path) != "" {
 			continue
 		}
 		tier := time.Duration(Tier(entry.Name(), hours) * float64(time.Hour))
@@ -225,7 +223,7 @@ func (w *Worktrees) PruneStale(ctx context.Context, cfg *config.Config, repo str
 		return nil
 	}
 	now := time.Now()
-	found := candidates(dir, hours, now)
+	found := candidates(dir, hours, now, w.Purposes(cfg))
 	if len(found) == 0 {
 		orphanBranches(repo, nil)
 		return nil
@@ -487,14 +485,14 @@ func (w *Worktrees) Plan(cfg *config.Config, repo string, hours float64, olderTh
 	if !fsx.IsDir(dir) {
 		return nil
 	}
-	found := candidates(dir, hours, now)
+	purposes := w.Purposes(cfg)
+	found := candidates(dir, hours, now, purposes)
 	doomed := map[string]bool{}
 	for _, c := range found {
 		doomed[filepath.Base(c.entry)] = true
 	}
 	var decisions []*Decision
 	entries, _ := os.ReadDir(dir)
-	treePattern := kanbanTree()
 	for _, entry := range entries {
 		path := filepath.Join(dir, entry.Name())
 		info, err := os.Stat(path)
@@ -502,8 +500,8 @@ func (w *Worktrees) Plan(cfg *config.Config, repo string, hours float64, olderTh
 			continue
 		}
 		d := &Decision{Name: entry.Name(), Path: path, Action: "skip-young", Reason: "younger than its age limit", AgeHours: tenths(now.Sub(info.ModTime()).Hours())}
-		if treePattern.MatchString(entry.Name()) {
-			d.Action, d.Reason = "skip-kanban", "managed by kanban cleanup"
+		if why := purposes.managed(path); why != "" {
+			d.Action, d.Reason = "skip-managed", why
 		}
 		decisions = append(decisions, d)
 	}

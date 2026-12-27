@@ -16,7 +16,6 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	packagesconfig "github.com/lotekrelay/icebath/v2/internal/packages/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -31,15 +30,6 @@ func releaseCutoff(cfg *config.Config, now time.Time) time.Time {
 		return time.Time{}
 	}
 	return now.Add(-time.Duration(days) * 24 * time.Hour)
-}
-
-// ReleaseAge returns the npm arguments that hold back versions newer than the profile's minimum release age, for features that
-// install Node packages themselves. It returns nil when the hold is off.
-func (h *Packages) ReleaseAge(cfg *config.Config) []string {
-	if cutoff := releaseCutoff(cfg, time.Now()); !cutoff.IsZero() {
-		return []string{"--before=" + cutoff.UTC().Format(time.RFC3339)}
-	}
-	return nil
 }
 
 // exemption is one exact release-age exception: a package and the versions it may take however young they are.
@@ -203,153 +193,16 @@ func exemptHint(picks []string) string {
 		" to Release age exceptions in /config."
 }
 
-// updateTree updates one tracked Node project within its declared ranges, holding back versions younger than the minimum release
-// age except for exempted versions, and returns an InstallError naming the held-back picks when nothing old enough matches.
-func (h *Packages) updateTree(ctx context.Context, cfg *config.Config, runner *Runner, npm, tree string, r Reporter) *InstallError {
-	cutoff := releaseCutoff(cfg, time.Now())
-	args := []string{"update"}
-	if !cutoff.IsZero() {
-		args = append(args, "--before="+cutoff.UTC().Format(time.RFC3339))
-	}
-	out, code, err := npmOutput(ctx, runner, npm, tree, 900*time.Second, args...)
-	switch {
-	case err == errTimedOut:
-		return &InstallError{Package: "npm", Cause: "Timed out after 15 minutes.", Remedy: "none", Log: keepLog(h.logsDir(cfg), "npm-update", out)}
-	case err != nil:
-		return &InstallError{Package: "npm", Cause: "Failed to run: " + err.Error(), Remedy: "none"}
-	case code != 0:
-		failure := &InstallError{Package: "npm", Cause: fmt.Sprintf("Exited with code %d.", code), Remedy: "none",
-			Log: keepLog(h.logsDir(cfg), "npm-update", out)}
-		if !cutoff.IsZero() && noMatureVersion().MatchString(out) {
-			failure.Cause = "Exited with code " + fmt.Sprint(code) + " because a declared range has no version older than the minimum release age."
-			failure.Remedy = exemptHint(immaturePicks(ctx, runner, npm, tree, out))
-		}
-		return failure
-	}
-	if cutoff.IsZero() {
-		return nil
-	}
-	locked := lockedVersions(tree)
-	for _, e := range exemptions(cfg) {
-		if locked[e.name] == nil {
-			continue
-		}
-		times, err := publishTimes(ctx, runner, npm, tree, e.name)
-		if err != nil {
-			r.Line(fmt.Sprintf("Could not apply the release age exception for %s: %s", e.name, strs.Full(err.Error())), ToneWarn)
-			continue
-		}
-		var newest time.Time
-		for _, version := range e.versions {
-			if at, ok := times[version]; ok && at.After(newest) {
-				newest = at
-			}
-		}
-		// Only an exempt version younger than the hold needs the exception, since the update above already reached older ones.
-		if newest.IsZero() || !newest.After(cutoff) {
-			continue
-		}
-		h.applyExemption(ctx, cfg, runner, npm, tree, e, newest, cutoff, r)
-	}
-	return nil
-}
-
-// applyExemption updates e's package in tree to its exempt version, which is younger than cutoff. npm's --before date covers the
-// whole resolution, so it is set just past the exempt version's publish time, and every other version the update brings in is then
-// checked: an exception covers only its own exact versions, so when the update also pulls in another version younger than the hold
-// (a dependency of the exempt version, or a different version of the package itself), the project is put back as it was.
-func (h *Packages) applyExemption(ctx context.Context, cfg *config.Config, runner *Runner, npm, tree string, e exemption, newest, cutoff time.Time,
-	r Reporter) {
-	manifests := map[string][]byte{}
-	for _, name := range []string{"package.json", "package-lock.json"} {
-		if data, err := os.ReadFile(filepath.Join(tree, name)); err == nil {
-			manifests[name] = data
-		}
-	}
-	held := lockedVersions(tree)
-	before := newest.Add(time.Second).UTC().Format(time.RFC3339)
-	out, code, err := npmOutput(ctx, runner, npm, tree, 900*time.Second, "update", e.name, "--before="+before)
-	if err != nil || code != 0 {
-		detail := strs.Line(out)
-		if err != nil {
-			detail = err.Error()
-		}
-		r.Line(fmt.Sprintf("Could not update %s to its exempt version: %s", e.name, strs.Full(detail)), ToneWarn)
-		return
-	}
-	exempt := map[string]bool{}
-	for _, other := range exemptions(cfg) {
-		for _, version := range other.versions {
-			exempt[other.name+"@"+version] = true
-		}
-	}
-	var young []string
-	for name, versions := range lockedVersions(tree) {
-		var added []string
-		for version := range versions {
-			if !held[name][version] && !exempt[name+"@"+version] {
-				added = append(added, version)
-			}
-		}
-		if len(added) == 0 {
-			continue
-		}
-		times, err := publishTimes(ctx, runner, npm, tree, name)
-		if err != nil {
-			// A version whose age cannot be read is not known to be old enough.
-			for _, version := range added {
-				young = append(young, name+"@"+version)
-			}
-			continue
-		}
-		for _, version := range added {
-			if at, ok := times[version]; !ok || at.After(cutoff) {
-				young = append(young, name+"@"+version)
-			}
-		}
-	}
-	if len(young) == 0 {
-		r.Line(fmt.Sprintf("Updated %s within its release age exception in %s.", e.name, tree), ToneDetail)
-		return
-	}
-	slices.Sort(young)
-	for name, data := range manifests {
-		if err := fsx.Write(filepath.Join(tree, name), data, 0o644); err != nil {
-			r.Line(fmt.Sprintf("Could not put %s back after a refused release age exception: %s", filepath.Join(tree, name), strs.Full(err.Error())), ToneBad)
-			return
-		}
-	}
-	restore := []string{"ci", "--no-audit", "--no-fund"}
-	if _, locked := manifests["package-lock.json"]; !locked {
-		restore = []string{"install", "--no-audit", "--no-fund", "--before=" + cutoff.UTC().Format(time.RFC3339)}
-	}
-	if out, code, err := npmOutput(ctx, runner, npm, tree, 900*time.Second, restore...); err != nil || code != 0 {
-		detail := strs.Line(out)
-		if err != nil {
-			detail = err.Error()
-		}
-		r.Line(fmt.Sprintf("Could not reinstall the Node packages of %s after a refused release age exception: %s", tree, strs.Full(detail)), ToneBad)
-		return
-	}
-	r.Line(fmt.Sprintf("Did not apply the release age exception for %s in %s, because the update would also bring in %s, newer than the minimum "+
-		"release age. Add them to Release age exceptions in /config to allow them as well.", e, tree, strs.And(young)), ToneWarn)
-}
-
-// pruneExemptions drops the versions of release-age exceptions that no tracked Node project's lock holds any more, removing an
-// exception once none of its versions remain, and returns the entries it changed.
-func (h *Packages) pruneExemptions(cfg *config.Config, trees []string) ([]string, error) {
+// pruneExemptions drops versions from release age exceptions when no installed Node package has them, and removes an exception once all its
+// versions are dropped. It returns the entries it changed.
+func (h *Packages) pruneExemptions(cfg *config.Config) ([]string, error) {
 	entries := cfg.GetStringSlice(packagesconfig.ReleaseExempt)
 	if len(entries) == 0 {
 		return nil, nil
 	}
-	held := map[string]map[string]bool{}
-	for _, tree := range trees {
-		for name, versions := range lockedVersions(tree) {
-			if held[name] == nil {
-				held[name] = map[string]bool{}
-			}
-			maps.Copy(held[name], versions)
-		}
+	held, err := h.nodeVersionsHeld()
+	if err != nil {
+		return nil, err
 	}
 	var kept, dropped []string
 	for _, entry := range entries {
@@ -377,63 +230,48 @@ func (h *Packages) pruneExemptions(cfg *config.Config, trees []string) ([]string
 	return dropped, cfg.Set(packagesconfig.ReleaseExempt, kept)
 }
 
-// heldBack returns name@version for each dependency of the tracked Node projects whose newest in-range version the minimum release
-// age holds back, comparing npm's wanted versions with and without the age hold. It uses an installed npm only.
-func (h *Packages) heldBack(ctx context.Context, cfg *config.Config, trees []string) []string {
-	cutoff := releaseCutoff(cfg, time.Now())
-	if cutoff.IsZero() || len(trees) == 0 {
-		return nil
-	}
-	p, err := h.Package(NPM)
+// nodeVersionsHeld returns, by package name, every Node package version in the programs that a Node package manager installed. These are
+// the versions in each entry's lock or installed packages list, and each program's own installed and pinned versions.
+func (h *Packages) nodeVersionsHeld() (map[string]map[string]bool, error) {
+	s := h.store()
+	f, err := readFacts(s.root, false)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	if got, err := h.installed(p, true); err != nil || got == nil {
-		return nil
-	}
-	runner := &Runner{Name: NPM, Env: npmEnv(filepath.Join(h.storeRoot(), ".npm-cache"), h.dir(), h.EnvFor([]string{NPM}, h.spawned(cfg)))}
-	npm := Which("npm", runner.Env[pathKey(runner.Env)])
-	if npm == "" {
-		return nil
-	}
-	wanted := func(tree string, extra ...string) map[string]string {
-		out, _, err := npmOutput(ctx, runner, npm, tree, 5*time.Minute, append([]string{"outdated", "--json"}, extra...)...)
-		if err != nil {
-			return nil
+	l := h.lock()
+	held := map[string]map[string]bool{}
+	hold := func(name, version string) {
+		if held[name] == nil {
+			held[name] = map[string]bool{}
 		}
-		var doc map[string]json.RawMessage
-		if json.Unmarshal([]byte(strings.TrimSpace(out)), &doc) != nil {
-			return nil
-		}
-		versions := map[string]string{}
-		for name, raw := range doc {
-			var one struct {
-				Wanted string `json:"wanted"`
-			}
-			if json.Unmarshal(raw, &one) == nil && one.Wanted != "" {
-				versions[name] = one.Wanted
-			}
-		}
-		return versions
+		held[name][version] = true
 	}
-	exempt := map[string]bool{}
-	for _, e := range exemptions(cfg) {
-		for _, version := range e.versions {
-			exempt[e.name+"@"+version] = true
-		}
-	}
-	held := map[string]bool{}
-	for _, tree := range trees {
-		if !fsx.IsFile(filepath.Join(tree, "package.json")) {
+	for _, name := range h.Names() {
+		p, _ := h.Package(name)
+		if p.Via == nil || p.Via.With != ViaNode {
 			continue
 		}
-		free := wanted(tree)
-		aged := wanted(tree, "--before="+cutoff.UTC().Format(time.RFC3339))
-		for name, version := range free {
-			if aged[name] != version && !exempt[name+"@"+version] {
-				held[name+"@"+version] = true
+		if version, ok := l.version(name); ok && p.Via.Module != "" {
+			hold(p.Via.Module, version)
+		}
+		for _, spec := range p.Via.Beside {
+			if e, ok := parseExemption(spec); ok {
+				hold(e.name, e.versions[0])
+			}
+		}
+		for _, row := range f.variants(name) {
+			if p.Via.Module != "" {
+				hold(p.Via.Module, row.Version)
+			}
+			for _, d := range NodeModules(s.entry(row.Entry)) {
+				hold(d[0], d[1])
+			}
+			for module, versions := range lockedVersions(s.entry(row.Entry)) {
+				for version := range versions {
+					hold(module, version)
+				}
 			}
 		}
 	}
-	return slices.Sorted(maps.Keys(held))
+	return held, nil
 }

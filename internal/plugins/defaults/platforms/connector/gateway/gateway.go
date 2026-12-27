@@ -21,6 +21,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
 	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath/v2/internal/hooks"
 	connectorconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/wire"
 	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
@@ -52,6 +53,8 @@ const hint = "You are reaching people through a relay connector that carries the
 // connection the Platform's dynamic capabilities read.
 type Apps struct {
 	refusals wire.Refusals
+	// changes tells clients that a linked account was removed.
+	changes *hooks.Changes
 
 	mu       sync.Mutex
 	profiles map[string]*profile
@@ -78,9 +81,10 @@ type profile struct {
 	admitted *fifo[string, struct{}]
 }
 
-// Register adds the connector chat app to registry and returns it for the account link verbs.
-func Register(registry *gateway.Registry) *Apps {
-	apps := &Apps{profiles: map[string]*profile{}}
+// Register adds the connector chat app to registry and returns it for the account link verbs. changes tells clients that a linked account
+// was removed.
+func Register(registry *gateway.Registry, changes *hooks.Changes) *Apps {
+	apps := &Apps{changes: changes, profiles: map[string]*profile{}}
 	registry.Register(apps)
 	return apps
 }

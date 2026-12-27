@@ -88,13 +88,16 @@ type Runtimes struct {
 	// Plugins file paths captured in StopProfile while profile config still exists, used by DeleteProfile.
 	files map[string]string
 	ended bool
+	// How many package runs are replacing the Python environment now. No runtime starts during them.
+	paused int
 	// Optional monitoring event callback.
 	told func(event monitoring.Event)
 	// Functions told when a profile's standing may have moved, with their own lock so they can be told while a host is locked.
 	heard     sync.Mutex
 	listeners map[int]func(profile string)
 	listened  int
-	// Lifetime of the background work hosts start (installs, starts, restarts after an exit or a settings change), ended by Close.
+	// Lifetime for the hosts' background work (installs, starts, restarts after an exit or a settings change). Close ends it and Open begins
+	// it again.
 	ctx    context.Context
 	cancel context.CancelFunc
 }
@@ -107,7 +110,19 @@ func New(cfg *config.Config, pk *packages.Registry, tm *terminal.Registry) *Runt
 
 // Context returns the lifetime of the background work the runtimes do, which ends when Close begins.
 func (r *Runtimes) Context() context.Context {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	return r.ctx
+}
+
+// Open lets runtimes start again after Close, for a service that is stopped and started again while icebath runs.
+func (r *Runtimes) Open() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.ended {
+		r.ctx, r.cancel = context.WithCancel(context.Background())
+		r.ended = false
+	}
 }
 
 // Listen calls fn with a profile whenever that profile's standing may have moved: its runtime changed phase, recorded a failure,
@@ -275,8 +290,8 @@ func (r *Runtimes) MoveProfile(old, renamed string) error {
 
 // Close ends the background work and stops all profile runtimes concurrently during shutdown.
 func (r *Runtimes) Close(ctx context.Context) {
-	r.cancel()
 	r.mu.Lock()
+	r.cancel()
 	r.ended = true
 	hosts := make([]*Host, 0, len(r.hosts))
 	for _, h := range r.hosts {
@@ -321,6 +336,10 @@ type Host struct {
 	phase      Phase
 	why        string
 	since      time.Time
+	// Installations under way for a profile that turns NeMo Relay on, and the phase and reason to return to after the last one.
+	provisions int
+	before     Phase
+	beforeWhy  string
 	// Closed when an in-progress startup completes.
 	starting chan struct{}
 	// Restart backoff state and last start timestamp.
@@ -381,6 +400,23 @@ func (h *Host) Standing() Standing {
 	return out
 }
 
+// Phased returns the runtime phase for profile, the reason for it, when the phase began and the runtime's process ID, 0 while it is not
+// running. Unlike Standing, it does not read a file.
+func (r *Runtimes) Phased(profile string) (phase Phase, why string, since time.Time, pid int) {
+	r.mu.Lock()
+	h := r.hosts[profile]
+	r.mu.Unlock()
+	if h == nil {
+		return Stopped, "", time.Time{}, 0
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.child != nil {
+		pid = h.child.PID()
+	}
+	return h.phase, h.why, h.since, pid
+}
+
 // Tail returns the last N lines of stderr from the running runtime.
 func (h *Host) Tail(lines int) string {
 	h.mu.Lock()
@@ -436,7 +472,7 @@ func (h *Host) once(key, what string) bool {
 
 // ready returns a running bridge child, starting one if necessary and waiting up to wait.
 func (h *Host) ready(ctx context.Context, wait time.Duration) *bridge.Child {
-	if !On(h.settings()) || h.runtimes.over() {
+	if !On(h.settings()) || h.runtimes.over() || h.runtimes.held() {
 		return nil
 	}
 	h.mu.Lock()
@@ -480,7 +516,7 @@ func (h *Host) start(done chan struct{}) {
 		h.mu.Unlock()
 		close(done)
 	}()
-	ctx := h.runtimes.ctx
+	ctx := h.runtimes.Context()
 	cfg := h.settings()
 	h.mu.Lock()
 	stops := h.stops
@@ -677,9 +713,10 @@ func (h *Host) watch(child *bridge.Child) {
 	h.fail("The NeMo Relay runtime exited, so sessions will proceed without it until it restarts: " + cmp.Or(said, "no output") + ".")
 	h.runtimes.tell(monitoring.Event{Name: HappeningExited, Cause: monitoring.Classify(said), Labels: map[string]string{"profile": h.Profile}})
 	if On(h.settings()) {
+		lifetime := h.runtimes.Context()
 		h.mu.Lock()
 		if h.child == nil && h.stops == stops {
-			h.restart = time.AfterFunc(time.Until(next), func() { h.ready(h.runtimes.ctx, 0) })
+			h.restart = time.AfterFunc(time.Until(next), func() { h.ready(lifetime, 0) })
 		}
 		h.mu.Unlock()
 	}
@@ -733,11 +770,63 @@ func (h *Host) Restart(ctx context.Context) error {
 // phased moves the host to phase for why, telling the listeners when either changed.
 func (h *Host) phased(phase Phase, why string) {
 	h.mu.Lock()
+	moved := h.enter(phase, why)
+	h.mu.Unlock()
+	if moved {
+		h.moved()
+	}
+}
+
+// enter sets the phase and the reason for it, and reports whether either changed. The caller holds mu.
+func (h *Host) enter(phase Phase, why string) bool {
 	moved := h.phase != phase || h.why != why
 	if h.phase != phase {
 		h.since = time.Now()
 	}
 	h.phase, h.why = phase, why
+	return moved
+}
+
+// provisioning begins an installation for a profile that turns NeMo Relay on. Each one ends with provisioned.
+func (h *Host) provisioning() {
+	h.mu.Lock()
+	h.provisions++
+	shown := h.phase == Installing
+	h.mu.Unlock()
+	if !shown {
+		h.installing("")
+	}
+}
+
+// installing shows line as the latest step of an installation. A runtime that runs or starts meanwhile shows its own phase instead.
+func (h *Host) installing(line string) {
+	h.mu.Lock()
+	if h.starting != nil || h.child != nil && h.child.Alive() {
+		h.mu.Unlock()
+		return
+	}
+	if h.phase != Installing {
+		h.before, h.beforeWhy = h.phase, h.why
+	}
+	moved := h.enter(Installing, line)
+	h.mu.Unlock()
+	if moved {
+		h.moved()
+	}
+}
+
+// provisioned ends an installation that finished with err. After the last one the host leaves the installing phase: it is stopped and free
+// to start when an installation succeeded, and otherwise back in the phase it had before.
+func (h *Host) provisioned(err error) {
+	h.mu.Lock()
+	h.provisions--
+	if err == nil {
+		h.before, h.beforeWhy = Stopped, ""
+	}
+	moved := false
+	if h.provisions == 0 && h.phase == Installing && h.starting == nil {
+		moved = h.enter(h.before, h.beforeWhy)
+	}
 	h.mu.Unlock()
 	if moved {
 		h.moved()

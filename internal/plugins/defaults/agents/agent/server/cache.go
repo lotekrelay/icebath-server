@@ -356,8 +356,7 @@ func (a *Agent) cacheTurnStart(r *run) {
 		route = a.cacheRoute(r)
 	}
 	pace := a.cachePace(r)
-	auto := strings.ToLower(strings.TrimSpace(settings.GetString(transportconfig.PromptCacheTTL))) == transportconfig.CacheAuto
-	chat.StartTier(auto, a.transports.CacheTime(settings, &provider.Request{Model: route.Model, Source: pace.Source, Config: settings}, route))
+	chat.StartTier(transport.CacheAutomatic(settings), a.transports.CacheTime(settings, &provider.Request{Model: route.Model, Source: pace.Source, Config: settings}, route))
 	chat.Upgrade(time.Now(), pace)
 }
 

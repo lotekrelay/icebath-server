@@ -68,6 +68,9 @@ const (
 	SkillsServiceAuditProcedure = "/icebath.plugins.skills.v1.SkillsService/Audit"
 	// SkillsServiceUninstallProcedure is the procedure name of the SkillsService's Uninstall RPC.
 	SkillsServiceUninstallProcedure = "/icebath.plugins.skills.v1.SkillsService/Uninstall"
+	// SkillsServicePublishTargetsProcedure is the procedure name of the SkillsService's PublishTargets
+	// RPC.
+	SkillsServicePublishTargetsProcedure = "/icebath.plugins.skills.v1.SkillsService/PublishTargets"
 	// SkillsServicePublishProcedure is the procedure name of the SkillsService's Publish RPC.
 	SkillsServicePublishProcedure = "/icebath.plugins.skills.v1.SkillsService/Publish"
 	// SkillsServiceExportProcedure is the procedure name of the SkillsService's Export RPC.
@@ -267,6 +270,14 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
+	skillsServicePublishTargetsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_plugins_skills_v1_skills_proto.Services().ByName("SkillsService").Methods().ByName("PublishTargets"),
+			Procedure:        SkillsServicePublishTargetsProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
 	skillsServicePublishSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeServer,
@@ -405,7 +416,9 @@ type SkillsServiceClient interface {
 	Audit(context.Context, *v1.AuditRequest) (SkillsServiceAuditClientStream, error)
 	// Uninstalls a hub-installed skill. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Uninstall(context.Context, *v1.UninstallRequest) (*v1.UninstallResponse, error)
-	// Publishes a local skill to ClawHub or as a GitHub pull request.
+	// Lists the registries that accept local skills, with the values each one asks for and anything the profile still lacks for it.
+	PublishTargets(context.Context, *v1.PublishTargetsRequest) (*v1.PublishTargetsResponse, error)
+	// Scans a local skill and publishes it to a registry from PublishTargets, unless the scan rates it dangerous.
 	Publish(context.Context, *v1.PublishRequest) (SkillsServicePublishClientStream, error)
 	// Exports installed hub skills and taps for portable reinstallation.
 	Export(context.Context, *v1.ExportRequest) (*v1.ExportResponse, error)
@@ -667,7 +680,9 @@ type SkillsServiceHandler interface {
 	Audit(context.Context, *v1.AuditRequest, SkillsServiceAuditServerStream) error
 	// Uninstalls a hub-installed skill. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Uninstall(context.Context, *v1.UninstallRequest) (*v1.UninstallResponse, error)
-	// Publishes a local skill to ClawHub or as a GitHub pull request.
+	// Lists the registries that accept local skills, with the values each one asks for and anything the profile still lacks for it.
+	PublishTargets(context.Context, *v1.PublishTargetsRequest) (*v1.PublishTargetsResponse, error)
+	// Scans a local skill and publishes it to a registry from PublishTargets, unless the scan rates it dangerous.
 	Publish(context.Context, *v1.PublishRequest, SkillsServicePublishServerStream) error
 	// Exports installed hub skills and taps for portable reinstallation.
 	Export(context.Context, *v1.ExportRequest) (*v1.ExportResponse, error)
@@ -720,6 +735,7 @@ func RegisterSkillsServiceHandler(server *connect.Server, svc SkillsServiceHandl
 		connect.Method{Spec: skillsServiceUpdateSpec(), Handler: adapter.update},
 		connect.Method{Spec: skillsServiceAuditSpec(), Handler: adapter.audit},
 		connect.Method{Spec: skillsServiceUninstallSpec(), Handler: adapter.uninstall},
+		connect.Method{Spec: skillsServicePublishTargetsSpec(), Handler: adapter.publishTargets},
 		connect.Method{Spec: skillsServicePublishSpec(), Handler: adapter.publish},
 		connect.Method{Spec: skillsServiceExportSpec(), Handler: adapter.export},
 		connect.Method{Spec: skillsServiceTapsSpec(), Handler: adapter.taps},
@@ -960,6 +976,10 @@ func (UnimplementedSkillsServiceHandler) Uninstall(context.Context, *v1.Uninstal
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.skills.v1.SkillsService.Uninstall is not implemented")
 }
 
+func (UnimplementedSkillsServiceHandler) PublishTargets(context.Context, *v1.PublishTargetsRequest) (*v1.PublishTargetsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.skills.v1.SkillsService.PublishTargets is not implemented")
+}
+
 func (UnimplementedSkillsServiceHandler) Publish(context.Context, *v1.PublishRequest, SkillsServicePublishServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.skills.v1.SkillsService.Publish is not implemented")
 }
@@ -1179,6 +1199,14 @@ func (c *skillsServiceClient) Audit(ctx context.Context, req *v1.AuditRequest) (
 func (c *skillsServiceClient) Uninstall(ctx context.Context, req *v1.UninstallRequest) (*v1.UninstallResponse, error) {
 	var res v1.UninstallResponse
 	if err := c.client.CallUnary(ctx, skillsServiceUninstallSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *skillsServiceClient) PublishTargets(ctx context.Context, req *v1.PublishTargetsRequest) (*v1.PublishTargetsResponse, error) {
+	var res v1.PublishTargetsResponse
+	if err := c.client.CallUnary(ctx, skillsServicePublishTargetsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1508,6 +1536,18 @@ func (h skillsServiceHandler) uninstall(ctx context.Context, _ connect.Spec, str
 		return err
 	}
 	res, err := h.svc.Uninstall(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h skillsServiceHandler) publishTargets(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PublishTargetsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PublishTargets(ctx, &req)
 	if err != nil {
 		return err
 	}

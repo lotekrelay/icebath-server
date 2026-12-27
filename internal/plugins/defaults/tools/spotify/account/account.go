@@ -92,19 +92,17 @@ type kept struct {
 // Metric key counting Web API calls per profile and outcome
 type tally struct{ profile, outcome string }
 
-// Manages Spotify credentials, active sign-in flows, and Web API metrics across profiles
+// Accounts manages Spotify credentials and Web API metrics across profiles
 type Accounts struct {
 	config *config.Config
 	files  credentials.Files[kept]
 	mu     sync.Mutex
-	// Active browser sign-in flow per profile
-	running map[string]*Signing
 	// Web API call counts by profile and outcome since process start
 	tallies map[tally]int
 }
 
 func New(cfg *config.Config) *Accounts {
-	return &Accounts{config: cfg, running: map[string]*Signing{}, tallies: map[tally]int{}}
+	return &Accounts{config: cfg, tallies: map[tally]int{}}
 }
 
 // Returns the Spotify credential folder for cfg's profile
@@ -326,9 +324,8 @@ func made(signin Signin, payload map[string]any) Signin {
 	return signin
 }
 
-// Deletes credentials for cfg's profile and cancels any active sign-in flow
+// Deletes credentials for cfg's profile
 func (a *Accounts) SignOut(ctx context.Context, cfg *config.Config) (bool, error) {
-	a.Stop(cfg.Profile())
 	release, err := locked(ctx, cfg)
 	if err != nil {
 		return false, err

@@ -14,6 +14,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/models"
+	promptcacheconfig "github.com/lotekrelay/icebath/v2/internal/promptcache/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
 	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
@@ -73,6 +74,7 @@ func settings(t *testing.T) *config.Config {
 	t.Setenv(config.ManagedSystemEnv, "")
 	cfg := config.New(dir)
 	transportconfig.Register(cfg)
+	promptcacheconfig.Register(cfg)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -248,13 +250,22 @@ func TestARoleRefusedIsFoldedOrRenamed(t *testing.T) {
 	}
 }
 
+// formatWire describes API formats without serving them.
+type formatWire []Format
+
+func (w formatWire) Factories() map[provider.APIMode]provider.Factory { return nil }
+
+func (w formatWire) Formats() []Format { return w }
+
 // Caching follows known model support, API mode defaults, local-host exclusions, marker refusals, and TTL clamping.
 func TestCacheMarkersFollowTheFacts(t *testing.T) {
 	cfg := settings(t)
-	if err := cfg.Set(transportconfig.PromptCacheTTL, transportconfig.CacheLong); err != nil {
+	if err := cfg.Set(promptcacheconfig.TTL, transportconfig.CacheLong); err != nil {
 		t.Fatal(err)
 	}
 	r := &Registry{}
+	r.Register(formatWire{{Mode: provider.ModeAnthropicMessages, Marks: Marks{Planned: true, Native: true, Only: true}},
+		{Mode: provider.ModeChatCompletions, Marks: Marks{Planned: true}}, {Mode: provider.ModeCodexResponses}})
 	request := &provider.Request{Model: "model-a", Tools: []map[string]any{{"type": "function", "function": map[string]any{"name": "tool_a"}}}}
 	anthropic := provider.Route{Provider: "vendor", Model: "model-a", Mode: provider.ModeAnthropicMessages, BaseURL: "https://api.example.test"}
 	chat := provider.Route{Provider: "vendor", Model: "model-a", Mode: provider.ModeChatCompletions, BaseURL: "https://api.example.test/v1"}
@@ -371,7 +382,7 @@ func TestARefusedFlexTierIsRecorded(t *testing.T) {
 	if got := models.learned["model-a"].Refused[provider.TierRefusal("flex")]; got != provider.RemedyDrop {
 		t.Errorf("recorded tier remedy = %q", got)
 	}
-	if !known.Facts.TierRefused(provider.ModeChatCompletions, "flex") {
+	if !known.Facts.TierRefused(provider.Traits{}, "flex") {
 		t.Error("model facts still request refused flex tier")
 	}
 }
@@ -515,5 +526,41 @@ func TestCredentialHeadersAreWithheld(t *testing.T) {
 	header := http.Header{"Content-Type": {"application/json"}, "Authorization": {"Bearer k"}, "Accept-Encoding": {"gzip"}}
 	if got, want := Visible(header), map[string]string{"Content-Type": "application/json"}; !maps.Equal(got, want) {
 		t.Errorf("Visible = %v, want %v", got, want)
+	}
+}
+
+// TestFormatsAreDescribedByTheLastTransport verifies that every transport's formats are listed by their place and then by their
+// title, that the last description of a format wins just like the last factory, that an undescribed format is a zero format, and that the
+// settings offer every format except those that only a provider kind decides.
+func TestFormatsAreDescribedByTheLastTransport(t *testing.T) {
+	wires, nested := &Registry{}, &Registry{}
+	wires.Register(formatWire{{Mode: "format-c", Title: "Gamma", About: "The third", Order: 20}, {Mode: "format-a", Title: "Old", Order: 1}})
+	wires.Register(nested)
+	nested.Register(formatWire{{Mode: "format-b", Title: "Beta", Order: 20, Traits: provider.Traits{Fixed: true}},
+		{Mode: "format-a", Title: "Alpha", About: "The first", Order: 30, Capped: true, Traits: provider.Traits{Reasoning: provider.GeminiFields}}})
+	var listed []string
+	for _, format := range wires.Formats() {
+		listed = append(listed, string(format.Mode))
+	}
+	if !slices.Equal(listed, []string{"format-b", "format-c", "format-a"}) {
+		t.Errorf("Formats = %v, want format-b and format-c by title and format-a after them", listed)
+	}
+	if got := wires.Described("format-a"); got.Title != "Alpha" || !got.Capped || got.ReasoningFields() != provider.GeminiFields {
+		t.Errorf("Described(format-a) = %+v, want its last description", got)
+	}
+	if got := wires.Described("format-z"); got.Mode != "" || got.Title != "" || got.ReasoningFields() != provider.ChatFields {
+		t.Errorf("Described(format-z) = %+v, want a zero format", got)
+	}
+	if got := (*Registry)(nil).Described("format-a"); got.Mode != "" {
+		t.Errorf("Described without a registry = %+v, want a zero format", got)
+	}
+	traits := wires.Traits()
+	if len(traits) != 3 || !traits["format-b"].Fixed || traits["format-a"].Reasoning != provider.GeminiFields {
+		t.Errorf("Traits = %+v, want those of the three formats", traits)
+	}
+	choices := wires.Choices()
+	if len(choices) != 2 || choices[0].Value != "format-c" || choices[0].Title != "Gamma" || choices[0].About != "The third" ||
+		choices[1].Value != "format-a" {
+		t.Errorf("Choices = %+v, want format-c and format-a and never the fixed format-b", choices)
 	}
 }

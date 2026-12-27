@@ -26,7 +26,7 @@ type Verbs struct {
 type From struct {
 	// Profile is the target profile name.
 	Profile string
-	// By is "slash", "chat", or "client" for a caller of UpdateService.Command.
+	// By is "slash" for a command sent in a session, "chat" for one from a chat app, or ByClient for a client that ran it outside a session.
 	By string
 	// Limited restricts the caller to the verbs that only read.
 	Limited bool

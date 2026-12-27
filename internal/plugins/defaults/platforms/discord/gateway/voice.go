@@ -9,7 +9,6 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -21,6 +20,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	discordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/config"
+	discordpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/voice"
 	"github.com/lotekrelay/icebath/v2/internal/speech"
 	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
@@ -47,31 +47,6 @@ const talkAhead = 20 * time.Second
 
 // Maximum cached acknowledgment audio clips.
 const acksKept = 64
-
-// Base release URL for the pinned libdave binary archive.
-const daveRelease = "https://github.com/discord/libdave/releases/download/v1.2.2/cpp/"
-
-// daveAsset is a pinned libdave release asset and the library's path inside it.
-type daveAsset struct {
-	asset speech.Asset
-	path  string
-}
-
-// daveAssets returns the map from GOOS/GOARCH to the pinned libdave release asset.
-var daveAssets = sync.OnceValue(func() map[string]daveAsset {
-	return map[string]daveAsset{
-		"linux/amd64": {speech.Asset{Name: "libdave-Linux-X64-boringssl.zip", Size: 3923845,
-			SHA256: "e9688ba3a1b0908e5e7aa037f400a2f59c69c98677a83a857ed0f2849c338312"}, "lib/libdave.so"},
-		"linux/arm64": {speech.Asset{Name: "libdave-Linux-ARM64-boringssl.zip", Size: 3536950,
-			SHA256: "8e33063ef1509b03e1e777aa3bf6e97bbecccc0b9e52cc92b14e6827aad3c3cd"}, "lib/libdave.so"},
-		"darwin/arm64": {speech.Asset{Name: "libdave-macOS-ARM64-boringssl.zip", Size: 1129593,
-			SHA256: "800e3b48879394f71c768af3b00fbf41ea7aa7b5e2971601dd3f2855886b7be4"}, "lib/libdave.dylib"},
-		"darwin/amd64": {speech.Asset{Name: "libdave-macOS-X64-boringssl.zip", Size: 1238121,
-			SHA256: "f5f8cbbc852846804e9124c19d04ac64e9b02d0e4a4de3048dba479a5a062e0f"}, "lib/libdave.dylib"},
-		"windows/amd64": {speech.Asset{Name: "libdave-Windows-X64-boringssl.zip", Size: 984034,
-			SHA256: "65ff3b5c2f0575b31521fee40ee6375c2cef877bb75ac6ea02fa9a7cc464d81a"}, "bin/libdave.dll"},
-	}
-})
 
 // Loaded libdave instance, cached for the process lifetime.
 var (
@@ -147,22 +122,35 @@ func (b *bot) forget(r *room) {
 	b.mu.Unlock()
 }
 
-// dave loads libdave by downloading the pinned release asset or falling back to a local library.
+// library returns the path to the managed libdave, which the packages host installs when it is missing, or "" when there is no build for
+// this computer. The user already asked for the library by joining a voice channel, so the install does not ask for approval.
+func (b *bot) library(ctx context.Context) (string, error) {
+	if b.speech == nil {
+		return "", nil
+	}
+	host := b.speech.Packages()
+	if missing, err := host.Missing(discordpackages.Libdave); err != nil || missing != "" {
+		return "", err
+	}
+	if got, err := host.Installed(discordpackages.Libdave, false); err == nil && got != nil {
+		return got.Binary, nil
+	}
+	return host.Provide(ctx, b.link.Config, discordpackages.Libdave)
+}
+
+// dave loads the managed libdave or falls back to a local library.
 func (b *bot) dave(ctx context.Context) (voice.E2EE, error) {
 	daveLoading.Lock()
 	defer daveLoading.Unlock()
 	if daveLoaded != nil {
 		return daveLoaded, nil
 	}
-	var failure error
-	if pinned, ok := daveAssets()[runtime.GOOS+"/"+runtime.GOARCH]; ok && b.speech != nil {
-		pinned.asset.URL = daveRelease + pinned.asset.Name
-		tree, err := b.speech.Tree(ctx, b.link.Env(), pinned.asset)
+	path, failure := b.library(ctx)
+	if path != "" && failure == nil {
+		loaded, err := voice.LoadDave(path)
 		if err == nil {
-			daveLoaded, err = voice.LoadDave(filepath.Join(tree, filepath.FromSlash(pinned.path)))
-		}
-		if err == nil {
-			return daveLoaded, nil
+			daveLoaded = loaded
+			return loaded, nil
 		}
 		failure = err
 	}

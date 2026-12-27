@@ -10,14 +10,15 @@ import (
 	"strings"
 	"sync"
 
+	"connectrpc.com/connect/v2"
+
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
 	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/engine"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packs"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/payload"
-	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -29,13 +30,13 @@ const (
 	InstallHook = "hallmark-install-hook"
 )
 
-// Verbs implements /design, /hallmark-install, and /hallmark-install-hook for the slash commands and the Connect service.
+// Verbs implements /design, /hallmark-install, and /hallmark-install-hook, and the engine lookup DesignService.Status shares.
 type Verbs struct {
 	config *config.Config
 	packs  *packs.Packs
 }
 
-// From identifies the caller's profile, whether chat permissions limit available mutations, and the session working folder.
+// From identifies the caller's profile, whether chat permissions limit available mutations, and the call's working folder.
 type From struct {
 	Profile string
 	Limited bool
@@ -47,7 +48,7 @@ const guide = "/design: manage Elephant-Goldfish Model, Hallmark and Impeccable 
 	"  status                 Show pack status, Impeccable's engine and Hallmark lint status\n" +
 	"  on <pack>, off <pack>  Enable or disable egm, hallmark or impeccable for this profile\n" +
 	"  engine                 Show the Impeccable engine location or startup issue\n" +
-	"  engine install         Download and verify the engine version required by the skill\n" +
+	"  engine install         Install the engine version required by the skill, as /programs install impeccable does\n" +
 	"\n" +
 	"/hallmark-install [--dry-run] [--force] [--remove]  Check Hallmark themes and references, then enable it\n" +
 	"/hallmark-install-hook [--global] [--print] [--remove]  Lint agent edits with Hallmark\n" +
@@ -120,7 +121,7 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 			return "", fmt.Errorf("Unknown design pack %s. Valid packs: egm, hallmark, impeccable.", strs.Typed(rest[0]))
 		}
 		if verb == "on" {
-			if err := lowers(ctx, "/design on "+pack.Name); err != nil {
+			if _, err := slash.Lowering(ctx, "/design on "+pack.Name, lowering); err != nil {
 				return "", err
 			}
 		}
@@ -133,6 +134,11 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 		if len(rest) > 0 && !install {
 			return "", usage("engine [install]")
 		}
+		if install {
+			if err := packagesserver.Holds(ctx, "/design engine install"); err != nil {
+				return "", err
+			}
+		}
 		report, err := v.Engine(ctx, cfg, install)
 		if err != nil {
 			return "", err
@@ -142,16 +148,11 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 	return "", fmt.Errorf("/design has no verb %s. Run /design help for usage.", strs.Typed(words[0].Text))
 }
 
-// lowers refuses what, which turns a design pack on (/design on, /hallmark-install, DesignService.Pack), to a sender who may not lower a
-// protection (tools.GuardOf), and holds a client calling through DesignService as a guard holds it (server.Demand): a pack's skills steer
-// the agent and its edit checks run programs, as SkillsService.Toggle is held. Turning a pack off is always allowed, and installing the
-// pinned, checksum-verified Impeccable engine acts only for a pack already on.
-func lowers(ctx context.Context, what string) error {
-	if why := tools.GuardOf(ctx); why != "" {
-		return errors.New(what + " gives the agent new skills or a program to run, so it was not run. " + why)
-	}
-	return server.Demand(ctx, server.CanLower, what)
-}
+// lowering says what turning a design pack on does. A sender who may not lower a protection is refused, and a client passes a check
+// (slash.Lowering), because a pack's skills steer the agent and its edit checks run programs. The same check guards a ConfigService write
+// that turns the pack on, and SkillsService.Toggle. Turning a pack off is always allowed. Installing the Impeccable engine passes the same
+// check as installing any program (packagesserver.Holds).
+const lowering = "gives the agent new skills or a program to run"
 
 // Pack enables or disables a design pack for the profile.
 func (v *Verbs) Pack(cfg *config.Config, name string, on bool) error {
@@ -173,7 +174,7 @@ type EngineReport struct {
 	Err error
 }
 
-// Engine resolves the Impeccable engine, optionally downloading and verifying it if missing.
+// Engine resolves the Impeccable engine, optionally installing it if missing.
 func (v *Verbs) Engine(ctx context.Context, cfg *config.Config, install bool) (EngineReport, error) {
 	resolver, found, passed, err := v.packs.Engine(ctx, cfg, install)
 	if resolver == nil {
@@ -184,15 +185,14 @@ func (v *Verbs) Engine(ctx context.Context, cfg *config.Config, install bool) (E
 
 // Descriptions of where the Impeccable engine was found, built on first use.
 var sources = sync.OnceValue(func() map[string]string {
-	return map[string]string{engine.Named: "configured in settings", engine.Bundled: "bundled with the skill",
-		engine.Home: "installed in your home folder", engine.Cached: "a verified cached download",
-		engine.Path: "found on PATH", engine.Downloaded: "downloaded and verified"}
+	return map[string]string{engine.Named: "configured in settings", engine.Home: "installed in your home folder",
+		engine.Cached: "downloaded and verified by Impeccable's own launcher", engine.Managed: "installed by icebath", engine.Path: "found on PATH"}
 })
 
 func engineText(report EngineReport) string {
 	if report.Err != nil {
 		return report.Err.Error() + "\n/design engine install downloads engine " + report.Pinned + " (" + report.Asset + ") and verifies " +
-			"its checksum."
+			"the checksum."
 	}
 	said := "Impeccable engine: " + report.Engine.Program + " (" + sources()[report.Engine.Source] + ")."
 	if report.Engine.Version != "" {
@@ -225,7 +225,7 @@ func (v *Verbs) status(ctx context.Context, cfg *config.Config) string {
 			lines = append(lines, err.Error())
 		} else if report.Err != nil {
 			lines = append(lines, "Impeccable engine "+report.Pinned+" is not installed, so edit checks are skipped until it is. Run "+
-				"/design engine install to download it.")
+				"/design engine install to install it.")
 		} else {
 			lines = append(lines, "Impeccable engine: "+report.Engine.Program+" ("+sources()[report.Engine.Source]+").")
 		}
@@ -267,9 +267,11 @@ func flags(line string, allowed ...string) (map[string]bool, []string) {
 	return out, unknown
 }
 
-// gate executes a Hallmark script (installing Node if needed) and returns whether it succeeded and its output.
-func (v *Verbs) gate(ctx context.Context, cfg *config.Config, script string, args ...string) (bool, string, error) {
-	cmd, err := v.packs.Hallmark(ctx, cfg, true, script, args...)
+// gate executes a Hallmark script and returns whether it succeeded and its output. install means the caller asked for Node, so gate
+// installs it first when it is missing. Only a caller who passed the same check PackageService makes (slash.Lowering) may set install.
+// Without install, Node is downloaded only where the profile's settings let icebath download what it needs.
+func (v *Verbs) gate(ctx context.Context, cfg *config.Config, install bool, script string, args ...string) (bool, string, error) {
+	cmd, err := v.packs.Hallmark(ctx, cfg, install, script, args...)
 	if err != nil {
 		return false, "", err
 	}
@@ -314,7 +316,7 @@ func (v *Verbs) Install(ctx context.Context, from From, line string) (string, er
 		return out.String(), nil
 	}
 	if !dry {
-		if err := lowers(ctx, "/hallmark-install"); err != nil {
+		if ctx, err = slash.Lowering(ctx, "/hallmark-install", lowering); err != nil {
 			return "", err
 		}
 	}
@@ -323,7 +325,7 @@ func (v *Verbs) Install(ctx context.Context, from From, line string) (string, er
 		return "", err
 	}
 	if !dry {
-		if ok, said, err := v.gate(ctx, cfg, "theme", "index"); err != nil {
+		if ok, said, err := v.gate(ctx, cfg, true, "theme", "index"); err != nil {
 			return "", err
 		} else if !ok {
 			out.WriteString("  Failed to rebuild theme index: " + said + "\n")
@@ -338,7 +340,8 @@ func (v *Verbs) Install(ctx context.Context, from From, line string) (string, er
 		label, script string
 		args          []string
 	}{{"refcheck", "refcheck", []string{"--errors"}}, {"theme validate", "theme", themes}} {
-		ok, said, err := v.gate(ctx, cfg, gate.script, gate.args...)
+		// A dry run changes nothing and held nobody, so it installs nothing on the caller's word either.
+		ok, said, err := v.gate(ctx, cfg, !dry, gate.script, gate.args...)
 		if err != nil {
 			return "", err
 		}
@@ -385,7 +388,7 @@ func (v *Verbs) InstallHook(ctx context.Context, from From, line string) (string
 	project := ""
 	if !global {
 		if from.Cwd == "" {
-			return "", errors.New("/hallmark-install-hook requires a session working folder. Pass --global to lint across all projects.")
+			return "", errors.New("/hallmark-install-hook needs a working folder. Run it in a session or a folder, or pass --global to lint across all projects.")
 		}
 		project = filepath.Clean(fsx.ExpandHome(from.Cwd))
 	}
@@ -447,7 +450,16 @@ func (v *Verbs) InstallHook(ctx context.Context, from From, line string) (string
 		said += "Hallmark is disabled for this profile, so linting will not run until /hallmark-install enables it.\n"
 	}
 	if _, ok := v.packs.Node(); !ok {
-		if _, err := v.packs.Hallmark(ctx, cfg, true, "lint-hook"); err != nil {
+		// Installing Node changes the programs on the server's computer, so the caller passes the same check PackageService makes. The lint
+		// setting is saved either way, and a caller who may not install gets the reason Node is still missing.
+		err := packagesserver.Holds(ctx, "/hallmark-install-hook")
+		if err == nil {
+			_, err = v.packs.Hallmark(ctx, cfg, true, "lint-hook")
+		}
+		if refused, ok := errors.AsType[*connect.Error](err); ok {
+			err = errors.New(refused.Message())
+		}
+		if err != nil {
 			said += "Node could not be installed for Hallmark lint, so linting is skipped until Node is available: " + err.Error() + "\n"
 		}
 	}

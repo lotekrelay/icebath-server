@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -139,31 +140,19 @@ type Login struct {
 	// refusal is the server's error the answer taken carries, empty for a code, so a browser that comes back afterwards is shown what the
 	// authorization goes on with.
 	refusal string
-	// True when a client receives the browser callback and hands it over through Deliver, so no listener starts here.
+	// True when a client catches the browser callback at a loopback redirect on the user's computer and sends it through Returned or
+	// Deliver, so no listener starts here for one.
 	client bool
 	// Terminal error, nil while running or on success.
 	err error
 }
 
-// ByClient marks the redirect as received by the client, which delivers the callback through Deliver.
+// ByClient marks a loopback redirect as caught by the client on the user's computer. The client sends the callback through
+// Returned.
 func (l *Login) ByClient() {
 	l.mu.Lock()
 	l.client = true
 	l.mu.Unlock()
-}
-
-// ClientRedirect validates a redirect URI a client receives the browser callback on. Only a plain-http loopback URL with a port is
-// accepted (RFC 8252); it is returned normalized, with /callback as the path when none is given.
-func ClientRedirect(uri string) (string, error) {
-	u, err := url.Parse(strings.TrimSpace(uri))
-	host := ""
-	if err == nil {
-		host = strings.ToLower(u.Hostname())
-	}
-	if err != nil || u.Scheme != "http" || (host != "127.0.0.1" && host != "localhost" && host != "::1") || u.Port() == "" || u.User != nil {
-		return "", errors.New("The client redirect must be a loopback http URL such as http://127.0.0.1:<port>/callback.")
-	}
-	return "http://" + net.JoinHostPort(host, u.Port()) + cmp.Or(u.Path, "/callback"), nil
 }
 
 func NewLogin() *Login {
@@ -292,6 +281,18 @@ func (l *Login) Redirect() string {
 	return l.at.Redirect
 }
 
+// Path returns the browser redirect's path, or "" before Authorize runs.
+func (l *Login) Path() string {
+	address, err := url.Parse(l.Redirect())
+	if err != nil {
+		return ""
+	}
+	return address.Path
+}
+
+// Expect does nothing: the authorization itself says which state its callback carries (Callback.State).
+func (l *Login) Expect(string) {}
+
 // Note explains how to finish the sign-in when icebath runs on a machine reached over SSH, or "" when the browser can reach the
 // callback directly. A loopback redirect reaches only this machine, so the user pastes the address or forwards the port; a proxy redirect
 // forwards to the listener here, so no tunnel is needed.
@@ -368,17 +369,21 @@ func (l *Login) Ended() <-chan struct{} { return l.ended }
 const callbackPage = `<html><head><meta charset="utf-8"><title>icebath</title></head><body>%s</body></html>`
 
 // receive starts the loopback HTTP listener for the callback: on the redirect's own host and port when it is a loopback URL, or on
-// 127.0.0.1 at the port a proxy redirect forwards to. It returns a no-op when a client receives the callback or nothing listens here.
+// 127.0.0.1 at the port a proxy redirect forwards to. It returns a no-op when a client catches the callback at a loopback redirect or
+// nothing listens here. A proxy redirect reaches the listener here wherever the browser is.
 func (l *Login) receive(back Callback) (func(), error) {
 	l.mu.Lock()
 	client := l.client
 	l.mu.Unlock()
-	if client || back.Port == 0 {
-		return func() {}, nil
+	host, own := "127.0.0.1", false
+	if u, err := url.Parse(back.Redirect); err == nil && httpx.Loopback(u.Hostname()) {
+		own = true
+		if u.Scheme == "http" {
+			host = u.Hostname()
+		}
 	}
-	host := "127.0.0.1"
-	if u, err := url.Parse(back.Redirect); err == nil && u.Scheme == "http" && httpx.Loopback(u.Hostname()) {
-		host = u.Hostname()
+	if client && own || back.Port == 0 {
+		return func() {}, nil
 	}
 	listener, err := listen(host, back.Port)
 	if err != nil {
@@ -394,20 +399,32 @@ func (l *Login) receive(back Callback) (func(), error) {
 	}, nil
 }
 
-// returned answers the browser coming back to the callback listener (receive). Its return is taken as a pasted address is (Deliver):
-// only by the authorization it answers, while that one waits and has no answer yet. Its page says what the authorization goes on with,
-// this answer or one taken before: the server's error, which the sign-in refuses even beside a code (grant), or a code.
+// returned answers a browser that comes back to the callback listener (receive). It uses the same handling as Returned.
 func (l *Login) returned(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusNotImplemented)
 		return
 	}
-	query := r.URL.Query()
+	status, page, _ := l.cameBack(r.URL.Query())
+	w.WriteHeader(status)
+	io.WriteString(w, page)
+}
+
+// Returned takes query as the browser's return, which a client caught on the user's computer. It gives the page that answers the
+// browser and whether the running authorization took the return as its answer.
+func (l *Login) Returned(query url.Values) (string, bool) {
+	_, page, took := l.cameBack(query)
+	return page, took
+}
+
+// cameBack takes query as the browser's return. The same rule applies as for a pasted address (Deliver): only the authorization that the
+// return answers takes it, and only while that authorization still waits for an answer. The page says which answer the authorization uses,
+// this one or an earlier one. The answer is the server's error, which the sign-in refuses even beside a code (grant), or a code. It also
+// gives the HTTP status for the page.
+func (l *Login) cameBack(query url.Values) (status int, page string, took bool) {
 	if query.Get("code") == "" && query.Get("error") == "" {
-		w.WriteHeader(http.StatusNotFound)
-		fmt.Fprintf(w, callbackPage, "<h2>Not found</h2>")
-		return
+		return http.StatusNotFound, fmt.Sprintf(callbackPage, "<h2>Not found</h2>"), false
 	}
 	l.mu.Lock()
 	matched := l.matches(query)
@@ -417,19 +434,18 @@ func (l *Login) returned(w http.ResponseWriter, r *http.Request) {
 	}
 	refusal := l.refusal
 	l.mu.Unlock()
+	status, body := http.StatusOK, "<h2>You are signed in</h2><p>You can close this tab and go back to icebath.</p>"
 	switch {
 	case !matched:
-		w.WriteHeader(http.StatusBadRequest)
-		fmt.Fprintf(w, callbackPage, "<h2>Sign-in not finished</h2><p>This answer belongs to a different sign-in. Approve the sign-in icebath "+
-			"showed last, or start it again.</p>")
+		status = http.StatusBadRequest
+		body = "<h2>Sign-in not finished</h2><p>This answer belongs to a different sign-in. Approve the sign-in icebath showed last, or " +
+			"start it again.</p>"
 	case errors.Is(taken, errStopped):
-		fmt.Fprintf(w, callbackPage, "<h2>Sign-in not finished</h2><p>icebath stopped waiting for this sign-in. Go back to icebath for "+
-			"details.</p>")
+		body = "<h2>Sign-in not finished</h2><p>icebath stopped waiting for this sign-in. Go back to icebath for details.</p>"
 	case refusal != "":
-		fmt.Fprintf(w, callbackPage, "<h2>Sign-in failed</h2><p>Server error: "+html.EscapeString(refusal)+"</p>")
+		body = "<h2>Sign-in failed</h2><p>Server error: " + html.EscapeString(refusal) + "</p>"
 	case taken != nil:
-		fmt.Fprintf(w, callbackPage, "<h2>You are already signed in</h2><p>You can close this tab and go back to icebath.</p>")
-	default:
-		fmt.Fprintf(w, callbackPage, "<h2>You are signed in</h2><p>You can close this tab and go back to icebath.</p>")
+		body = "<h2>You are already signed in</h2><p>You can close this tab and go back to icebath.</p>"
 	}
+	return status, fmt.Sprintf(callbackPage, body), matched && taken == nil
 }

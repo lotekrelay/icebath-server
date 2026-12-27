@@ -2,6 +2,7 @@
 package target
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -267,9 +268,7 @@ func (r Resolver) moved(instance provider.Instance, written, address string) pro
 		spec = instance.Spec
 	}
 	spec.DisplayName, spec.BaseURL = instance.Spec.DisplayName, address
-	if mode := instance.Settings.GetString(providerconfig.APIMode); provider.KnownMode(mode) {
-		spec.Mode = provider.APIMode(mode)
-	}
+	spec.Mode = cmp.Or(instance.API, spec.Mode)
 	if known && spec.Resolve != nil {
 		spec = spec.Resolve(spec, instance.Settings)
 	}

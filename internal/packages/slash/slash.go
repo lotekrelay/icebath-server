@@ -22,7 +22,7 @@ import (
 )
 
 // usage is the /programs argument syntax summary.
-const usage = "[@profile] [list | show <program> | install [<program>...] [without <program>...] [for <target>] [trusted] | " +
+const usage = "[@profile] [list | show <program> | install [<program>...] [without <program>...] [for <target>] [trusted] [again] | " +
 	"remove <program>... | check [<program>...] | updates [<program>...] | update [<program>...] | pin <program> [<version>] | " +
 	"reset <program> | clean | history | log [<path>] | env [<program>...] | verify [repair] | resolve <command> [<program>] | " +
 	"environment <name> [<set or requirement>...] [project <folder> [extras <extra>...] [groups <group>...]]]"
@@ -31,8 +31,8 @@ const usage = "[@profile] [list | show <program> | install [<program>...] [witho
 const guide = "/programs lists the programs icebath installs and runs on its computer, by feature, and /programs show <program> says " +
 	"where one stands and what you can do to it.\n" +
 	"/programs install installs the required programs and the defaults this profile did not remove, or the programs you name. " +
-	"without <program> leaves a default out of this and later installs, for <target> stages the programs for another system, and " +
-	"trusted skips hashing the files of installed programs again.\n" +
+	"without <program> leaves a default out of this and later installs, for <target> stages the programs for another system, " +
+	"trusted skips hashing the files of installed programs again, and again installs the programs you name again although they work.\n" +
 	"/programs remove <program> stops using programs in this profile, deleting them when no other profile uses them. " +
 	"/programs check checks installed programs and reinstalls the broken ones.\n" +
 	"/programs updates asks which programs have newer versions, /programs update pins the newer versions and installs them for the " +
@@ -117,24 +117,24 @@ func (c commands) answer(ctx context.Context, call *slash.Call) (string, error) 
 		if err != nil {
 			return "", err
 		}
-		return c.job(ctx, call, "/programs install", false, func(r packages.Reporter) (bool, error) {
+		return c.job(ctx, call, cfg, "/programs install", false, args.Names, func(r packages.Reporter) (bool, error) {
 			return c.verbs.Packages().Install(ctx, cfg, args, r)
 		})
 	case "remove", "uninstall":
 		if len(rest) == 0 {
 			return "", given.Wrong("Name the programs to remove.")
 		}
-		return c.job(ctx, call, "/programs remove", false, func(r packages.Reporter) (bool, error) {
+		return c.job(ctx, call, cfg, "/programs remove", false, rest, func(r packages.Reporter) (bool, error) {
 			return c.verbs.Packages().Remove(ctx, cfg, rest, r)
 		})
 	case "check", "repair":
-		return c.job(ctx, call, "/programs check", false, func(r packages.Reporter) (bool, error) {
+		return c.job(ctx, call, cfg, "/programs check", false, rest, func(r packages.Reporter) (bool, error) {
 			return c.verbs.Packages().Check(ctx, cfg, rest, r)
 		})
 	case "updates":
 		return c.updates(ctx, cfg, rest)
 	case "update", "upgrade":
-		return c.job(ctx, call, "/programs update", true, func(r packages.Reporter) (bool, error) {
+		return c.job(ctx, call, cfg, "/programs update", true, rest, func(r packages.Reporter) (bool, error) {
 			return c.verbs.Packages().Update(ctx, cfg, rest, r)
 		})
 	case "pin":
@@ -145,7 +145,7 @@ func (c commands) answer(ctx context.Context, call *slash.Call) (string, error) 
 		if len(rest) == 2 {
 			version = rest[1]
 		}
-		return c.job(ctx, call, "/programs pin", true, func(r packages.Reporter) (bool, error) {
+		return c.job(ctx, call, cfg, "/programs pin", true, rest[:1], func(r packages.Reporter) (bool, error) {
 			return c.verbs.Packages().Pin(ctx, cfg, rest[0], version, r)
 		})
 	case "reset":
@@ -153,14 +153,14 @@ func (c commands) answer(ctx context.Context, call *slash.Call) (string, error) 
 		if err != nil {
 			return "", err
 		}
-		return c.job(ctx, call, "/programs reset", true, func(r packages.Reporter) (bool, error) {
+		return c.job(ctx, call, cfg, "/programs reset", true, rest[:1], func(r packages.Reporter) (bool, error) {
 			return c.verbs.Packages().Pin(ctx, cfg, name, "", r)
 		})
 	case "clean":
 		if len(rest) > 0 {
 			return "", given.Wrong("/programs clean takes nothing after it.")
 		}
-		return c.job(ctx, call, "/programs clean", true, func(r packages.Reporter) (bool, error) {
+		return c.job(ctx, call, cfg, "/programs clean", true, nil, func(r packages.Reporter) (bool, error) {
 			return c.verbs.Packages().Clean(ctx, cfg, r)
 		})
 	case "history", "runs":
@@ -191,7 +191,7 @@ func (c commands) answer(ctx context.Context, call *slash.Call) (string, error) 
 			return "", err
 		}
 		var python string
-		said, err := c.job(ctx, call, "/programs environment", false, func(r packages.Reporter) (bool, error) {
+		said, err := c.job(ctx, call, cfg, "/programs environment", false, nil, func(r packages.Reporter) (bool, error) {
 			options.Report = r
 			found, err := c.verbs.Packages().Environment(ctx, cfg, options)
 			python = found
@@ -222,9 +222,10 @@ func own(ctx context.Context, call *slash.Call, what, does string) error {
 
 // job runs one operation that downloads, runs, changes or deletes programs, held to the user of an icebath client the way
 // PackageService holds it, and answers with the lines it wrote and how it ended. A wide operation changes the programs of every profile
-// on this computer, so a connection held to one profile is refused it.
-func (c commands) job(ctx context.Context, call *slash.Call, what string, wide bool, run func(r packages.Reporter) (bool, error)) (string,
-	error) {
+// on this computer, so a connection held to one profile is refused it, and a named program can refuse the caller too
+// (packages.Package.Holds).
+func (c commands) job(ctx context.Context, call *slash.Call, cfg *config.Config, what string, wide bool, names []string,
+	run func(r packages.Reporter) (bool, error)) (string, error) {
 	if err := own(ctx, call, what, "installs or changes programs on the server's computer"); err != nil {
 		return "", err
 	}
@@ -234,6 +235,9 @@ func (c commands) job(ctx context.Context, call *slash.Call, what string, wide b
 		}
 	}
 	if err := packagesserver.Holds(ctx, what); err != nil {
+		return "", err
+	}
+	if err := c.verbs.Packages().Allowed(ctx, cfg, names); err != nil {
 		return "", err
 	}
 	w := &written{}
@@ -283,7 +287,7 @@ func clean(text string) string {
 }
 
 // installing reads the words of /programs install: the programs to install, then those after without to leave out of default
-// installs, the target after for, and trusted.
+// installs, the target after for, trusted, and again.
 func installing(given slash.Given) (packages.InstallArgs, error) {
 	var args packages.InstallArgs
 	into := &args.Names
@@ -299,6 +303,8 @@ func installing(given slash.Given) (packages.InstallArgs, error) {
 			args.Target = given.Words[i]
 		case "trusted":
 			args.Trust = true
+		case "again":
+			args.Again = true
 		default:
 			*into = append(*into, word)
 		}
@@ -480,7 +486,7 @@ func (c commands) updates(ctx context.Context, cfg *config.Config, names []strin
 	for _, group := range []struct {
 		head  string
 		names []string
-	}{{"Python sets to bring up to date", plan.Sets}, {"Python packages", plan.Environments}, {"Node packages", plan.Node},
+	}{{"Python sets to bring up to date", plan.Sets}, {"Python packages", plan.Environments},
 		{"Held back by the minimum release age", plan.Held}} {
 		if len(group.names) > 0 {
 			lines = append(lines, "- "+group.head+": "+strings.Join(group.names, ", "))
@@ -608,12 +614,13 @@ func (c commands) verify(ctx context.Context, call *slash.Call, cfg *config.Conf
 	verdicts := map[packages.Verdict]string{packages.VerifiedOK: "verified", packages.VerifiedAbsent: "not installed",
 		packages.VerifiedOutdated: "not the pinned version", packages.VerifiedBroken: "broken", packages.VerifiedTampered: "changed since it was installed",
 		packages.VerifiedUnreadable: "unreadable", packages.VerifiedUnsupported: "unavailable here",
-		packages.VerifiedProvided: "supplied by the system", packages.VerifiedStaged: "staged for another system"}
+		packages.VerifiedProvided: "supplied by the system", packages.VerifiedStaged: "staged for another system",
+		packages.VerifiedSystem: "from this computer"}
 	var lines []string
 	for _, p := range found.Programs {
 		mark := "✓ "
 		switch p.Verdict {
-		case packages.VerifiedOK, packages.VerifiedProvided, packages.VerifiedStaged:
+		case packages.VerifiedOK, packages.VerifiedProvided, packages.VerifiedStaged, packages.VerifiedSystem:
 		case packages.VerifiedAbsent, packages.VerifiedUnsupported:
 			mark = "  "
 		default:

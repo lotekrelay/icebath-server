@@ -48,8 +48,6 @@ const (
 	BotsServiceResendProcedure = "/icebath.plugins.bots.v1.BotsService/Resend"
 	// BotsServiceUnpauseProcedure is the procedure name of the BotsService's Unpause RPC.
 	BotsServiceUnpauseProcedure = "/icebath.plugins.bots.v1.BotsService/Unpause"
-	// BotsServiceCommandProcedure is the procedure name of the BotsService's Command RPC.
-	BotsServiceCommandProcedure = "/icebath.plugins.bots.v1.BotsService/Command"
 	// BotsServiceDeliveriesProcedure is the procedure name of the BotsService's Deliveries RPC.
 	BotsServiceDeliveriesProcedure = "/icebath.plugins.bots.v1.BotsService/Deliveries"
 	// BotsServiceSyncProcedure is the procedure name of the BotsService's Sync RPC.
@@ -163,14 +161,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	botsServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_bots_v1_bots_proto.Services().ByName("BotsService").Methods().ByName("Command"),
-			Procedure:        BotsServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	botsServiceDeliveriesSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -258,9 +248,6 @@ type BotsServiceClient interface {
 	Resend(context.Context, *v1.ResendRequest) (*v1.ResendResponse, error)
 	// Lifts the loop guard pause for a local bot, so messages from other bots reach it again at once.
 	Unpause(context.Context, *v1.UnpauseRequest) (*v1.UnpauseResponse, error)
-	// Runs a /bots slash command and returns its output. A request sent again with the same request_id gets the first answer and does
-	// nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Lists the unsettled messages a bot sent to its local teammates, newest first, with the state of each teammate.
 	Deliveries(context.Context, *v1.DeliveriesRequest) (*v1.DeliveriesResponse, error)
 	// Replaces the bots a relaying client reaches on its other connections, so bots here can message them.
@@ -356,9 +343,6 @@ type BotsServiceHandler interface {
 	Resend(context.Context, *v1.ResendRequest) (*v1.ResendResponse, error)
 	// Lifts the loop guard pause for a local bot, so messages from other bots reach it again at once.
 	Unpause(context.Context, *v1.UnpauseRequest) (*v1.UnpauseResponse, error)
-	// Runs a /bots slash command and returns its output. A request sent again with the same request_id gets the first answer and does
-	// nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Lists the unsettled messages a bot sent to its local teammates, newest first, with the state of each teammate.
 	Deliveries(context.Context, *v1.DeliveriesRequest) (*v1.DeliveriesResponse, error)
 	// Replaces the bots a relaying client reaches on its other connections, so bots here can message them.
@@ -396,7 +380,6 @@ func RegisterBotsServiceHandler(server *connect.Server, svc BotsServiceHandler) 
 		connect.Method{Spec: botsServiceStopSpec(), Handler: adapter.stop},
 		connect.Method{Spec: botsServiceResendSpec(), Handler: adapter.resend},
 		connect.Method{Spec: botsServiceUnpauseSpec(), Handler: adapter.unpause},
-		connect.Method{Spec: botsServiceCommandSpec(), Handler: adapter.command},
 		connect.Method{Spec: botsServiceDeliveriesSpec(), Handler: adapter.deliveries},
 		connect.Method{Spec: botsServiceSyncSpec(), Handler: adapter.sync},
 		connect.Method{Spec: botsServiceDrainSpec(), Handler: adapter.drain},
@@ -486,10 +469,6 @@ func (UnimplementedBotsServiceHandler) Resend(context.Context, *v1.ResendRequest
 
 func (UnimplementedBotsServiceHandler) Unpause(context.Context, *v1.UnpauseRequest) (*v1.UnpauseResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.bots.v1.BotsService.Unpause is not implemented")
-}
-
-func (UnimplementedBotsServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.bots.v1.BotsService.Command is not implemented")
 }
 
 func (UnimplementedBotsServiceHandler) Deliveries(context.Context, *v1.DeliveriesRequest) (*v1.DeliveriesResponse, error) {
@@ -615,14 +594,6 @@ func (c *botsServiceClient) Resend(ctx context.Context, req *v1.ResendRequest) (
 func (c *botsServiceClient) Unpause(ctx context.Context, req *v1.UnpauseRequest) (*v1.UnpauseResponse, error) {
 	var res v1.UnpauseResponse
 	if err := c.client.CallUnary(ctx, botsServiceUnpauseSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *botsServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, botsServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -824,18 +795,6 @@ func (h botsServiceHandler) unpause(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	res, err := h.svc.Unpause(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h botsServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

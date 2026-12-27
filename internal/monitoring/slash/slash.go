@@ -1,10 +1,10 @@
 package slash
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -18,7 +18,7 @@ import (
 )
 
 // usage is the argument syntax for /monitoring.
-const usage = "[status | measures [<word>] | events | test | token]"
+const usage = "[status | measures [<word>] | events | test [<export>] | flush [<export>] | token]"
 
 // eventsSaid caps the recent events shown by /monitoring events.
 const eventsSaid = 20
@@ -28,20 +28,20 @@ const pointsSaid = 200
 
 type commands struct {
 	monitoring *monitoring.Monitoring
-	server     *server.Server
 }
 
-func Register(registry *slash.Slash, mo *monitoring.Monitoring, srv *server.Server) {
-	registry.Register(commands{monitoring: mo, server: srv})
+func Register(registry *slash.Slash, mo *monitoring.Monitoring) {
+	registry.Register(commands{monitoring: mo})
 }
 
 func (c commands) Commands(*config.Config) []slash.Command {
-	return []slash.Command{{Name: "monitoring", UiAction: slash.OpenView("monitoring"), Usage: usage, Help: "Show what icebath sends to a collector and the export status",
-		Run: c.run, Shows: []string{"status", "measures", "events"}}}
+	return []slash.Command{{Name: "monitoring", UiAction: slash.OpenView("monitoring"), Usage: usage,
+		Help: "Show every telemetry export and how its delivery goes",
+		Run:  c.run, Shows: []string{"status", "measures", "events"}}}
 }
 
-// run handles the /monitoring verbs. Callers outside icebath's own clients see hashed opaque IDs and cannot run /monitoring test or
-// token.
+// run handles the /monitoring verbs. Callers outside icebath's own clients see hashed opaque IDs and cannot run /monitoring
+// token, and test and flush only the collector export, since the exports plugins bring carry sessions.
 func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	words, err := strs.Chat(call.Argument)
 	if err != nil {
@@ -61,17 +61,33 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	case slash.Helping(verb):
 		return help(), nil
 	case verb == "" || verb == "status":
-		return c.status(local), nil
+		return c.status(c.scope(call), local), nil
 	case verb == "measures":
 		return c.measures(ctx, strings.ToLower(strings.Join(given.Words[1:], " ")), local), nil
 	case verb == "events" && len(given.Words) == 1:
 		return c.events(local), nil
-	case verb == "test" && len(given.Words) == 1:
+	case (verb == "test" || verb == "flush") && len(given.Words) <= 2:
 		if call.Commands != nil {
-			return "", errors.New("Testing telemetry sends metrics to an external collector and is restricted in this chat. Run /monitoring " +
-				"test from your icebath client or a chat with full command access.")
+			return "", fmt.Errorf("/monitoring %s sends telemetry off this computer and is restricted in this chat. Run it from your icebath "+
+				"client or a chat with full command access.", verb)
 		}
-		return c.test(ctx), nil
+		name := ""
+		if len(given.Words) == 2 {
+			name = strings.ToLower(given.Words[1])
+		}
+		// An export from a plugin may carry a profile's sessions, so only a person at one of icebath's own clients sends through it. The
+		// plugin's own command has the same rule.
+		if !surface.IsDirect(call.Platform) {
+			if name != "" && name != monitoringconfig.CollectorExport && name != monitoringconfig.PrometheusExport {
+				return "", fmt.Errorf("Only a person at an icebath client can send through an export other than the collector, so /monitoring %s "+
+					"%s was not run here.", verb, name)
+			}
+			name = cmp.Or(name, monitoringconfig.CollectorExport)
+		}
+		if verb == "test" {
+			return c.test(ctx, c.scope(call), name)
+		}
+		return c.flush(ctx, c.scope(call), name)
 	case verb == "token" && len(given.Words) == 1:
 		return c.token(ctx, call)
 	}
@@ -81,10 +97,11 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 // help returns usage instructions for /monitoring.
 func help() string {
 	return "/monitoring " + usage + "\n" +
-		"Shows what icebath sends to an OpenTelemetry collector, the last result per signal, and whether /metrics is served.\n" +
+		"Shows every telemetry export: the OpenTelemetry collector, the /metrics route, and exports from plugins.\n" +
 		"  measures [word]: current metrics, filtered to names containing the word\n" +
 		"  events: recent events\n" +
-		"  test: sends current metrics and a test event now, even if export is disabled\n" +
+		"  test [export]: sends a test through one export or all of them now, even if export is disabled\n" +
+		"  flush [export]: sends what one export or all of them hold queued now\n" +
 		"  token: the token a Prometheus scraper sends to /metrics, made on first use, in one of icebath's own clients on this " +
 		"computer\n" +
 		"Turn the export on and set where it goes in /settings monitoring."
@@ -110,76 +127,36 @@ func (c commands) token(ctx context.Context, call *slash.Call) (string, error) {
 		"in the header Authorization: Bearer <token>. Choose who must send it with the access setting in /settings monitoring.", nil
 }
 
-// status formats the current export and Prometheus scrape status.
-func (c commands) status(local bool) string {
-	mo := c.monitoring
-	plan := mo.Plan()
-	cfg := mo.Config()
+// scope returns the settings for call's profile.
+func (c commands) scope(call *slash.Call) *config.Config {
+	return c.monitoring.Config().In(call.Config.Profile())
+}
+
+// status lists every export's state. It also lists the IDs that this process exports when the answer stays on the user's own device.
+func (c commands) status(cfg *config.Config, local bool) string {
 	var b strings.Builder
-	b.WriteString("**Monitoring**\n\n")
-	if plan.On {
-		fmt.Fprintf(&b, "Export is enabled: metrics every %s, events immediately.\n", strs.Span(plan.Interval))
-	} else {
-		b.WriteString(plan.Off + "\n")
-	}
-	sends := mo.Sends()
-	for _, signal := range monitoring.Signals {
-		target := plan.Targets[signal]
-		line := "- " + strs.Capital(signal) + " to " + target.Shown + " over " + target.Protocol
-		if i := slices.IndexFunc(sends, func(s monitoring.Send) bool { return s.Signal == signal }); i >= 0 {
-			switch sent := sends[i]; {
-			case sent.Failure != "":
-				line += ": failing (" + sent.Failure + ")"
-			case !sent.Last.IsZero():
-				line += ": last accepted " + strs.Rounded(time.Since(sent.Last)) + " ago"
-			}
+	b.WriteString("**Monitoring**\n")
+	for _, export := range c.monitoring.Exports(cfg) {
+		b.WriteString("\n**" + export.Title + "**\n\n")
+		for line := range strings.SplitSeq(export.Said, "\n") {
+			b.WriteString("- " + line + "\n")
 		}
-		b.WriteString(line + "\n")
 	}
-	queued, dropped := mo.Queued()
-	fmt.Fprintf(&b, "- %s queued, %s dropped due to overflow\n", strs.Count(queued, "event"), strs.Number(float64(dropped)))
-	for _, problem := range plan.Problems {
-		b.WriteString("- " + problem + "\n")
+	attributes, unsent := c.monitoring.Resource()
+	if len(unsent) > 0 {
+		b.WriteString("\n")
 	}
-	if issue := mo.KeyIssue(); issue != "" {
-		b.WriteString("- " + issue + "\n")
-	}
-	_, unsent := mo.Resource()
 	for _, label := range unsent {
 		b.WriteString("- " + label + "\n")
 	}
-	b.WriteString("\n")
-	if cfg.GetBool(monitoringconfig.Scrape) {
-		at := "/metrics on icebath server"
-		if served, _ := c.server.Serving(); served != "" {
-			at = mo.ScrapeAt(served)
-		}
-		fmt.Fprintf(&b, "Prometheus metrics are served at %s (%s).\n", at, access(cfg.GetString(monitoringconfig.Access)))
-	} else {
-		b.WriteString("Prometheus metrics are disabled. Enable scraping in /settings monitoring to serve them.\n")
-	}
 	if local {
-		attributes, _ := mo.Resource()
 		for _, attribute := range attributes {
 			if attribute.Key == "service.instance.id" || attribute.Key == "icebath.install.id" {
 				fmt.Fprintf(&b, "\n%s exports as %s.", attribute.Key, attribute.Value)
 			}
 		}
-		b.WriteString("\n")
 	}
-	b.WriteString("\nPrompts, messages, tool payloads, paths, and user-chosen names are never exported.")
-	return b.String()
-}
-
-// access describes the /metrics access policy.
-func access(given string) string {
-	switch given {
-	case monitoringconfig.Open:
-		return "open to anyone who can reach the server"
-	case monitoringconfig.Local:
-		return "open locally, token required remotely"
-	}
-	return "token required"
+	return strings.TrimRight(b.String(), "\n")
 }
 
 // labels formats label pairs, showing raw values locally and opaque IDs elsewhere.
@@ -259,19 +236,55 @@ func (c commands) events(local bool) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-// test sends a manual telemetry test and formats per-signal results.
-func (c commands) test(ctx context.Context) string {
-	var b strings.Builder
-	b.WriteString("**Test sent**\n\n")
-	for _, tried := range c.monitoring.Test(ctx) {
-		mark := "✗"
-		switch {
-		case tried.Skipped:
-			mark = "–"
-		case tried.Went:
-			mark = "✓"
+// title returns the name of the export called name for a person.
+func (c commands) title(cfg *config.Config, name string) string {
+	for _, export := range c.monitoring.Exports(cfg) {
+		if export.Name == name {
+			return export.Title
 		}
-		fmt.Fprintf(&b, "%s %s to %s: %s\n", mark, strs.Capital(tried.Signal), tried.Where, tried.Said)
 	}
-	return strings.TrimRight(b.String(), "\n")
+	return name
+}
+
+// mark returns the sign in front of a result line.
+func mark(went, skipped bool) string {
+	switch {
+	case skipped:
+		return "–"
+	case went:
+		return "✓"
+	}
+	return "✗"
+}
+
+// test sends a test through the export called name, or through every export when name is empty, and formats the result of each signal.
+func (c commands) test(ctx context.Context, cfg *config.Config, name string) (string, error) {
+	all, err := c.monitoring.Try(ctx, cfg, name)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	b.WriteString("**Test sent**\n")
+	last := ""
+	for _, tried := range all {
+		if tried.Export != last {
+			last = tried.Export
+			b.WriteString("\n" + c.title(cfg, last) + "\n")
+		}
+		fmt.Fprintf(&b, "%s %s to %s: %s\n", mark(tried.Went, tried.Skipped), strs.Capital(tried.Signal), tried.Where, tried.Said)
+	}
+	return strings.TrimRight(b.String(), "\n"), nil
+}
+
+// flush sends what the export called name, or every export when name is empty, holds queued, and formats the result of each.
+func (c commands) flush(ctx context.Context, cfg *config.Config, name string) (string, error) {
+	all, err := c.monitoring.Flush(ctx, cfg, name)
+	if err != nil {
+		return "", err
+	}
+	lines := []string{"**Queues sent**", ""}
+	for _, flushed := range all {
+		lines = append(lines, mark(flushed.Went, flushed.Skipped)+" "+c.title(cfg, flushed.Export)+": "+flushed.Said)
+	}
+	return strings.Join(lines, "\n"), nil
 }

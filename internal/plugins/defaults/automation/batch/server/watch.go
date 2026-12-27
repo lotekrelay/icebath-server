@@ -6,16 +6,11 @@ import (
 	"sync"
 	"time"
 
-	"google.golang.org/protobuf/proto"
-
 	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	batchv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1/batchv1connect"
 )
 
-// watchPoll is how often Watch reads the batches again while file notifications cannot be trusted to report another process's changes.
+// watchPoll is how often Follow reads the batches again while file notifications cannot be trusted to report another process's changes.
 const watchPoll = 2 * time.Second
 
 // moves broadcasts that a batch of this process changed: it started, saved its record, began or ended a row, ended, or was removed.
@@ -36,7 +31,7 @@ func (m *moves) next() <-chan struct{} {
 	return m.ch
 }
 
-// tell closes the channel next returned, waking every Watch stream, without blocking.
+// tell closes the channel next returned, waking every Follow, without blocking.
 func (m *moves) tell() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -46,8 +41,8 @@ func (m *moves) tell() {
 	}
 }
 
-// watched lists the files whose changes can change what List answers for cfg: the batch folder, for batches added and removed, and the
-// record and row files of each batch, written by whichever icebath process runs it.
+// watched lists the files that change with cfg's batches: the batch folder, for batches added and removed, and each batch's record and row
+// files. The icebath process that runs a batch writes those files.
 func watched(cfg *config.Config) []string {
 	root := Folder(cfg)
 	paths := []string{root}
@@ -57,36 +52,26 @@ func watched(cfg *config.Config) []string {
 	return paths
 }
 
-// Watch sends the profile's batches at once and again each time the List answer differs from the last one sent, until the client goes
-// away: a batch of this process starting, saving its progress, beginning or ending a row, ending or being removed wakes it at once, as do
-// a settings change and another icebath process starting or exiting. Another process's batches reach it through file notifications on
-// their record and row files, which are read again every two seconds while those notifications cannot be trusted.
-func (s service) Watch(ctx context.Context, request *batchv1.ListRequest, stream batchv1connect.BatchServiceWatchServerStream) error {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return err
-	}
+// Follow calls moved at once and again each time the batches of cfg's profile may have changed, until ctx ends: a batch of this process
+// starting, saving its progress, beginning or ending a row, ending or being removed wakes it at once, as do a settings change and another
+// icebath process starting or exiting. Another process's batches reach it through file notifications on their record and row files, which
+// are read again every two seconds while those notifications cannot be trusted.
+func (b *Batches) Follow(ctx context.Context, cfg *config.Config, moved func()) {
 	watch := fsx.NewWatch()
 	defer watch.Close()
 	settings := make(chan struct{}, 1)
-	stop := s.config.Follow(func() {
+	stop := b.config.Follow(func() {
 		select {
 		case settings <- struct{}{}:
 		default:
 		}
 	})
 	defer stop()
-	var last *batchv1.ListResponse
 	for {
-		moved, shifted := s.batches.moves.next(), s.batches.host.Shifted()
+		// The signals are taken before moved is called, so a change made while the caller reads is never missed.
+		changed, shifted := b.moves.next(), b.host.Shifted()
 		watch.Set(watched(cfg)...)
-		response := s.list(cfg)
-		if last == nil || !proto.Equal(response, last) {
-			if err := stream.Send(response); err != nil {
-				return err
-			}
-			last = response
-		}
+		moved()
 		var timer *time.Timer
 		var poll <-chan time.Time
 		if !watch.Trusted() {
@@ -97,7 +82,7 @@ func (s service) Watch(ctx context.Context, request *batchv1.ListRequest, stream
 		case <-ctx.Done():
 		case <-watch.Changed():
 		case <-settings:
-		case <-moved:
+		case <-changed:
 		case <-shifted:
 		case <-poll:
 		}
@@ -105,7 +90,7 @@ func (s service) Watch(ctx context.Context, request *batchv1.ListRequest, stream
 			timer.Stop()
 		}
 		if ctx.Err() != nil {
-			return nil
+			return
 		}
 	}
 }

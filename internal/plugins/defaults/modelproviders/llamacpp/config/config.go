@@ -6,6 +6,13 @@ const (
 	Title = "llama.cpp"
 )
 
+// Service is the runner service that supervises the server and holds the background jobs.
+// Unit is the server's name among the service's units.
+const (
+	Service = "local-models"
+	Unit    = "server"
+)
+
 // DefaultPort is the default server port.
 const DefaultPort = 18434
 

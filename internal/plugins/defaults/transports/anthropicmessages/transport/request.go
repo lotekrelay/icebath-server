@@ -207,7 +207,7 @@ func (c *client) build(ctx context.Context, request *provider.Request, known *tr
 	p.deployed = deployment(known.Facts, fields)
 	if speed, _ := body["speed"].(string); speed == "fast" {
 		// Enable fast mode only when the model facts allow priority tier fields.
-		p.fast = provider.TierFields(known.Facts, provider.ModeAnthropicMessages, "priority") != nil
+		p.fast = provider.TierFields(known.Facts, traits(), "priority") != nil
 		if !p.fast {
 			delete(body, "speed")
 		}
@@ -583,7 +583,7 @@ func (c *client) headers(p *prepared, cfg *config.Config, settings config.View, 
 			h.Set(name, value)
 		}
 	}
-	if err := transport.Extra(h, cfg, p.spec, c.route, settings, p.call.Affinity, false); err != nil {
+	if err := transport.Extra(h, cfg, p.spec, c.route, settings, p.call.Affinity); err != nil {
 		return nil, err
 	}
 	for name, value := range extra {

@@ -9,8 +9,10 @@ import (
 	"testing"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/doctor"
 	"github.com/lotekrelay/icebath/v2/internal/hooks"
 	cronconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/config"
+	crondoctor "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/doctor"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/pausing"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/server"
 	sqliteconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/sessions/sqlite/config"
@@ -381,5 +383,65 @@ func TestIncidentsOfAJobCountItsFailedRuns(t *testing.T) {
 	}
 	if said, err := c.incidents(lang.English(), cfg, "Digest"); err != nil || !strings.Contains(said, "The run ledger records 2 failed runs of Digest") {
 		t.Errorf("/cron incidents after two failed runs = %q, %v, want the two failed runs counted", said, err)
+	}
+}
+
+// TestDoctorSaysHowManyJobsItChecked verifies the findings /doctor gives for scheduled jobs: a problem named by its kind and its job, and
+// how many of the checked jobs look fine. A profile without jobs gets an empty list. When the jobs cannot be read, the findings are a
+// failure that says why and a note that the jobs were not checked.
+func TestDoctorSaysHowManyJobsItChecked(t *testing.T) {
+	c, cfg, _, _ := testCommands(t)
+	registry := &doctor.Registry{}
+	crondoctor.Register(registry, c.scheduler, nil, nil)
+	run := func(name string) []doctor.Finding {
+		t.Helper()
+		for _, check := range registry.Checks(cfg) {
+			if check.Name == name {
+				found, err := check.Run(t.Context(), cfg)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return found
+			}
+		}
+		t.Fatalf("no check is named %s", name)
+		return nil
+	}
+	if found := run("cron.jobs"); len(found) > 0 {
+		t.Errorf("findings without a job = %+v, want an empty list", found)
+	}
+	if _, err := c.scheduler.Create(t.Context(), cfg, server.Spec{Name: new("Digest"), Schedule: new("every 2h"),
+		Prompt: new("Summarize.")}); err != nil {
+		t.Fatal(err)
+	}
+	found := run("cron.jobs")
+	if len(found) != 1 || found[0].Status != doctor.Good || found[0].Text != "1 scheduled job looks fine" || found[0].Detail != "Checked 1 job" {
+		t.Fatalf("findings for a job without a problem = %+v, want it counted as fine", found)
+	}
+	missing := filepath.Join(cfg.Dir(), "gone")
+	lost, err := c.scheduler.Create(t.Context(), cfg, server.Spec{Name: new("Lost"), Schedule: new("every 2h"), Prompt: new("Summarize."),
+		Workdir: new(missing)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found = run("cron.jobs")
+	if len(found) != 2 || found[0].Status != doctor.Fail || found[0].Key != "workdir:"+lost.ID ||
+		found[0].Text != "Working folder for Lost is missing" || found[0].Detail != missing || found[0].Fix == "" {
+		t.Fatalf("findings for a job whose folder is missing = %+v, want its problem first", found)
+	}
+	if found[1].Status != doctor.Good || found[1].Text != "1 scheduled job looks fine" || found[1].Detail != "Checked 2 jobs" {
+		t.Errorf("finding for the other job = %+v, want 1 of the 2 checked jobs fine", found[1])
+	}
+
+	if err := os.WriteFile(filepath.Join(cfg.ProfileDir("default"), "cron", "jobs.json"), []byte("{broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	found = run("cron.jobs")
+	if len(found) != 1 || found[0].Status != doctor.Note || found[0].Key != "unread" ||
+		found[0].Text != "Scheduled jobs were not checked, because they cannot be read" || !strings.Contains(found[0].Detail, "parse jobs file") {
+		t.Errorf("findings for jobs that cannot be read = %+v, want a note that none was checked", found)
+	}
+	if found := run("cron.store"); len(found) != 1 || found[0].Status != doctor.Fail || found[0].Text != "Cannot read scheduled jobs" {
+		t.Errorf("findings for the jobs folder = %+v, want the failure to read them", found)
 	}
 }

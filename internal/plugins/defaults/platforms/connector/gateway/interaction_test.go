@@ -7,6 +7,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath/v2/internal/hooks"
 	connectorconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/wire"
 )
@@ -16,7 +17,7 @@ import (
 func TestUnadmittedInteractionLearnsNothing(t *testing.T) {
 	cfg := gatewaytest.Config(t, connectorconfig.Register, map[string]any{connectorconfig.Platforms: []string{"discord"}})
 	registry := new(gateway.Registry)
-	apps := Register(registry)
+	apps := Register(registry, hooks.NewChanges())
 	link, heard := gatewaytest.Link(t, cfg, registry.Platforms(nil)[0])
 	p := apps.state(link.Profile())
 	p.memory = recall(link.Folder(), link.Log())

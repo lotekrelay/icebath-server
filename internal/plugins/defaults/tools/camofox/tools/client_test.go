@@ -44,7 +44,7 @@ func TestTheAddressIsSaidAsWritten(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "${ICEBATH_TEST_CAMOFOX}/health") || strings.Contains(err.Error(), at) {
 		t.Fatalf("send() error = %v, want ${ICEBATH_TEST_CAMOFOX}/health without expanded host %s", err, at)
 	}
-	if err := (&Camofox{}).Setup(cfg, "${ICEBATH_TEST_CAMOFOX}", ""); err != nil {
+	if err := (&Camofox{}).Setup(cfg, "${ICEBATH_TEST_CAMOFOX}"); err != nil {
 		t.Fatalf("Setup() with a set reference = %v, want it saved", err)
 	}
 	if written := cfg.Written(camofoxconfig.URL); written != "${ICEBATH_TEST_CAMOFOX}" {
@@ -52,8 +52,22 @@ func TestTheAddressIsSaidAsWritten(t *testing.T) {
 	}
 }
 
-// TestAWrongAddressIsToldWhatToEnter verifies that invalid Camofox URLs return clear guidance with a valid example address.
+// TestAWrongAddressIsToldWhatToEnter verifies that invalid Camofox URLs return clear guidance with a valid example address, also when
+// the address setting is written, which a blank address clears.
 func TestAWrongAddressIsToldWhatToEnter(t *testing.T) {
+	cfg := config.New(t.TempDir())
+	cfg.Register(config.Sections{{Key: browserconfig.Key, Title: "Browser"}})
+	camofoxconfig.Register(cfg)
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cfg.Close() })
+	if err := checkAddress(cfg, camofoxconfig.URL, nil); err != nil {
+		t.Errorf("clearing the address = %v, want it taken", err)
+	}
 	cases := map[string]string{
 		"not a url":      `Camofox URL "not a url" is not a web address. Enter an address such as http://localhost:9377.`,
 		"localhost:9377": `Camofox URL "localhost:9377" has no scheme. Start it with http:// or https://, for example http://localhost:9377.`,
@@ -67,10 +81,16 @@ func TestAWrongAddressIsToldWhatToEnter(t *testing.T) {
 		if _, err := prepare(raw); err == nil || err.Error() != want {
 			t.Errorf("prepare(%q) = %v, want %q", raw, err, want)
 		}
+		if err := checkAddress(cfg, camofoxconfig.URL, raw); err == nil || err.Error() != want {
+			t.Errorf("writing the address %q = %v, want %q", raw, err, want)
+		}
 	}
 	for _, raw := range []string{"http://localhost:9377", "https://camofox.lan/base"} {
 		if _, err := prepare(raw); err != nil {
 			t.Errorf("prepare(%q) = %v, want it taken", raw, err)
+		}
+		if err := checkAddress(cfg, camofoxconfig.URL, raw+"/"); err != nil {
+			t.Errorf("writing the address %q = %v, want it taken", raw, err)
 		}
 	}
 }

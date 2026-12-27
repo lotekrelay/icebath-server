@@ -95,17 +95,22 @@
 //
 // # Signing in
 //
-// Every sign-in to a model provider runs on the server, and the client does only the steps that need the user's own computer, when the
-// server asks for them: it opens a link in the user's browser, catches the browser's return at a loopback address and passes it to the
-// server, and reads a file the user picks. Client.SignIn drives a whole sign-in, with the program's callbacks for whatever the user sees
-// or decides, and returns the account it saved. The ways to sign in come from ProviderService.SignInMethods:
+// Every sign-in runs on the server, for a model provider, an MCP server, an extension's OAuth client, and the account for a tool or a
+// program. The client does only the steps that need the user's own computer, when the server asks for them: it opens a link in the user's
+// browser, catches the browser's return at a loopback address and passes it to the server, and reads a file the user picks. Client.SignIn
+// drives a whole sign-in, with the program's callbacks for whatever the user sees or decides, and returns what was signed in to, in its
+// state after the sign-in. SignInService.List gives what there is to sign in to and the ways to do it:
 //
-//	signed, err := c.SignIn(ctx, icebath.SignInOptions{Spec: way.GetSpec(), Method: way.GetName(),
-//		Show: func(link, code string) { shown <- link + " " + code },
-//		Ask: func(ctx context.Context, question icebath.SignInQuestion) (string, error) { return answer(ctx, question) }})
+//	signed, err := c.SignIn(ctx, icebath.SignInOptions{Subject: icebath.SignInSubject{Kind: icebath.SignInProviderKind, Name: "acme"},
+//		Method: way.GetName(),
+//		Show:   func(link, code string) { shown <- link + " " + code },
+//		Ask:    func(ctx context.Context, question icebath.SignInQuestion) (string, error) { return answer(ctx, question) }})
 //
-// The sign-ins of MCP servers, extensions and the Spotify tool give a window their link in the answer of a slash command, which
-// OpenAction opens on this computer for a window that declared FeatureOpen.
+// RemoteShell says whether this process runs in a remote shell without a browser, which SignIn asks as well. ListenLoopback catches a
+// browser's return for a program that drives SignInService itself, with the same listener SignIn uses.
+//
+// A sign-in a slash command starts gives a window its link in the command's answer, which OpenAction opens on this computer for a window
+// that declared FeatureOpen.
 //
 // # This computer
 //

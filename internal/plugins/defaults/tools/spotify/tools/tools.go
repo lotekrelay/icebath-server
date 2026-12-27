@@ -186,11 +186,6 @@ func spotifyReturns() map[string]any {
 		"status_code and empty when it sent nothing, or with text when it sent no JSON."}}}
 }
 
-// Cancels any active browser sign-in flows on shutdown
-func (r registrant) Close() error {
-	return r.accounts.Close()
-}
-
 // Links the Spotify settings section under the Spotify tool group
 func (r registrant) Groups() []tools.Group {
 	return []tools.Group{{Title: "Spotify", Sections: []string{spotifyconfig.Key}, Order: 36}}

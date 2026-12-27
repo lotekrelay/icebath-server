@@ -164,7 +164,7 @@ func (h *Packages) standing(p *Package, l *lockfile, f *facts, s *store, target 
 	if bin := p.binary(s.entry(got.Entry), target); bin != "" && (!fsx.IsFile(bin) || runtime.GOOS != "windows" && !fsx.Executable(bin)) {
 		return Broken
 	}
-	if p.termux(target) && !termuxLinked(s.entry(got.Entry)) {
+	if p.termux(target) && !termuxLinked(s.entry(got.Entry)) || p.hollow(s.entry(got.Entry)) {
 		return Broken
 	}
 	var version *string

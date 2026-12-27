@@ -8,12 +8,13 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	bitwardenconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/config"
 	bitwardensecrets "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/secrets"
-	bitwardenserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/server"
 	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath/v2/internal/secrets"
+	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/slash/views"
-	bitwardenv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/bitwarden/v1"
+	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -35,11 +36,11 @@ const guide = "**/bitwarden**: Bitwarden Secrets Manager, which loads every secr
 const tokenless = "An access token is never typed in chat. Save or replace it from your icebath client. " + bitwardenconfig.TokenHelp
 
 type commands struct {
-	verbs *bitwardenserver.Verbs
+	verbs *secretsserver.Verbs
 }
 
-// Register adds /bitwarden to registry. verbs are what BitwardenService does.
-func Register(registry *slash.Registry, verbs *bitwardenserver.Verbs) {
+// Register adds /bitwarden to registry. verbs are what SecretService does.
+func Register(registry *slash.Registry, verbs *secretsserver.Verbs) {
 	c := commands{verbs: verbs}
 	registry.Register(slash.Commands{{
 		Name:        bitwardenconfig.Name,
@@ -49,7 +50,7 @@ func Register(registry *slash.Registry, verbs *bitwardenserver.Verbs) {
 		LocalOnly:   true,
 		Sessionless: true,
 		ReadOnly:    true,
-		// Setting Bitwarden up changes the secrets loaded into the profile, which BitwardenService holds to CanLower.
+		// Setting Bitwarden up changes the secrets loaded into the profile, which SecretService holds to CanLower.
 		Who: []slash.Who{{Verbs: []string{"setup"}, Callers: slash.Clients, Grant: server.CanLower,
 			Because: "changes the secrets loaded into this profile"}},
 	}})
@@ -82,6 +83,9 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	if err != nil {
 		return slash.Answered("", err)
 	}
+	if away := cfg.Away(); away != nil {
+		return "", errors.New(away.Error())
+	}
 	return slash.Answered(c.verb(ctx, cfg, verb, given))
 }
 
@@ -112,132 +116,126 @@ func (c commands) verb(ctx context.Context, cfg *config.Config, verb string, giv
 
 // status says the Bitwarden settings of cfg's profile, the bws program and whether the saved access token works.
 func (c commands) status(ctx context.Context, cfg *config.Config) (string, error) {
-	state, err := c.verbs.State(ctx, &bitwardenv1.StateRequest{Profile: cfg.Profile()})
+	source, err := c.verbs.Source(ctx, cfg, bitwardenconfig.Name)
 	if err != nil {
 		return "", err
 	}
-	checked, err := c.verbs.Validate(ctx, &bitwardenv1.ValidateRequest{Profile: cfg.Profile()})
+	checked, err := c.verbs.Check(ctx, cfg, bitwardenconfig.Name)
 	if err != nil {
 		return "", err
-	}
-	on := "Off"
-	if state.GetEnabled() {
-		on = "On"
 	}
 	set := "not set"
-	if state.GetTokenSet() {
+	if source.GetTokenSet() {
 		set = "set"
 	}
-	lines := []string{"**Bitwarden Secrets Manager**: " + on, "- Token: " + state.GetTokenEnv() + ", " + set}
+	lines := []string{"**Bitwarden Secrets Manager**: " + strs.OnOff(source.GetEnabled()), "- Token: " + source.GetTokenEnv() + ", " + set}
 	switch {
 	case checked.GetSkipped() != "":
-		lines = append(lines, "- Token check: not run. "+strs.Full(checked.GetSkipped()))
+		lines = append(lines, "- Token check: not run. "+checked.GetSkipped())
 	case checked.GetPassed():
-		lines = append(lines, "- Token check: Bitwarden accepts it")
+		lines = append(lines, strings.TrimSpace("- Token check: Bitwarden accepts it. "+checked.GetNote()))
 	default:
-		lines = append(lines, "- Token check: refused. "+said(checked.GetFailure()))
+		lines = append(lines, "- Token check: refused. "+said(checked.GetRefusal()))
 	}
-	if checked.GetOddToken() {
-		lines = append(lines, "- Warning: the token does not start with 0., so it may not be a Secrets Manager access token")
+	for _, warning := range checked.GetWarnings() {
+		lines = append(lines, "- Warning: "+warning)
 	}
-	lines = append(lines, "- Project: "+strs.Filled(state.GetProjectId(), "None"), "- Server: "+reached(state),
-		"- Region: "+bitwardensecrets.TitleOf(state.GetRegion()))
-	program := "Not installed"
-	if state.GetBinary() != "" {
-		program = state.GetBinary() + ", " + state.GetVersion()
+	for _, fact := range source.GetFacts() {
+		lines = append(lines, "- "+fact.GetLabel()+": "+fact.GetValue())
 	}
-	lines = append(lines, "- Program: "+program, "- Keys file: "+state.GetEnvPath())
+	lines = append(lines, "- Keys file: "+source.GetEnvPath())
 	switch {
-	case !state.GetTokenSet():
+	case !source.GetTokenSet():
 		lines = append(lines, "Save an access token from your icebath client, then set Bitwarden up with /bitwarden setup <project>.")
-	case state.GetProjectId() == "":
+	case strings.TrimSpace(cfg.GetString(bitwardenconfig.ProjectID)) == "":
 		lines = append(lines, "Choose a project with /bitwarden projects, then set Bitwarden up with /bitwarden setup <project>.")
-	case !state.GetEnabled():
+	case checked.GetPassed() && checked.GetRemedy() != "":
+		lines = append(lines, checked.GetRemedy())
+	case !source.GetEnabled():
 		lines = append(lines, "Turn it on with /secrets on "+bitwardenconfig.Name+".")
 	}
 	return strings.Join(lines, "\n"), nil
 }
 
-// reached says the server bws reaches: the one in settings, else the profile's BWS_SERVER_URL, else the US cloud.
-func reached(state *bitwardenv1.StateResponse) string {
-	switch {
-	case state.GetServerUrl() != "":
-		return state.GetServerUrl()
-	case state.GetEnvServerUrl() != "":
-		return state.GetEnvServerUrl() + " from " + bitwardenconfig.ServerURLEnv
-	}
-	return bitwardensecrets.USServer
-}
-
 // said says why Bitwarden refused and what to do about it.
-func said(failure *bitwardenv1.Failure) string {
-	return strings.TrimSpace(strs.Full(failure.GetText()) + " " + failure.GetRemedy())
+func said(refusal *secretsv1.Refusal) string {
+	return strings.TrimSpace(refusal.GetText() + " " + refusal.GetRemedy())
 }
 
 // projects says the projects the saved access token sees on the saved server of cfg's profile.
 func (c commands) projects(ctx context.Context, cfg *config.Config) (string, error) {
-	listed, err := c.list(ctx, cfg)
+	form, err := c.verbs.SetupForm(ctx, cfg, bitwardenconfig.Name, nil)
 	if err != nil {
 		return "", err
 	}
-	if failure := listed.GetFailure(); failure != nil {
-		return "", errors.New(said(failure))
+	if !field(form, secrets.TokenField).GetSet() {
+		return "", errors.New("No access token is saved. Save one from your icebath client. " + bitwardenconfig.TokenHelp)
 	}
-	if len(listed.GetProjects()) == 0 {
-		return listed.GetRemedy(), nil
+	for _, key := range []string{bitwardenconfig.ServerURL, bitwardenconfig.ProjectID} {
+		if refusal := field(form, key).GetRefusal(); refusal != nil {
+			return "", errors.New(said(refusal))
+		}
+	}
+	offered := field(form, bitwardenconfig.ProjectID)
+	if len(offered.GetChoices()) == 0 {
+		return offered.GetNote(), nil
 	}
 	lines := []string{"Projects the access token sees:"}
-	for _, project := range listed.GetProjects() {
-		lines = append(lines, "- "+project.GetName()+" ("+project.GetId()+")")
+	for _, project := range offered.GetChoices() {
+		lines = append(lines, "- "+project.GetTitle()+" ("+project.GetValue()+")")
 	}
 	return strings.Join(append(lines, "Set Bitwarden up for one with /bitwarden setup <project>."), "\n"), nil
 }
 
-// list lists the projects the saved access token sees on the saved server, as written so a ${NAME} reference is expanded by Projects.
-func (c commands) list(ctx context.Context, cfg *config.Config) (*bitwardenv1.ProjectsResponse, error) {
-	state, err := c.verbs.State(ctx, &bitwardenv1.StateRequest{Profile: cfg.Profile()})
-	if err != nil {
-		return nil, err
+// field returns the field with key in form, or nil when form does not have that field.
+func field(form *secretsv1.SetupFormResponse, key string) *secretsv1.Field {
+	for _, field := range form.GetFields() {
+		if field.GetKey() == key {
+			return field
+		}
 	}
-	return c.verbs.Projects(ctx, &bitwardenv1.ProjectsRequest{Profile: cfg.Profile(), ServerUrl: state.GetServerUrl()})
+	return nil
 }
 
 // setup sets Bitwarden up with the saved access token for the project words name, by its name or its ID, on the server the second
 // word names (us, eu or a URL) or the saved server, and says what the next load does with each secret.
 func (c commands) setup(ctx context.Context, cfg *config.Config, words []string) (string, error) {
-	state, err := c.verbs.State(ctx, &bitwardenv1.StateRequest{Profile: cfg.Profile()})
-	if err != nil {
-		return "", err
-	}
-	target := state.GetServerUrl()
+	values := map[string]string{}
 	if len(words) == 2 {
-		target = words[1]
+		target := words[1]
 		for _, region := range bitwardensecrets.Regions() {
 			if strings.EqualFold(words[1], region.ID) && region.ID != bitwardensecrets.Own {
-				target = region.URL
+				target = region.Server(strings.TrimSpace(cfg.Plain().Getenv(bitwardenconfig.ServerURLEnv)))
 			}
 		}
+		values[bitwardenconfig.ServerURL] = target
 	}
 	project := words[0]
-	if listed, err := c.verbs.Projects(ctx, &bitwardenv1.ProjectsRequest{Profile: cfg.Profile(), ServerUrl: target}); err == nil {
-		for _, each := range listed.GetProjects() {
-			if strings.EqualFold(each.GetName(), project) {
-				project = each.GetId()
+	// When the form does not list any projects, the word stays as the ID, and setup says what is wrong.
+	if form, err := c.verbs.SetupForm(ctx, cfg, bitwardenconfig.Name, values); err == nil {
+		for _, each := range field(form, bitwardenconfig.ProjectID).GetChoices() {
+			if strings.EqualFold(each.GetTitle(), project) {
+				project = each.GetValue()
+				break
 			}
 		}
 	}
-	preview, err := c.verbs.Setup(ctx, &bitwardenv1.SetupRequest{Profile: cfg.Profile(), ProjectId: project, ServerUrl: target})
+	values[bitwardenconfig.ProjectID] = project
+	set, err := c.verbs.Setup(ctx, cfg, bitwardenconfig.Name, values)
 	if err != nil {
 		return "", err
 	}
+	if refusal := set.GetRefusal(); refusal != nil {
+		return "", errors.New(said(refusal))
+	}
 	lines := []string{"Bitwarden is on and loads project " + words[0] + ". What it does with each secret on every start:"}
-	if len(preview.GetRows()) == 0 {
+	if len(set.GetPreview().GetOutcomes()) == 0 {
 		lines = []string{"Bitwarden is on and loads project " + words[0] + ", which holds no secret yet."}
 	}
-	for _, row := range preview.GetRows() {
-		lines = append(lines, "- "+row.GetName()+": "+row.GetSaid())
+	for _, outcome := range set.GetPreview().GetOutcomes() {
+		lines = append(lines, "- "+outcome.GetName()+": "+outcome.GetSaid())
 	}
-	for _, warning := range preview.GetWarnings() {
+	for _, warning := range set.GetPreview().GetWarnings() {
 		lines = append(lines, "Warning: "+strs.Full(warning))
 	}
 	return strings.Join(lines, "\n"), nil

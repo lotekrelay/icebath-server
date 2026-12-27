@@ -191,7 +191,7 @@ func (b *bot) say(ctx context.Context, chat gateway.Chat, out gateway.Outgoing) 
 	rich := b.markdown && files != ""
 	b.mu.Unlock()
 	if rich {
-		body := map[string]any{"msg_type": asMarkdown, "markdown": map[string]string{"content": out.Text}}
+		body := map[string]any{"msg_type": asMarkdown, "markdown": map[string]string{"content": mentioned(chat, out.Text, out.Mentions)}}
 		if keys != nil {
 			body["keyboard"] = keys
 		}
@@ -216,6 +216,10 @@ func (b *bot) say(ctx context.Context, chat gateway.Chat, out gateway.Outgoing) 
 		return body
 	}
 	text, reply := markup.Render(out.Text, markup.Plain), out.Reply
+	// QQ reads mentions in every guild channel message, and in groups only in Markdown, where plain text keeps the names.
+	if files == "" {
+		text = mentioned(chat, text, out.Mentions)
+	}
 	if named != "" {
 		// Send options separately if appending them exceeds messageLimit.
 		if joined := strings.TrimSpace(text + "\n\n" + named); utf8.RuneCountInString(joined) <= messageLimit || strings.TrimSpace(text) == "" {

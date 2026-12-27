@@ -44,7 +44,7 @@ func (s specs) Specs() []provider.Spec {
 			{Label: "Cohere", URL: "https://dashboard.cohere.com/billing", Hosts: []string{"api.cohere.com", "api.cohere.ai"}},
 		},
 		Resolve: func(spec provider.Spec, settings config.View) provider.Spec {
-			if !provider.KnownMode(settings.GetString(providerconfig.APIMode)) {
+			if !s.registry.KnownMode(settings.GetString(providerconfig.APIMode)) {
 				spec.Mode = s.registry.Claim(spec.BaseURL).Mode
 			}
 			if httpx.BaseHostMatches(spec.BaseURL, "api.perplexity.ai") {

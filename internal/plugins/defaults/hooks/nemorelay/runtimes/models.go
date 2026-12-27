@@ -163,7 +163,7 @@ func (r *Runtimes) Exchange(ctx context.Context, ex *transport.Exchange, send fu
 		return m.answer()
 	case f.abandon():
 		// Plugins returned a synthetic response without sending the upstream request.
-		return m.inPlace(out.Response, false), nil
+		return m.inPlace(out.Response), nil
 	}
 	<-f.done
 	return m.replaced(out.Response)
@@ -176,16 +176,9 @@ func none(response json.RawMessage) bool {
 }
 
 // inPlace builds a synthetic 200 OK HTTP response for plugin-generated output.
-func (m *exchange) inPlace(body []byte, stream bool) *http.Response {
-	kind := "application/json"
-	switch {
-	case stream && m.exchange.Route.Mode == provider.ModeBedrockConverse:
-		kind = "application/vnd.amazon.eventstream"
-	case stream:
-		kind = "text/event-stream"
-	}
+func (m *exchange) inPlace(body []byte) *http.Response {
 	return &http.Response{Status: "200 OK", StatusCode: http.StatusOK, Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1,
-		Header: http.Header{"Content-Type": {kind}, "Content-Length": {strconv.Itoa(len(body))}}, ContentLength: int64(len(body)),
+		Header: http.Header{"Content-Type": {m.exchange.ReplyType()}, "Content-Length": {strconv.Itoa(len(body))}}, ContentLength: int64(len(body)),
 		Body: io.NopCloser(bytes.NewReader(body)), Request: m.exchange.Call}
 }
 

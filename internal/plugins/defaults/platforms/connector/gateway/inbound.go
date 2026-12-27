@@ -149,7 +149,7 @@ func (c *conn) message(platform string, event wire.Event) gateway.Message {
 		chat.Thread = src.ProspectiveThread
 	}
 	message := gateway.Message{ID: id, Chat: chat, Text: c.parent(platform, event.Text), Files: c.attachments(event.Media, event.Type),
-		From: gateway.Person{ID: src.UserID, Name: src.UserName, Aliases: aliases(src.Handle, src.UserIDAlt)},
+		From: gateway.Person{ID: src.UserID, Name: src.UserName, App: platform, Aliases: aliases(src.Handle, src.UserIDAlt)},
 		// The connector already decided relevance (mention gating, free-response chats, the owner floor) before delivering.
 		Mentioned: true}
 	if c.routable(src.Profile) {
@@ -178,7 +178,8 @@ func (c *conn) message(platform string, event wire.Event) gateway.Message {
 	if len(event.Context) > 0 {
 		var remarks []gateway.Message
 		for _, remark := range event.Context {
-			remarks = append(remarks, gateway.Message{Chat: chat, From: gateway.Person{ID: remark.AuthorID, Name: remark.Author}, Text: remark.Text})
+			remarks = append(remarks, gateway.Message{Chat: chat, From: gateway.Person{ID: remark.AuthorID, Name: remark.Author, App: platform},
+				Text: remark.Text})
 		}
 		// Read-only reference for this turn, and for a history backfill of the chat.
 		message.Context = remarks

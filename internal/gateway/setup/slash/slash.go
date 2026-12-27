@@ -1,5 +1,5 @@
 // Package slash implements /chatapps: each chat app with its status and what needs attention, turning one on or off, reconnecting it
-// and fixing it, the catalog chat apps an install would add, and installing one.
+// and fixing it, creating its bot at the vendor, the catalog chat apps an install would add, and installing one.
 package slash
 
 import (
@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	gatewayserver "github.com/lotekrelay/icebath/v2/internal/gateway/server"
 	gatewaysetup "github.com/lotekrelay/icebath/v2/internal/gateway/setup"
@@ -19,15 +21,18 @@ import (
 )
 
 // usage is the /chatapps argument syntax summary.
-const usage = "[list|catalog|install <name>|on <app>|off <app> [confirm]|reconnect <app>|fix <app> [confirm]]"
+const usage = "[list|catalog|install <name>|setup <app> [--set <option=value>] [--save]|on <app>|off <app> [confirm]|reconnect <app>|" +
+	"fix <app> [confirm]]"
 
 // guide is the /chatapps help text.
 const guide = "/chatapps shows each chat app with its status, and what needs attention. /chatapps on <app> turns an app on, and " +
 	"/chatapps off <app> confirm turns it off and keeps its settings. /chatapps reconnect <app> connects an app again now. /chatapps " +
 	"fix <app> installs the program an app needs or turns on the setting that lets it connect, then reconnects it: it says what it " +
-	"would do, and does it with confirm. /chatapps catalog lists chat apps you can add from the extension catalog, and /chatapps install " +
-	"<name> installs one and turns it on. Turning apps on or off, fixing and installing work only in an icebath client. Configure an " +
-	"app with /settings gateway.<app>."
+	"would do, and does it with confirm. /chatapps setup <app> shows how to create the app's bot at its vendor, with the files to paste " +
+	"or upload, the commands the bot has and the steps in order. --set <option=value> changes a setup option, once for each option, and " +
+	"--save saves the files in the profile folder. /chatapps catalog lists chat apps you can add from the extension catalog, and " +
+	"/chatapps install <name> installs one and turns it on. Turning apps on or off, fixing, setup and installing work only in an icebath " +
+	"client. Configure an app with /settings gateway.<app>."
 
 type commands struct {
 	apps *gatewaysetup.Apps
@@ -42,12 +47,15 @@ func Register(registry *slash.Slash, apps *gatewaysetup.Apps, verbs *gatewayserv
 
 func (c commands) Commands(*config.Config) []slash.Command {
 	return []slash.Command{{Name: "chatapps", UiAction: slash.OpenView("chatapps"), Usage: usage,
-		Help: "Show chat apps, turn them on or off, reconnect or fix them, and add new ones", Run: c.run, Values: c.values,
-		Shows: []string{"list", "status", "catalog", "add", "off", "fix"}, ShowsNot: []string{"off ... confirm ...", "fix ... confirm ..."},
+		Help: "Show chat apps, turn them on or off, set up, reconnect or fix them, and add new ones", Run: c.run, Values: c.values,
+		Shows:    []string{"list", "status", "catalog", "add", "off", "fix", "setup"},
+		ShowsNot: []string{"off ... confirm ...", "fix ... confirm ...", "setup ... --save ..."},
 		// An installed extension runs with the person's own authority, so the install is held to what /extensions install and
 		// ChatAppsService.Install allow.
 		Who: []slash.Who{{Verbs: []string{"install"}, Callers: slash.Clients, Grant: server.CanLower,
-			Because: "installs and turns on an extension on the server's computer"}}}}
+			Because: "installs and turns on an extension on the server's computer"},
+			// The material can include an app's webhook address, which may carry a secret path, and saving it writes files.
+			{Verbs: []string{"setup"}, Callers: slash.Clients, Because: "shows where the server takes webhooks and can save files on its computer"}}}}
 }
 
 func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
@@ -77,7 +85,11 @@ func (c commands) answer(ctx context.Context, call *slash.Call) (string, error) 
 	if len(words) > 0 {
 		verb, words = strings.ToLower(words[0].Text), words[1:]
 	}
-	given, err := slash.Parse("chatapps", verb, usage, slash.Options{}, call.Argument, words)
+	takes := slash.Options{}
+	if verb == "setup" {
+		takes = slash.Options{Flags: "save", Lists: "set"}
+	}
+	given, err := slash.Parse("chatapps", verb, usage, takes, call.Argument, words)
 	if err != nil {
 		return "", err
 	}
@@ -96,6 +108,24 @@ func (c commands) answer(ctx context.Context, call *slash.Call) (string, error) 
 			call.Open(slash.OpenArea(section))
 		}
 		return said, nil
+	case "setup":
+		name, err := given.One("Say which chat app to set up.")
+		if err != nil {
+			return "", err
+		}
+		values := map[string]string{}
+		for _, set := range given.All("set") {
+			key, value, ok := strings.Cut(set, "=")
+			if key = strings.TrimSpace(key); !ok || key == "" {
+				return "", given.Wrong("--set takes an option and its value, such as --set name=icebath.")
+			}
+			values[key] = value
+		}
+		made, err := c.apps.Material(ctx, cfg, name, values, given.Has("save"))
+		if err != nil {
+			return "", err
+		}
+		return material(made), nil
 	case "install":
 		// Who may install is the command's rule (Who): an icebath client holding what ChatAppsService.Install asks for.
 		name, err := given.One("Name the catalog chat app to install.")
@@ -133,6 +163,57 @@ func (c commands) list(ctx context.Context, cfg *config.Config, who gatewayserve
 		}
 	}
 	return strings.Join(append(lines, "", "/chatapps catalog lists chat apps you can add."), "\n")
+}
+
+// material writes a chat app's setup material: its steps, its files or where they were saved, the bot's commands, the commands left out,
+// and the options that change it.
+func material(made gateway.Prepared) string {
+	lines := []string{"**Set up " + made.Platform.Title + "**"}
+	for i, step := range made.Steps {
+		lines = append(lines, fmt.Sprintf("%d. %s", i+1, step))
+	}
+	for _, file := range made.Files {
+		lines = append(lines, "", "**"+file.Name+"**: "+file.About)
+		switch {
+		case file.Path != "":
+			lines = append(lines, "Saved to "+file.Path+".")
+		case utf8.Valid(file.Data):
+			lines = append(lines, "```", strings.TrimRight(string(file.Data), "\n"), "```")
+		default:
+			lines = append(lines, "This file is not text. Save it with /chatapps setup "+made.Platform.Name+" --save.")
+		}
+	}
+	if len(made.Commands) > 0 {
+		names := make([]string, len(made.Commands))
+		for i, command := range made.Commands {
+			names[i] = "/" + command.Name
+		}
+		lines = append(lines, "", "Bot commands: "+strings.Join(names, ", ")+".")
+	}
+	if len(made.LeftOut) > 0 {
+		lines = append(lines, "", "Commands left out:")
+	}
+	for _, reason := range made.Reasons() {
+		lines = append(lines, "- "+strings.Join(reason.Names, ", ")+": "+reason.Why)
+	}
+	if len(made.Options) > 0 {
+		lines = append(lines, "", "Options, changed with --set:")
+	}
+	for _, option := range made.Options {
+		line := "- `" + option.Key + "`: " + option.About
+		if value := made.Values[option.Key]; value != "" {
+			line += " It is " + strs.Typed(value) + "."
+		}
+		if len(option.Choices) > 0 {
+			known := make([]string, len(option.Choices))
+			for i, choice := range option.Choices {
+				known[i] = choice.Value
+			}
+			line += " Use " + strs.Or(known) + "."
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n")
 }
 
 // catalog lists the catalog chat apps the profile can add, with why setup cannot install one when it cannot.

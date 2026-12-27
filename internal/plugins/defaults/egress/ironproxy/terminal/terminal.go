@@ -18,9 +18,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// Bitwarden identifies the Bitwarden secret source.
-const Bitwarden = ironconfig.FromBitwarden
-
 // registrant connects the proxy to the terminal and profile registries.
 type registrant struct {
 	egress *Egress
@@ -33,6 +30,18 @@ func Register(registry *terminal.Registry, profiles *profile.Registry, cfg *conf
 	registry.Register(r)
 	profiles.Register(r)
 	return e
+}
+
+// SourceTitle returns the display name for the credential source named source: the label when cfg's profile has that secret store, and
+// otherwise the name as given.
+func (e *Egress) SourceTitle(cfg *config.Config, source string) string {
+	if source == ironconfig.FromEnv {
+		return "Environment"
+	}
+	if store, ok := e.secrets.Host().Source(cfg, source); ok {
+		return store.Spec().Label
+	}
+	return source
 }
 
 // Docker returns the docker or podman executable path in the profile environment, or "" if unavailable.
@@ -95,10 +104,6 @@ func (e *Egress) Text(ctx context.Context, cfg *config.Config, showTokens bool) 
 	if status.PID != 0 {
 		process = fmt.Sprintf("Running as process %d", status.PID)
 	}
-	source := "Environment"
-	if cfg.GetString(ironconfig.Source) == ironconfig.FromBitwarden {
-		source = "Bitwarden"
-	}
 	enabled := cfg.GetBool(ironconfig.Enabled)
 	lines := []string{"Key proxy", "",
 		"Hide: " + strs.OnOff(enabled),
@@ -109,7 +114,7 @@ func (e *Egress) Text(ctx context.Context, cfg *config.Config, showTokens bool) 
 		fmt.Sprintf("Port: %d", status.Port),
 		"Process: " + process,
 		"Listening: " + yes(status.Listening),
-		"Source: " + source,
+		"Source: " + e.SourceTitle(cfg, ironconfig.SourceOf(cfg)),
 		"Required: " + strs.OnOff(cfg.GetBool(ironconfig.Enforce)),
 		"Covers: Docker sandboxes only, in this release",
 	}

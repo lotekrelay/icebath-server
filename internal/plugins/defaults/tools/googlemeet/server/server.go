@@ -10,10 +10,8 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/meet"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/words"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
 	googlemeetv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/googlemeet/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/googlemeet/v1/googlemeetv1connect"
 )
@@ -22,13 +20,9 @@ type service struct {
 	config *config.Config
 	calls  *meet.Meet
 	// The answers of the requests that carried a request ID, one set per RPC, so a request sent again gets the first answer
-	joined  server.Receipts[*googlemeetv1.CallResponse]
-	left    server.Receipts[*googlemeetv1.CallResponse]
-	spoke   server.Receipts[*googlemeetv1.SaidResponse]
-	opened  server.Receipts[*googlemeetv1.SignInResponse]
-	checked server.Receipts[*googlemeetv1.SignInResponse]
-	cleared server.Receipts[*googlemeetv1.SignInResponse]
-	ran     server.Receipts[*googlemeetv1.CommandResponse]
+	joined server.Receipts[*googlemeetv1.CallResponse]
+	left   server.Receipts[*googlemeetv1.CallResponse]
+	spoke  server.Receipts[*googlemeetv1.SaidResponse]
 }
 
 func Register(registry *server.Registry, cfg *config.Config, calls *meet.Meet) {
@@ -37,14 +31,6 @@ func Register(registry *server.Registry, cfg *config.Config, calls *meet.Meet) {
 
 func (s *service) Mount(services *connect.Server) {
 	googlemeetv1connect.RegisterMeetServiceHandler(services, s)
-}
-
-// Guards keeps signing the meeting bot in to the user: the sign-in it saves lets the bot join calls as the Google account, as
-// ProviderService.StartSignIn and McpService.Login are kept. /meet signin run through Command is held in the words themselves.
-func (s *service) Guards() map[string]string {
-	return map[string]string{
-		googlemeetv1connect.MeetServiceSignInProcedure: server.CanLower,
-	}
 }
 
 // Converts a non-zero time.Time to a protobuf Timestamp, returning nil if zero.
@@ -195,64 +181,4 @@ func (s *service) Calls(ctx context.Context, request *googlemeetv1.NodeRequest) 
 		response.Calls = append(response.Calls, Call(cfg, st, node == ""))
 	}
 	return response, nil
-}
-
-func (s *service) SignIn(ctx context.Context, request *googlemeetv1.ProfileRequest) (*googlemeetv1.SignInResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.opened.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*googlemeetv1.SignInResponse, error) {
-		// The browser opens when its caller goes away, so the same request sent again reads its answer instead of opening another page.
-		ctx := context.WithoutCancel(ctx)
-		if err := s.calls.SignIn(ctx, cfg); err != nil {
-			return nil, refused(err)
-		}
-		signed, _ := meet.Signed(cfg)
-		return &googlemeetv1.SignInResponse{SignedIn: signed, Said: meet.SigningSaid, Standing: Standing(s.calls.Standing(ctx, cfg))}, nil
-	})
-}
-
-func (s *service) SignedIn(ctx context.Context, request *googlemeetv1.ProfileRequest) (*googlemeetv1.SignInResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.checked.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*googlemeetv1.SignInResponse, error) {
-		ctx := context.WithoutCancel(ctx)
-		signed, err := s.calls.SignedIn(ctx, cfg)
-		if err != nil {
-			return nil, refused(err)
-		}
-		return &googlemeetv1.SignInResponse{SignedIn: signed, Said: meet.SignedSaid(signed), Standing: Standing(s.calls.Standing(ctx, cfg))}, nil
-	})
-}
-
-func (s *service) SignOut(ctx context.Context, request *googlemeetv1.ProfileRequest) (*googlemeetv1.SignInResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.cleared.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*googlemeetv1.SignInResponse, error) {
-		if err := s.calls.SignOut(cfg); err != nil {
-			return nil, refused(err)
-		}
-		return &googlemeetv1.SignInResponse{Said: meet.SignedOutSaid, Standing: Standing(s.calls.Standing(context.WithoutCancel(ctx), cfg))}, nil
-	})
-}
-
-// Executes a /meet command invoked from the local app.
-func (s *service) Command(ctx context.Context, request *googlemeetv1.CommandRequest) (*googlemeetv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.ran.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*googlemeetv1.CommandResponse, error) {
-		// The command goes on when its caller goes away, so the same request sent again reads its answer instead of running twice.
-		said, err := words.Run(context.WithoutCancel(ctx), s.calls, cfg, request.GetLine(), surface.Local, request.GetSession())
-		if err != nil {
-			return nil, refused(err)
-		}
-		return &googlemeetv1.CommandResponse{Said: said}, nil
-	})
 }

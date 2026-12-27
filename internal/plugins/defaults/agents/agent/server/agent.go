@@ -1054,6 +1054,9 @@ func (a *Agent) wroteRun(ctx context.Context, r *run, message writing) (*run, er
 		ctx = tools.WithGuard(ctx, stand.guarded)
 		var note string
 		if err = refusal; err == nil {
+			if message.outcome != nil && command.Lasting {
+				message.outcome.lasting = true
+			}
 			if command.Policy() == slash.BusyStop && !r.reading {
 				releaseQueue, stopErr := a.stopForCommand(ctx, r)
 				if stopErr != nil {

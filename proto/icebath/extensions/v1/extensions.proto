@@ -151,33 +151,6 @@ service ExtensionService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Lists the OAuth clients installed extensions declare and the state of each sign-in.
-  rpc SignIns(SignInsRequest) returns (SignInsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Signs in to one declared OAuth client through the browser, streaming the address to open and then the result.
-  rpc SignIn(SignInRequest) returns (stream SignInStep);
-  // Completes a remote OAuth sign-in by submitting the callback URL, or its query string, that the browser was sent to. A bare
-  // authorization code is refused. A request sent again with the same request_id gets the first answer and does nothing twice.
-  rpc CompleteSignIn(CompleteSignInRequest) returns (CompleteSignInResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Cancels an in-progress extension OAuth sign-in flow.
-  rpc CancelSignIn(CancelSignInRequest) returns (CancelSignInResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Refreshes the stored grant of one declared OAuth client now.
-  rpc RefreshSignIn(SignInGrantRequest) returns (ExtensionSignIn) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Removes the stored grant of one declared OAuth client.
-  rpc SignOut(SignInGrantRequest) returns (ExtensionSignIn) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
   // Streams the events extensions broadcast to connected clients.
   rpc Events(EventsRequest) returns (stream ExtensionEvent) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -1015,91 +988,6 @@ message PauseIdleTaskRequest {
   // True pauses the task; false resumes it.
   bool paused = 4;
 }
-
-message SignInsRequest {
-  string profile = 1;
-  // Extension whose clients to list; empty lists every installed extension's.
-  string extension = 2;
-}
-
-message SignInsResponse {
-  repeated ExtensionSignIn sign_ins = 1;
-}
-
-// OAuth client an extension declares, and the state of its stored grant.
-message ExtensionSignIn {
-  string extension = 1;
-  // Client id within the extension; "<extension>:<id>" names the sign-in.
-  string id = 2;
-  // Host of the sign-in page, host the code and client secret go to, and the hosts the token is sent to.
-  string authorize_host = 3;
-  string token_host = 4;
-  repeated string hosts = 5;
-  repeated string scopes = 6;
-  // "signed_in", "signed_out", "revoked", or "changed" (the declaration changed since sign-in, so sign in again).
-  string state = 7;
-  // Why the grant cannot be used, when it cannot.
-  string detail = 8;
-  // When the access token expires, unset when unknown.
-  google.protobuf.Timestamp expires = 9;
-}
-
-message SignInRequest {
-  string profile = 1;
-  string extension = 2;
-  string id = 3;
-  // True when the user's browser runs on a remote computer and cannot reach the server loopback callback.
-  bool remote = 4;
-}
-
-message SignInGrantRequest {
-  string profile = 1;
-  string extension = 2;
-  string id = 3;
-}
-
-// Step of an extension OAuth sign-in.
-message SignInStep {
-  oneof step {
-    // Address to open in a browser on this computer, with what the sign-in sends where.
-    SignInOpen open = 1;
-    // Final state of the sign-in.
-    ExtensionSignIn done = 2;
-    // Periodic heartbeat sent while waiting for the browser callback.
-    bool keepalive = 3;
-  }
-}
-
-message SignInOpen {
-  string url = 1;
-  string text = 2;
-  // OAuth sign-in flow identifier passed to CompleteSignIn and CancelSignIn.
-  string flow_id = 3;
-  // Expected OAuth callback URI for remote sign-in flows.
-  string redirect_uri = 4;
-}
-
-message CompleteSignInRequest {
-  string profile = 1;
-  // Sign-in flow identifier from SignInOpen.
-  string flow_id = 2;
-  // Callback URL, or its query string, pasted by the user. It must carry a code or error parameter; a bare authorization code is
-  // refused.
-  string pasted = 3;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 4;
-}
-
-message CompleteSignInResponse {}
-
-message CancelSignInRequest {
-  string profile = 1;
-  // Sign-in flow identifier from SignInOpen.
-  string flow_id = 2;
-}
-
-message CancelSignInResponse {}
 
 message EventsRequest {
   string profile = 1;

@@ -32,10 +32,13 @@ import (
 	doctorserver "github.com/lotekrelay/icebath/v2/internal/doctor/server"
 	"github.com/lotekrelay/icebath/v2/internal/extensions"
 	extensionsconfig "github.com/lotekrelay/icebath/v2/internal/extensions/config"
+	extensionssignin "github.com/lotekrelay/icebath/v2/internal/extensions/signin"
 	"github.com/lotekrelay/icebath/v2/internal/hooks"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
@@ -43,6 +46,8 @@ import (
 	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
 	extensionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/v1/extensionsv1connect"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 func newExtensionHarness(t *testing.T, extra ...extensions.Registrant) (*config.Config, *extensions.Extensions, *server.Server, *service, extensionsv1connect.ExtensionServiceClient) {
@@ -59,6 +64,10 @@ func newExtensionHarness(t *testing.T, extra ...extensions.Registrant) (*config.
 	checks := doctor.New(cfg)
 	srv := server.New(cfg)
 	verbs := Register(srv, cfg, host, checks, doctorserver.Register(srv, cfg, checks))
+	signIns := signin.New(cfg)
+	extensionssignin.Register(&signIns.Registry, host)
+	signinserver.Register(&srv.Registry, cfg, signIns)
+	verbs.SigningIn(signIns)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -66,6 +75,7 @@ func newExtensionHarness(t *testing.T, extra ...extensions.Registrant) (*config.
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		signIns.Close()
 		host.Close()
 		tm.Close()
 		cfg.Close()
@@ -74,18 +84,47 @@ func newExtensionHarness(t *testing.T, extra ...extensions.Registrant) (*config.
 	return cfg, host, srv, verbs.service, client
 }
 
+// signingIn returns a client for the SignInService that srv serves.
+func signingIn(srv *server.Server) signinv1connect.SignInServiceClient {
+	return signinv1connect.NewSignInServiceClient(connect.NewClient(connectinprocess.New(srv.Services())))
+}
+
+// demoClient returns the subject for the OAuth client in the extension that the sign-in tests install.
+func demoClient() *signinv1.Subject {
+	return extensionssignin.Subject("oauth-demo", "service").Message()
+}
+
+// stepWith reads stream up to its first step want accepts, and fails when the sign-in ends before it.
+func stepWith(t *testing.T, stream signinv1connect.SignInServiceStartClientStream, want func(*signinv1.Step) bool) *signinv1.Step {
+	t.Helper()
+	for {
+		step, err := stream.Receive()
+		if err != nil {
+			t.Fatalf("the sign-in ended before the step the test waits for: %v", err)
+		}
+		if want(step) {
+			return step
+		}
+	}
+}
+
+// linked accepts the step that shows a sign-in's link, and ended accepts its last step.
+func linked(step *signinv1.Step) bool { return step.GetLink() != "" }
+
+func ended(step *signinv1.Step) bool { return step.GetDone() }
+
 func TestGuardsAndOffersAndCatalogFields(t *testing.T) {
 	cfg, _, srv, svc, client := newExtensionHarness(t)
 
 	// Check that Offers exposes all advertised extension capabilities.
 	features := srv.Capabilities(t.Context()).Features
-	for _, want := range []string{"widgets", "extension_signin_remote", "extension_events_ready"} {
+	for _, want := range []string{"widgets", "extension_events_ready"} {
 		if !slices.Contains(features, want) {
 			t.Errorf("Capabilities().Features = %v, missing %q", features, want)
 		}
 	}
 
-	// Check that Guards covers every mutating and OAuth procedure with server.CanLower.
+	// Check that Guards covers every mutating procedure with server.CanLower.
 	guards := svc.Guards()
 	wantGuarded := []string{
 		extensionsv1connect.ExtensionServiceInstallProcedure,
@@ -102,15 +141,19 @@ func TestGuardsAndOffersAndCatalogFields(t *testing.T) {
 		extensionsv1connect.ExtensionServiceForgetProjectProcedure,
 		extensionsv1connect.ExtensionServiceSetProjectSettingProcedure,
 		extensionsv1connect.ExtensionServicePauseIdleTaskProcedure,
-		extensionsv1connect.ExtensionServiceSignInProcedure,
-		extensionsv1connect.ExtensionServiceCompleteSignInProcedure,
-		extensionsv1connect.ExtensionServiceCancelSignInProcedure,
-		extensionsv1connect.ExtensionServiceRefreshSignInProcedure,
-		extensionsv1connect.ExtensionServiceSignOutProcedure,
 	}
 	for _, proc := range wantGuarded {
 		if got := guards[proc]; got != server.CanLower {
 			t.Errorf("Guards()[%q] = %q, want %q", proc, got, server.CanLower)
+		}
+	}
+
+	// Every action on the grant for an extension's OAuth client is kept to the user, except to start its sign-in and to answer it.
+	signIns := signin.New(cfg)
+	extensionssignin.Register(&signIns.Registry, nil)
+	for _, action := range []signin.Action{signin.Cancelling, signin.Renewing, signin.SigningOut} {
+		if !signIns.Holds(extensionssignin.Subject("oauth-demo", "service"), action) {
+			t.Errorf("Holds(%s) = false, want it kept to the user", action)
 		}
 	}
 
@@ -397,7 +440,8 @@ func TestExtensionOAuthRemoteLocalAndCancelFlows(t *testing.T) {
 	t.Setenv("SSL_CERT_FILE", certPath)
 	t.Setenv("OAUTH_DEMO_CLIENT_ID", "demo-client-id")
 
-	cfg, _, _, _, client := newExtensionHarness(t)
+	cfg, _, srv, _, _ := newExtensionHarness(t)
+	client := signingIn(srv)
 	extDir := filepath.Join(extensions.Folder(cfg), "oauth-demo")
 	if err := os.MkdirAll(extDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -419,221 +463,152 @@ oauth:
 
 	ctx := t.Context()
 
-	// 1. SignIns initially reports signed_out with frontend-neutral Detail (no hardcoded slash command).
-	initial, err := client.SignIns(ctx, &extensionsv1.SignInsRequest{Profile: "default", Extension: "oauth-demo"})
+	// 1. List initially reports signed_out with frontend-neutral Detail (no hardcoded slash command).
+	initial, err := client.List(ctx, &signinv1.ListRequest{Profile: "default", Subject: demoClient()})
 	if err != nil {
-		t.Fatalf("SignIns error: %v", err)
+		t.Fatalf("List error: %v", err)
 	}
 	if len(initial.GetSignIns()) != 1 {
-		t.Fatalf("SignIns len = %d, want 1", len(initial.GetSignIns()))
+		t.Fatalf("List len = %d, want 1", len(initial.GetSignIns()))
 	}
-	if st := initial.GetSignIns()[0]; st.GetState() != extensions.SignedOut ||
+	if st := initial.GetSignIns()[0]; st.GetState() != signinv1.State_STATE_SIGNED_OUT ||
 		!strings.Contains(st.GetDetail(), "/extensions signin oauth-demo:service") || !strings.Contains(st.GetDetail(), "from your icebath client") {
-		t.Errorf("initial SignIn = (%q, detail=%q), want signed_out with the command that signs in", st.GetState(), st.GetDetail())
+		t.Errorf("initial SignIn = (%v, detail=%q), want signed_out with the command that signs in", st.GetState(), st.GetDetail())
 	}
 
-	// 2. The remote SignIn flow completes via CompleteSignIn with PKCE verification.
-	remoteStream, err := client.SignIn(ctx, &extensionsv1.SignInRequest{
-		Profile:   "default",
-		Extension: "oauth-demo",
-		Id:        "service",
-		Remote:    true,
-	})
+	// 2. The remote SignIn flow completes via Answer with PKCE verification.
+	remoteStream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: demoClient(), Remote: true})
 	if err != nil {
-		t.Fatalf("SignIn(remote) error: %v", err)
+		t.Fatalf("Start(remote) error: %v", err)
 	}
 	defer remoteStream.Close()
 
-	step, err := remoteStream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn(remote) open error: %v", err)
+	openStep := stepWith(t, remoteStream, linked)
+	if openStep.GetId() == "" || openStep.GetRedirect() == "" || openStep.GetLink() == "" {
+		t.Fatalf("Start(remote) open = %+v, want non-empty url, flow_id, and redirect_uri", openStep)
 	}
-	openStep := step.GetOpen()
-	if openStep == nil || openStep.GetFlowId() == "" || openStep.GetRedirectUri() == "" || openStep.GetUrl() == "" {
-		t.Fatalf("SignIn(remote) open = %+v, want non-empty url, flow_id, and redirect_uri", openStep)
-	}
-	authURL, err := url.Parse(openStep.GetUrl())
+	authURL, err := url.Parse(openStep.GetLink())
 	if err != nil {
 		t.Fatalf("parse authorize url: %v", err)
 	}
 	mu.Lock()
 	expectedChallenge = authURL.Query().Get("code_challenge")
-	expectedRedirect = openStep.GetRedirectUri()
+	expectedRedirect = openStep.GetRedirect()
 	mu.Unlock()
 
 	// Invalid pasted text returns InvalidArgument and leaves the flow active.
-	if _, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{
-		Profile: "default",
-		FlowId:  openStep.GetFlowId(),
-		Pasted:  "not-a-callback",
-	}); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Errorf("CompleteSignIn(invalid) code = %v, want CodeInvalidArgument", connect.CodeOf(err))
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: openStep.GetId(), Pasted: "not-a-callback"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("Answer(invalid) code = %v, want CodeInvalidArgument", connect.CodeOf(err))
 	}
 
 	// Unknown flow ID returns NotFound.
-	if _, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{
-		Profile: "default",
-		FlowId:  "missing-flow",
-		Pasted:  openStep.GetRedirectUri() + "?code=abc&state=xyz",
-	}); connect.CodeOf(err) != connect.CodeNotFound {
-		t.Errorf("CompleteSignIn(unknown) code = %v, want CodeNotFound", connect.CodeOf(err))
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: "missing-flow", Pasted: openStep.GetRedirect() + "?code=abc&state=xyz"}); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("Answer(unknown) code = %v, want CodeNotFound", connect.CodeOf(err))
 	}
 
 	// Valid pasted callback URL completes the sign-in flow and stores the grant.
-	pasted := openStep.GetRedirectUri() + "?code=remote-code&state=" + url.QueryEscape(authURL.Query().Get("state"))
-	if _, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{
-		Profile: "default",
-		FlowId:  openStep.GetFlowId(),
-		Pasted:  pasted,
-	}); err != nil {
-		t.Fatalf("CompleteSignIn(valid) error: %v", err)
+	pasted := openStep.GetRedirect() + "?code=remote-code&state=" + url.QueryEscape(authURL.Query().Get("state"))
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: openStep.GetId(), Pasted: pasted}); err != nil {
+		t.Fatalf("Answer(valid) error: %v", err)
 	}
 
-	doneStep, err := remoteStream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn(remote) done error: %v", err)
-	}
-	if done := doneStep.GetDone(); done == nil || done.GetState() != extensions.SignedIn {
-		t.Fatalf("SignIn(remote) done = %+v, want state=signed_in", doneStep)
+	doneStep := stepWith(t, remoteStream, ended)
+	if doneStep.GetSignIn().GetState() != signinv1.State_STATE_SIGNED_IN {
+		t.Fatalf("Start(remote) done = %+v, want state=signed_in", doneStep)
 	}
 
 	// After completion, the flow must be cleaned up from the registry.
-	if _, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{
-		Profile: "default",
-		FlowId:  openStep.GetFlowId(),
-		Pasted:  pasted,
-	}); connect.CodeOf(err) != connect.CodeNotFound {
-		t.Errorf("CompleteSignIn(after done) code = %v, want CodeNotFound", connect.CodeOf(err))
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: openStep.GetId(), Pasted: pasted}); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("Answer(after done) code = %v, want CodeNotFound", connect.CodeOf(err))
 	}
 
-	// 3. RefreshSignIn and SignOut.
-	refreshed, err := client.RefreshSignIn(ctx, &extensionsv1.SignInGrantRequest{
-		Profile:   "default",
-		Extension: "oauth-demo",
-		Id:        "service",
-	})
-	if err != nil || refreshed.GetState() != extensions.SignedIn {
-		t.Fatalf("RefreshSignIn = (%+v, %v), want signed_in", refreshed, err)
+	// 3. Renew and SignOut.
+	refreshed, err := client.Renew(ctx, &signinv1.RenewRequest{Profile: "default", Subject: demoClient()})
+	if err != nil || refreshed.GetSignIn().GetState() != signinv1.State_STATE_SIGNED_IN {
+		t.Fatalf("Renew = (%+v, %v), want signed_in", refreshed, err)
 	}
-	signedOut, err := client.SignOut(ctx, &extensionsv1.SignInGrantRequest{
-		Profile:   "default",
-		Extension: "oauth-demo",
-		Id:        "service",
-	})
-	if err != nil || signedOut.GetState() != extensions.SignedOut ||
-		!strings.Contains(signedOut.GetDetail(), "/extensions signin oauth-demo:service") || !strings.Contains(signedOut.GetDetail(), "from your icebath client") {
+	signedOut, err := client.SignOut(ctx, &signinv1.SignOutRequest{Profile: "default", Subject: demoClient()})
+	if err != nil || signedOut.GetSignIn().GetState() != signinv1.State_STATE_SIGNED_OUT ||
+		!strings.Contains(signedOut.GetSignIn().GetDetail(), "/extensions signin oauth-demo:service") || !strings.Contains(signedOut.GetSignIn().GetDetail(), "from your icebath client") {
 		t.Fatalf("SignOut = (%+v, %v), want signed_out with the command that signs in", signedOut, err)
 	}
 
-	// 4. CancelSignIn cancels an in-flight flow cleanly.
-	cancelStream, err := client.SignIn(ctx, &extensionsv1.SignInRequest{
-		Profile:   "default",
-		Extension: "oauth-demo",
-		Id:        "service",
-		Remote:    true,
-	})
+	// 4. Cancel cancels an in-flight flow cleanly.
+	cancelStream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: demoClient(), Remote: true})
 	if err != nil {
-		t.Fatalf("SignIn(cancel test) error: %v", err)
+		t.Fatalf("Start(cancel test) error: %v", err)
 	}
 	defer cancelStream.Close()
-	cancelOpen, err := cancelStream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn(cancel test) open error: %v", err)
+	cancelOpen := stepWith(t, cancelStream, linked)
+	flowToCancel := cancelOpen.GetId()
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("Cancel(empty) code = %v, want CodeInvalidArgument", connect.CodeOf(err))
 	}
-	flowToCancel := cancelOpen.GetOpen().GetFlowId()
-	if _, err := client.CancelSignIn(ctx, &extensionsv1.CancelSignInRequest{Profile: "default"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Errorf("CancelSignIn(empty) code = %v, want CodeInvalidArgument", connect.CodeOf(err))
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: flowToCancel}); err != nil {
+		t.Fatalf("Cancel error: %v", err)
 	}
-	if _, err := client.CancelSignIn(ctx, &extensionsv1.CancelSignInRequest{Profile: "default", FlowId: flowToCancel}); err != nil {
-		t.Fatalf("CancelSignIn error: %v", err)
-	}
-	if _, err := cancelStream.Receive(); connect.CodeOf(err) != connect.CodeCanceled {
-		t.Errorf("cancelled SignIn stream code = %v (err=%v), want CodeCanceled", connect.CodeOf(err), err)
+	if stopped := stepWith(t, cancelStream, ended); stopped.GetFailure() != signinv1.Failure_FAILURE_CANCELLED {
+		t.Errorf("cancelled sign-in ended with %v, want FAILURE_CANCELLED", stopped)
 	}
 	// Idempotent second cancel returns nil.
-	if _, err := client.CancelSignIn(ctx, &extensionsv1.CancelSignInRequest{Profile: "default", FlowId: flowToCancel}); err != nil {
-		t.Errorf("CancelSignIn(repeat) error = %v, want nil", err)
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: flowToCancel}); err != nil {
+		t.Errorf("Cancel(repeat) error = %v, want nil", err)
 	}
 
 	// 5. Local loopback SignIn completes via direct HTTP callback to RedirectUri.
-	localStream, err := client.SignIn(ctx, &extensionsv1.SignInRequest{
-		Profile:   "default",
-		Extension: "oauth-demo",
-		Id:        "service",
-		Remote:    false,
-	})
+	localStream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: demoClient(), Here: true})
 	if err != nil {
-		t.Fatalf("SignIn(local) error: %v", err)
+		t.Fatalf("Start(local) error: %v", err)
 	}
 	defer localStream.Close()
-	localOpenStep, err := localStream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn(local) open error: %v", err)
-	}
-	localOpen := localOpenStep.GetOpen()
-	localAuthURL, err := url.Parse(localOpen.GetUrl())
+	localOpen := stepWith(t, localStream, linked)
+	localAuthURL, err := url.Parse(localOpen.GetLink())
 	if err != nil {
 		t.Fatalf("parse local authorize url: %v", err)
 	}
 	mu.Lock()
 	expectedChallenge = localAuthURL.Query().Get("code_challenge")
-	expectedRedirect = localOpen.GetRedirectUri()
+	expectedRedirect = localOpen.GetRedirect()
 	mu.Unlock()
 
 	cbClient := &http.Client{Timeout: 5 * time.Second}
-	cbResp, err := cbClient.Get(localOpen.GetRedirectUri() + "?code=local-code&state=" + url.QueryEscape(localAuthURL.Query().Get("state")))
+	cbResp, err := cbClient.Get(localOpen.GetRedirect() + "?code=local-code&state=" + url.QueryEscape(localAuthURL.Query().Get("state")))
 	if err != nil {
 		t.Fatalf("local loopback callback GET error: %v", err)
 	}
 	cbResp.Body.Close()
-	localDone, err := localStream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn(local) done error: %v", err)
-	}
-	if localDone.GetDone().GetState() != extensions.SignedIn {
-		t.Errorf("SignIn(local) done state = %q, want signed_in", localDone.GetDone().GetState())
+	localDone := stepWith(t, localStream, ended)
+	if localDone.GetSignIn().GetState() != signinv1.State_STATE_SIGNED_IN {
+		t.Errorf("Start(local) done = %v, want signed in", localDone)
 	}
 
 	// 6. A pasted address with another sign-in's state, or none, is refused with InvalidArgument before its code is used: nothing is
 	// exchanged or stored, the flow keeps waiting, and the address of this sign-in still completes it.
-	if _, err := client.SignOut(ctx, &extensionsv1.SignInGrantRequest{Profile: "default", Extension: "oauth-demo", Id: "service"}); err != nil {
+	if _, err := client.SignOut(ctx, &signinv1.SignOutRequest{Profile: "default", Subject: demoClient()}); err != nil {
 		t.Fatalf("SignOut before mismatch test: %v", err)
 	}
-	badStateStream, err := client.SignIn(ctx, &extensionsv1.SignInRequest{
-		Profile:   "default",
-		Extension: "oauth-demo",
-		Id:        "service",
-		Remote:    true,
-	})
+	badStateStream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: demoClient(), Remote: true})
 	if err != nil {
-		t.Fatalf("SignIn(bad state) error: %v", err)
+		t.Fatalf("Start(bad state) error: %v", err)
 	}
 	defer badStateStream.Close()
-	badOpenStep, err := badStateStream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn(bad state) open error: %v", err)
-	}
-	badOpen := badOpenStep.GetOpen()
-	badAuthURL, err := url.Parse(badOpen.GetUrl())
+	badOpen := stepWith(t, badStateStream, linked)
+	badAuthURL, err := url.Parse(badOpen.GetLink())
 	if err != nil {
 		t.Fatalf("parse authorize url: %v", err)
 	}
 	mu.Lock()
 	expectedChallenge = badAuthURL.Query().Get("code_challenge")
-	expectedRedirect = badOpen.GetRedirectUri()
+	expectedRedirect = badOpen.GetRedirect()
 	callsBefore := tokenCalls
 	mu.Unlock()
 	const stray = "The pasted address carries the state of another sign-in, or none, so it was not used. Paste the address the " +
 		"browser ended on for this sign-in."
 	for _, query := range []string{"?code=spoofed&state=wrong-state", "?code=spoofed"} {
-		_, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{
-			Profile: "default",
-			FlowId:  badOpen.GetFlowId(),
-			Pasted:  badOpen.GetRedirectUri() + query,
-		})
+		_, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: badOpen.GetId(), Pasted: badOpen.GetRedirect() + query})
 		refused, ok := errors.AsType[*connect.Error](err)
 		if !ok || refused.Code() != connect.CodeInvalidArgument || refused.Message() != stray {
-			t.Fatalf("CompleteSignIn(%s) error = %v, want InvalidArgument saying %q", query, err, stray)
+			t.Fatalf("Answer(%s) error = %v, want InvalidArgument saying %q", query, err, stray)
 		}
 	}
 	mu.Lock()
@@ -642,26 +617,20 @@ oauth:
 	if exchanged != 0 {
 		t.Fatalf("refused addresses caused %d token requests, want none", exchanged)
 	}
-	afterMismatch, err := client.SignIns(ctx, &extensionsv1.SignInsRequest{Profile: "default", Extension: "oauth-demo"})
+	afterMismatch, err := client.List(ctx, &signinv1.ListRequest{Profile: "default", Subject: demoClient()})
 	if err != nil {
-		t.Fatalf("SignIns after mismatch error: %v", err)
+		t.Fatalf("List after mismatch error: %v", err)
 	}
-	if afterMismatch.GetSignIns()[0].GetState() != extensions.SignedOut {
-		t.Errorf("state after state mismatch = %q, want signed_out", afterMismatch.GetSignIns()[0].GetState())
+	if afterMismatch.GetSignIns()[0].GetState() != signinv1.State_STATE_SIGNED_OUT {
+		t.Errorf("state after state mismatch = %v, want signed_out", afterMismatch.GetSignIns()[0].GetState())
 	}
-	if _, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{
-		Profile: "default",
-		FlowId:  badOpen.GetFlowId(),
-		Pasted:  badOpen.GetRedirectUri() + "?code=own-code&state=" + url.QueryEscape(badAuthURL.Query().Get("state")),
-	}); err != nil {
-		t.Fatalf("CompleteSignIn(own state) after the refused addresses error: %v", err)
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: badOpen.GetId(),
+		Pasted: badOpen.GetRedirect() + "?code=own-code&state=" + url.QueryEscape(badAuthURL.Query().Get("state"))}); err != nil {
+		t.Fatalf("Answer(own state) after the refused addresses error: %v", err)
 	}
-	ownDone, err := badStateStream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn(bad state) done error: %v", err)
-	}
-	if done := ownDone.GetDone(); done == nil || done.GetState() != extensions.SignedIn {
-		t.Fatalf("SignIn(bad state) done = %+v, want the flow completed by its own address with state=signed_in", ownDone)
+	ownDone := stepWith(t, badStateStream, ended)
+	if ownDone.GetSignIn().GetState() != signinv1.State_STATE_SIGNED_IN {
+		t.Fatalf("Start(bad state) done = %+v, want the flow completed by its own address with state=signed_in", ownDone)
 	}
 }
 
@@ -693,7 +662,8 @@ func TestCancelSignInDuringTheTokenExchangeEndsItCancelled(t *testing.T) {
 	t.Setenv("SSL_CERT_FILE", certPath)
 	t.Setenv("OAUTH_DEMO_CLIENT_ID", "demo-client-id")
 
-	cfg, _, _, _, client := newExtensionHarness(t)
+	cfg, _, srv, _, _ := newExtensionHarness(t)
+	client := signingIn(srv)
 	extDir := filepath.Join(extensions.Folder(cfg), "oauth-demo")
 	if err := os.MkdirAll(extDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -705,41 +675,166 @@ func TestCancelSignInDuringTheTokenExchangeEndsItCancelled(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := t.Context()
-	stream, err := client.SignIn(ctx, &extensionsv1.SignInRequest{Profile: "default", Extension: "oauth-demo", Id: "service", Remote: true})
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: demoClient(), Remote: true})
 	if err != nil {
-		t.Fatalf("SignIn error: %v", err)
+		t.Fatalf("Start error: %v", err)
 	}
 	defer stream.Close()
-	step, err := stream.Receive()
-	if err != nil {
-		t.Fatalf("SignIn open error: %v", err)
-	}
-	open := step.GetOpen()
-	address, err := url.Parse(open.GetUrl())
+	open := stepWith(t, stream, linked)
+	address, err := url.Parse(open.GetLink())
 	if err != nil {
 		t.Fatal(err)
 	}
-	pasted := open.GetRedirectUri() + "?code=pasted-code&state=" + url.QueryEscape(address.Query().Get("state"))
-	if _, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{Profile: "default", FlowId: open.GetFlowId(),
-		Pasted: pasted}); err != nil {
-		t.Fatalf("CompleteSignIn error: %v", err)
+	// A client reads its sign-in's steps when they come, and the sign-in continues only when its steps are taken.
+	last := make(chan *signinv1.Step, 1)
+	go func() {
+		defer close(last)
+		for {
+			step, err := stream.Receive()
+			if err != nil {
+				return
+			}
+			if ended(step) {
+				last <- step
+				return
+			}
+		}
+	}()
+	pasted := open.GetRedirect() + "?code=pasted-code&state=" + url.QueryEscape(address.Query().Get("state"))
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: open.GetId(), Pasted: pasted}); err != nil {
+		t.Fatalf("Answer error: %v", err)
 	}
 	select {
 	case <-exchanging:
+	case stopped := <-last:
+		t.Fatalf("the sign-in ended before it exchanged its code: %v", stopped)
 	case <-time.After(5 * time.Second):
 		t.Fatal("the sign-in never began to exchange its code")
 	}
-	if _, err := client.CancelSignIn(ctx, &extensionsv1.CancelSignInRequest{Profile: "default", FlowId: open.GetFlowId()}); err != nil {
-		t.Fatalf("CancelSignIn error: %v", err)
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: open.GetId()}); err != nil {
+		t.Fatalf("Cancel error: %v", err)
 	}
-	if _, err := stream.Receive(); connect.CodeOf(err) != connect.CodeCanceled {
-		t.Errorf("SignIn cancelled during the token exchange ended with %v (%v), want CodeCanceled", connect.CodeOf(err), err)
+	select {
+	case stopped := <-last:
+		if stopped.GetFailure() != signinv1.Failure_FAILURE_CANCELLED {
+			t.Errorf("a sign-in cancelled during the token exchange ended with %v, want FAILURE_CANCELLED", stopped)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the cancelled sign-in did not send a last step")
 	}
-	listed, err := client.SignIns(ctx, &extensionsv1.SignInsRequest{Profile: "default", Extension: "oauth-demo"})
+	listed, err := client.List(ctx, &signinv1.ListRequest{Profile: "default", Subject: demoClient()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state := listed.GetSignIns()[0].GetState(); state != extensions.SignedOut {
-		t.Errorf("state after a cancelled sign-in = %q, want signed_out", state)
+	if state := listed.GetSignIns()[0].GetState(); state != signinv1.State_STATE_SIGNED_OUT {
+		t.Errorf("state after a cancelled sign-in = %v, want signed_out", state)
+	}
+}
+
+// TestSignInsOfExtensionsAreNamedByTheirClient verifies that each OAuth client an extension declares is listed with the state of its grant
+// and what a sign-in lacks, that a name without a client or for an unknown extension or client is refused, that a sign-in with a method it
+// does not have or without its client ID does not start, and that signing out lists only the grants that existed. One of those grants is
+// for a client the manifest does not declare any more.
+func TestSignInsOfExtensionsAreNamedByTheirClient(t *testing.T) {
+	t.Setenv("OAUTH_DEMO_CLIENT_ID", "")
+	cfg, host, srv, _, _ := newExtensionHarness(t)
+	client, ctx := signingIn(srv), t.Context()
+	folder := filepath.Join(extensions.Folder(cfg), "oauth-demo")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const manifest = "name: oauth-demo\ntitle: OAuth Demo\nneeds: [OAUTH_DEMO_CLIENT_ID]\noauth:\n" +
+		"  - id: service\n    authorize_url: https://page.example.com/authorize\n    token_url: https://token.example.com/token\n" +
+		"    scopes: [read]\n    client_id_env: OAUTH_DEMO_CLIENT_ID\n    hosts: [api.example.com]\n" +
+		"  - id: spare\n    authorize_url: https://page.example.com/authorize\n    token_url: https://token.example.com/token\n" +
+		"    scopes: [read]\n    client_id_env: OAUTH_DEMO_CLIENT_ID\n    hosts: [api.example.com]\n"
+	if err := os.WriteFile(filepath.Join(folder, extensions.ManifestFile), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	installed, ok := host.Extension(cfg, "oauth-demo")
+	if !ok || installed.Manifest == nil || len(installed.Manifest.OAuth) != 2 {
+		t.Fatalf("the installed extension = %+v, want its two clients read", installed)
+	}
+	service, spare := installed.Manifest.OAuth[0].Fingerprint(), installed.Manifest.OAuth[1].Fingerprint()
+	grants, err := json.Marshal(map[string]map[string]string{"service": {"access_token": "access-a", "refresh_token": "refresh-a",
+		"expires": "2100-01-02T03:04:05Z", "fingerprint": service}, "spare": {"dead": "invalid_grant", "fingerprint": spare},
+		"former": {"access_token": "access-b", "fingerprint": "of-a-client-it-declared-once"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := filepath.Join(cfg.ProfileDir("default"), "extension-state", "oauth-demo")
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(state, "oauth.json"), grants, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	named := func(name string) *signinv1.Subject { return &signinv1.Subject{Kind: signin.Extension, Name: name} }
+	listed, err := client.List(ctx, &signinv1.ListRequest{Profile: "default", Subject: named("")})
+	if err != nil || len(listed.GetSignIns()) != 2 {
+		t.Fatalf("List = %v, %v, want the two clients", listed, err)
+	}
+	held, revoked := listed.GetSignIns()[0], listed.GetSignIns()[1]
+	if held.GetSubject().GetName() != "oauth-demo:service" || held.GetTitle() != "oauth-demo:service" ||
+		held.GetAbout() != "OAuth client for OAuth Demo" || held.GetState() != signinv1.State_STATE_SIGNED_IN || !held.GetRenews() ||
+		!held.GetSignsOut() || held.GetExpires().AsTime().Year() != 2100 || held.GetPageHost() != "page.example.com" ||
+		held.GetTokenHost() != "token.example.com" || !slices.Equal(held.GetHosts(), []string{"api.example.com"}) ||
+		!slices.Equal(held.GetScopes(), []string{"read"}) || len(held.GetMethods()) != 1 || !held.GetMethods()[0].GetLoopback() {
+		t.Errorf("the signed-in client = %v, want where it signs in to and that it renews and signs out", held)
+	}
+	if !strings.Contains(held.GetUnready(), "OAUTH_DEMO_CLIENT_ID") {
+		t.Errorf("a client without its client ID is unready with %q, want the variable it lacks", held.GetUnready())
+	}
+	if revoked.GetState() != signinv1.State_STATE_REVOKED || revoked.GetRenews() || !revoked.GetSignsOut() ||
+		!strings.Contains(revoked.GetDetail(), "invalid_grant") {
+		t.Errorf("the client with an ended grant = %v, want it revoked with the reason", revoked)
+	}
+	for _, name := range []string{"oauth-demo", ":service", "oauth-demo:", "nothing:service", "oauth-demo:nothing"} {
+		if _, err := client.List(ctx, &signinv1.ListRequest{Profile: "default", Subject: named(name)}); connect.CodeOf(err) != connect.CodeNotFound {
+			t.Errorf("List(%q) = %v, want NotFound", name, err)
+		}
+	}
+	started := func(name, method string) error {
+		stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: named(name), Method: method, Remote: true})
+		if err != nil {
+			return err
+		}
+		defer stream.Close()
+		_, err = stream.Receive()
+		return err
+	}
+	if err := started("oauth-demo:service", "device"); connect.CodeOf(err) != connect.CodeNotFound || !strings.Contains(err.Error(), "device") {
+		t.Errorf("Start with a method the client does not have = %v, want NotFound naming it", err)
+	}
+	if err := started("oauth-demo:service", ""); connect.CodeOf(err) != connect.CodeFailedPrecondition ||
+		!strings.Contains(err.Error(), "OAUTH_DEMO_CLIENT_ID") {
+		t.Errorf("Start without the client ID = %v, want FailedPrecondition naming what it lacks", err)
+	}
+	if _, err := client.Renew(ctx, &signinv1.RenewRequest{Profile: "default", Subject: named("oauth-demo:spare")}); connect.CodeOf(err) !=
+		connect.CodeFailedPrecondition {
+		t.Errorf("Renew for a revoked grant = %v, want FailedPrecondition", err)
+	}
+	signOut := func(name string, all bool, said string, cleared ...string) {
+		t.Helper()
+		out, err := client.SignOut(ctx, &signinv1.SignOutRequest{Profile: "default", Subject: named(name), All: all})
+		if err != nil {
+			t.Fatalf("SignOut(%q) = %v", name, err)
+		}
+		var names []string
+		for _, subject := range out.GetCleared() {
+			names = append(names, subject.GetName())
+		}
+		if !slices.Equal(names, cleared) || !strings.HasPrefix(out.GetSaid(), said) {
+			t.Errorf("SignOut(%q) cleared %v and said %q, want %v cleared and %q", name, names, out.GetSaid(), cleared, said)
+		}
+	}
+	signOut("oauth-demo:service", false, "Signed out of oauth-demo:service.", "oauth-demo:service")
+	signOut("oauth-demo:service", false, "This profile was not signed in to oauth-demo:service.")
+	signOut("oauth-demo:former", false, "Signed out of oauth-demo:former.", "oauth-demo:former")
+	signOut("", true, "Signed out of every extension's OAuth clients.", "oauth-demo:spare")
+	signOut("", true, "No extension has a saved sign-in.")
+	if _, err := client.SignOut(ctx, &signinv1.SignOutRequest{Profile: "default", Subject: named("nothing:service")}); err == nil ||
+		!strings.Contains(err.Error(), "not installed") {
+		t.Errorf("SignOut for an extension that is not installed = %v, want it refused", err)
 	}
 }

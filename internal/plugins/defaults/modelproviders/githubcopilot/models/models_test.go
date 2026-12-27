@@ -17,6 +17,11 @@ func decoded(t *testing.T, raw string) any {
 	return data
 }
 
+// speaks returns the API mode for each endpoint path in the test listings.
+func speaks(path string) provider.APIMode {
+	return map[string]provider.APIMode{"/chat/completions": provider.ModeChatCompletions, "/responses": provider.ModeCodexResponses}[path]
+}
+
 // fixture covers chat models on Chat Completions and Responses APIs, a hidden model, a completion model, and an embedding model.
 const fixture = `{"object": "list", "data": [
 	{"id": "model-a", "name": "Model A", "vendor": "Vendor One", "version": "model-a-001", "preview": false, "is_chat_default": true,
@@ -40,7 +45,7 @@ const fixture = `{"object": "list", "data": [
 
 // TestRowsReadCopilotReply verifies deduplication, capabilities, limits, and API mode parsing.
 func TestRowsReadCopilotReply(t *testing.T) {
-	rows, ok := Rows(decoded(t, fixture))
+	rows, ok := Rows(decoded(t, fixture), speaks)
 	if !ok || len(rows) != 5 {
 		t.Fatalf("Rows = %d rows, ok %v", len(rows), ok)
 	}
@@ -81,11 +86,11 @@ func TestRowsReadCopilotReply(t *testing.T) {
 
 // TestRowsIgnoreUnusedPickerFlag verifies models stay visible when no model enables model_picker_enabled.
 func TestRowsIgnoreUnusedPickerFlag(t *testing.T) {
-	rows, ok := Rows(decoded(t, `[{"id": "model-a", "model_picker_enabled": false}, {"id": "model-b", "model_picker_enabled": false}]`))
+	rows, ok := Rows(decoded(t, `[{"id": "model-a", "model_picker_enabled": false}, {"id": "model-b", "model_picker_enabled": false}]`), speaks)
 	if !ok || len(rows) != 2 || rows[0].Hidden || rows[1].Hidden {
 		t.Fatalf("Rows = %+v, %v", rows, ok)
 	}
-	if _, ok := Rows(decoded(t, `{"error": "unauthorized"}`)); ok {
+	if _, ok := Rows(decoded(t, `{"error": "unauthorized"}`), speaks); ok {
 		t.Fatal("expected Rows to reject non-list response")
 	}
 }

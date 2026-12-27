@@ -144,6 +144,13 @@ message TreeRecord {
   string reason = 7;
   // Untracked files the worktree holds, relative to its folder.
   repeated string untracked = 8;
+  // Purpose of the worktree, stated by whoever made it: "session", "subagent", "task" (assigned work), or the feature's own kind. Empty
+  // when nobody stated a purpose.
+  string kind = 9;
+  // The worktree's owner: the name of the feature that made it, a session's conversation, or a subagent's ID.
+  string owner = 10;
+  // The owner removes its worktrees itself, so pruning keeps this one.
+  bool managed = 11;
 }
 
 // A worktree of the repository registered outside .worktrees, which pruning never touches.
@@ -225,7 +232,7 @@ message Decision {
   // Folder of the worktree.
   string path = 2;
   // What the sweep does: "remove", "remove-keep-branch", "archive-remove", "skip-young", "skip-live-lock", "skip-live-process" or
-  // "skip-kanban".
+  // "skip-managed" (its owner looks after it).
   string action = 3;
   // Why, in a few words.
   string reason = 4;

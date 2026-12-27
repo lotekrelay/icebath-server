@@ -80,7 +80,7 @@ func (b board) Routes() []api.Route {
 
 // run executes a /kanban command for the request's profile and target board.
 func (b board) run(r *http.Request, cfg *config.Config, slug, line string) (string, error) {
-	return b.verbs.Run(r.Context(), server.From{Profile: cfg.Profile()}, strings.TrimSpace(slug), line)
+	return b.verbs.Run(r.Context(), server.From{Profile: cfg.Profile(), API: true}, strings.TrimSpace(slug), line)
 }
 
 // answer executes a /kanban command and returns its text output or a 400 JSON error.

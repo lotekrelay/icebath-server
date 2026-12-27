@@ -152,6 +152,40 @@ type Server struct {
 	listening     chan struct{}
 	listeningMade sync.Once
 	listened      sync.Once
+	// Functions to call when the address Serving returns may have changed, each under the number it got when it was added.
+	readdressing sync.Mutex
+	readdressed  map[int]func()
+	added        int
+}
+
+// Readdressed calls fn whenever the address Serving returns may have changed, until stop is called. fn returns at once.
+func (s *Server) Readdressed(fn func()) (stop func()) {
+	s.readdressing.Lock()
+	defer s.readdressing.Unlock()
+	if s.readdressed == nil {
+		s.readdressed = map[int]func(){}
+	}
+	s.added++
+	id := s.added
+	s.readdressed[id] = fn
+	return func() {
+		s.readdressing.Lock()
+		defer s.readdressing.Unlock()
+		delete(s.readdressed, id)
+	}
+}
+
+// readdress tells every Readdressed function that the address Serving returns may have changed.
+func (s *Server) readdress() {
+	s.readdressing.Lock()
+	told := make([]func(), 0, len(s.readdressed))
+	for _, fn := range s.readdressed {
+		told = append(told, fn)
+	}
+	s.readdressing.Unlock()
+	for _, fn := range told {
+		fn()
+	}
 }
 
 // Listening is closed once Serve bound its listener and answers clients, so a program that runs this server in its own process knows
@@ -596,6 +630,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.mu.Lock()
 	s.at, s.since, s.password = listener.Addr().String(), time.Now(), token
 	s.mu.Unlock()
+	s.readdress()
 	// Disarm the startup watchdog once the listener is bound. A context without one, as an embedded start's, disarms nothing.
 	launch.StartupOf(ctx).Disarm()
 	// A stop that began meanwhile keeps the channel draining.
@@ -611,6 +646,7 @@ func (s *Server) Serve(ctx context.Context) error {
 		s.mu.Lock()
 		s.at, s.since, s.password = "", time.Time{}, ""
 		s.mu.Unlock()
+		s.readdress()
 	}()
 	if s.Embedded() {
 		// The standard error of a program that runs this server is that program's own.

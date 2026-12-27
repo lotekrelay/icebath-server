@@ -36,7 +36,9 @@ type ServerState struct {
 	Path string
 	// Installation status or manual instructions when Path is empty.
 	Install string
-	// True if the server is missing and has an automated installer recipe.
+	// Name of the program that provides this server in the packages host, empty when icebath does not install it.
+	Program string
+	// True if the server is missing and icebath can install it.
 	Installable bool
 	// True for user-configured custom servers, with their unexpanded command string.
 	Added   bool
@@ -134,24 +136,30 @@ func (s *service) known() []*server {
 	return append(slices.Clone(s.customs), builtins()...)
 }
 
-// locate finds the executable path for srv from config, PATH, or managed installs.
-func (l *look) locate(s *service, srv *server) (string, error) {
+// locate finds the executable path for srv from config, PATH, or the managed programs, or returns "" when there is none.
+func (l *look) locate(s *service, srv *server) string {
 	if srv.custom {
-		return l.which(fsx.ExpandHome(srv.program)), nil
+		return l.which(fsx.ExpandHome(srv.program))
 	}
 	if command := s.settings.commands[srv.id]; len(command) > 0 && command[0] != "" && fsx.Exists(command[0]) {
-		return command[0], nil
+		return command[0]
 	}
-	if found := l.which(srv.names...); found != "" {
-		return found, nil
+	if found := l.which(srv.names...); found != "" || srv.managed == "" {
+		return found
 	}
-	return l.existing(binOf(recipeKey(srv.id)))
+	return l.managed(srv.managed)
 }
 
-// automatic reports whether icebath has an automated installer recipe for srv.
-func automatic(srv *server) bool {
-	r, ok := recipes()[recipeKey(srv.id)]
-	return ok && !srv.custom && r.strategy != manualInstall
+// automatic reports whether icebath can install srv.
+func automatic(srv *server) bool { return srv.managed != "" }
+
+// installer returns the display name of the package manager that installs srv.
+func (s *service) installer(srv *server) string {
+	p, err := s.m.packages.Package(srv.managed)
+	if err != nil || p.Via == nil {
+		return "the package manager"
+	}
+	return p.Via.Installer(s.cfg)
 }
 
 // installs reports whether auto-install on first use is permitted.
@@ -170,37 +178,21 @@ func (s *service) advice(srv *server) string {
 	case automatic(srv) && s.installs():
 		return "icebath installs it the first time a file needs it."
 	case automatic(srv) && s.settings.auto:
-		return "icebath installs it with " + installer(recipes()[recipeKey(srv.id)].strategy) + " when you run /lsp install " + srv.id +
+		return "icebath installs it with " + s.installer(srv) + " when you run /lsp install " + srv.id +
 			", since " + packagesconfig.LazyInstalls + " is off."
 	case automatic(srv):
-		return "icebath installs it with " + installer(recipes()[recipeKey(srv.id)].strategy) + "."
+		return "icebath installs it with " + s.installer(srv) + "."
 	case srv.install != "":
 		return srv.install
 	}
 	return "Install " + srv.names[0] + " on your PATH."
 }
 
-// installer returns the display name of an installation strategy, or "" for a manual one.
-func installer(strategy string) string {
-	switch strategy {
-	case npmInstall:
-		return "npm"
-	case goInstall:
-		return "Go"
-	case pipInstall:
-		return "pip"
-	}
-	return ""
-}
-
 // Builds the ServerState summary for srv.
 func (m *Servers) stand(l *look, s *service, srv *server, clients []ClientStatus, broken, untrusted [][2]string,
-	declined map[string][]string) (ServerState, error) {
-	path, err := l.locate(s, srv)
-	if err != nil {
-		return ServerState{}, err
-	}
-	st := ServerState{ID: srv.id, Description: srv.about, Extensions: slices.Clone(srv.extensions), Path: path, Added: srv.custom,
+	declined map[string][]string) ServerState {
+	path := l.locate(s, srv)
+	st := ServerState{ID: srv.id, Description: srv.about, Extensions: slices.Clone(srv.extensions), Path: path, Program: srv.managed, Added: srv.custom,
 		UntrustedSafe: slices.Contains(untrustedSafe, srv.id), StandsInFor: srv.defersTo, Declined: slices.Clone(declined[srv.id])}
 	// Display unexpanded command and extensions for custom servers.
 	if srv.custom {
@@ -251,11 +243,11 @@ func (m *Servers) stand(l *look, s *service, srv *server, clients []ClientStatus
 	if path == "" {
 		st.Install, st.Installable = s.advice(srv), automatic(srv)
 	}
-	return st, nil
+	return st
 }
 
 // Report builds the full LSP status report for cfg's profile.
-func (m *Servers) Report(cfg *config.Config) (Report, error) {
+func (m *Servers) Report(cfg *config.Config) Report {
 	s := m.service(cfg)
 	l := m.recent(s.cfg)
 	excludes, _ := foldersOf(s.cfg.Written(lspconfig.ExcludeRoots))
@@ -271,14 +263,10 @@ func (m *Servers) Report(cfg *config.Config) (Report, error) {
 	}
 	declined := s.handedBack()
 	for _, srv := range s.known() {
-		st, err := m.stand(l, s, srv, report.Clients, report.Broken, report.Untrusted, declined)
-		if err != nil {
-			return Report{}, err
-		}
-		report.Servers = append(report.Servers, st)
+		report.Servers = append(report.Servers, m.stand(l, s, srv, report.Clients, report.Broken, report.Untrusted, declined))
 	}
 	report.Warnings = l.warnings(s)
-	return report, nil
+	return report
 }
 
 // byID returns the server matching id, or nil if unknown.
@@ -291,44 +279,50 @@ func (s *service) byID(id string) *server {
 	return nil
 }
 
-// Which returns the resolved executable path for a server or recipe ID.
+// Which returns the resolved executable path for a server, or "" when it is not installed. id is the server's ID, or the name of its
+// program in the packages host.
 func (m *Servers) Which(cfg *config.Config, id string) (string, error) {
 	s := m.service(cfg)
-	if srv := s.byID(id); srv != nil {
-		return m.fresh(s.cfg).locate(s, srv)
+	srv := s.byID(id)
+	if srv == nil {
+		if at := slices.IndexFunc(s.known(), func(srv *server) bool { return id != "" && srv.managed == id }); at >= 0 {
+			srv = s.known()[at]
+		}
 	}
-	if _, ok := recipes()[id]; ok {
-		return m.existing(s.cfg, binOf(id))
+	if srv == nil {
+		return "", unknown(id)
 	}
-	return "", fmt.Errorf("Unknown language server “%s”. Check /lsp for available servers.", id)
+	return m.fresh(s.cfg).locate(s, srv), nil
 }
 
-// Install installs a single server by ID, streaming progress lines to out.
+// unknown is the error for a server ID that does not exist.
+func unknown(id string) error {
+	return fmt.Errorf("Unknown language server “%s”. Check /lsp for available servers.", id)
+}
+
+// Install has the packages host install a single server by ID, streaming progress lines to out. It fails only for an unknown ID, and the
+// Outcome says what blocks the server when it was not installed.
 func (m *Servers) Install(ctx context.Context, cfg *config.Config, id string, out func(text string)) (Outcome, error) {
 	s := m.service(cfg)
 	srv := s.byID(id)
 	if srv == nil {
-		return Outcome{}, fmt.Errorf("Unknown language server “%s”. Check /lsp for available servers.", id)
+		return Outcome{}, unknown(id)
 	}
-	return gather([]attempt{m.installOne(ctx, m.fresh(s.cfg), s, srv, out)}), nil
+	return gather([]attempt{m.installOne(ctx, s, srv, out)}), nil
 }
 
-// InstallAll installs all missing auto-installable servers, streaming progress lines to out.
+// InstallAll has the packages host install every missing server icebath can install, one after another, streaming progress lines to out, and
+// says how to install the others. A server that fails does not stop the ones after it.
 func (m *Servers) InstallAll(ctx context.Context, cfg *config.Config, out func(text string)) Outcome {
 	s := m.service(cfg)
-	l := m.fresh(s.cfg)
 	var results []attempt
 	for _, srv := range s.known() {
 		if ctx.Err() != nil {
 			break
 		}
-		if path, err := l.locate(s, srv); err == nil && path != "" {
-			continue
-		}
-		results = append(results, m.installOne(ctx, l, s, srv, out))
-		// Re-seed lookup cache after auto-install so subsequent servers see new tools.
-		if automatic(srv) {
-			l = m.fresh(s.cfg)
+		// Each server is looked for again, because an install before it may have brought it.
+		if m.there(s, srv) == "" {
+			results = append(results, m.installOne(ctx, s, srv, out))
 		}
 	}
 	return gather(results)
@@ -352,11 +346,11 @@ type Installed struct {
 type Need struct {
 	// Blocked server IDs in installation order.
 	Servers []string
-	// Formatted explanation of the missing prerequisite or manual steps.
+	// What is missing and what to do about it, naming the servers unless a person installs them.
 	Text string
-	// Optional config setting and value to resolve the blocker.
+	// Setting key and value that lift the block, both empty when no setting does.
 	Setting, Value string
-	// True when the blocker requires manual installation.
+	// True when a person has to install the server.
 	ByHand bool
 }
 
@@ -368,7 +362,34 @@ type attempt struct {
 	lack    *lack
 }
 
-// gather summarizes install attempts into installed servers and grouped missing prerequisites.
+// there returns where srv is found, or "" when it is missing. A managed program that is found counts as used by the profile, like one it
+// installed itself, so it stays when another profile removes it.
+func (m *Servers) there(s *service, srv *server) string {
+	l := m.fresh(s.cfg)
+	path := l.locate(s, srv)
+	if path != "" && srv.managed != "" && path == l.managed(srv.managed) {
+		m.packages.Use(s.cfg, srv.managed)
+	}
+	return path
+}
+
+// installOne locates srv, or has the packages host install it, streaming output to out.
+func (m *Servers) installOne(ctx context.Context, s *service, srv *server, out func(text string)) attempt {
+	done := attempt{server: srv.id}
+	if done.path = m.there(s, srv); done.path != "" {
+		done.already = true
+		return done
+	}
+	if !automatic(srv) {
+		done.lack = &lack{say: s.advice(srv), byHand: true}
+		return done
+	}
+	out("Installing " + srv.id + "...\n")
+	done.path, done.lack = m.provide(ctx, s.cfg, srv, out)
+	return done
+}
+
+// gather summarizes install attempts into installed servers and what blocks the others, with the servers one lack blocks in one Need.
 func gather(results []attempt) Outcome {
 	var outcome Outcome
 	var lacks []lack
@@ -384,7 +405,7 @@ func gather(results []attempt) Outcome {
 		held[*r.lack] = append(held[*r.lack], r.server)
 	}
 	for _, l := range lacks {
-		outcome.Needs = append(outcome.Needs, Need{Servers: held[l], Text: l.text(held[l]), Setting: l.setting, Value: l.value, ByHand: l.named})
+		outcome.Needs = append(outcome.Needs, Need{Servers: held[l], Text: l.text(held[l]), Setting: l.setting, Value: l.value, ByHand: l.byHand})
 	}
 	var installed, there []string
 	for _, done := range outcome.Installed {
@@ -408,37 +429,4 @@ func gather(results []attempt) Outcome {
 	}
 	outcome.Done = strings.Join(said, " ")
 	return outcome
-}
-
-// installOne attempts to locate or install srv, streaming output to out.
-func (m *Servers) installOne(ctx context.Context, l *look, s *service, srv *server, out func(text string)) attempt {
-	done := attempt{server: srv.id}
-	path, err := l.locate(s, srv)
-	switch {
-	case err != nil:
-		done.lack = &lack{say: strs.Full(err.Error())}
-		return done
-	case path != "":
-		done.path, done.already = path, true
-		return done
-	case !automatic(srv):
-		done.lack = &lack{say: s.advice(srv), named: true}
-		return done
-	}
-	out("Installing " + srv.id + "...\n")
-	// Capture any blocker while streaming installer output lines.
-	var stopped *lack
-	ctx = withSay(withLack(ctx, func(l lack) { stopped = &l }), func(text string) { out(text + "\n") })
-	path, err = m.install(ctx, s.cfg, recipeKey(srv.id), true, true)
-	switch {
-	case err != nil:
-		done.lack = &lack{say: strs.Full(err.Error())}
-	case path == "" && stopped != nil:
-		done.lack = stopped
-	case path == "":
-		done.lack = &lack{say: "Installation failed without an error message."}
-	default:
-		done.path = path
-	}
-	return done
 }

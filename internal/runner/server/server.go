@@ -26,15 +26,20 @@ import (
 type service struct {
 	config *config.Config
 	runner *runner.Runner
-	// The answers of the resends and service controls that carried a request ID, which a request sent again with the same ID gets
-	// instead of sending a delivery or controlling a service twice
+	// Answers to resends and service controls with a request ID. A repeat with the same ID gets the first answer, so it does not send a
+	// delivery or control a service twice
 	resent     server.Receipts[*runnerv1.ResendResponse]
 	controlled server.Receipts[*runnerv1.ControlResponse]
-	// The answers of the cancels, drops and revives that carried a request ID, which a request sent again with the same ID gets instead
-	// of finding the run ended, the delivery settled or the destination revived already
+	// Answers to cancels, drops and revives with a request ID. A repeat with the same ID gets the first answer. Without that answer, it
+	// would find that the run already ended, that the delivery already settled or that the destination was already revived
 	cancelled server.Receipts[*runnerv1.CancelResponse]
 	dropped   server.Receipts[*runnerv1.DropResponse]
 	revived   server.Receipts[*runnerv1.ReviveResponse]
+	// Answers to stops, resumes and removals of background jobs with a request ID. A repeat with the same ID gets the first answer. Without
+	// that answer, it would find that the job was already stopped, running or gone
+	stoppedJobs server.Receipts[*runnerv1.StopJobResponse]
+	resumedJobs server.Receipts[*runnerv1.ResumeJobResponse]
+	removedJobs server.Receipts[*runnerv1.RemoveJobResponse]
 }
 
 func Register(host *server.Server, cfg *config.Config, rn *runner.Runner) {
@@ -45,21 +50,33 @@ func (s *service) Mount(services *connect.Server) {
 	runnerv1connect.RegisterRunnerServiceHandler(services, s)
 }
 
-// Guards keeps stopping and restarting services to the user.
-func (s *service) Guards() map[string]string {
-	return map[string]string{
-		runnerv1connect.RunnerServiceControlProcedure: server.CanLower,
-	}
-}
-
-// Reads lists the calls that only read runs, deliveries and services, which an agent process may make.
+// Reads lists the calls that an agent process may make, which only read runs, deliveries, services and background jobs. Such a process sees
+// only the background jobs from services that allow it (runner.Worker.AgentReads).
 func (s *service) Reads() []string {
 	return []string{runnerv1connect.RunnerServiceListProcedure, runnerv1connect.RunnerServiceWatchProcedure,
 		runnerv1connect.RunnerServiceTargetsProcedure, runnerv1connect.RunnerServiceCheckProcedure,
 		runnerv1connect.RunnerServiceServicesProcedure, runnerv1connect.RunnerServiceWatchServicesProcedure,
 		runnerv1connect.RunnerServiceWaitProcedure, runnerv1connect.RunnerServiceAttemptsProcedure,
 		runnerv1connect.RunnerServiceRunOfProcedure, runnerv1connect.RunnerServiceRunsProcedure,
-		runnerv1connect.RunnerServiceDeliveriesProcedure, runnerv1connect.RunnerServiceDeadTargetsProcedure}
+		runnerv1connect.RunnerServiceDeliveriesProcedure, runnerv1connect.RunnerServiceDeadTargetsProcedure,
+		runnerv1connect.RunnerServiceJobsProcedure, runnerv1connect.RunnerServiceWatchJobsProcedure,
+		runnerv1connect.RunnerServiceFollowJobProcedure}
+}
+
+// Demands lists the calls that need a capability when a service says that they lower a protection (runner.Worker.HoldsTask, HoldsUnit).
+func (s *service) Demands() map[string]string {
+	return map[string]string{
+		runnerv1connect.RunnerServiceControlProcedure:   server.CanLower,
+		runnerv1connect.RunnerServiceStopJobProcedure:   server.CanLower,
+		runnerv1connect.RunnerServiceResumeJobProcedure: server.CanLower,
+		runnerv1connect.RunnerServiceRemoveJobProcedure: server.CanLower,
+	}
+}
+
+// agent reports whether the request comes from a process started by the agent.
+func agent(ctx context.Context) bool {
+	grant, ok := server.Granted(ctx)
+	return ok && grant.Agent
 }
 
 func (s *service) List(ctx context.Context, request *runnerv1.ListRequest) (*runnerv1.ListResponse, error) {
@@ -239,8 +256,8 @@ func (s *service) Deliveries(ctx context.Context, request *runnerv1.DeliveriesRe
 	return response, nil
 }
 
-// Resend queues a failed or unconfirmed delivery again. A request sent again with the request ID of an earlier one for the same
-// delivery gets that one's answer and queues nothing a second time.
+// Resend queues a failed or unconfirmed delivery again. A repeat with the same request ID for the same delivery gets the first answer and
+// does not queue the delivery a second time.
 func (s *service) Resend(ctx context.Context, request *runnerv1.ResendRequest) (*runnerv1.ResendResponse, error) {
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {
@@ -347,7 +364,7 @@ func (s *service) Services(ctx context.Context, _ *runnerv1.ServicesRequest) (*r
 	return s.services(ctx), nil
 }
 
-// services reads the services of this and the peer instances that ctx's connection may see.
+// services reads the services in this and peer instances that ctx's connection may see.
 func (s *service) services(ctx context.Context) *runnerv1.ServicesResponse {
 	response := &runnerv1.ServicesResponse{}
 	for _, standing := range visibleStandings(ctx, s.runner.Services()) {
@@ -370,19 +387,211 @@ func (s *service) WatchServices(ctx context.Context, _ *runnerv1.ServicesRequest
 	})
 }
 
-// Control applies a verb to a background service of this or another icebath process. A request sent again with the request ID of an
-// earlier one for the same service gets that one's answer and does not restart or start the service a second time.
+// Control applies a verb to a background service in this or another icebath process, or to one unit in that service. To control the whole
+// service, a caller must reach every profile and have the capability to lower a protection. A repeat with the same request ID for the same
+// service gets the first answer and does not restart or start the service a second time.
 func (s *service) Control(ctx context.Context, request *runnerv1.ControlRequest) (*runnerv1.ControlResponse, error) {
+	if strings.TrimSpace(request.GetUnit()) != "" {
+		return s.controlUnit(ctx, request)
+	}
 	if grant, ok := server.Granted(ctx); ok && grant.Scope != server.ScopeHost {
 		return nil, connect.NewError(connect.CodePermissionDenied, runner.HostOnly)
 	}
-	scope := strings.ToLower(strings.TrimSpace(request.GetName())) + "\x00" + strconv.Itoa(int(request.GetPid()))
+	if err := server.Demand(ctx, server.CanLower, ""); err != nil {
+		return nil, err
+	}
+	scope := scoped(request.GetName(), strconv.Itoa(int(request.GetPid())))
 	return s.controlled.Once(ctx, scope, request.GetRequestId(), func() (*runnerv1.ControlResponse, error) {
 		done, err := s.runner.Control(request.GetName(), request.GetVerb(), int(request.GetPid()))
 		if err != nil {
 			return nil, server.Refuse(connect.CodeFailedPrecondition, err)
 		}
 		return &runnerv1.ControlResponse{Done: done}, nil
+	})
+}
+
+// controlUnit applies a verb to a service unit for the profile in the request. The connection must reach that profile. It also needs the
+// capability to lower a protection when the service says that the verb lowers a protection. A repeat with the same request ID for the same
+// unit gets the first answer. Once a verb begins, it runs to its end, so a repeat after a lost connection finds that answer.
+func (s *service) controlUnit(ctx context.Context, request *runnerv1.ControlRequest) (*runnerv1.ControlResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	if !server.Reaches(ctx, cfg.Profile()) {
+		return nil, connect.NewError(connect.CodePermissionDenied, "This connection cannot reach profile "+cfg.Profile()+", whose "+
+			"processes it asked to control.")
+	}
+	if s.runner.HoldsUnit(request.GetName(), request.GetUnit(), request.GetVerb()) {
+		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
+			return nil, err
+		}
+	}
+	scope := scoped(request.GetName(), strconv.Itoa(int(request.GetPid())), cfg.Profile(), request.GetUnit(), request.GetVerb())
+	return s.controlled.Once(ctx, scope, request.GetRequestId(), func() (*runnerv1.ControlResponse, error) {
+		acted, err := s.runner.ControlUnit(context.WithoutCancel(ctx), cfg, request.GetName(), request.GetUnit(), request.GetVerb(),
+			int(request.GetPid()))
+		if err != nil {
+			return nil, refused(err)
+		}
+		response := &runnerv1.ControlResponse{Done: acted.Done, Refusal: acted.Refusal, Hint: acted.Hint, Notes: acted.Notes}
+		if acted.Unit != nil {
+			response.Unit = acted.Unit.Message()
+		}
+		if acted.Task != nil {
+			response.Job = acted.Task.Message()
+		}
+		return response, nil
+	})
+}
+
+// scoped joins the parts that identify a request into the scope for its request ID. It trims each part and puts it in lower case.
+func scoped(parts ...string) string {
+	for i, part := range parts {
+		parts[i] = strings.ToLower(strings.TrimSpace(part))
+	}
+	return strings.Join(parts, "\x00")
+}
+
+// refused returns err unchanged when it already is a Connect error, and otherwise returns it as FailedPrecondition.
+func refused(err error) error {
+	if _, ok := errors.AsType[*connect.Error](err); ok {
+		return err
+	}
+	return server.Refuse(connect.CodeFailedPrecondition, err)
+}
+
+func (s *service) Jobs(ctx context.Context, request *runnerv1.JobsRequest) (*runnerv1.JobsResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	tasks, err := s.runner.Tasks(cfg, request.GetOwner(), agent(ctx))
+	if err != nil {
+		return nil, err
+	}
+	return jobsOf(tasks), nil
+}
+
+// jobsOf converts background jobs to a Jobs response.
+func jobsOf(tasks []runner.Task) *runnerv1.JobsResponse {
+	response := &runnerv1.JobsResponse{}
+	for _, t := range tasks {
+		response.Jobs = append(response.Jobs, t.Message())
+	}
+	return response
+}
+
+// WatchJobs sends the jobs at once and again each time they differ from the last answer sent, until the client goes away.
+func (s *service) WatchJobs(ctx context.Context, request *runnerv1.JobsRequest,
+	stream runnerv1connect.RunnerServiceWatchJobsServerStream) error {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return err
+	}
+	var last *runnerv1.JobsResponse
+	return s.runner.FollowTasks(ctx, cfg, request.GetOwner(), agent(ctx), func(tasks []runner.Task) error {
+		response := jobsOf(tasks)
+		if last != nil && proto.Equal(response, last) {
+			return nil
+		}
+		last = response
+		return stream.Send(response)
+	})
+}
+
+// FollowJob sends the job at once and again each time it differs from the last one sent, and ends once it no longer runs.
+func (s *service) FollowJob(ctx context.Context, request *runnerv1.JobRequest, stream runnerv1connect.RunnerServiceFollowJobServerStream) error {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return err
+	}
+	var last *runnerv1.Job
+	return s.runner.FollowTask(ctx, cfg, request.GetOwner(), request.GetId(), agent(ctx), func(t runner.Task) error {
+		message := t.Message()
+		if last != nil && proto.Equal(message, last) {
+			return nil
+		}
+		last = message
+		return stream.Send(message)
+	})
+}
+
+// held checks a request about the job id. The caller must have the capability to lower a protection when the job's service says that action
+// lowers a protection.
+func (s *service) held(ctx context.Context, cfg *config.Config, owner, id string, action runner.TaskAction) error {
+	if !s.runner.HoldsTask(cfg, owner, id, action) {
+		return nil
+	}
+	return server.Demand(ctx, server.CanLower, "")
+}
+
+// jobScope returns the scope for request IDs about owner's job id. It includes the owner because job IDs are unique only within one owner.
+func jobScope(cfg *config.Config, owner, id string) string {
+	return cfg.Profile() + "\x00" + strings.ToLower(strings.TrimSpace(owner)) + "\x00" + strings.TrimSpace(id)
+}
+
+// StopJob stops a running job. A repeat with the same request ID for the same job gets the first answer instead of finding that the job
+// already stopped.
+func (s *service) StopJob(ctx context.Context, request *runnerv1.StopJobRequest) (*runnerv1.StopJobResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.held(ctx, cfg, request.GetOwner(), request.GetId(), runner.StopsTask); err != nil {
+		return nil, err
+	}
+	scope := jobScope(cfg, request.GetOwner(), request.GetId())
+	return s.stoppedJobs.Once(ctx, scope, request.GetRequestId(), func() (*runnerv1.StopJobResponse, error) {
+		done, t, err := s.runner.StopTask(cfg, request.GetOwner(), request.GetId())
+		if err != nil {
+			return nil, refused(err)
+		}
+		return &runnerv1.StopJobResponse{Done: done, Job: t.Message()}, nil
+	})
+}
+
+// ResumeJob runs a job again. A repeat with the same request ID for the same job gets the first answer instead of finding that the job
+// already runs.
+func (s *service) ResumeJob(ctx context.Context, request *runnerv1.ResumeJobRequest) (*runnerv1.ResumeJobResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.held(ctx, cfg, request.GetOwner(), request.GetId(), runner.ResumesTask); err != nil {
+		return nil, err
+	}
+	scope := jobScope(cfg, request.GetOwner(), request.GetId())
+	return s.resumedJobs.Once(ctx, scope, request.GetRequestId(), func() (*runnerv1.ResumeJobResponse, error) {
+		done, t, err := s.runner.ResumeTask(cfg, request.GetOwner(), request.GetId())
+		if err != nil {
+			return nil, refused(err)
+		}
+		return &runnerv1.ResumeJobResponse{Done: done, Job: t.Message()}, nil
+	})
+}
+
+// RemoveJob removes a job from its service's records, and stops the job first when it runs. A repeat with the same request ID for the same
+// job gets the first answer instead of finding that the job is gone. A removal with a request ID finishes even after its caller went away.
+func (s *service) RemoveJob(ctx context.Context, request *runnerv1.RemoveJobRequest) (*runnerv1.RemoveJobResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.held(ctx, cfg, request.GetOwner(), request.GetId(), runner.RemovesTask); err != nil {
+		return nil, err
+	}
+	scope := jobScope(cfg, request.GetOwner(), request.GetId())
+	return s.removedJobs.Once(ctx, scope, request.GetRequestId(), func() (*runnerv1.RemoveJobResponse, error) {
+		work := ctx
+		if request.GetRequestId() != "" {
+			work = context.WithoutCancel(ctx)
+		}
+		done, err := s.runner.RemoveTask(work, cfg, request.GetOwner(), request.GetId())
+		if err != nil {
+			return nil, refused(err)
+		}
+		return &runnerv1.RemoveJobResponse{Done: done}, nil
 	})
 }
 
@@ -451,6 +660,9 @@ func serviceOf(standing runner.Standing) *runnerv1.Service {
 		Unready: standing.Unready, Once: standing.Once, Gone: standing.Gone, Starts: int32(standing.Starts), Deaths: int32(standing.Deaths),
 		Failing: int32(standing.Failing), Profiles: standing.Profiles, Said: standing.Said(), Unwell: standing.Unwell(),
 		Health: standing.Health(), Verbs: standing.Verbs()}
+	for _, unit := range standing.Units {
+		out.Units = append(out.Units, unit.Message())
+	}
 	if standing.Limit > 0 {
 		out.Limit = durationpb.New(standing.Limit)
 	}

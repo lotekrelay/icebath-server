@@ -17,6 +17,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/httpx"
 	"github.com/lotekrelay/icebath/v2/pkg/registry"
@@ -742,6 +743,21 @@ type Sent struct {
 type Attempt struct {
 	Marker, Tier, Retention string
 	Marked, Budget, Effort  bool
+	// MarkedOnly reports whether the provider caches only text the request marks.
+	MarkedOnly bool
+	// Envelope is the body field that can hold the whole request, or empty when the body always is the request.
+	Envelope string
+}
+
+// Opened returns the request inside body, or body itself when the envelope field does not contain a request.
+func (a Attempt) Opened(body map[string]any) map[string]any {
+	if a.Envelope == "" {
+		return body
+	}
+	if inner, ok := body[a.Envelope].(map[string]any); ok {
+		return inner
+	}
+	return body
 }
 
 // Replayer resends a recorded attempt with a bounded output cap for prompt cache keepalive.
@@ -1053,6 +1069,15 @@ type Registry struct {
 	// mu guards index, which caches the fixed spec kinds and is rebuilt when the registrant count changes.
 	mu    sync.Mutex
 	index *kinds
+	// formats lists the request formats that a provider's settings offer. It is nil until Offer sets it.
+	formats func() []config.Option
+	// traits lists what the registered transports state about their API formats. It is nil until Describe sets it.
+	traits func() map[APIMode]Traits
+}
+
+// Offer sets the list of request formats that a provider's settings offer.
+func (r *Registry) Offer(formats func() []config.Option) {
+	r.formats = formats
 }
 
 // kinds indexes fixed spec names and aliases for fast lookup.
@@ -1195,6 +1220,28 @@ type Shortcutted interface {
 	ShortcutsKey() string
 }
 
+// Loader is implemented by registrants with provider servers that keep models in memory. It loads and unloads models when asked.
+type Loader interface {
+	Registrant
+	// Loads reports whether instance reaches such a server.
+	Loads(instance Instance) bool
+	// Load starts a background job that loads model into memory on route's server, and returns the job. The runner lists the job
+	// under the service that owns it.
+	Load(ctx context.Context, cfg *config.Config, route Route, model string) (*runnerv1.Job, error)
+	// Unload unloads model from memory on route's server, and returns a message that confirms it.
+	Unload(ctx context.Context, cfg *config.Config, route Route, model string) (string, error)
+}
+
+// Loader returns the registrant that loads and unloads models for instance, or false when its server does not when asked.
+func (r *Registry) Loader(instance Instance) (Loader, bool) {
+	for _, registrant := range r.leaves() {
+		if loader, ok := registrant.(Loader); ok && loader.Loads(instance) {
+			return loader, true
+		}
+	}
+	return nil, false
+}
+
 // ShortcutsKey returns the model shortcuts config key, or empty if none is registered.
 func (r *Registry) ShortcutsKey() string {
 	for _, registrant := range r.leaves() {
@@ -1205,11 +1252,11 @@ func (r *Registry) ShortcutsKey() string {
 	return ""
 }
 
-// LaunchEnv returns environment variable names controlling ACP process commands and arguments.
+// LaunchEnv returns environment variable names controlling the commands and arguments for providers that run as a program.
 func (r *Registry) LaunchEnv() []string {
 	var names []string
 	for _, spec := range r.Specs() {
-		if spec.Mode != ModeACP && spec.ProcessCommand == "" {
+		if spec.ProcessCommand == "" && !r.Traits(spec.Mode).Agent {
 			continue
 		}
 		for _, name := range append(slices.Clone(spec.ProcessCommandEnvVars), spec.ProcessArgsEnvVar) {

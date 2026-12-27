@@ -302,13 +302,13 @@ type PruneOptions struct {
 type Pruned struct {
 	// Projects looked at
 	Scanned int
-	// Projects deleted, or in a dry run that would be, because their folder is gone and they were confirmed
+	// Projects deleted because their folder is gone and they were confirmed, or that a dry run would delete
 	Orphans int
-	// Projects and legacy archives deleted, or in a dry run that would be, because nothing was saved in them for the retention period
+	// Projects deleted because nothing was saved in them for the retention period, or that a dry run would delete
 	Stale int
 	// Deletions that failed
 	Errors int
-	// Bytes freed, or in a dry run the bytes of the legacy archives that would go
+	// Bytes freed, 0 in a dry run
 	Freed int64
 	// Projects whose folder is gone that were kept because they were not confirmed
 	Missing []ProjectStatus
@@ -318,7 +318,7 @@ type Pruned struct {
 	Over int64
 }
 
-// Prune removes stale archives, confirmed orphan or stale projects, reclaims garbage, and enforces the store size limit. A dry run only
+// Prune removes confirmed orphan and stale projects, reclaims garbage, and enforces the store size limit. A dry run only
 // reports what it would remove.
 func (s *Store) Prune(o PruneOptions) (Pruned, error) {
 	var pruned Pruned
@@ -342,34 +342,7 @@ func (s *Store) Prune(o PruneOptions) (Pruned, error) {
 func (s *Store) prune(o PruneOptions, pruned *Pruned) error {
 	before := size(s.base)
 	cutoff := time.Now().Add(-o.Retention)
-	entries, err := os.ReadDir(s.base)
-	if err != nil {
-		return err
-	}
-	for _, entry := range entries {
-		path := filepath.Join(s.base, entry.Name())
-		info, err := os.Stat(path)
-		if err != nil || !info.IsDir() || !strings.HasPrefix(entry.Name(), legacyPrefix) || o.Retention <= 0 || !info.ModTime().Before(cutoff) {
-			continue
-		}
-		freed := size(path)
-		if o.DryRun {
-			pruned.Freed += freed
-			pruned.Stale++
-			continue
-		}
-		if err := removeTree(path); err != nil {
-			pruned.Errors++
-			log.Warn().Err(err).Msg("Failed to delete archive " + path)
-			continue
-		}
-		pruned.Freed += freed
-		pruned.Stale++
-	}
 	if !s.made() {
-		if !o.DryRun {
-			pruned.Freed = max(pruned.Freed, before-size(s.base))
-		}
 		return nil
 	}
 	// Every project is judged before anything changes, so what goes and what stays is known, with its checkpoint count, in a dry run too.
@@ -558,23 +531,14 @@ type ProjectStatus struct {
 	Commits int
 }
 
-// Archive describes a pre-existing directory archived during store initialization.
-type Archive struct {
-	Name     string
-	Bytes    int64
-	Modified time.Time
-}
-
-// Status summarizes the checkpoint store, tracked projects, and archives.
+// Status summarizes the checkpoint store and its tracked projects.
 type Status struct {
 	Base string
 	// Whether the checkpoint directory exists.
-	Exists      bool
-	StoreBytes  int64
-	LegacyBytes int64
-	TotalBytes  int64
-	Projects    []ProjectStatus
-	Archives    []Archive
+	Exists     bool
+	StoreBytes int64
+	TotalBytes int64
+	Projects   []ProjectStatus
 	// Warning message if storage exceeds the configured limit.
 	Footprint string
 }
@@ -586,14 +550,14 @@ func stamp(seconds float64) time.Time {
 	return time.Unix(0, int64(seconds*1e9))
 }
 
-// Status collects store sizes, project snapshot counts, and archive details.
+// Status collects store sizes and project snapshot counts.
 func (s *Store) Status(ctx context.Context) Status {
 	status := Status{Base: s.base, Exists: fsx.Exists(s.base)}
 	if !status.Exists {
 		return status
 	}
 	entries, _ := os.ReadDir(s.base)
-	total, parts := tally(s.base, entries, func(name string) bool { return name == storeDir || strings.HasPrefix(name, legacyPrefix) })
+	total, parts := tally(s.base, entries, func(name string) bool { return name == storeDir })
 	if fsx.Exists(s.store()) {
 		bytes, listed := parts[storeDir]
 		if !listed {
@@ -603,16 +567,6 @@ func (s *Store) Status(ctx context.Context) Status {
 		if s.made() {
 			status.Projects = s.counted(ctx, s.projects())
 		}
-	}
-	for _, entry := range entries {
-		path := filepath.Join(s.base, entry.Name())
-		info, err := os.Stat(path)
-		if err != nil || !info.IsDir() || !strings.HasPrefix(entry.Name(), legacyPrefix) {
-			continue
-		}
-		bytes := parts[entry.Name()]
-		status.LegacyBytes += bytes
-		status.Archives = append(status.Archives, Archive{Name: entry.Name(), Bytes: bytes, Modified: info.ModTime()})
 	}
 	status.TotalBytes = total
 	status.Footprint = s.footprint(total)
@@ -659,47 +613,4 @@ func (s *Store) Clear() (int64, error) {
 		return 0, err
 	}
 	return freed, nil
-}
-
-// Cleared summarizes the results of ClearLegacy.
-type Cleared struct {
-	Deleted int
-	Freed   int64
-	Errors  int
-}
-
-// ClearLegacy deletes all pre-existing archive directories under the store lock.
-func (s *Store) ClearLegacy() Cleared {
-	var cleared Cleared
-	if !fsx.Exists(s.base) {
-		return cleared
-	}
-	release, err := lock(context.Background(), s.base)
-	if err != nil {
-		cleared.Errors++
-		log.Warn().Err(err).Msg("Could not clear archived checkpoint directories")
-		return cleared
-	}
-	defer release()
-	entries, err := os.ReadDir(s.base)
-	if err != nil {
-		cleared.Errors++
-		log.Warn().Err(err).Msg("Could not clear archived checkpoint directories")
-		return cleared
-	}
-	for _, entry := range entries {
-		path := filepath.Join(s.base, entry.Name())
-		if !strings.HasPrefix(entry.Name(), legacyPrefix) || !fsx.IsDir(path) {
-			continue
-		}
-		freed := size(path)
-		if err := removeTree(path); err != nil {
-			cleared.Errors++
-			log.Warn().Err(err).Msg("Could not delete archive " + path)
-			continue
-		}
-		cleared.Freed += freed
-		cleared.Deleted++
-	}
-	return cleared
 }

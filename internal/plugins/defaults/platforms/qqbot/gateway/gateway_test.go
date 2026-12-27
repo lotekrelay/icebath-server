@@ -129,6 +129,16 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{"code":11244,"message":"token invalid"}`)
 	case r.URL.Path == "/gateway":
 		json.NewEncoder(w).Encode(map[string]string{"url": "ws" + strings.TrimPrefix(f.url, "http") + "/socket"})
+	case r.URL.Path == "/guilds/GUILD/members/12345":
+		io.WriteString(w, `{"nick":"Countess","user":{"id":"12345","username":"Ada"}}`)
+	case r.URL.Path == "/guilds/GUILD/members/23456":
+		io.WriteString(w, `{"nick":"","user":{"id":"23456","username":"Bob"}}`)
+	case r.URL.Path == "/guilds/GUILD/members/50000":
+		w.WriteHeader(http.StatusInternalServerError)
+		io.WriteString(w, `{"code":50000,"message":"internal error"}`)
+	case strings.HasPrefix(r.URL.Path, "/guilds/"):
+		w.WriteHeader(http.StatusNotFound)
+		io.WriteString(w, `{"code":10004,"message":"unknown member"}`)
 	case strings.HasSuffix(r.URL.Path, "/upload_prepare"):
 		json.NewEncoder(w).Encode(map[string]any{"upload_id": "UP", "block_size": 4, "parts": []map[string]any{
 			{"part_index": 1, "presigned_url": f.url + "/cos/1"}, {"part_index": 2, "presigned_url": f.url + "/cos/2"}}})
@@ -255,14 +265,21 @@ func TestQQ(t *testing.T) {
 	if _, err := b.Send(ctx, gateway.Chat{ID: "CHAN@channel", Kind: gateway.Channel}, gateway.Outgoing{Files: []gateway.File{{Name: "notes.txt", Path: file}}}); err == nil {
 		t.Error("expected error sending file to guild channel")
 	}
+	// Groups take mentions in Markdown, guild channels in every message, and plain group text keeps the names.
+	ada := []gateway.Mention{{Person: gateway.Person{ID: "ADA"}, Text: "@Ada"}}
+	if _, err := b.Send(ctx, got.Chat, gateway.Outgoing{Text: "Hi @Ada", Mentions: ada}); err != nil {
+		t.Fatal(err)
+	}
 	// Fall back to plain text options when Markdown is rejected, and proactive sends when msg_id is expired.
 	api.mu.Lock()
 	api.refuseMD, api.stale = true, true
 	api.mu.Unlock()
-	if _, err := b.Send(ctx, got.Chat, gateway.Outgoing{Text: "Run it?", Buttons: [][]gateway.Button{{{Label: "Yes", Data: "y"}, {Label: "No", Data: "n"}}}}); err != nil {
+	if _, err := b.Send(ctx, got.Chat, gateway.Outgoing{Text: "Run it, @Ada?", Mentions: ada,
+		Buttons: [][]gateway.Button{{{Label: "Yes", Data: "y"}, {Label: "No", Data: "n"}}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.Send(ctx, gateway.Chat{ID: "CHAN@channel", Kind: gateway.Channel}, gateway.Outgoing{Text: "hello channel"}); err != nil {
+	if _, err := b.Send(ctx, gateway.Chat{ID: "CHAN@channel", Kind: gateway.Channel}, gateway.Outgoing{Text: "hello @Ada",
+		Mentions: ada}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -277,8 +294,11 @@ func TestQQ(t *testing.T) {
 	if media := group[1].body; media["msg_type"] != float64(asMedia) || media["media"].(map[string]any)["file_info"] != "INFO" {
 		t.Errorf("unexpected media payload: %v", media)
 	}
+	if said := group[2].body["markdown"].(map[string]any)["content"]; said != `Hi <qqbot-at-user id="ADA" />` {
+		t.Errorf("unexpected group mention: %v", said)
+	}
 	last := group[len(group)-1].body
-	if last["content"] != "Run it?\n\nAnswer with one of: Yes, No" || last["msg_type"] != float64(asText) || last["msg_id"] != nil || last["markdown"] != nil {
+	if last["content"] != "Run it, @Ada?\n\nAnswer with one of: Yes, No" || last["msg_type"] != float64(asText) || last["msg_id"] != nil || last["markdown"] != nil {
 		t.Errorf("unexpected plain fallback payload: %v", last)
 	}
 	if prepared := api.made(http.MethodPost, "/v2/groups/GROUP/upload_prepare"); len(prepared) != 1 || prepared[0].body["file_size"] != float64(7) ||
@@ -298,7 +318,7 @@ func TestQQ(t *testing.T) {
 	if typing := api.made(http.MethodPost, "/v2/users/ADA/messages"); len(typing) != 0 {
 		t.Errorf("unexpected typing call without last message: %v", typing)
 	}
-	if channel := api.made(http.MethodPost, "/channels/CHAN/messages"); len(channel) != 2 || channel[1].body["content"] != "hello channel" ||
+	if channel := api.made(http.MethodPost, "/channels/CHAN/messages"); len(channel) != 2 || channel[1].body["content"] != `hello <qqbot-at-user id="ADA" />` ||
 		channel[1].body["msg_seq"] != nil {
 		t.Errorf("unexpected channel message payload: %v", channel)
 	}
@@ -343,5 +363,50 @@ func TestCloseCodesAndMentions(t *testing.T) {
 	}
 	if got := leading().ReplaceAllString(named().ReplaceAllString("@机器人 <@!123> hi <@u_9>there", ""), ""); got != "hi there" {
 		t.Errorf("stripped group text = %q, want %q", got, "hi there")
+	}
+}
+
+// TestQQMentionee verifies that a group takes any member ID and both kinds of mention in QQ's notation, that an ID in a guild channel is
+// checked against the guild and gets the nickname used there, that a name, an ID with the wrong shape and a direct chat find nobody, and
+// that a QQ failure is an error.
+func TestQQMentionee(t *testing.T) {
+	_, values := served(t)
+	values[qqconfig.AppID], values[qqconfig.ClientSecret] = "APP", "SECRET"
+	cfg := gatewaytest.Config(t, qqconfig.Register, values)
+	platform := gatewaytest.Platform(t, Register)
+	link, _ := gatewaytest.Link(t, cfg, platform)
+	conn, err := platform.Connect(context.Background(), link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	b := conn.(*bot)
+	member := strings.Repeat("A1", 16)
+	crew := gateway.Chat{ID: "GROUP@group", Kind: gateway.Group}
+	guild := gateway.Chat{ID: "CHAN@channel", Kind: gateway.Channel, Scope: "GUILD"}
+	for _, c := range []struct {
+		chat          gateway.Chat
+		who, id, name string
+	}{
+		{crew, member, member, member},
+		{crew, " @" + member, member, member},
+		{crew, "<@!" + member + ">", member, member},
+		{crew, `<qqbot-at-user id="` + member + `" />`, member, member},
+		{crew, "Ada", "", ""},
+		{crew, "12345", "", ""},
+		{guild, "12345", "12345", "Countess"},
+		{guild, "<@23456>", "23456", "Bob"},
+		{guild, "99999", "", ""},
+		{guild, "1234", "", ""},
+		{guild, member, "", ""},
+		{gateway.Chat{ID: guild.ID, Kind: gateway.Channel}, "12345", "", ""},
+		{gateway.Chat{ID: member, Kind: gateway.Direct}, member, "", ""},
+	} {
+		if person, err := b.Mentionee(t.Context(), c.chat, c.who); err != nil || person.ID != c.id || person.Name != c.name {
+			t.Errorf("Mentionee(%q) in %s = %+v, %v, want %q called %q", c.who, c.chat.ID, person, err, c.id, c.name)
+		}
+	}
+	if person, err := b.Mentionee(t.Context(), guild, "50000"); err == nil || person.ID != "" {
+		t.Errorf("Mentionee while QQ fails = %+v, %v, want the error", person, err)
 	}
 }

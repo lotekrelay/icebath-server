@@ -131,10 +131,47 @@ type Egress struct {
 	secrets  *secrets.Registry
 	mu       sync.Mutex
 	nonces   map[string]string
+	// started holds the proxies this process started, by pidfile.
+	started map[string]child
 	// versions, listens, and mapped cache parsed file outputs keyed by path and fsx.Settled version.
 	versions map[string]stamped[string]
 	listens  map[string]stamped[map[string]map[string]string]
 	mapped   map[string]stamped[[]Mapping]
+	// listeners hear that a profile's proxy started or ended, listened numbers them, and heard guards both.
+	heard     sync.Mutex
+	listeners map[int]func()
+	listened  int
+}
+
+// Listen calls fn each time a profile's proxy may have started or ended, until the function it returns is called. fn runs on the path that
+// noticed, so it returns at once.
+func (e *Egress) Listen(fn func()) (stop func()) {
+	e.heard.Lock()
+	defer e.heard.Unlock()
+	if e.listeners == nil {
+		e.listeners = map[int]func(){}
+	}
+	e.listened++
+	id := e.listened
+	e.listeners[id] = fn
+	return func() {
+		e.heard.Lock()
+		defer e.heard.Unlock()
+		delete(e.listeners, id)
+	}
+}
+
+// Moved tells the listeners that a profile's proxy may have started or ended.
+func (e *Egress) Moved() {
+	e.heard.Lock()
+	listeners := make([]func(), 0, len(e.listeners))
+	for _, fn := range e.listeners {
+		listeners = append(listeners, fn)
+	}
+	e.heard.Unlock()
+	for _, fn := range listeners {
+		fn()
+	}
 }
 
 // stamped caches a parsed value alongside its fsx.Settled file version.
@@ -863,6 +900,65 @@ func (e *Egress) Status(ctx context.Context, cfg *config.Config) Status {
 	return status
 }
 
+// Running returns the proxy's process ID for cfg's profile, 0 while the proxy is not running.
+func (e *Egress) Running(cfg *config.Config) int {
+	if pid := e.pid(cfg); pid != 0 && e.alive(cfg, pid) {
+		return pid
+	}
+	return 0
+}
+
+// Process returns the proxy's process ID for cfg's profile, whether it accepts connections, its port and when it started. All are zero
+// while the proxy is not running.
+func (e *Egress) Process(cfg *config.Config) (pid int, accepts bool, port int, since time.Time) {
+	if pid = e.Running(cfg); pid == 0 {
+		return 0, false, 0, time.Time{}
+	}
+	if info, err := os.Stat(e.pidPath(cfg)); err == nil {
+		since = info.ModTime()
+	}
+	host, port := e.target(cfg)
+	return pid, listening(host, port), port, since
+}
+
+// PidFile returns the path to the file with the proxy's process ID for cfg's profile. The file is there while the proxy runs.
+func (e *Egress) PidFile(cfg *config.Config) string {
+	return e.pidPath(cfg)
+}
+
+// owned records that this process started pid, the proxy recorded in pidfile, and hears its end through exited.
+func (e *Egress) owned(pidfile string, pid int, exited <-chan struct{}) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.started == nil {
+		e.started = map[string]child{}
+	}
+	e.started[pidfile] = child{pid: pid, exited: exited}
+}
+
+// Hears reports whether this process learns when the proxy pid for cfg's profile ends. It does when it started that proxy. The end of any
+// other proxy goes unreported.
+func (e *Egress) Hears(cfg *config.Config, pid int) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	held, ok := e.started[e.pidPath(cfg)]
+	if !ok || held.pid != pid {
+		return false
+	}
+	select {
+	case <-held.exited:
+		return false
+	default:
+		return true
+	}
+}
+
+// child is a proxy this process started.
+type child struct {
+	pid    int
+	exited <-chan struct{}
+}
+
 // tail returns the last n lines from path.
 func tail(path string, lines int) string {
 	data, err := os.ReadFile(path)
@@ -885,58 +981,53 @@ func tail(path string, lines int) string {
 // Start configures options for starting the proxy daemon.
 type Start struct {
 	Install bool
-	// Bitwarden fetches fresh keys from Bitwarden. Fallback falls back to the profile environment for missing keys.
-	Bitwarden, Fallback bool
+	// Store is the name of the secret store that supplies fresh keys, empty to read them from the profile environment. With Fallback on, a key
+	// that is missing in the store is read from the environment too.
+	Store    string
+	Fallback bool
 }
 
-// PlanStart validates proxy and Bitwarden settings for cfg and returns the resolved Start options, or a refusal, hint, and notes.
-func PlanStart(cfg *config.Config, sources *secrets.Registry) (start Start, refusal, hint string, notes []string) {
-	start = Start{Install: cfg.GetBool(ironconfig.AutoInstall)}
+// envHint tells people how to take the keys from the environment instead of a secret store.
+const envHint = "run /egress source env"
+
+// PlanStart validates the proxy settings and the credential source of cfg and returns the resolved Start options, or a refusal, hint, and
+// notes.
+func PlanStart(ctx context.Context, cfg *config.Config, sources *secrets.Registry) (start Start, refusal, hint string, notes []string) {
+	start = Start{Install: cfg.GetBool(ironconfig.AutoInstall), Fallback: cfg.GetBool(ironconfig.Fallback)}
 	if !cfg.GetBool(ironconfig.Enabled) {
 		return Start{}, "Hide is off. Run /egress on first.", "", nil
 	}
-	fallback := cfg.GetBool(ironconfig.Fallback)
-	fromBitwarden := strings.EqualFold(strings.TrimSpace(cfg.GetString(ironconfig.Source)), ironconfig.FromBitwarden)
-	var host *secrets.Secrets
-	if sources != nil {
-		host = sources.Host()
+	source := ironconfig.SourceOf(cfg)
+	if source == ironconfig.FromEnv {
+		return start, "", "", nil
 	}
-	var src secrets.Source
-	registered := false
-	if host != nil {
-		src, registered = host.Source(cfg, Bitwarden)
+	host := sources.Host()
+	store, known := host.Source(cfg, source)
+	label, why := source, "Source is set to "+source+", which is not a secret store in this profile."
+	remedy := "Choose another source with /settings " + ironconfig.Source + ", " + envHint
+	if known {
+		label = store.Spec().Label
+		why = "Source is set to " + label + ", but " + label + " is off."
+		remedy = "Turn on " + label + " with /secrets on " + source + ", " + envHint
 	}
-	refresh := fromBitwarden && registered && host.Enabled(cfg, Bitwarden)
-	if fromBitwarden && !refresh {
-		if !fallback {
-			return Start{}, "Source is set to Bitwarden, but Bitwarden is disabled or not configured.",
-				"Turn on Bitwarden with /secrets on bitwarden, run /egress source env, or turn on Fallback with /settings proxy.allow_env_fallback.", nil
+	if !known || !host.Enabled(cfg, source) {
+		if !start.Fallback {
+			return Start{}, why, remedy + ", or turn on Fallback with /settings " + ironconfig.Fallback + ".", nil
 		}
-		notes = append(notes, "Source is set to Bitwarden, but Bitwarden is disabled or not configured. Reading keys from the "+
-			"environment because Fallback is enabled. Changes in Bitwarden will not apply.")
+		return start, "", "", []string{why + " Reading keys from the environment because Fallback is enabled. Changes in " + label +
+			" will not apply."}
 	}
-	if refresh {
-		// Look up the variable using its expanded name, and display the written reference in messages.
-		if tokenEnv := host.TokenEnv(cfg, src.Spec()); strings.TrimSpace(host.Existing(cfg)[tokenEnv]) == "" {
-			shown := host.WrittenTokenEnv(cfg, src.Spec())
-			return Start{}, fmt.Sprintf("Source is set to Bitwarden, but %s is not set in the environment.", shown),
-				"Export the Bitwarden access token as " + shown + ", or run /egress source env.", nil
-		}
-		if configured, missing := host.Configured(cfg, src); !configured {
-			if _, setting, ok := cfg.Setting(missing); ok && setting.Title != "" {
-				missing = "Bitwarden " + setting.Title
-			}
-			return Start{}, "Source is set to Bitwarden, but " + missing + " is not set.",
-				"Set Bitwarden up with /bitwarden setup <project>, or run /egress source env.", nil
-		}
+	if lacks := host.Lacks(ctx, cfg, store); lacks != "" {
+		return Start{}, "Source is set to " + label + ", which cannot load keys yet. " + lacks, "Finish setting up " + label +
+			" from your icebath client, or " + envHint + ".", nil
 	}
-	start.Bitwarden, start.Fallback = refresh, fallback
-	return start, "", "", notes
+	start.Store = source
+	return start, "", "", nil
 }
 
-// PlanStart validates proxy and Bitwarden settings for cfg using the egress service's secrets registry.
-func (e *Egress) PlanStart(cfg *config.Config) (start Start, refusal, hint string, notes []string) {
-	return PlanStart(cfg, e.secrets)
+// PlanStart validates the proxy settings and the credential source of cfg using the egress service's secrets registry.
+func (e *Egress) PlanStart(ctx context.Context, cfg *config.Config) (start Start, refusal, hint string, notes []string) {
+	return PlanStart(ctx, cfg, e.secrets)
 }
 
 // Start launches iron-proxy as a background daemon if not already running and waits until it listens.
@@ -983,6 +1074,7 @@ func (e *Egress) Start(ctx context.Context, cfg *config.Config, start Start) (St
 	go func() {
 		cmd.Wait()
 		close(exited)
+		e.Moved()
 	}()
 	pidfile := e.pidPath(cfg)
 	if err := e.writePid(cfg, pidfile, cmd.Process.Pid, nonce); err != nil {
@@ -1010,6 +1102,8 @@ func (e *Egress) Start(ctx context.Context, cfg *config.Config, start Start) (St
 		}
 		if listening(host, port) {
 			log.Info().Msgf("Started iron-proxy pid=%d config=%s", cmd.Process.Pid, path)
+			e.owned(pidfile, cmd.Process.Pid, exited)
+			e.Moved()
 			return e.Status(ctx, cfg), nil
 		}
 		if !time.Now().Before(deadline) {
@@ -1082,8 +1176,8 @@ func (e *Egress) daemonEnv(ctx context.Context, cfg *config.Config, start Start)
 			}
 		}
 	}
-	if start.Bitwarden {
-		if err := e.refresh(ctx, cfg, env, needed, start.Fallback); err != nil {
+	if start.Store != "" {
+		if err := e.refresh(ctx, cfg, env, needed, aliases, start); err != nil {
 			return nil, err
 		}
 	}
@@ -1105,44 +1199,50 @@ func shortfall(fallback bool, text, warning string) error {
 	return nil
 }
 
-// refresh overwrites needed keys in env with uncached values from Bitwarden.
-func (e *Egress) refresh(ctx context.Context, cfg *config.Config, env map[string]string, needed map[string]bool, fallback bool) error {
+// refresh overwrites needed keys in env with uncached values from the secret store in start. When the store has a key only under one of its
+// aliases, refresh takes the value from that alias.
+func (e *Egress) refresh(ctx context.Context, cfg *config.Config, env map[string]string, needed map[string]bool, aliases map[string][]string,
+	start Start) error {
 	host := e.secrets.Host()
-	source, ok := host.Source(cfg, Bitwarden)
+	store, ok := host.Source(cfg, start.Store)
 	if !ok {
-		return shortfall(fallback, "Bitwarden is unavailable and Fallback is off. Run /egress source env, or turn on Fallback with "+
-			"/settings proxy.allow_env_fallback.",
-			"Bitwarden unavailable, falling back to profile environment (allow_env_fallback=true).")
+		return shortfall(start.Fallback, start.Store+" is not a secret store in this profile and Fallback is off. Choose another source with "+
+			"/settings "+ironconfig.Source+", "+envHint+", or turn on Fallback with /settings "+ironconfig.Fallback+".",
+			"The secret store "+start.Store+" is gone, falling back to profile environment (allow_env_fallback=true).")
 	}
-	token := strings.TrimSpace(host.Existing(cfg)[host.TokenEnv(cfg, source.Spec())])
-	if configured, _ := host.Configured(cfg, source); token == "" || !configured {
-		return shortfall(fallback, "Source is set to Bitwarden, but its access token variable or project is not set. Save the token from your icebath client and choose the project with /bitwarden setup <project>, "+
-			"run /egress source env, or turn on Fallback with /settings proxy.allow_env_fallback.",
-			"credential_source=bitwarden but access token or project_id is empty, falling back to parent environment (allow_env_fallback=true).")
+	label := store.Spec().Label
+	if lacks := host.Lacks(ctx, cfg, store); lacks != "" {
+		return shortfall(start.Fallback, "Source is set to "+label+", which cannot load keys yet. "+lacks+" Finish setting it up from your "+
+			"icebath client, "+envHint+", or turn on Fallback with /settings "+ironconfig.Fallback+".",
+			label+" cannot load keys yet, falling back to profile environment (allow_env_fallback=true). "+lacks)
 	}
-	result := host.Fetch(ctx, cfg, source, true)
+	result := host.Fetch(ctx, cfg, store, true)
 	if !result.OK() {
 		return errors.New(result.Error)
 	}
 	var missing []string
 	for name := range needed {
-		if value, ok := result.Secrets[name]; ok {
-			env[name] = value
-		} else {
+		held := slices.IndexFunc(append([]string{name}, aliases[name]...), func(each string) bool { return result.Secrets[each] != "" })
+		switch {
+		case held < 0:
 			missing = append(missing, name)
+		case held == 0:
+			env[name] = result.Secrets[name]
+		default:
+			env[name] = result.Secrets[aliases[name][held-1]]
 		}
 	}
 	slices.Sort(missing)
 	if len(missing) > 0 {
-		if err := shortfall(fallback, fmt.Sprintf("Bitwarden is missing secrets for %s. Add them to Bitwarden, run /egress source env, or "+
-			"turn on Fallback with /settings proxy.allow_env_fallback.", strings.Join(missing, ", ")),
-			fmt.Sprintf("Bitwarden is missing secrets for %v, falling back to host environment (allow_env_fallback=true).", missing)); err != nil {
+		if err := shortfall(start.Fallback, fmt.Sprintf("%s is missing secrets for %s. Add them to %s, %s, or turn on Fallback with "+
+			"/settings %s.", label, strings.Join(missing, ", "), label, envHint, ironconfig.Fallback),
+			fmt.Sprintf("%s is missing secrets for %v, falling back to host environment (allow_env_fallback=true).", label, missing)); err != nil {
 			return err
 		}
 	}
 	if len(result.Warnings) > 0 {
-		log.Warn().Msgf("Bitwarden returned %d warnings while refreshing keys. See them with /secrets sync bitwarden.",
-			len(result.Warnings))
+		log.Warn().Msgf("%s returned %d warnings while refreshing keys. See them with /secrets sync %s.", label, len(result.Warnings),
+			start.Store)
 	}
 	return nil
 }
@@ -1193,6 +1293,7 @@ func (e *Egress) Stop(cfg *config.Config) (bool, error) {
 		return false, err
 	}
 	log.Info().Msgf("Stopped iron-proxy pid=%d", pid)
+	e.Moved()
 	return true, nil
 }
 

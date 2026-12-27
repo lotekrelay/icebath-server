@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -38,6 +39,8 @@ type Instance struct {
 	Hidden bool
 	// Disabled reports whether the provider is turned off (Instances skips it, while Every includes it for listing and management).
 	Disabled bool
+	// API is the request format the provider's settings choose, or empty when they choose none.
+	API APIMode
 	// Address and Model hold raw user-written values (preserving ${NAME}) alongside their expanded values.
 	Address, Model Written
 	Listed         []string
@@ -186,8 +189,10 @@ func (r *Registry) instance(cfg, reading *config.Config, id string) Instance {
 	spec.BaseURL = read.GetString(providerconfig.BaseURL)
 	address := Written{As: read.WrittenString(providerconfig.BaseURL), Read: spec.BaseURL, Set: read.Configured(providerconfig.BaseURL)}
 	model := Written{As: read.WrittenString(providerconfig.DefaultModel), Read: read.GetString(providerconfig.DefaultModel), Set: read.Configured(providerconfig.DefaultModel)}
-	if mode := read.GetString(providerconfig.APIMode); KnownMode(mode) {
-		spec.Mode = APIMode(mode)
+	var api APIMode
+	if mode := read.GetString(providerconfig.APIMode); r.KnownMode(mode) {
+		api = APIMode(mode)
+		spec.Mode = api
 	}
 	if spec.Resolve != nil {
 		spec = spec.Resolve(spec, read)
@@ -200,7 +205,7 @@ func (r *Registry) instance(cfg, reading *config.Config, id string) Instance {
 		}
 	}
 	spec.Owned = own
-	instance := Instance{ID: id, Spec: spec, Known: known, Models: read.GetStringSlice(providerconfig.Models), Address: address, Model: model,
+	instance := Instance{ID: id, Spec: spec, Known: known, Models: read.GetStringSlice(providerconfig.Models), API: api, Address: address, Model: model,
 		Listed: cast.ToStringSlice(read.Written(providerconfig.Models)), Own: own, Settings: settings}
 	if slices.Contains(instance.Models, providerconfig.NoModels) {
 		instance.Models, instance.Hidden = nil, true
@@ -268,14 +273,13 @@ func (r *Registry) Add(cfg *config.Config, kind, id, title, address string) (Ins
 	}
 	// A server already added under this kind and address is reused unless a new name is asked for, so adding it again does not leave
 	// two providers for one server.
-	if spec.Own() && address != "" {
+	if address != "" {
 		for _, instance := range r.Every(cfg) {
-			same := func(written string) bool { return strings.EqualFold(strings.TrimRight(written, "/"), address) }
-			if id == "" && instance.Spec.Name == spec.Name && (same(instance.Address.As) || same(instance.Address.Read)) {
+			if id == "" && instance.Spec.Name == spec.Name && (sameServer(instance.Address.As, address) || sameServer(instance.Address.Read, address)) {
 				return instance, nil
 			}
 		}
-		if title == "" {
+		if title == "" && spec.Own() {
 			title = addressTitle(address)
 		}
 	}
@@ -299,6 +303,27 @@ func (r *Registry) Add(cfg *config.Config, kind, id, title, address string) (Ins
 		return Instance{}, err
 	}
 	return r.instance(cfg, cfg.Reading(), id), nil
+}
+
+// sameServer reports whether two addresses, as written, point to the same server. They do when they are equal except for letter case and a
+// trailing slash. They also do when both point to this computer, under any of its names, with the same scheme, port, path and query. An
+// address without a port has its scheme's default port.
+func sameServer(written, address string) bool {
+	written, address = strings.TrimRight(strings.TrimSpace(written), "/"), strings.TrimRight(address, "/")
+	if strings.EqualFold(written, address) {
+		return written != ""
+	}
+	one, err := url.Parse(written)
+	if err != nil {
+		return false
+	}
+	other, err := url.Parse(address)
+	if err != nil {
+		return false
+	}
+	from, to := httpx.BaseOrigin(written), httpx.BaseOrigin(address)
+	return httpx.Loopback(from.Host) && httpx.Loopback(to.Host) && from.Scheme == to.Scheme && from.Port == to.Port &&
+		strings.EqualFold(one.Path, other.Path) && one.RawQuery == other.RawQuery
 }
 
 // addressTitle names a server by its address: "Local (host:port)" for this machine, otherwise its host and port.
@@ -1002,7 +1027,7 @@ func (s sections) Sections(values *config.Config) []config.Section {
 		accounts := settings.View(providerconfig.Accounts)
 		names := accounts.Names()
 		instance := providerconfig.Instance(p.Kind, shown(p.Spec, p.ID, ""), p.Spec.BaseURL, p.Spec.BaseURLEnv, string(p.Spec.KeyHeader), p.Spec.Own(),
-			titled(accounts, names))
+			titled(accounts, names), s.registry.formats)
 		out = append(out,
 			config.Section{Key: settings.Prefix(), Parent: providerconfig.Key, Title: p.Label, About: "This provider's models, accounts and limits",
 				Order:    (place + 1) * 10,

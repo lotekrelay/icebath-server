@@ -68,6 +68,17 @@ func setup(t *testing.T) (commands, *config.Config, func(source string, peer *se
 	}
 }
 
+// relay is a chat app that links one telegram account itself.
+type relay struct{}
+
+func (relay) Keeper() string { return "relay" }
+
+func (relay) Linked(context.Context, *config.Config) ([]access.Person, error) {
+	return []access.Person{{Platform: "telegram", User: "444", Name: "Dee"}}, nil
+}
+
+func (relay) Unlink(context.Context, *config.Config, string, string) error { return nil }
+
 func run(t *testing.T, c commands, call *slash.Call, argument string) string {
 	t.Helper()
 	call.Argument = argument
@@ -128,6 +139,14 @@ func TestPairingLocal(t *testing.T) {
 	}
 	if said := run(t, c, here, "clear"); said != "No pending pairing codes." {
 		t.Fatalf("clear output = %q", said)
+	}
+	// An account a chat app links itself is listed and revoked with the approved people.
+	c.access.Linking(func() []access.Linker { return []access.Linker{relay{}} })
+	if said := run(t, c, here, "list"); !strings.Contains(said, "  Dee (ID: 444) on Telegram, linked through Relay") {
+		t.Fatalf("list output with a linked account = %q", said)
+	}
+	if said := run(t, c, here, "revoke telegram 444"); said != "Revoked Dee (ID: 444) on Telegram." {
+		t.Fatalf("revoke output for a linked account = %q", said)
 	}
 	for _, wrong := range []string{"frobnicate", "revoke telegram", "approve", "list all", "deny nothing", "add nowhere 1"} {
 		here.Argument = wrong

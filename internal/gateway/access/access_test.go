@@ -520,6 +520,15 @@ func TestAppsThatLetInOnlyWhoMayWrite(t *testing.T) {
 	set(t, cfg, accessconfig.Of(relay, accessconfig.BlockFrom), []string{"u1"})
 	verdict(t, a, cfg, stranger, Ignore)
 	set(t, cfg, accessconfig.Of(relay, accessconfig.BlockFrom), nil)
+	// Whoever is blocked on the chat app they write in behind the trusted one stays blocked there.
+	fronted := stranger
+	fronted.Fronted = "telegram"
+	verdict(t, a, cfg, fronted, Allow)
+	if _, err := a.Block(context.Background(), cfg, "telegram", "u1", ""); err != nil {
+		t.Fatal(err)
+	}
+	verdict(t, a, cfg, fronted, Ignore)
+	verdict(t, a, cfg, stranger, Allow)
 	several := stranger
 	several.Kind = Group
 	verdict(t, a, cfg, several, Ignore)

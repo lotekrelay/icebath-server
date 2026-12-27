@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"errors"
 	"strings"
+	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 
@@ -73,8 +75,8 @@ func (s *service) list(ctx context.Context, cfg *config.Config) *setupv1.ChatApp
 	response := &setupv1.ChatAppsResponse{Notices: notices, Signature: s.apps.Signature(cfg, apps, offers, notices)}
 	for _, app := range apps {
 		response.Apps = append(response.Apps, &setupv1.ChatApp{Name: app.Name, Title: app.Title, About: app.About, Status: app.Status,
-			Enabled: app.Enabled, Ready: app.Ready, Missing: app.Missing, Links: app.Links, Home: app.Home, Settings: app.Settings,
-			Connection: app.Connection, Problem: app.Problem})
+			Enabled: app.Enabled, Ready: app.Ready, Missing: app.Missing, Links: app.Links, Material: app.Material, Home: app.Home,
+			Settings: app.Settings, Connection: app.Connection, Problem: app.Problem})
 	}
 	for _, offer := range offers {
 		response.Catalog = append(response.Catalog, &setupv1.CatalogApp{Name: offer.Name, Title: offer.Title, Badge: offer.Badge,
@@ -112,6 +114,56 @@ func (s *service) Install(ctx context.Context, request *setupv1.InstallAppReques
 		return &setupv1.InstallAppResponse{Extension: installed.Extension, Apps: installed.Apps, Warnings: installed.Warnings,
 			Already: installed.Already, Said: said}, nil
 	})
+}
+
+// Material answers with the files, commands and steps for creating a chat app's bot at its vendor. It saves the files when asked.
+func (s *service) Material(ctx context.Context, request *setupv1.MaterialRequest) (*setupv1.MaterialResponse, error) {
+	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	made, err := s.apps.Material(ctx, cfg, request.GetApp(), request.GetOptions(), request.GetSave())
+	if err != nil {
+		code := connect.CodeUnavailable
+		if refused, ok := errors.AsType[*gateway.MaterialError](err); ok {
+			code = faults[refused.Fault]
+		}
+		return nil, server.Refuse(code, err)
+	}
+	response := &setupv1.MaterialResponse{App: made.Platform.Name, Steps: made.Steps}
+	for _, option := range made.Options {
+		sent := &setupv1.MaterialOption{Key: option.Key, Title: option.Title, About: option.About, DefaultValue: option.Default,
+			Value: made.Values[option.Key], Least: int32(option.Least), Most: int32(option.Most)}
+		for _, choice := range option.Choices {
+			sent.Choices = append(sent.Choices, &setupv1.MaterialChoice{Value: choice.Value, Title: choice.Title, About: choice.About})
+		}
+		response.Options = append(response.Options, sent)
+	}
+	for _, file := range made.Files {
+		sent := &setupv1.MaterialFile{Name: file.Name, About: file.About, ContentType: file.Type, Path: file.Path}
+		if utf8.Valid(file.Data) {
+			sent.Text = string(file.Data)
+		} else {
+			sent.Data = file.Data
+		}
+		response.Files = append(response.Files, sent)
+	}
+	for _, command := range made.Commands {
+		response.Commands = append(response.Commands, &setupv1.MaterialCommand{Name: command.Name, Description: command.About,
+			Usage: command.Usage})
+	}
+	for _, left := range made.LeftOut {
+		response.LeftOut = append(response.LeftOut, &setupv1.MaterialLeftOut{Name: left.Name, Reason: left.Why})
+	}
+	return response, nil
+}
+
+// faults maps why setup material was refused to the code its call fails with.
+var faults = map[gateway.MaterialFault]connect.Code{
+	gateway.MaterialUnknown: connect.CodeNotFound,
+	gateway.MaterialUnfit:   connect.CodeInvalidArgument,
+	gateway.MaterialUnready: connect.CodeFailedPrecondition,
+	gateway.MaterialUnsaved: connect.CodeInternal,
 }
 
 // Watch sends the chat apps list now, then again whenever what it shows changes: a setting or secret is written, an extension is

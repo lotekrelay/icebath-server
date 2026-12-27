@@ -36,7 +36,8 @@ type Dialect struct {
 	// TableRows renders pipe tables as one bold heading per row with a bullet for each cell instead of a preformatted grid, which reads
 	// better on a narrow chat screen. Tables takes precedence.
 	TableRows bool
-	// Small formats Discord-style -# subtext lines; if nil, lines render as normal text without the -# prefix.
+	// Small formats a -# small-text line. An app without a small-text form leaves it nil, and its lines render as normal text without the
+	// -# prefix.
 	Small func(text string) string
 	// Markdown preserves Markdown syntax verbatim except for block elements that have custom hooks or Tables=false.
 	Markdown bool

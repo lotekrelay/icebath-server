@@ -74,6 +74,8 @@ func detect() string {
 		arch = "arm"
 	case runtime.GOARCH == "386" && os.Getenv("PROCESSOR_ARCHITEW6432") == "":
 		arch = "x86"
+	case runtime.GOARCH == "riscv64":
+		arch = "riscv64"
 	}
 	switch runtime.GOOS {
 	case "windows":
@@ -179,7 +181,7 @@ func archMatches(bin, target string) (bool, bool) {
 		want, ok := map[string]uint16{"x64": 0x8664, "arm64": 0xAA64, "x86": 0x14C, "arm": 0x1C4}[arch]
 		return ok && binary.LittleEndian.Uint16(sig[4:6]) == want, true
 	case len(head) >= 20 && string(head[:4]) == "\x7fELF":
-		want, ok := map[string]uint16{"x64": 0x3E, "arm64": 0xB7, "x86": 0x03, "arm": 0x28}[arch]
+		want, ok := map[string]uint16{"x64": 0x3E, "arm64": 0xB7, "x86": 0x03, "arm": 0x28, "riscv64": 0xF3}[arch]
 		return ok && binary.LittleEndian.Uint16(head[18:20]) == want, true
 	case len(head) >= 8 && (string(head[:4]) == "\xcf\xfa\xed\xfe" || string(head[:4]) == "\xfe\xed\xfa\xcf"):
 		want, ok := map[string]uint32{"x64": 0x01000007, "arm64": 0x0100000C}[arch]

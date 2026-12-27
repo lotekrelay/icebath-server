@@ -256,6 +256,8 @@ type decision struct {
 	build string
 	// Lookup error message, empty on success.
 	failure string
+	// Newer version the minimum release age holds back, as name@version, or empty.
+	held string
 	// Updated archive URLs for "minor" style when downloads changed within the same minor.
 	moved []string
 }
@@ -327,8 +329,8 @@ func resolvePackage(cfg *config.Config, p *Package, target string, locked *strin
 
 // pinArtifacts resolves archive SHA-256 digests and sizes for a package update decision.
 func pinArtifacts(ctx context.Context, cfg *config.Config, p *Package, d *decision, current Archives, r Reporter) (map[string]Archives, error) {
-	// Termux closures are resolved during install.
-	if p.termux(CurrentTarget()) {
+	// Termux closures are resolved during install, and a package manager resolves what it installs itself.
+	if p.termux(CurrentTarget()) || p.Via != nil {
 		return map[string]Archives{}, nil
 	}
 	return remembering(ctx, cfg, func(cfg *config.Config) (map[string]Archives, error) {
@@ -355,6 +357,9 @@ func (h *Packages) pinVersion(ctx context.Context, cfg *config.Config, p *Packag
 	}
 	if reason := p.Missing(target); reason != "" {
 		return nil, fmt.Errorf("Unsupported on this system: %s", strs.Sentence(reason))
+	}
+	if p.Via != nil {
+		return map[string]Archives{}, p.serves(cfg, version)
 	}
 	urls, err := p.urls(version, target)
 	if err != nil {

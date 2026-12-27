@@ -120,7 +120,7 @@ func TestChatappsVerbsAtAnIcebathClient(t *testing.T) {
 		"kitectl is installed, and The kite is reconnecting." {
 		t.Errorf("/chatapps fix kite confirm = %q", said)
 	}
-	if _, _, err := v.Run(ctx, cfg, own, "reconnect", nil); err == nil || !strings.Contains(err.Error(), "Name one chat app") {
+	if _, _, err := v.Run(ctx, cfg, own, "reconnect", nil); err == nil || !strings.Contains(err.Error(), "Give one chat app") {
 		t.Errorf("/chatapps reconnect with no app = %v", err)
 	}
 	if _, _, err := v.Run(ctx, cfg, own, "reconnect", []string{"semaphore"}); err == nil || !strings.Contains(err.Error(), "Unknown chat app") {

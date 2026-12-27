@@ -144,5 +144,6 @@ func (l *Link) Event(chat Chat, person Person, name string, fields map[string]an
 // trusting builds an access.Request for evaluating out-of-band actions by person in chat.
 func trusting(platform Platform, chat Chat, person Person) access.Request {
 	return access.Request{Platform: platform.Name, Chat: chat.ID, Kind: kindOf(chat.Kind), Thread: chat.Thread, User: person.ID,
-		Aliases: person.Aliases, Name: person.Name, Bot: person.Bot, Roles: person.Roles, Trusted: platform.Access.Trusted}
+		Aliases: person.Aliases, Name: person.Name, Bot: person.Bot, Roles: person.Roles, Fronted: person.App,
+		Trusted: platform.Access.Trusted}
 }

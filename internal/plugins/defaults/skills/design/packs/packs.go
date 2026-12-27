@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -13,12 +12,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/rs/zerolog/log"
-
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/engine"
+	designpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/payload"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
@@ -105,8 +103,8 @@ func Overrides(cfg *config.Config) []string {
 	if cfg.Getenv(designconfig.HomeEnv) != "" {
 		out = append(out, designconfig.HomeEnv+" overrides the Impeccable engine folder.")
 	}
-	if cfg.Getenv("IMPECCABLE_DOWNLOAD_BASE") != "" {
-		out = append(out, "IMPECCABLE_DOWNLOAD_BASE overrides the Impeccable engine download URL.")
+	if cfg.Getenv(engine.BaseEnv) != "" {
+		out = append(out, engine.BaseEnv+" overrides the Impeccable engine download URL.")
 	}
 	return out
 }
@@ -256,14 +254,18 @@ func (p *Packs) Resolver(cfg *config.Config) (*engine.Resolver, error) {
 }
 
 func (p *Packs) resolver(cfg *config.Config, scripts string) *engine.Resolver {
-	return &engine.Resolver{Scripts: scripts, Env: p.Env(cfg), Named: strings.TrimSpace(cfg.GetString(designconfig.ImpeccableEngine)),
+	r := &engine.Resolver{Scripts: scripts, Env: p.Env(cfg), Named: strings.TrimSpace(cfg.GetString(designconfig.ImpeccableEngine)),
 		Folder: strings.TrimSpace(cfg.GetString(designconfig.ImpeccableHome))}
+	if p.packages != nil {
+		if got, err := p.packages.Installed(designpackages.Impeccable, false); err == nil && got != nil {
+			r.Program, r.Version = got.Binary, got.Version
+		}
+	}
+	return r
 }
 
-// File tracking downloaded engine binaries for uninstallation.
-const downloads = "engines.txt"
-
-// Engine locates or (when install is true) downloads and verifies the Impeccable engine, returning skipped candidates and any error.
+// Engine locates the Impeccable engine. When it cannot find an engine and install is true, the packages host installs the version the skill
+// pins. Engine also returns the candidates it skipped and any error.
 func (p *Packs) Engine(ctx context.Context, cfg *config.Config, install bool) (*engine.Resolver, engine.Engine, []string, error) {
 	resolver, err := p.Resolver(cfg)
 	if err != nil {
@@ -273,40 +275,18 @@ func (p *Packs) Engine(ctx context.Context, cfg *config.Config, install bool) (*
 	if err == nil || !install {
 		return resolver, found, passed, err
 	}
-	found, err = resolver.Install(ctx)
-	if err == nil && found.Source == engine.Downloaded {
-		p.record(cfg, found.Program)
+	if p.packages == nil {
+		return resolver, found, passed, errors.New("The Impeccable engine cannot be installed in this environment.")
 	}
+	if _, err := p.packages.Provide(ctx, cfg, designpackages.Impeccable); err != nil {
+		return resolver, found, passed, &engine.Error{Lines: []string{err.Error(), "Another way is to set " + designconfig.ImpeccableEngine +
+			" to an Impeccable executable you have."}}
+	}
+	if resolver, err = p.Resolver(cfg); err != nil {
+		return nil, engine.Engine{}, nil, err
+	}
+	found, passed, err = resolver.Find(ctx)
 	return resolver, found, passed, err
-}
-
-// record appends a downloaded engine path to the uninstall tracking file.
-func (p *Packs) record(cfg *config.Config, program string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	listed := Downloads(cfg)
-	if slices.Contains(listed, program) {
-		return
-	}
-	file := filepath.Join(payload.Folder(cfg), downloads)
-	if err := fsx.Write(file, []byte(strings.Join(append(listed, program), "\n")+"\n"), 0o600); err != nil {
-		log.Warn().Err(err).Str("file", file).Msg("design skills: failed to record downloaded engine for uninstall")
-	}
-}
-
-// Downloads returns existing downloaded engine paths listed in the tracking file.
-func Downloads(cfg *config.Config) []string {
-	data, err := os.ReadFile(filepath.Join(payload.Folder(cfg), downloads))
-	if err != nil {
-		return nil
-	}
-	var out []string
-	for _, line := range strings.Split(string(data), "\n") {
-		if line = strings.TrimSpace(line); line != "" && fsx.IsFile(line) && !slices.Contains(out, line) {
-			out = append(out, line)
-		}
-	}
-	return out
 }
 
 // Hallmark builds a command to execute a Hallmark script under Node, installing Node if explicit or auto-allowed.
@@ -375,7 +355,7 @@ func (p *Packs) Launcher(cfg *config.Config, start string) (string, bool) {
 	return filepath.Join(tree.ImpeccableScripts(), payload.Launcher()), true
 }
 
-// Check builds a hook command for launcher without downloading the engine, returning *engine.Error if the engine is missing.
+// Check builds a hook command for launcher without installing the engine, returning *engine.Error if the engine is missing.
 func (p *Packs) Check(ctx context.Context, cfg *config.Config, launcher string, ours bool) (*exec.Cmd, error) {
 	if !ours {
 		cmd := exec.CommandContext(ctx, launcher, "hook")

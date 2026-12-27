@@ -1,6 +1,7 @@
 package packages
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -70,8 +71,8 @@ func (h *Packages) located(p *Package, l *lockfile, target string, opts locating
 			return nil, nil
 		}
 	}
-	// A Termux entry is valid only while all its linked Termux libraries remain present.
-	if p.termux(target) && !termuxLinked(entry) {
+	// A Termux entry is valid only while all its linked Termux libraries remain present, and a Python environment while its interpreter is.
+	if p.termux(target) && !termuxLinked(entry) || p.hollow(entry) {
 		return nil, nil
 	}
 	if opts.verify && !h.verified(p, got, s, target) {
@@ -81,7 +82,7 @@ func (h *Packages) located(p *Package, l *lockfile, target string, opts locating
 	if f.matches(p.Name, version, l.identity(p.Name, target)) && l.planned(p, target) {
 		return loc, nil
 	}
-	if opts.outdated && got.Target == target && len(got.Artifacts) > 0 && got.Digest != "" {
+	if opts.outdated && got.Target == target && (len(got.Artifacts) > 0 || p.Via != nil) && got.Digest != "" {
 		return loc, nil
 	}
 	return nil, nil
@@ -192,6 +193,7 @@ func refuseLazy(ctx context.Context, name, what string, listed bool) *InstallErr
 		remedy = "Turn on Download when needed (" + packagesconfig.LazyInstalls + "), or install it with /programs install " + name + "."
 	}
 	err := Failure(name, "Requires "+what+", and on-demand downloads are disabled.", remedy)
+	err.Lack = &Lack{What: what, Say: remedy, Setting: packagesconfig.LazyInstalls, Value: "true"}
 	receiptOf(ctx).refuse(err.Error())
 	return err
 }
@@ -255,7 +257,9 @@ type realizing struct {
 	// Raw range coverage callback for callers that track download progress themselves.
 	progress Progress
 	// True when the caller already owns the store install lock.
-	held   bool
+	held bool
+	// Builds the entry again although it is installed and verifies.
+	fresh  bool
 	report Reporter
 	// Directory for full failure logs under the active profile.
 	logs string
@@ -315,7 +319,7 @@ func (h *Packages) realize(ctx context.Context, p *Package, l *lockfile, f *fact
 	}
 	s.reclaim()
 	// Require a pinned closure before treating a Termux package as installed.
-	if previous != nil && (len(artifacts) > 0 || !p.termux(target)) && selected.installed(p.Name, s.root, &version, l.identity(p.Name, target)) &&
+	if !opts.fresh && previous != nil && (len(artifacts) > 0 || !p.termux(target)) && selected.installed(p.Name, s.root, &version, l.identity(p.Name, target)) &&
 		h.verified(p, *previous, s, target) {
 		if err := h.reselect(p, f, s, entry, *previous, target); err != nil {
 			return "", err
@@ -323,7 +327,7 @@ func (h *Packages) realize(ctx context.Context, p *Package, l *lockfile, f *fact
 		s.dropDownloads(artifacts)
 		return entry, nil
 	}
-	if len(artifacts) == 0 && !p.termux(target) {
+	if len(artifacts) == 0 && !p.termux(target) && p.Via == nil {
 		return "", Failure(p.Name, fmt.Sprintf("Pinned version %s has no download for %s.", version, target),
 			"/programs pin "+p.Name+" <version> pins another version.")
 	}
@@ -354,7 +358,8 @@ func (h *Packages) realize(ctx context.Context, p *Package, l *lockfile, f *fact
 			}
 		}
 		// Check if the resolved closure matches the already-installed entry.
-		if previous != nil && f.installed(p.Name, s.root, &version, l.identity(p.Name, target)) && h.verified(p, *previous, s, target) {
+		if !opts.fresh && previous != nil && f.installed(p.Name, s.root, &version, l.identity(p.Name, target)) &&
+			h.verified(p, *previous, s, target) {
 			if err := h.refreshEnv(p, f, s, entry, *previous, target); err != nil {
 				return "", err
 			}
@@ -364,7 +369,7 @@ func (h *Packages) realize(ctx context.Context, p *Package, l *lockfile, f *fact
 	}
 	err = func() error {
 		build := &Build{Ctx: ctx, Version: version, Target: target, Archives: artifacts, host: h, report: reporter(opts.report), logs: opts.logs,
-			env: opts.child, closure: planned}
+			env: opts.child, cfg: cmp.Or(opts.cfg, h.config), closure: planned}
 		staged, err := h.prepare(ctx, p, s, scratch, artifacts, build, opts)
 		if err != nil {
 			return err
@@ -472,7 +477,7 @@ func deniedRemedy(entry string) string {
 	return "Give this user read access to " + entry + " again with chown or chmod, then try again."
 }
 
-// prepare downloads, extracts, merges, and stages all archives for a package build.
+// prepare downloads, extracts, merges, and stages all archives for a package build, or has the package's package manager build it.
 func (h *Packages) prepare(ctx context.Context, p *Package, s *store, scratch string, artifacts Archives, build *Build, opts realizing) (string, error) {
 	label := func(i int) string {
 		if len(artifacts) > 1 {
@@ -493,7 +498,11 @@ func (h *Packages) prepare(ctx context.Context, p *Package, s *store, scratch st
 		return nil
 	}
 	staged := filepath.Join(scratch, "tree")
-	archives, err := s.fetch(ctx, opts.env, artifacts, scratch, tick)
+	if p.Via != nil {
+		build.Dir = staged
+		return staged, build.build(p)
+	}
+	archives, err := s.fetch(ctx, opts.env, p.Source, artifacts, scratch, tick)
 	if err != nil {
 		return "", err
 	}
@@ -644,6 +653,18 @@ type operation struct {
 	checked map[string]bool
 	// Trusts recorded digests of installed entries instead of re-hashing them.
 	trust bool
+	// Programs to install again although they are installed, by name.
+	again map[string]bool
+	// Starts again what the run stopped before it replaced a program, once the run released the store.
+	resumes []func()
+}
+
+// resume starts again what the run stopped.
+func (o *operation) resume() {
+	for _, resume := range o.resumes {
+		resume()
+	}
+	o.resumes = nil
 }
 
 func (o *operation) lock(ctx context.Context, r Reporter) error {
@@ -715,28 +736,61 @@ func (h *Packages) Ensure(ctx context.Context, cfg *config.Config, name string, 
 			return nil, err
 		}
 	}
-	var missing []*Package
-	for _, p := range chain {
+	// lacks reports whether p has to be installed.
+	lacks := func(p *Package) (bool, error) {
+		if opts.op != nil && opts.op.again[p.Name] {
+			return true, nil
+		}
 		key := p.Name + "\x00" + target
 		if v, ok := l.version(p.Name); ok {
 			key += "\x00" + v
 		}
 		if checked[key] {
-			continue
+			return false, nil
 		}
 		loc, err := h.located(p, l, target, locating{verify: opts.Explicit && (opts.op == nil || !opts.op.trust)})
-		if err != nil {
-			return nil, err
-		}
-		if loc == nil {
-			missing = append(missing, p)
-			continue
+		if err != nil || loc == nil {
+			return err == nil, err
 		}
 		got, _ := loc.facts.get(p.Name)
 		if err := h.refreshFound(ctx, p, loc, got, target, opts.op != nil, opts.Report); err != nil {
-			return nil, err
+			return false, err
 		}
 		checked[key] = true
+		return false, nil
+	}
+	var missing []*Package
+	want := func(p *Package) (bool, error) {
+		if slices.Contains(missing, p) {
+			return false, nil
+		}
+		return lacks(p)
+	}
+	for _, p := range chain {
+		absent, err := want(p)
+		if err != nil {
+			return nil, err
+		}
+		if !absent {
+			continue
+		}
+		// The package manager that installs p comes first, together with the programs it needs.
+		helpers, err := h.helpers(cfg, p, base)
+		if err != nil {
+			return nil, err
+		}
+		needed, err := h.walk(helpers, target)
+		if err != nil {
+			return nil, err
+		}
+		for _, helper := range needed {
+			if absent, err := want(helper); err != nil {
+				return nil, err
+			} else if absent {
+				missing = append(missing, helper)
+			}
+		}
+		missing = append(missing, p)
 	}
 	// Image-pinned programs are built into the container image and are never downloaded at runtime.
 	var pinned []*Package
@@ -782,7 +836,13 @@ func (h *Packages) Ensure(ctx context.Context, cfg *config.Config, name string, 
 			if opts.Step != nil {
 				step = func(stage string, done, total int64, label string) { opts.Step(p.Name, stage, done, total, label) }
 			}
-			if _, err := h.realize(ctx, p, l, f, s, target, realizing{step: step, progress: opts.Progress, held: opts.op != nil,
+			again := opts.op != nil && opts.op.again[p.Name]
+			// Only a user-requested run stops the features that use a program, because a feature that installs for itself knows what it
+			// runs.
+			if opts.op != nil && h.standing(p, l, f, s, target).installed() {
+				opts.op.resumes = append(opts.op.resumes, h.pause(ctx, p.Name))
+			}
+			if _, err := h.realize(ctx, p, l, f, s, target, realizing{step: step, progress: opts.Progress, held: opts.op != nil, fresh: again,
 				report: opts.Report, logs: h.logsDir(cfg), env: cfg.Getenv, child: base, cfg: cfg}); err != nil {
 				return nil, err
 			}
@@ -790,7 +850,7 @@ func (h *Packages) Ensure(ctx context.Context, cfg *config.Config, name string, 
 	}
 	// Profile usage is recorded for feature-triggered ensures. Explicit operations, such as /programs install, manage choices directly.
 	if opts.op == nil && !chain[len(chain)-1].Internal {
-		h.uses(cfg, name)
+		h.Use(cfg, name)
 	}
 	return &Runner{Name: name, Env: h.EnvFor([]string{name}, base)}, nil
 }

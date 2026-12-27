@@ -35,15 +35,6 @@ const (
 	TeamsPipelineServiceRunProcedure = "/icebath.plugins.teamspipeline.v1.TeamsPipelineService/Run"
 	// TeamsPipelineServiceWatchProcedure is the procedure name of the TeamsPipelineService's Watch RPC.
 	TeamsPipelineServiceWatchProcedure = "/icebath.plugins.teamspipeline.v1.TeamsPipelineService/Watch"
-	// TeamsPipelineServiceSwitchProcedure is the procedure name of the TeamsPipelineService's Switch
-	// RPC.
-	TeamsPipelineServiceSwitchProcedure = "/icebath.plugins.teamspipeline.v1.TeamsPipelineService/Switch"
-	// TeamsPipelineServiceMaintainProcedure is the procedure name of the TeamsPipelineService's
-	// Maintain RPC.
-	TeamsPipelineServiceMaintainProcedure = "/icebath.plugins.teamspipeline.v1.TeamsPipelineService/Maintain"
-	// TeamsPipelineServiceCommandProcedure is the procedure name of the TeamsPipelineService's Command
-	// RPC.
-	TeamsPipelineServiceCommandProcedure = "/icebath.plugins.teamspipeline.v1.TeamsPipelineService/Command"
 )
 
 var (
@@ -87,30 +78,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
-	teamsPipelineServiceSwitchSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_teamspipeline_v1_teamspipeline_proto.Services().ByName("TeamsPipelineService").Methods().ByName("Switch"),
-			Procedure:        TeamsPipelineServiceSwitchProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	teamsPipelineServiceMaintainSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_teamspipeline_v1_teamspipeline_proto.Services().ByName("TeamsPipelineService").Methods().ByName("Maintain"),
-			Procedure:        TeamsPipelineServiceMaintainProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	teamsPipelineServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_teamspipeline_v1_teamspipeline_proto.Services().ByName("TeamsPipelineService").Methods().ByName("Command"),
-			Procedure:        TeamsPipelineServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // TeamsPipelineServiceClient is a client for the
@@ -132,14 +99,6 @@ type TeamsPipelineServiceClient interface {
 	// or stops, or a setting changes. Every message is the whole status and job list, so a client that lost the stream opens it again with
 	// no cursor and holds the pipeline as it is.
 	Watch(context.Context, *v1.JobsRequest) (TeamsPipelineServiceWatchClientStream, error)
-	// Enables or disables the Teams meeting pipeline. Enabling needs a connection allowed to lower a protection (CanLower).
-	Switch(context.Context, *v1.SwitchRequest) (*v1.StatusResponse, error)
-	// Renews expiring Microsoft Graph subscriptions and creates missing ones.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Maintain(context.Context, *v1.MaintainRequest) (*v1.SaidResponse, error)
-	// Executes /teams-pipeline words on the server, as the slash command does.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.SaidResponse, error)
 }
 
 // NewTeamsPipelineServiceClient constructs a client for the
@@ -189,14 +148,6 @@ type TeamsPipelineServiceHandler interface {
 	// or stops, or a setting changes. Every message is the whole status and job list, so a client that lost the stream opens it again with
 	// no cursor and holds the pipeline as it is.
 	Watch(context.Context, *v1.JobsRequest, TeamsPipelineServiceWatchServerStream) error
-	// Enables or disables the Teams meeting pipeline. Enabling needs a connection allowed to lower a protection (CanLower).
-	Switch(context.Context, *v1.SwitchRequest) (*v1.StatusResponse, error)
-	// Renews expiring Microsoft Graph subscriptions and creates missing ones.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Maintain(context.Context, *v1.MaintainRequest) (*v1.SaidResponse, error)
-	// Executes /teams-pipeline words on the server, as the slash command does.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.SaidResponse, error)
 }
 
 // RegisterTeamsPipelineServiceHandler registers svc as the
@@ -209,9 +160,6 @@ func RegisterTeamsPipelineServiceHandler(server *connect.Server, svc TeamsPipeli
 		connect.Method{Spec: teamsPipelineServiceJobSpec(), Handler: adapter.job},
 		connect.Method{Spec: teamsPipelineServiceRunSpec(), Handler: adapter.run},
 		connect.Method{Spec: teamsPipelineServiceWatchSpec(), Handler: adapter.watch},
-		connect.Method{Spec: teamsPipelineServiceSwitchSpec(), Handler: adapter._switch},
-		connect.Method{Spec: teamsPipelineServiceMaintainSpec(), Handler: adapter.maintain},
-		connect.Method{Spec: teamsPipelineServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -252,18 +200,6 @@ func (UnimplementedTeamsPipelineServiceHandler) Run(context.Context, *v1.RunRequ
 
 func (UnimplementedTeamsPipelineServiceHandler) Watch(context.Context, *v1.JobsRequest, TeamsPipelineServiceWatchServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.teamspipeline.v1.TeamsPipelineService.Watch is not implemented")
-}
-
-func (UnimplementedTeamsPipelineServiceHandler) Switch(context.Context, *v1.SwitchRequest) (*v1.StatusResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.teamspipeline.v1.TeamsPipelineService.Switch is not implemented")
-}
-
-func (UnimplementedTeamsPipelineServiceHandler) Maintain(context.Context, *v1.MaintainRequest) (*v1.SaidResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.teamspipeline.v1.TeamsPipelineService.Maintain is not implemented")
-}
-
-func (UnimplementedTeamsPipelineServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.SaidResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.teamspipeline.v1.TeamsPipelineService.Command is not implemented")
 }
 
 type teamsPipelineServiceClient struct {
@@ -308,30 +244,6 @@ func (c *teamsPipelineServiceClient) Watch(ctx context.Context, req *v1.JobsRequ
 		return TeamsPipelineServiceWatchClientStream{}, err
 	}
 	return TeamsPipelineServiceWatchClientStream{stream: stream}, nil
-}
-
-func (c *teamsPipelineServiceClient) Switch(ctx context.Context, req *v1.SwitchRequest) (*v1.StatusResponse, error) {
-	var res v1.StatusResponse
-	if err := c.client.CallUnary(ctx, teamsPipelineServiceSwitchSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *teamsPipelineServiceClient) Maintain(ctx context.Context, req *v1.MaintainRequest) (*v1.SaidResponse, error) {
-	var res v1.SaidResponse
-	if err := c.client.CallUnary(ctx, teamsPipelineServiceMaintainSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *teamsPipelineServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.SaidResponse, error) {
-	var res v1.SaidResponse
-	if err := c.client.CallUnary(ctx, teamsPipelineServiceCommandSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
 }
 
 type teamsPipelineServiceHandler struct{ svc TeamsPipelineServiceHandler }
@@ -390,40 +302,4 @@ func (h teamsPipelineServiceHandler) watch(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	return h.svc.Watch(ctx, &req, TeamsPipelineServiceWatchServerStream{stream: stream})
-}
-
-func (h teamsPipelineServiceHandler) _switch(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SwitchRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Switch(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h teamsPipelineServiceHandler) maintain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.MaintainRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Maintain(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h teamsPipelineServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
 }

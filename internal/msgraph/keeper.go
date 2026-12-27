@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -99,9 +100,16 @@ func newestCertificate(state *State) (graph.Certificate, bool, error) {
 	return cert, true, nil
 }
 
+// refusalOf records why Microsoft Graph does not keep a subscription for want.
+func refusalOf(want Want, problem string) Refusal {
+	return Refusal{Holder: want.Holder, Owner: want.Owner, Title: want.Title, Resource: want.Resource, Problem: problem, At: time.Now()}
+}
+
 // Upkeep summarizes the changes and errors from a subscription maintenance pass.
 type Upkeep struct {
-	// Total remote subscriptions for the app and those belonging to this profile.
+	// Holder title for the pass, or empty when the pass covers every holder in the profile.
+	For string
+	// Total remote subscriptions for the app and those belonging to what the pass was for.
 	Remote, Ours int
 	// Subscription IDs or resources created, renewed, deleted, lost, or due for renewal.
 	Made, Renewed, Removed, Lost, Due []string
@@ -109,11 +117,40 @@ type Upkeep struct {
 	Problems []string
 }
 
-// Keep reconciles profile subscriptions with Microsoft Graph, creating, renewing, and removing subscriptions as needed.
-// When dry is true, it computes planned changes without mutating state. Only one instance runs per profile at a time.
-func (g *Graph) Keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep, error) {
+// Said says in sentences what a pass did, or what a dry one would do.
+func (u Upkeep) Said(dry bool) string {
+	line := fmt.Sprintf("Microsoft Graph reports %s for the app (%d for %s).", strs.Count(u.Remote, "subscription"), u.Ours,
+		cmp.Or(u.For, "this profile"))
+	switch {
+	case dry && len(u.Due) > 0:
+		line += " Due for renewal: " + strings.Join(u.Due, ", ") + "."
+	case dry:
+		line += " None due for renewal."
+	}
+	if len(u.Renewed) > 0 {
+		line += " Renewed: " + strings.Join(u.Renewed, ", ") + "."
+	}
+	if len(u.Made) > 0 {
+		line += " Created: " + strings.Join(u.Made, ", ") + "."
+	}
+	if len(u.Lost) > 0 {
+		line += " Lost by Microsoft: " + strings.Join(u.Lost, ", ") + "."
+	}
+	if len(u.Removed) > 0 {
+		line += " Removed obsolete subscriptions: " + strings.Join(u.Removed, ", ") + "."
+	}
+	for _, problem := range u.Problems {
+		line += " " + strs.Full(problem)
+	}
+	return line
+}
+
+// Keep reconciles holder's subscriptions with Microsoft Graph, or every subscription in the profile when holder is empty. It renews the
+// subscriptions that expire soon, creates missing subscriptions again and removes the subscriptions that no feature wants. When dry is
+// true, it computes planned changes without mutating state. Only one instance runs per profile at a time.
+func (g *Graph) Keep(ctx context.Context, cfg *config.Config, holder string, dry bool) (Upkeep, error) {
 	if dry {
-		return g.keep(ctx, cfg, true)
+		return g.keep(ctx, cfg, holder, true)
 	}
 	release, free, err := fsx.TryLock(keepLock(cfg))
 	if err != nil {
@@ -124,17 +161,32 @@ func (g *Graph) Keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep,
 			"Try again shortly.")
 	}
 	defer release()
-	return g.keep(ctx, cfg, false)
+	return g.keep(ctx, cfg, holder, false)
 }
 
-func (g *Graph) keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep, error) {
+func (g *Graph) keep(ctx context.Context, cfg *config.Config, holder string, dry bool) (Upkeep, error) {
 	var out Upkeep
-	wants := g.Registry.Wants(cfg)
+	theirs := func(named string) bool { return holder == "" || named == holder }
+	if holder != "" {
+		out.For = holder
+		for _, known := range g.Holders(cfg) {
+			if known.Key == holder {
+				out.For = known.Title
+			}
+		}
+	}
+	wants := slices.DeleteFunc(g.Registry.Wants(cfg), func(want Want) bool { return !theirs(want.Holder) })
 	state, err := load(cfg)
 	if err != nil {
 		return out, err
 	}
-	if len(wants) == 0 && len(state.Subscriptions) == 0 {
+	held := 0
+	for _, kept := range state.Subscriptions {
+		if theirs(kept.Holder) {
+			held++
+		}
+	}
+	if len(wants) == 0 && held == 0 {
 		return out, nil
 	}
 	refused := map[string]Refusal{}
@@ -142,16 +194,33 @@ func (g *Graph) keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep,
 		if dry {
 			return nil
 		}
-		return update(ctx, cfg, func(kept *State) error {
-			kept.Refused, kept.Kept, kept.Problems = refused, time.Now().UTC(), out.Problems
+		stale := false
+		err := update(ctx, cfg, func(kept *State) error {
+			if holder == "" {
+				kept.Refused, kept.Kept, kept.Problems = refused, time.Now().UTC(), out.Problems
+				return nil
+			}
+			// A pass for one holder says nothing about the others, so what the last pass over all of them found stays.
+			stale = len(kept.Problems) > 0
+			for owner, refusal := range kept.Refused {
+				if !theirs(refusal.Holder) {
+					refused[owner] = refusal
+				}
+			}
+			kept.Refused, kept.Problems = refused, strs.Unique(append(kept.Problems, out.Problems...))
 			return nil
 		})
+		if stale {
+			// This pass may have settled a problem from the last pass. A pass over every holder finds that out.
+			g.Wake()
+		}
+		return err
 	}
 	client, err := g.Client(cfg)
 	if err != nil {
 		out.Problems = append(out.Problems, err.Error())
 		for _, want := range wants {
-			refused[want.Owner] = Refusal{Owner: want.Owner, Title: want.Title, Resource: want.Resource, Problem: err.Error(), At: time.Now()}
+			refused[want.Owner] = refusalOf(want, err.Error())
 		}
 		return out, errors.Join(err, settle())
 	}
@@ -171,6 +240,9 @@ func (g *Graph) keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep,
 	address := g.Address(cfg)
 	// Reconcile local subscription status against remote Graph subscriptions.
 	for id, kept := range state.Subscriptions {
+		if !theirs(kept.Holder) {
+			continue
+		}
 		switch _, ok := remotes[id]; {
 		case !ok && kept.Status != Missing:
 			out.Lost = append(out.Lost, id)
@@ -243,8 +315,7 @@ func (g *Graph) keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep,
 			}
 			if _, err := g.Renew(ctx, cfg, current.ID, time.Time{}); err != nil {
 				out.Problems = append(out.Problems, "Failed to renew "+want.Title+" subscription: "+err.Error())
-				refused[want.Owner] = Refusal{Owner: want.Owner, Title: want.Title, Resource: want.Resource, Problem: err.Error(),
-					At: time.Now()}
+				refused[want.Owner] = refusalOf(want, err.Error())
 				continue
 			}
 			out.Renewed = append(out.Renewed, current.ID)
@@ -252,7 +323,7 @@ func (g *Graph) keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep,
 		}
 		if problem := g.Unaddressed(cfg); problem != "" {
 			out.Problems = append(out.Problems, problem)
-			refused[want.Owner] = Refusal{Owner: want.Owner, Title: want.Title, Resource: want.Resource, Problem: problem, At: time.Now()}
+			refused[want.Owner] = refusalOf(want, problem)
 			continue
 		}
 		out.Made = append(out.Made, want.Resource)
@@ -276,12 +347,12 @@ func (g *Graph) keep(ctx context.Context, cfg *config.Config, dry bool) (Upkeep,
 			g.tell(Told{Kind: ToldFailed, Outcome: "subscribe", Count: 1})
 			out.Made = out.Made[:len(out.Made)-1]
 			out.Problems = append(out.Problems, "Failed to subscribe "+want.Title+" to "+want.Resource+": "+err.Error())
-			refused[want.Owner] = Refusal{Owner: want.Owner, Title: want.Title, Resource: want.Resource, Problem: err.Error(), At: time.Now()}
+			refused[want.Owner] = refusalOf(want, err.Error())
 		}
 	}
 	// Delete subscriptions no longer requested by any feature.
 	for id, kept := range state.Subscriptions {
-		if wanted[kept.Owner] {
+		if wanted[kept.Owner] || !theirs(kept.Holder) {
 			continue
 		}
 		out.Removed = append(out.Removed, id)
@@ -355,7 +426,7 @@ func (g *Graph) subscribe(ctx context.Context, cfg *config.Config, client *Clien
 	if made.ID == "" {
 		return Subscription{}, errors.New("Microsoft Graph returned a subscription without an ID.")
 	}
-	kept := Subscription{ID: made.ID, Owner: want.Owner, Title: want.Title, Resource: want.Resource, Change: change, Data: want.Data,
+	kept := Subscription{ID: made.ID, Holder: want.Holder, Owner: want.Owner, Title: want.Title, Resource: want.Resource, Change: change, Data: want.Data,
 		Address: address, Lifecycle: address, Secret: secret, Certificate: cmp.Or(made.Cert, certificate),
 		Expires: cmp.Or(made.Expires, ends), Made: time.Now().UTC(), Status: Active}
 	err = update(ctx, cfg, func(state *State) error {
@@ -507,8 +578,8 @@ func (g *Graph) Subscriptions(ctx context.Context, cfg *config.Config) ([]Listed
 		item := Listed{Subscription: Subscription{ID: r.ID, Resource: r.Resource, Change: r.Change, Data: r.Data, Address: r.Address,
 			Lifecycle: r.Lifecycle, Expires: r.Expires, Status: status}}
 		if kept := state.Subscriptions[r.ID]; kept != nil {
-			item.Owner, item.Title, item.Made, item.Renewed, item.LastNotice = kept.Owner, kept.Title, kept.Made, kept.Renewed, kept.LastNotice
-			item.Ours = true
+			item.Holder, item.Owner, item.Title, item.Ours = kept.Holder, kept.Owner, kept.Title, true
+			item.Made, item.Renewed, item.LastNotice = kept.Made, kept.Renewed, kept.LastNotice
 		} else if fixed != "" && r.State == fixed {
 			item.Ours = true
 		}

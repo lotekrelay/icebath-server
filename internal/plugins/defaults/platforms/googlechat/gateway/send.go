@@ -87,6 +87,13 @@ func (a *app) card(rows [][]gateway.Button) []map[string]any {
 		{"buttonList": map[string]any{"buttons": buttons}}}}}}}}
 }
 
+// said returns a message with text in Google Chat's own markup. Without markupSyntax, Google Chat reads text in the markup set on the app's
+// configuration page, which is standard Markdown for a new app. An update accepts markupSyntax next to text and refuses it in the update
+// mask.
+func said(text string) map[string]any {
+	return map[string]any{"text": text, "markupSyntax": "MARKUP_SYNTAX_CHAT"}
+}
+
 // create posts a message to a space (and thread, if set) using the given token.
 func (a *app) create(ctx context.Context, token *wire.Token, chat gateway.Chat, body map[string]any) (string, error) {
 	address := a.api + "/v1/" + chat.ID + "/messages"
@@ -126,7 +133,7 @@ func (a *app) Send(ctx context.Context, chat gateway.Chat, out gateway.Outgoing)
 		if shown := a.taken(chat); shown != "" && a.Edit(ctx, chat, shown, out) == nil {
 			sent.IDs = append(sent.IDs, shown)
 		} else {
-			body := map[string]any{"text": out.Text}
+			body := said(mentioned(out.Text, out.Mentions))
 			if card := a.card(out.Buttons); card != nil {
 				body["cardsV2"] = card
 			}
@@ -149,7 +156,8 @@ func (a *app) Send(ctx context.Context, chat gateway.Chat, out gateway.Outgoing)
 
 // Edit updates a previously sent message's text and card buttons.
 func (a *app) Edit(ctx context.Context, _ gateway.Chat, target string, out gateway.Outgoing) error {
-	body := map[string]any{"text": out.Text, "cardsV2": []map[string]any{}}
+	body := said(mentioned(out.Text, out.Mentions))
+	body["cardsV2"] = []map[string]any{}
 	if card := a.card(out.Buttons); card != nil {
 		body["cardsV2"] = card
 	}
@@ -174,7 +182,7 @@ func (a *app) Typing(ctx context.Context, chat gateway.Chat) error {
 	a.typing[writingIn(chat)] = ""
 	says := a.says(chat)
 	a.mu.Unlock()
-	name, err := a.create(ctx, a.token, chat, map[string]any{"text": says})
+	name, err := a.create(ctx, a.token, chat, said(says))
 	a.mu.Lock()
 	_, wanted := a.typing[writingIn(chat)]
 	if err != nil || !wanted {
@@ -216,7 +224,7 @@ func (a *app) ShowStatus(ctx context.Context, chat gateway.Chat, text string) er
 	if name == "" {
 		return nil
 	}
-	return settled(a.call(ctx, http.MethodPatch, a.api+"/v1/"+name+"?updateMask=text", map[string]any{"text": says}, nil))
+	return settled(a.call(ctx, http.MethodPatch, a.api+"/v1/"+name+"?updateMask=text", said(says), nil))
 }
 
 // taken pops and returns the active placeholder message name for chat.
@@ -283,7 +291,7 @@ func (a *app) file(ctx context.Context, chat gateway.Chat, file gateway.File) (s
 			return a.create(ctx, a.token, chat, map[string]any{"cardsV2": []map[string]any{{"cardId": "picture", "card": map[string]any{
 				"sections": []map[string]any{{"widgets": []map[string]any{{"image": map[string]any{"imageUrl": file.URL, "altText": name}}}}}}}}})
 		}
-		return a.create(ctx, a.token, chat, map[string]any{"text": "<" + file.URL + "|" + name + ">"})
+		return a.create(ctx, a.token, chat, said("<"+file.URL+"|"+name+">"))
 	}
 	info, err := os.Stat(file.Path)
 	if err != nil {

@@ -560,8 +560,9 @@ func (a *Agent) prefixHint(ctx context.Context, r *run, settings *config.Config,
 	}
 }
 
-// mendable reports whether the turn's recovery rungs can handle err (context overflow, oversized image, output cap, native compaction refusal, or tool image rejection).
-func (r *run) mendable(err error) bool {
+// mendable reports whether the turn's recovery rungs can handle route's refusal err (context overflow, oversized image, output cap, provider
+// compaction refusal, or tool image rejection).
+func (a *Agent) mendable(r *run, route provider.Route, err error) bool {
 	failure, ok := errors.AsType[*provider.APIError](err)
 	if !ok {
 		return false
@@ -573,7 +574,8 @@ func (r *run) mendable(err error) bool {
 	shrunk, native, stripped := r.cx.shrink > 0, r.cx.nativeOff, r.cx.stripTools
 	r.mu.Unlock()
 	refusal := contexts.Refused(failure, contexts.Load{})
-	return pressure(refusal) || refusal == contexts.ImageTooLarge && !shrunk || nativeRejected(err) && !native || toolImagesRefused(err) && !stripped
+	_, uncompacted := a.transports.RefusedCompaction(route, err)
+	return pressure(refusal) || refusal == contexts.ImageTooLarge && !shrunk || uncompacted && !native || toolImagesRefused(err) && !stripped
 }
 
 // withoutRefused wraps build to strip media rejected by the route (upstream strip_images_for_rejecting_model),
@@ -629,6 +631,13 @@ func (l *lastAttempt) keeping(build func(provider.Instance, provider.Route) *pro
 	}
 }
 
+// on returns the most recent request's route.
+func (l *lastAttempt) on() provider.Route {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.route
+}
+
 // attempt returns the route and last sent payload, synthesizing a hook view if the transport did not record one.
 func (l *lastAttempt) attempt(settings *config.Config) (provider.Route, provider.Sent) {
 	l.mu.Lock()
@@ -650,7 +659,7 @@ func (a *Agent) dumpFailure(r *run, settings *config.Config, last *lastAttempt, 
 	reason := ""
 	if _, ok := errors.AsType[*exhausted](err); ok {
 		reason = "max_retries_exhausted"
-	} else if _, ok := errors.AsType[*refusedCall](err); ok && !r.mendable(err) {
+	} else if _, ok := errors.AsType[*refusedCall](err); ok && !a.mendable(r, last.on(), err) {
 		reason = "non_retryable_client_error"
 	}
 	if reason == "" {

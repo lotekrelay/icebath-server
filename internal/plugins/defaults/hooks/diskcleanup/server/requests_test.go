@@ -1,7 +1,6 @@
 package server
 
 import (
-	"path/filepath"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -115,9 +114,4 @@ func TestCleanupChangesAnswerARepeatOnce(t *testing.T) {
 	sentOnce(t, "Forget", func(id string) (*diskcleanupv1.ForgetResponse, error) {
 		return client.Forget(ctx, &diskcleanupv1.ForgetRequest{Path: path, RequestId: id})
 	}, func() int { return 1 - tracked(path)() }, track(path))
-
-	forget(path)()
-	sentOnce(t, "Command", func(id string) (*diskcleanupv1.CommandResponse, error) {
-		return client.Command(ctx, &diskcleanupv1.CommandRequest{Line: "track notes.tmp temp", Cwd: filepath.Dir(path), RequestId: id})
-	}, tracked(path), forget(path))
 }

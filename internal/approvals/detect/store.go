@@ -16,15 +16,16 @@ const (
 	// Profile directory prefix under the root or a named profile.
 	homeDir = `(?:~\/\.icebath/|(?:\$home|\$\{home\})/\.icebath/|(?:\$icebath_home|\$\{icebath_home\})/)(?:profiles/[^/\s"'` + "`" +
 		`]+/)?`
-	// Profile .env or 1Password .op.env token file.
-	icebathEnv = homeDir + `(?:\.op)?\.env\b`
+	// A profile's keys file: .env, or a .<name>.env file a plugin keeps beside it (config.CredentialFile.KeysFor).
+	keysFile   = `(?:\.[\w-]+)?\.env`
+	icebathEnv = homeDir + keysFile + `\b`
 	// Profile config.yaml holding approval policy settings.
 	icebathConfig = homeDir + `config\.yaml\b`
 	// Settings file of the icebath folder or of a profile, folded or spelled the Windows way: config.yaml holds the approval rules and
 	// every other server setting, the keys files hold the server's password and the credentials, and service/server.vbs is the program
 	// the Windows scheduled task of the folder runs.
 	icebathSettings = `(?:` + homeDir + `|\bappdata[\\/](?:local|roaming)[\\/]icebath[\\/](?:profiles[\\/][^\\/\s"'` + "`" + `]+[\\/])?)` +
-		`(?:config\.yaml|(?:\.op)?\.env|service[\\/]server\.vbs)(?![\w.-])`
+		`(?:config\.yaml|` + keysFile + `|service[\\/]server\.vbs)(?![\w.-])`
 )
 
 var (

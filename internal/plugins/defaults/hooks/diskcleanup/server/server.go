@@ -13,7 +13,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/diskcleanup/cleanup"
 	diskcleanupconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/diskcleanup/config"
 	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	diskcleanupv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/diskcleanup/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/diskcleanup/v1/diskcleanupv1connect"
@@ -27,11 +26,10 @@ type service struct {
 	cleanup *cleanup.Cleanup
 	verbs   *Verbs
 	// Answers of the requests that carried a request ID
-	runs     server.Receipts[*diskcleanupv1.RunResponse]
-	tracks   server.Receipts[*diskcleanupv1.TrackResponse]
-	forgets  server.Receipts[*diskcleanupv1.ForgetResponse]
-	deletes  server.Receipts[*diskcleanupv1.RunResponse]
-	commands server.Receipts[*diskcleanupv1.CommandResponse]
+	runs    server.Receipts[*diskcleanupv1.RunResponse]
+	tracks  server.Receipts[*diskcleanupv1.TrackResponse]
+	forgets server.Receipts[*diskcleanupv1.ForgetResponse]
+	deletes server.Receipts[*diskcleanupv1.RunResponse]
 }
 
 // Register mounts the Connect DiskCleanupService and returns the shared slash command handler.
@@ -73,7 +71,14 @@ func (s *service) Status(ctx context.Context, request *diskcleanupv1.StatusReque
 
 // status builds the status of cfg's profile, and returns with it the next moment the status changes with nothing else happening, zero
 // when nothing waits.
-func (s *service) status(ctx context.Context, cfg *config.Config) (*diskcleanupv1.StatusResponse, time.Time, error) {
+func (s *service) status(ctx context.Context, cfg *config.Config) (response *diskcleanupv1.StatusResponse, wake time.Time, err error) {
+	// The status reads several settings, and Config.Steady reads them all from one state.
+	cfg.Steady(func() { response, wake, err = s.read(ctx, cfg) })
+	return response, wake, err
+}
+
+// read works the status out once, from the settings as they are while it runs.
+func (s *service) read(ctx context.Context, cfg *config.Config) (*diskcleanupv1.StatusResponse, time.Time, error) {
 	standing, err := s.verbs.Standing(ctx, cfg)
 	if err != nil {
 		return nil, time.Time{}, err
@@ -235,20 +240,5 @@ func (s *service) Delete(ctx context.Context, request *diskcleanupv1.DeleteReque
 			return nil, server.Refuse(code(err), err)
 		}
 		return &diskcleanupv1.RunResponse{Run: ran(run, cleanup.LogPath(cfg)), Said: said}, nil
-	})
-}
-
-// Command executes the words after /disk-cleanup for the selected profile.
-func (s *service) Command(ctx context.Context, request *diskcleanupv1.CommandRequest) (*diskcleanupv1.CommandResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.commands.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*diskcleanupv1.CommandResponse, error) {
-		said, err := slash.Answered(s.verbs.Run(ctx, From{Profile: cfg.Profile(), Cwd: request.GetCwd()}, request.GetLine()))
-		if err != nil {
-			return nil, server.Refuse(code(err), err)
-		}
-		return &diskcleanupv1.CommandResponse{Said: said}, nil
 	})
 }

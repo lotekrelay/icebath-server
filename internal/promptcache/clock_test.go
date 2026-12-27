@@ -478,7 +478,7 @@ func TestAKeepAliveGoesAtFiveSixthsOfTheLife(t *testing.T) {
 func TestDivergenceNamesTheFirstPieceThatChanged(t *testing.T) {
 	t.Parallel()
 	base := `{"model":"acme/fast-1","system":"be brief","tools":[{"name":"t"}],"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"yo"}]}`
-	previous := Pieces([]byte(base))
+	previous := Pieces(&provider.Sent{Body: []byte(base)})
 	for _, c := range []struct{ body, want string }{
 		{base, "none"},
 		{`{"messages":[{"content":"hi","role":"user"},{"role":"assistant","content":"yo"}],"tools":[{"name":"t"}],"system":"be brief","model":"acme/fast-1"}`, "none"},
@@ -489,11 +489,11 @@ func TestDivergenceNamesTheFirstPieceThatChanged(t *testing.T) {
 		{`{"model":"acme/fast-1","system":"be brief","tools":[{"name":"t"}],"messages":[{"role":"user","content":"hey"},{"role":"assistant","content":"yo"}]}`, "user"},
 		{`{"model":"acme/fast-1","system":"be brief","tools":[{"name":"t"}],"messages":[{"role":"user","content":"hi"}]}`, "truncated"},
 	} {
-		if got := Diverged(previous, Pieces([]byte(c.body))); got != c.want {
+		if got := Diverged(previous, Pieces(&provider.Sent{Body: []byte(c.body)})); got != c.want {
 			t.Errorf("Diverged(%s) = %q, want %q", c.body, got, c.want)
 		}
 	}
-	if Diverged(nil, previous) != "unknown" || Pieces([]byte("[1]")) != nil || Pieces([]byte("nope")) != nil {
+	if Diverged(nil, previous) != "unknown" || Pieces(&provider.Sent{Body: []byte("[1]")}) != nil || Pieces(&provider.Sent{Body: []byte("nope")}) != nil {
 		t.Fatal("expected unknown for nil baseline and nil Pieces for non-object JSON")
 	}
 }

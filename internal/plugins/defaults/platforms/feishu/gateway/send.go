@@ -168,9 +168,9 @@ func (b *bot) Send(ctx context.Context, chat gateway.Chat, out gateway.Outgoing)
 	}
 	var sent gateway.Sent
 	if out.Text != "" || len(out.Buttons) > 0 {
-		kind, content := "post", post(out.Text)
+		kind, content := "post", post(mentioned(out.Text, out.Mentions))
 		if len(out.Buttons) > 0 || out.Growing {
-			kind, content = "interactive", card(out.Text, out.Buttons)
+			kind, content = "interactive", card(cardMentioned(out.Text, out.Mentions), out.Buttons)
 		}
 		id, err := b.say(ctx, chat, kind, content, out.Reply)
 		if err != nil {
@@ -272,7 +272,7 @@ func answered(err error, code int, message string) error {
 // Edit updates an existing message, card, or document comment reply.
 func (b *bot) Edit(ctx context.Context, chat gateway.Chat, target string, out gateway.Outgoing) error {
 	if _, _, ok := document(chat.ID); ok {
-		return b.recomment(ctx, chat, target, out.Text)
+		return b.recomment(ctx, chat, target, out)
 	}
 	b.mu.Lock()
 	known := b.sent[target]
@@ -284,7 +284,7 @@ func (b *bot) Edit(ctx context.Context, chat gateway.Chat, target string, out ga
 	b.mu.Unlock()
 	path := "/open-apis/im/v1/messages/" + url.PathEscape(target)
 	if isCard {
-		return settled(b.call(ctx, http.MethodPatch, path, nil, map[string]any{"content": card(out.Text, out.Buttons)}, nil))
+		return settled(b.call(ctx, http.MethodPatch, path, nil, map[string]any{"content": card(cardMentioned(out.Text, out.Mentions), out.Buttons)}, nil))
 	}
 	if len(out.Buttons) > 0 {
 		return gateway.Refuse(errors.New("Feishu only supports interactive buttons on card messages."))
@@ -292,10 +292,10 @@ func (b *bot) Edit(ctx context.Context, chat gateway.Chat, target string, out ga
 	if edits >= mostEdits {
 		return gateway.Refuse(fmt.Errorf("Feishu limits message edits to %d times.", mostEdits))
 	}
-	err := b.call(ctx, http.MethodPut, path, nil, map[string]any{"msg_type": "post", "content": post(out.Text)}, nil)
+	err := b.call(ctx, http.MethodPut, path, nil, map[string]any{"msg_type": "post", "content": post(mentioned(out.Text, out.Mentions))}, nil)
 	// If an uncached message fails to edit as a post, try patching it as an interactive card.
 	if _, refused := errors.AsType[*apiError](err); refused && known == nil {
-		if b.call(ctx, http.MethodPatch, path, nil, map[string]any{"content": card(out.Text, nil)}, nil) == nil {
+		if b.call(ctx, http.MethodPatch, path, nil, map[string]any{"content": card(cardMentioned(out.Text, out.Mentions), nil)}, nil) == nil {
 			b.remember(target, chat, true)
 			return nil
 		}

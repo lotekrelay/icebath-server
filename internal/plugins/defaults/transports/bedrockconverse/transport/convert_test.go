@@ -8,9 +8,9 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/models"
+	promptcacheconfig "github.com/lotekrelay/icebath/v2/internal/promptcache/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 )
 
@@ -21,6 +21,7 @@ func converseClient(t *testing.T, address string, spec provider.Spec) *client {
 	cfg := config.New(filepath.Join(dir, "icebath"))
 	providers := provider.New(cfg)
 	transport.New(cfg)
+	promptcacheconfig.Register(cfg)
 	catalog := models.New(cfg, &providers.Registry)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
@@ -29,7 +30,7 @@ func converseClient(t *testing.T, address string, spec provider.Spec) *client {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { cfg.Close() })
-	if err := cfg.Set(transportconfig.PromptCacheTTL, transportconfig.CacheOff); err != nil {
+	if err := cfg.Set(promptcacheconfig.TTL, promptcacheconfig.Off); err != nil {
 		t.Fatal(err)
 	}
 	r := &registrant{config: cfg, providers: &providers.Registry, models: catalog}

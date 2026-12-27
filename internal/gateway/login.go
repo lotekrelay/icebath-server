@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
 	"sync"
@@ -15,6 +14,8 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -34,12 +35,13 @@ type signing struct {
 	// key names the profile, chat, and person it runs for.
 	key    string
 	cancel context.CancelFunc
-	// cancelled is set when another /login replaced it or its person cancelled it, and saving once its account is being written.
-	cancelled, saving bool
+	// cancelled is set when another /login replaced it or its person cancelled it.
+	cancelled bool
 }
 
-// signIns is what /login needs from the provider host, handed over by the kernel.
+// signIns is what /login needs to sign in to providers. The kernel sets it with SigningIn.
 type signIns struct {
+	host      *signin.SignIns
 	providers *provider.Registry
 	ways      func() []credentials.SignIn
 }
@@ -51,11 +53,11 @@ type loginState struct {
 	running *signing
 }
 
-// SigningIn hands over the provider accounts /login fills and the sign-in flows plugins offer.
-func (g *Gateway) SigningIn(providers *provider.Registry, ways func() []credentials.SignIn) {
+// SigningIn sets the host that runs the sign-ins, the provider accounts /login fills and the sign-in flows plugins offer.
+func (g *Gateway) SigningIn(host *signin.SignIns, providers *provider.Registry, ways func() []credentials.SignIn) {
 	g.login.mu.Lock()
 	defer g.login.mu.Unlock()
-	g.login.from = &signIns{providers: providers, ways: ways}
+	g.login.from = &signIns{host: host, providers: providers, ways: ways}
 }
 
 // chatWay returns the sign-in flow /login runs for instance: one a person can finish from a phone or another computer (a link and a
@@ -113,9 +115,6 @@ func (g *Gateway) Login(ctx context.Context, cfg *config.Config, session, argume
 		if running == nil || running.key != key {
 			return "No sign-in of yours is running.", nil
 		}
-		if running.saving {
-			return "That sign-in already finished and its account is being saved.", nil
-		}
 		running.cancelled = true
 		running.cancel()
 		return "Cancelled the sign-in.", nil
@@ -155,7 +154,7 @@ func (g *Gateway) Login(ctx context.Context, cfg *config.Config, session, argume
 	way, _ := chatWay(ways, instance)
 	g.login.mu.Lock()
 	if running := g.login.running; running != nil {
-		if running.key != key || running.saving {
+		if running.key != key {
 			g.login.mu.Unlock()
 			return "", errors.New("Another sign-in is running from a chat right now. Try again once it finishes.")
 		}
@@ -185,58 +184,70 @@ func (g *Gateway) signIn(ctx context.Context, link *Link, r *route, from *signIn
 		g.login.mu.Unlock()
 	}()
 	quiet := context.WithoutCancel(ctx)
-	var unsafe atomic.Bool
-	prompter := &credentials.Prompter{Ctx: ctx, Out: io.Discard, Options: map[string]string{}, Settings: map[string]string{},
-		Env: link.Config.Getenv, Profile: link.Profile(), Remote: true,
-		// A person in a chat can type a code at a link, but cannot answer a question the flow asks.
-		Ask: func(string, bool) (string, bool) { return "", false },
-		Show: func(address, code string) {
-			if strings.TrimSpace(code) == "" {
+	var unsafe, asked atomic.Bool
+	planned, err := from.host.Plan(ctx, link.Config, signin.Request{Subject: signin.Subject{Kind: signin.Provider, Name: instance.ID},
+		Method: way.Called(), Elsewhere: true})
+	var last *signinv1.Step
+	// coded is set once the chat got a code, after which the flow asks again for the same link to be opened.
+	coded := false
+	if err == nil {
+		last, err = from.host.Run(ctx, link.Config, planned, func(step *signinv1.Step) error {
+			address, code := step.GetLink(), step.GetCode()
+			switch {
+			case step.GetDone():
+			case step.GetAsk() != "":
+				// A person in a chat can type a code at a link, but cannot answer a question the flow asks.
+				asked.Store(true)
+				attempt.cancel()
+			case code != "":
+				coded = true
+				g.tell(quiet, link, r, "Open this link to sign in to "+title+": "+address)
+				g.tell(quiet, link, r, code)
+				g.tell(quiet, link, r, "Enter the code above at that link. I will tell you here when the sign-in finishes. It stops waiting in "+
+					strs.About(loginWait)+".")
+			case address != "" && !(coded && step.GetOpen()):
 				// A link without a code finishes in a browser on this computer, which a chat cannot reach.
 				unsafe.Store(true)
 				attempt.cancel()
-				return
 			}
-			g.tell(quiet, link, r, "Open this link to sign in to "+title+": "+address)
-			g.tell(quiet, link, r, code)
-			g.tell(quiet, link, r, "Enter the code above at that link. I will tell you here when the sign-in finishes. It stops waiting in "+
-				strs.About(loginWait)+".")
-		}}
-	signed, err := way.Run(prompter)
+			return nil
+		})
+	}
 	g.login.mu.Lock()
 	cancelled := attempt.cancelled
-	if err == nil && !cancelled {
-		attempt.saving = true
-	}
 	g.login.mu.Unlock()
 	switch {
-	case cancelled:
-		return
+	case last.GetSignIn() != nil:
+		// The account is saved, even when the user cancelled the sign-in while it finished, so the chat gets the result.
 	case unsafe.Load():
 		g.tell(quiet, link, r, "Signing in to "+title+" needs a browser that comes back to the computer icebath runs on. Sign in from "+
 			"your icebath client with /providers.")
 		return
-	case credentials.Cancelled(err) && ctx.Err() == nil:
+	case asked.Load():
 		g.tell(quiet, link, r, "Signing in to "+title+" needs input icebath cannot ask for in a chat. Sign in from your icebath client "+
 			"with /providers.")
+		return
+	case cancelled:
 		return
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		g.tell(quiet, link, r, "The sign-in to "+title+" timed out. Send /login "+instance.ID+" to start again.")
 		return
-	case err != nil:
-		g.tell(quiet, link, r, "The sign-in to "+title+" did not finish. "+strs.Full(err.Error()))
+	case last.GetFailure() == signinv1.Failure_FAILURE_UNSAVED:
+		link.Log().Warn().Str("provider", instance.ID).Str("error", last.GetError()).Msg("Could not save a provider account signed in from a chat")
+		g.tell(quiet, link, r, "Signed in to "+title+", but the account could not be saved. "+last.GetError())
+		return
+	case last != nil:
+		g.tell(quiet, link, r, "The sign-in to "+title+" did not finish. "+last.GetError())
+		return
+	default:
+		g.tell(quiet, link, r, "The sign-in to "+title+" did not finish. "+strs.Full(signin.Plain(cmp.Or(err, credentials.ErrCancelled)).Error()))
 		return
 	}
-	name, err := from.providers.Connect(link.Config, instance.ID, "", "", signed.Identity, signed.Fields)
-	if err != nil {
-		link.Log().Warn().Str("provider", instance.ID).Err(err).Msg("Could not save a provider account signed in from a chat")
-		g.tell(quiet, link, r, "Signed in to "+title+", but the account could not be saved. "+strs.Full(err.Error()))
-		return
-	}
+	name := last.GetSignIn().GetSubject().GetAccount()
 	link.Log().Info().Str("provider", instance.ID).Str("account", name).Msg("Signed in to a provider from a chat")
 	said := "Signed in to " + title
-	if signed.Identity != "" {
-		said += " as " + signed.Identity
+	if identity := last.GetIdentity(); identity != "" {
+		said += " as " + identity
 	}
 	g.tell(quiet, link, r, said+". The account is saved as "+name+".")
 }

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectinprocess"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/lotekrelay/icebath/v2/internal/approvals"
@@ -24,14 +25,20 @@ import (
 	mcpconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/connections"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/events"
+	mcpsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/signin"
 	mcptools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/tools"
 	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	mcpv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // repeats sends call with the request ID request-a twice and fails unless the work took effect once, as effects counts it, and the
@@ -255,9 +262,23 @@ func TestPromptAnswersWithARequestIDAreTakenOnce(t *testing.T) {
 	}, func() int { return int(work.retries.Load()) }, doneAgain[*mcpv1.RetryResponse])
 }
 
-// TestACallbackWithARequestIDIsHandedOverOnce verifies that Callback sent again with the same request ID answers as the first request
-// did, and that the same request with another request ID or with none hands the address over again, which finds the sign-in it ended
-// gone. The sign-in waits on a server that never answers, and the pasted words skip it.
+// signInClient returns a client of the SignInService that signs in to the MCP servers of s.
+func signInClient(t *testing.T, s *service) signinv1connect.SignInServiceClient {
+	t.Helper()
+	signIns := signin.New(s.config)
+	t.Cleanup(func() { signIns.Close() })
+	mcpsignin.Register(&signIns.Registry, s.manager)
+	registry := &server.Registry{}
+	signinserver.Register(registry, s.config, signIns)
+	services := connect.NewServer()
+	registry.Mount(services)
+	return signinv1connect.NewSignInServiceClient(connect.NewClient(connectinprocess.New(services)))
+}
+
+// TestACallbackWithARequestIDIsHandedOverOnce verifies how SignInService.Answer passes a pasted address to a sign-in that an MCP server's
+// owner began itself. The request identifies the sign-in by its ID. When it is sent again with the same request ID, it returns the first
+// answer. With another request ID, or without a request ID, it passes the address on again and finds that the sign-in it ended is gone. The
+// sign-in waits on a server that never answers, and the pasted words skip it.
 func TestACallbackWithARequestIDIsHandedOverOnce(t *testing.T) {
 	s, _ := requesting(t)
 	reached, hold := make(chan struct{}, 1), make(chan struct{})
@@ -274,7 +295,8 @@ func TestACallbackWithARequestIDIsHandedOverOnce(t *testing.T) {
 	}))
 	t.Cleanup(web.Close)
 	t.Cleanup(func() { close(hold) })
-	signin, err := s.manager.LoginWith(s.config, "remote", map[string]any{"url": web.URL + "/mcp", "auth": "oauth"}, "browser", "")
+	attempt, err := s.manager.LoginWith(s.config, "remote", map[string]any{"url": web.URL + "/mcp", "auth": "oauth"},
+		mcptools.Browsing{Flow: "browser"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,20 +308,21 @@ func TestACallbackWithARequestIDIsHandedOverOnce(t *testing.T) {
 	// A sign-in the address was handed to ends, and once it has ended no address reaches it.
 	ended := func() int {
 		select {
-		case <-signin.Login.Ended():
+		case <-attempt.Login.Ended():
 		default:
 			return 0
 		}
 		select {
-		case <-signin.Done:
+		case <-attempt.Done:
 		case <-time.After(30 * time.Second):
 			t.Fatal("the skipped sign-in never finished")
 		}
 		return 1
 	}
-	repeats(t, "Callback", func(id string) (*mcpv1.CallbackResponse, error) {
-		return s.Callback(t.Context(), &mcpv1.CallbackRequest{Id: signin.ID, Pasted: "skip", RequestId: id})
-	}, ended, refusedWith[*mcpv1.CallbackResponse](connect.CodeNotFound))
+	client := signInClient(t, s)
+	repeats(t, "Answer", func(id string) (*signinv1.AnswerResponse, error) {
+		return client.Answer(t.Context(), &signinv1.AnswerRequest{Id: attempt.ID, Pasted: "skip", RequestId: id})
+	}, ended, refusedWith[*signinv1.AnswerResponse](connect.CodeNotFound))
 }
 
 // TestABridgeCallWithARequestIDAnswersOnce verifies that Bridge sent again with the same request ID answers as the first request did
@@ -378,4 +401,174 @@ func TestABridgeCallWithARequestIDAnswersOnce(t *testing.T) {
 	}, func() int { return 1 - len(open()) }, func(answer *mcpv1.BridgeResponse, err error, grew bool) bool {
 		return err == nil && !grew && strings.Contains(answer.GetResult(), "Approval not found")
 	})
+}
+
+// TestMCPServersAreSignedInToByName verifies that the servers which sign in with OAuth are listed, and that the method their settings
+// choose comes first. Any server is listed by its name, with the reason it cannot sign in. A sign-in that cannot start is refused before
+// any step. Signing out says which servers had a sign-in, and says when there was none.
+func TestMCPServersAreSignedInToByName(t *testing.T) {
+	s, _ := requesting(t)
+	// The servers are off, so nothing connects to them.
+	for name, settings := range map[string]map[string]any{
+		"remote": {"url": "https://mcp.example.com/mcp", "auth": "oauth", "enabled": false, "oauth": map[string]any{"flow": "device"}},
+		"keyed":  {"url": "https://mcp.example.com/mcp", "enabled": false, "headers": map[string]any{"X-Key": "${KEY_A}"}},
+		"local":  {"command": "run-local", "enabled": false},
+	} {
+		if issues, err := s.manager.Save(s.config, name, settings); err != nil || len(issues) > 0 {
+			t.Fatalf("saving %s: %v, %v", name, issues, err)
+		}
+	}
+	client, ctx := signInClient(t, s), t.Context()
+	list := func(name string) []*signinv1.SignIn {
+		t.Helper()
+		listed, err := client.List(ctx, &signinv1.ListRequest{Subject: mcpsignin.Subject(name).Message()})
+		if err != nil {
+			t.Fatalf("List(%q) = %v", name, err)
+		}
+		return listed.GetSignIns()
+	}
+	every := list("")
+	if len(every) != 1 || every[0].GetTitle() != "remote" || every[0].GetState() != signinv1.State_STATE_SIGNED_OUT || every[0].GetSignsOut() ||
+		!every[0].GetDrafts() || every[0].GetUnready() != "" || len(every[0].GetMethods()) != 2 || every[0].GetMethods()[0].GetName() != "device" {
+		t.Errorf("List of every server = %v, want remote alone, signed out, with the code first", every)
+	}
+	for name, want := range map[string]string{"local": "runs locally", "keyed": "another way"} {
+		if one := list(name); len(one) != 1 || !strings.Contains(one[0].GetUnready(), want) {
+			t.Errorf("List(%s) = %v, want why it cannot sign in: %q", name, one, want)
+		}
+	}
+	if _, err := client.List(ctx, &signinv1.ListRequest{Subject: mcpsignin.Subject("nothing").Message()}); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("List of an unknown server = %v, want NotFound", err)
+	}
+	for _, c := range []struct {
+		name, method, draft string
+		want                connect.Code
+	}{
+		{"remote", "pigeon", "", connect.CodeNotFound},
+		{"remote", "", "{not JSON", connect.CodeInvalidArgument},
+		{"nothing", "", "", connect.CodeNotFound},
+		{"local", "", "", connect.CodeFailedPrecondition},
+		{"drafted", "", `{"command": "run-local"}`, connect.CodeFailedPrecondition},
+	} {
+		stream, err := client.Start(ctx, &signinv1.StartRequest{Subject: mcpsignin.Subject(c.name).Message(), Method: c.method, Draft: c.draft})
+		if err == nil {
+			_, err = stream.Receive()
+			stream.Close()
+		}
+		if connect.CodeOf(err) != c.want {
+			t.Errorf("Start of %s with method %q and draft %q = %v, want %v", c.name, c.method, c.draft, err, c.want)
+		}
+	}
+	store := mcp.NewStore(filepath.Join(s.config.ProfileDir("default"), "mcp-tokens"), "remote")
+	signOut := func(name string, said string, cleared int) {
+		t.Helper()
+		out, err := client.SignOut(ctx, &signinv1.SignOutRequest{Subject: mcpsignin.Subject(name).Message(), All: name == ""})
+		if err != nil || !strings.HasPrefix(out.GetSaid(), said) || len(out.GetCleared()) != cleared {
+			t.Errorf("SignOut(%q) = %v, %v, want %d cleared and %q", name, out, err, cleared, said)
+		}
+	}
+	for _, name := range []string{"remote", ""} {
+		if err := store.SetTokens(&mcp.Token{AccessToken: "an-access-token"}); err != nil {
+			t.Fatal(err)
+		}
+		if held := list("remote"); held[0].GetState() != signinv1.State_STATE_SIGNED_IN || !held[0].GetSignsOut() {
+			t.Errorf("a server with tokens = %v, want it signed in", held)
+		}
+		signOut(name, "Signed out of remote.", 1)
+	}
+	signOut("remote", "remote has no saved sign-in.", 0)
+	signOut("", "No MCP server has a saved sign-in.", 0)
+	if _, err := client.SignOut(ctx, &signinv1.SignOutRequest{Subject: mcpsignin.Subject("nothing").Message()}); err == nil {
+		t.Error("SignOut of an unknown server succeeded, want it refused")
+	}
+}
+
+// TestASignInOtherWorkBeganIsCancelledByItsID verifies that the list shows a running sign-in that an add or a prompt began, and that
+// SignInService.Cancel ends it by its ID. A sign-in that a client starts with unsaved settings ends as cancelled. Neither is found once it
+// ended.
+func TestASignInOtherWorkBeganIsCancelledByItsID(t *testing.T) {
+	s, _ := requesting(t)
+	hold := make(chan struct{})
+	reached := make(chan struct{}, 16)
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case reached <- struct{}{}:
+		default:
+		}
+		select {
+		case <-r.Context().Done():
+		case <-hold:
+		}
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(web.Close)
+	t.Cleanup(func() { close(hold) })
+	awaited := func() {
+		t.Helper()
+		select {
+		case <-reached:
+		case <-time.After(30 * time.Second):
+			t.Fatal("the sign-in never reached the server it signs in to")
+		}
+	}
+	settings := map[string]any{"url": web.URL + "/mcp", "auth": "oauth", "enabled": false}
+	if issues, err := s.manager.Save(s.config, "remote", settings); err != nil || len(issues) > 0 {
+		t.Fatalf("saving remote: %v, %v", issues, err)
+	}
+	client, ctx := signInClient(t, s), t.Context()
+	attempt, err := s.manager.LoginWith(s.config, "remote", settings, mcptools.Browsing{Flow: "browser"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	awaited()
+	listed, err := client.List(ctx, &signinv1.ListRequest{Subject: mcpsignin.Subject("remote").Message()})
+	if err != nil || listed.GetSignIns()[0].GetFlow() != attempt.ID {
+		t.Fatalf("List during the sign-in = %v, %v, want its ID %s", listed, err, attempt.ID)
+	}
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Id: attempt.ID}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-attempt.Done:
+	case <-time.After(30 * time.Second):
+		t.Fatal("the cancelled sign-in never ended")
+	}
+	if attempt.Err == nil {
+		t.Error("the cancelled sign-in ended as signed in")
+	}
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Id: attempt.ID, Pasted: "skip"}); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Errorf("Answer to the ended sign-in = %v, want NotFound", err)
+	}
+	draft, err := json.Marshal(map[string]any{"url": web.URL + "/drafted", "auth": "oauth"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for len(reached) > 0 {
+		<-reached
+	}
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Subject: mcpsignin.Subject("drafted").Message(), Draft: string(draft)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	first, err := stream.Receive()
+	if err != nil || first.GetId() == "" {
+		t.Fatalf("the first step = %v, %v, want the ID of the sign-in", first, err)
+	}
+	awaited()
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Id: first.GetId()}); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		step, err := stream.Receive()
+		if err != nil {
+			t.Fatalf("the sign-in ended without its last step: %v", err)
+		}
+		if step.GetDone() {
+			if step.GetFailure() != signinv1.Failure_FAILURE_CANCELLED || step.GetSignIn() != nil {
+				t.Errorf("the cancelled sign-in ended with %v, want it cancelled", step)
+			}
+			break
+		}
+	}
 }

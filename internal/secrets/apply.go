@@ -129,7 +129,7 @@ func (h *Secrets) protectedEnv(cfg *config.Config, stores []Source) map[string]s
 	protected := map[string]string{}
 	for _, source := range stores {
 		spec := source.Spec()
-		if spec.TokenSetting != "" || spec.TokenEnv != "" {
+		if spec.HasToken() {
 			if token := h.TokenEnv(cfg, spec); token != "" {
 				if _, has := protected[token]; !has {
 					protected[token] = spec.Name

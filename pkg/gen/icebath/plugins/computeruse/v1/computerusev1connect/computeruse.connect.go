@@ -83,15 +83,15 @@ var (
 // ComputerUseServiceClient is a client for the icebath.plugins.computeruse.v1.ComputerUseService
 // service.
 type ComputerUseServiceClient interface {
-	// Returns the selected driver: whether its program is installed, the version and runtime contract the program reports, whether its
-	// servers answer, its macOS privacy permissions, and whether it is ready.
+	// Returns the selected driver: whether it is installed and ready, its version, the facts it tells about itself, and its permissions.
 	Status(context.Context, *v1.StatusRequest) (*v1.DriverStatus, error)
-	// Runs the selected driver's health checks and returns what each one found.
+	// Runs the selected driver's health checks and returns what each one found: the verdict, every check with its measurements, and the
+	// program, versions and environment the checks ran with. The request chooses the checks by name.
 	Doctor(context.Context, *v1.DoctorRequest) (*v1.DoctorResponse, error)
-	// Returns whether the selected driver has the macOS Accessibility and Screen Recording permissions. It asks for nothing.
+	// Returns the permissions the selected driver needs and whether it has each one. It asks the system for nothing.
 	Permissions(context.Context, *v1.PermissionsRequest) (*v1.DriverPermissions, error)
-	// Asks macOS for each privacy permission the built-in driver lacks, which shows the system's prompt on the server's computer, and
-	// returns the permissions the driver has once the request ends.
+	// Asks the system for a permission the selected driver lacks, which may show a prompt on the server's computer, and returns the
+	// driver's permissions once the request ends. Refuses a permission the driver does not have with INVALID_ARGUMENT.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Grant(context.Context, *v1.GrantRequest) (*v1.DriverPermissions, error)
 	// Lists the computer use drivers a profile can select: the built-in cua-driver and drivers provided by extensions.
@@ -108,15 +108,15 @@ func NewComputerUseServiceClient(client *connect.Client) ComputerUseServiceClien
 // ComputerUseServiceHandler is an implementation of the
 // icebath.plugins.computeruse.v1.ComputerUseService service.
 type ComputerUseServiceHandler interface {
-	// Returns the selected driver: whether its program is installed, the version and runtime contract the program reports, whether its
-	// servers answer, its macOS privacy permissions, and whether it is ready.
+	// Returns the selected driver: whether it is installed and ready, its version, the facts it tells about itself, and its permissions.
 	Status(context.Context, *v1.StatusRequest) (*v1.DriverStatus, error)
-	// Runs the selected driver's health checks and returns what each one found.
+	// Runs the selected driver's health checks and returns what each one found: the verdict, every check with its measurements, and the
+	// program, versions and environment the checks ran with. The request chooses the checks by name.
 	Doctor(context.Context, *v1.DoctorRequest) (*v1.DoctorResponse, error)
-	// Returns whether the selected driver has the macOS Accessibility and Screen Recording permissions. It asks for nothing.
+	// Returns the permissions the selected driver needs and whether it has each one. It asks the system for nothing.
 	Permissions(context.Context, *v1.PermissionsRequest) (*v1.DriverPermissions, error)
-	// Asks macOS for each privacy permission the built-in driver lacks, which shows the system's prompt on the server's computer, and
-	// returns the permissions the driver has once the request ends.
+	// Asks the system for a permission the selected driver lacks, which may show a prompt on the server's computer, and returns the
+	// driver's permissions once the request ends. Refuses a permission the driver does not have with INVALID_ARGUMENT.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Grant(context.Context, *v1.GrantRequest) (*v1.DriverPermissions, error)
 	// Lists the computer use drivers a profile can select: the built-in cua-driver and drivers provided by extensions.

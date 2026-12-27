@@ -182,7 +182,7 @@ func (r report) speeds(ctx context.Context, cfg *config.Config, instance provide
 	var said []string
 	mark := status.Good
 	for _, tier := range facts.Tiers() {
-		if facts.TierRefused(spec.Mode, tier) {
+		if facts.TierRefused(r.providers.Traits(spec.Mode), tier) {
 			continue
 		}
 		price, known := r.models.TierPrice(cfg, route, tier)

@@ -27,7 +27,7 @@ func (c checks) speed(ctx context.Context, cfg *config.Config) ([]doctor.Finding
 		if provider.BoundedTier(tier) {
 			asked = "priority"
 		}
-		if route, err := c.agent.MainRoute(cfg); err == nil && len(provider.TierFields(c.catalog.Host().Facts(ctx, cfg, route), route.Mode, asked)) == 0 {
+		if route, err := c.agent.MainRoute(cfg); err == nil && len(provider.TierFields(c.catalog.Host().Facts(ctx, cfg, route), c.providers.Traits(route.Mode), asked)) == 0 {
 			out = append(out, doctor.Finding{Status: doctor.Note, Text: route.Model + " has no " + provider.TierWord(asked) + " tier on " +
 				route.Provider + ", so requests use normal speed", Key: "untiered", Fix: "Choose a model and provider that support faster tiers with /model, or set Speed to Normal."})
 		}

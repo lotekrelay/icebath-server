@@ -358,18 +358,30 @@ func (b *bot) learn(ctx context.Context) {
 	}
 }
 
-// Menu syncs gateway slash commands onto each team the bot belongs to when PublicURL is configured.
-func (b *bot) Menu(ctx context.Context, commands []gateway.Command) error {
-	address := b.actions()
+// triggers maps each slash command trigger Mattermost takes to the command it runs. Every command name and alias that Mattermost allows has
+// a trigger. It also returns the triggers in the order of commands.
+func triggers(commands []gateway.Command) ([]string, map[string]gateway.Command) {
+	var order []string
 	wanted := map[string]gateway.Command{}
 	shape := triggerShape()
 	for _, offered := range commands {
 		for _, name := range append([]string{offered.Name}, offered.Aliases...) {
 			trigger := strings.ToLower(strings.TrimSpace(name))
-			if _, taken := wanted[trigger]; address != "" && !taken && shape.MatchString(trigger) {
+			if _, taken := wanted[trigger]; !taken && shape.MatchString(trigger) {
 				wanted[trigger] = offered
+				order = append(order, trigger)
 			}
 		}
+	}
+	return order, wanted
+}
+
+// Menu syncs gateway slash commands onto each team the bot belongs to when PublicURL is configured.
+func (b *bot) Menu(ctx context.Context, commands []gateway.Command) error {
+	address := b.actions()
+	wanted := map[string]gateway.Command{}
+	if address != "" {
+		_, wanted = triggers(commands)
 	}
 	teams, made, err := b.made(ctx)
 	if err != nil {

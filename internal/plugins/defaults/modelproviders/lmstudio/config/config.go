@@ -6,6 +6,9 @@ const (
 	BaseURL = "http://127.0.0.1:1234/v1"
 )
 
+// Service is the runner service for the loads that users request. It also unloads idle models when icebath stops.
+const Service = "lmstudio"
+
 const (
 	APIKeyEnv  = "LM_API_KEY"
 	BaseURLEnv = "LM_BASE_URL"

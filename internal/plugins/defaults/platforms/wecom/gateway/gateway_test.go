@@ -543,3 +543,19 @@ func TestWeComCloseWithLiveContextPersistsHeldMessages(t *testing.T) {
 		t.Fatalf("redispatched message after live-context Close = %+v", got)
 	}
 }
+
+// TestWeComMaterial verifies that the WeCom app has setup material with the callback address its page takes and none of its secrets, and
+// that the WeCom bot does not have setup material, because scanning a code creates it.
+func TestWeComMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, Register, wecomconfig.Register, map[string]any{wecomconfig.CorpSecret: "hidden-secret",
+		wecomconfig.Token: "hidden-token", wecomconfig.Listen: "127.0.0.1:8651"})
+	made := setup.Made(wecomconfig.CallbackName, map[string]string{gateway.PublicAddress: "https://bot.example.com"})
+	if len(made.Files)+len(made.Commands) > 0 || !gatewaytest.Said(made, "Set URL to https://bot.example.com/wecom/callback, Token to") ||
+		!gatewaytest.Said(made, "to http://127.0.0.1:8651/wecom/callback through your tunnel or proxy") {
+		t.Errorf("material = %+v, want the callback address", made)
+	}
+	gatewaytest.Secretless(t, made, "hidden-secret", "hidden-token")
+	if setup.Has(wecomconfig.Name) {
+		t.Error("the WeCom bot has setup material, want nothing")
+	}
+}

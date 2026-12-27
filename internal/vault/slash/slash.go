@@ -153,7 +153,7 @@ func (c commands) verb(ctx context.Context, call *slash.Call, cfg *config.Config
 		}
 		return managers(listed, ""), nil
 	case "on", "off":
-		name, err := given.One("Name the password manager, such as /vault " + verb + " bitwarden.")
+		name, err := given.One("Say which password manager to turn " + verb + ". /vault managers lists them.")
 		if err != nil {
 			return "", err
 		}

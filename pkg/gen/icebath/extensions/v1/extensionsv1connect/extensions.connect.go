@@ -88,21 +88,6 @@ const (
 	// ExtensionServicePauseIdleTaskProcedure is the procedure name of the ExtensionService's
 	// PauseIdleTask RPC.
 	ExtensionServicePauseIdleTaskProcedure = "/icebath.extensions.v1.ExtensionService/PauseIdleTask"
-	// ExtensionServiceSignInsProcedure is the procedure name of the ExtensionService's SignIns RPC.
-	ExtensionServiceSignInsProcedure = "/icebath.extensions.v1.ExtensionService/SignIns"
-	// ExtensionServiceSignInProcedure is the procedure name of the ExtensionService's SignIn RPC.
-	ExtensionServiceSignInProcedure = "/icebath.extensions.v1.ExtensionService/SignIn"
-	// ExtensionServiceCompleteSignInProcedure is the procedure name of the ExtensionService's
-	// CompleteSignIn RPC.
-	ExtensionServiceCompleteSignInProcedure = "/icebath.extensions.v1.ExtensionService/CompleteSignIn"
-	// ExtensionServiceCancelSignInProcedure is the procedure name of the ExtensionService's
-	// CancelSignIn RPC.
-	ExtensionServiceCancelSignInProcedure = "/icebath.extensions.v1.ExtensionService/CancelSignIn"
-	// ExtensionServiceRefreshSignInProcedure is the procedure name of the ExtensionService's
-	// RefreshSignIn RPC.
-	ExtensionServiceRefreshSignInProcedure = "/icebath.extensions.v1.ExtensionService/RefreshSignIn"
-	// ExtensionServiceSignOutProcedure is the procedure name of the ExtensionService's SignOut RPC.
-	ExtensionServiceSignOutProcedure = "/icebath.extensions.v1.ExtensionService/SignOut"
 	// ExtensionServiceEventsProcedure is the procedure name of the ExtensionService's Events RPC.
 	ExtensionServiceEventsProcedure = "/icebath.extensions.v1.ExtensionService/Events"
 	// ExtensionServicePresenceProcedure is the procedure name of the ExtensionService's Presence RPC.
@@ -329,53 +314,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	extensionServiceSignInsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_extensions_v1_extensions_proto.Services().ByName("ExtensionService").Methods().ByName("SignIns"),
-			Procedure:        ExtensionServiceSignInsProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
-	extensionServiceSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeServer,
-			Schema:     v1.File_icebath_extensions_v1_extensions_proto.Services().ByName("ExtensionService").Methods().ByName("SignIn"),
-			Procedure:  ExtensionServiceSignInProcedure,
-		}
-	})
-	extensionServiceCompleteSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_extensions_v1_extensions_proto.Services().ByName("ExtensionService").Methods().ByName("CompleteSignIn"),
-			Procedure:        ExtensionServiceCompleteSignInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	extensionServiceCancelSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_extensions_v1_extensions_proto.Services().ByName("ExtensionService").Methods().ByName("CancelSignIn"),
-			Procedure:        ExtensionServiceCancelSignInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	extensionServiceRefreshSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_extensions_v1_extensions_proto.Services().ByName("ExtensionService").Methods().ByName("RefreshSignIn"),
-			Procedure:        ExtensionServiceRefreshSignInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	extensionServiceSignOutSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_extensions_v1_extensions_proto.Services().ByName("ExtensionService").Methods().ByName("SignOut"),
-			Procedure:        ExtensionServiceSignOutProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	extensionServiceEventsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeServer,
@@ -471,19 +409,6 @@ type ExtensionServiceClient interface {
 	IdleTasks(context.Context, *v1.IdleTasksRequest) (*v1.IdleTasksResponse, error)
 	// Pauses or resumes one idle task.
 	PauseIdleTask(context.Context, *v1.PauseIdleTaskRequest) (*v1.IdleTaskState, error)
-	// Lists the OAuth clients installed extensions declare and the state of each sign-in.
-	SignIns(context.Context, *v1.SignInsRequest) (*v1.SignInsResponse, error)
-	// Signs in to one declared OAuth client through the browser, streaming the address to open and then the result.
-	SignIn(context.Context, *v1.SignInRequest) (ExtensionServiceSignInClientStream, error)
-	// Completes a remote OAuth sign-in by submitting the callback URL, or its query string, that the browser was sent to. A bare
-	// authorization code is refused. A request sent again with the same request_id gets the first answer and does nothing twice.
-	CompleteSignIn(context.Context, *v1.CompleteSignInRequest) (*v1.CompleteSignInResponse, error)
-	// Cancels an in-progress extension OAuth sign-in flow.
-	CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error)
-	// Refreshes the stored grant of one declared OAuth client now.
-	RefreshSignIn(context.Context, *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error)
-	// Removes the stored grant of one declared OAuth client.
-	SignOut(context.Context, *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error)
 	// Streams the events extensions broadcast to connected clients.
 	Events(context.Context, *v1.EventsRequest) (ExtensionServiceEventsClientStream, error)
 	// Reports whether the program each named catalog extension drives is on the server's computer, before it is installed.
@@ -515,26 +440,6 @@ func (s ExtensionServiceWatchClientStream) Receive() (*v1.ListResponse, error) {
 // Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
 // stream abandoned before io.EOF.
 func (s ExtensionServiceWatchClientStream) Close() error {
-	return s.stream.Close()
-}
-
-// ExtensionServiceSignInClientStream is the client stream for the ExtensionService's SignIn RPC.
-type ExtensionServiceSignInClientStream struct {
-	stream connect.ClientStream
-}
-
-// Receive returns the next response message from the server.
-func (s ExtensionServiceSignInClientStream) Receive() (*v1.SignInStep, error) {
-	var res v1.SignInStep
-	if err := s.stream.Receive(&res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
-// stream abandoned before io.EOF.
-func (s ExtensionServiceSignInClientStream) Close() error {
 	return s.stream.Close()
 }
 
@@ -628,19 +533,6 @@ type ExtensionServiceHandler interface {
 	IdleTasks(context.Context, *v1.IdleTasksRequest) (*v1.IdleTasksResponse, error)
 	// Pauses or resumes one idle task.
 	PauseIdleTask(context.Context, *v1.PauseIdleTaskRequest) (*v1.IdleTaskState, error)
-	// Lists the OAuth clients installed extensions declare and the state of each sign-in.
-	SignIns(context.Context, *v1.SignInsRequest) (*v1.SignInsResponse, error)
-	// Signs in to one declared OAuth client through the browser, streaming the address to open and then the result.
-	SignIn(context.Context, *v1.SignInRequest, ExtensionServiceSignInServerStream) error
-	// Completes a remote OAuth sign-in by submitting the callback URL, or its query string, that the browser was sent to. A bare
-	// authorization code is refused. A request sent again with the same request_id gets the first answer and does nothing twice.
-	CompleteSignIn(context.Context, *v1.CompleteSignInRequest) (*v1.CompleteSignInResponse, error)
-	// Cancels an in-progress extension OAuth sign-in flow.
-	CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error)
-	// Refreshes the stored grant of one declared OAuth client now.
-	RefreshSignIn(context.Context, *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error)
-	// Removes the stored grant of one declared OAuth client.
-	SignOut(context.Context, *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error)
 	// Streams the events extensions broadcast to connected clients.
 	Events(context.Context, *v1.EventsRequest, ExtensionServiceEventsServerStream) error
 	// Reports whether the program each named catalog extension drives is on the server's computer, before it is installed.
@@ -681,12 +573,6 @@ func RegisterExtensionServiceHandler(server *connect.Server, svc ExtensionServic
 		connect.Method{Spec: extensionServiceUpdateAllSpec(), Handler: adapter.updateAll},
 		connect.Method{Spec: extensionServiceIdleTasksSpec(), Handler: adapter.idleTasks},
 		connect.Method{Spec: extensionServicePauseIdleTaskSpec(), Handler: adapter.pauseIdleTask},
-		connect.Method{Spec: extensionServiceSignInsSpec(), Handler: adapter.signIns},
-		connect.Method{Spec: extensionServiceSignInSpec(), Handler: adapter.signIn},
-		connect.Method{Spec: extensionServiceCompleteSignInSpec(), Handler: adapter.completeSignIn},
-		connect.Method{Spec: extensionServiceCancelSignInSpec(), Handler: adapter.cancelSignIn},
-		connect.Method{Spec: extensionServiceRefreshSignInSpec(), Handler: adapter.refreshSignIn},
-		connect.Method{Spec: extensionServiceSignOutSpec(), Handler: adapter.signOut},
 		connect.Method{Spec: extensionServiceEventsSpec(), Handler: adapter.events},
 		connect.Method{Spec: extensionServicePresenceSpec(), Handler: adapter.presence},
 		connect.Method{Spec: extensionServiceOnboardingSpec(), Handler: adapter.onboarding},
@@ -705,21 +591,6 @@ func (s ExtensionServiceWatchServerStream) SendHeaders() error {
 
 // Send sends a response message to the client.
 func (s ExtensionServiceWatchServerStream) Send(res *v1.ListResponse) error {
-	return s.stream.Send(res)
-}
-
-// ExtensionServiceSignInServerStream is the server stream for the ExtensionService's SignIn RPC.
-type ExtensionServiceSignInServerStream struct {
-	stream connect.ServerStream
-}
-
-// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
-func (s ExtensionServiceSignInServerStream) SendHeaders() error {
-	return s.stream.SendHeaders()
-}
-
-// Send sends a response message to the client.
-func (s ExtensionServiceSignInServerStream) Send(res *v1.SignInStep) error {
 	return s.stream.Send(res)
 }
 
@@ -847,30 +718,6 @@ func (UnimplementedExtensionServiceHandler) IdleTasks(context.Context, *v1.IdleT
 
 func (UnimplementedExtensionServiceHandler) PauseIdleTask(context.Context, *v1.PauseIdleTaskRequest) (*v1.IdleTaskState, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.extensions.v1.ExtensionService.PauseIdleTask is not implemented")
-}
-
-func (UnimplementedExtensionServiceHandler) SignIns(context.Context, *v1.SignInsRequest) (*v1.SignInsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.extensions.v1.ExtensionService.SignIns is not implemented")
-}
-
-func (UnimplementedExtensionServiceHandler) SignIn(context.Context, *v1.SignInRequest, ExtensionServiceSignInServerStream) error {
-	return connect.NewError(connect.CodeUnimplemented, "icebath.extensions.v1.ExtensionService.SignIn is not implemented")
-}
-
-func (UnimplementedExtensionServiceHandler) CompleteSignIn(context.Context, *v1.CompleteSignInRequest) (*v1.CompleteSignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.extensions.v1.ExtensionService.CompleteSignIn is not implemented")
-}
-
-func (UnimplementedExtensionServiceHandler) CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.extensions.v1.ExtensionService.CancelSignIn is not implemented")
-}
-
-func (UnimplementedExtensionServiceHandler) RefreshSignIn(context.Context, *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.extensions.v1.ExtensionService.RefreshSignIn is not implemented")
-}
-
-func (UnimplementedExtensionServiceHandler) SignOut(context.Context, *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.extensions.v1.ExtensionService.SignOut is not implemented")
 }
 
 func (UnimplementedExtensionServiceHandler) Events(context.Context, *v1.EventsRequest, ExtensionServiceEventsServerStream) error {
@@ -1100,54 +947,6 @@ func (c *extensionServiceClient) IdleTasks(ctx context.Context, req *v1.IdleTask
 func (c *extensionServiceClient) PauseIdleTask(ctx context.Context, req *v1.PauseIdleTaskRequest) (*v1.IdleTaskState, error) {
 	var res v1.IdleTaskState
 	if err := c.client.CallUnary(ctx, extensionServicePauseIdleTaskSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *extensionServiceClient) SignIns(ctx context.Context, req *v1.SignInsRequest) (*v1.SignInsResponse, error) {
-	var res v1.SignInsResponse
-	if err := c.client.CallUnary(ctx, extensionServiceSignInsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *extensionServiceClient) SignIn(ctx context.Context, req *v1.SignInRequest) (ExtensionServiceSignInClientStream, error) {
-	stream, err := c.client.CallServerStream(ctx, extensionServiceSignInSpec(), req)
-	if err != nil {
-		return ExtensionServiceSignInClientStream{}, err
-	}
-	return ExtensionServiceSignInClientStream{stream: stream}, nil
-}
-
-func (c *extensionServiceClient) CompleteSignIn(ctx context.Context, req *v1.CompleteSignInRequest) (*v1.CompleteSignInResponse, error) {
-	var res v1.CompleteSignInResponse
-	if err := c.client.CallUnary(ctx, extensionServiceCompleteSignInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *extensionServiceClient) CancelSignIn(ctx context.Context, req *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error) {
-	var res v1.CancelSignInResponse
-	if err := c.client.CallUnary(ctx, extensionServiceCancelSignInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *extensionServiceClient) RefreshSignIn(ctx context.Context, req *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error) {
-	var res v1.ExtensionSignIn
-	if err := c.client.CallUnary(ctx, extensionServiceRefreshSignInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *extensionServiceClient) SignOut(ctx context.Context, req *v1.SignInGrantRequest) (*v1.ExtensionSignIn, error) {
-	var res v1.ExtensionSignIn
-	if err := c.client.CallUnary(ctx, extensionServiceSignOutSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1493,74 +1292,6 @@ func (h extensionServiceHandler) pauseIdleTask(ctx context.Context, _ connect.Sp
 		return err
 	}
 	res, err := h.svc.PauseIdleTask(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h extensionServiceHandler) signIns(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignInsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignIns(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h extensionServiceHandler) signIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	return h.svc.SignIn(ctx, &req, ExtensionServiceSignInServerStream{stream: stream})
-}
-
-func (h extensionServiceHandler) completeSignIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CompleteSignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.CompleteSignIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h extensionServiceHandler) cancelSignIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CancelSignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.CancelSignIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h extensionServiceHandler) refreshSignIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignInGrantRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.RefreshSignIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h extensionServiceHandler) signOut(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignInGrantRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignOut(ctx, &req)
 	if err != nil {
 		return err
 	}

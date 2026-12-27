@@ -1,21 +1,33 @@
 package server
 
 import (
-	"maps"
+	"slices"
 	"testing"
 
+	"github.com/lotekrelay/icebath/v2/internal/config"
+	codexsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/signin"
 	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/codexappserver/v1/codexappserverv1connect"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
-// TestInstallingAndSigningInToCodexAreGuarded verifies that installing the Codex program and signing in to Codex need the capability
-// LspService.Install and ProviderService.StartSignIn need, and that reading Codex's state is not guarded (Use holds turning it on itself).
-func TestInstallingAndSigningInToCodexAreGuarded(t *testing.T) {
-	want := map[string]string{
-		codexappserverv1connect.CodexAppServiceInstallProcedure: server.CanLower,
-		codexappserverv1connect.CodexAppServiceSignInProcedure:  server.CanLower,
+// TestSigningInToCodexIsGuarded verifies that signing in to Codex needs CanLower, and that cancelling it and signing out do not.
+func TestSigningInToCodexIsGuarded(t *testing.T) {
+	cfg := config.New(t.TempDir())
+	srv := server.New(cfg)
+	signIns := signin.New(cfg)
+	signinserver.Register(&srv.Registry, cfg, signIns)
+	codexsignin.Register(&signIns.Registry, nil)
+	held := srv.Guarding(server.CanLower)
+	for _, procedure := range []string{signinv1connect.SignInServiceStartProcedure, signinv1connect.SignInServiceAnswerProcedure} {
+		if !slices.Contains(held, procedure) {
+			t.Errorf("Guarding(CanLower) = %v, want %s among them", held, procedure)
+		}
 	}
-	if got := (&service{}).Guards(); !maps.Equal(got, want) {
-		t.Fatalf("Guards() = %v, want %v", got, want)
+	for _, action := range []signin.Action{signin.Cancelling, signin.Renewing, signin.SigningOut} {
+		if signIns.Holds(codexsignin.Subject, action) {
+			t.Errorf("Holds(%s) = true, want it open", action)
+		}
 	}
 }

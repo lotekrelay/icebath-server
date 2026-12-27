@@ -21,6 +21,7 @@ import (
 	extensionsconfig "github.com/lotekrelay/icebath/v2/internal/extensions/config"
 	"github.com/lotekrelay/icebath/v2/pkg/extensionsdk/wire"
 	extensionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/v1"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 )
 
 // sourced writes an extension folder named name outside every profile, which Inspect reads as a local folder source, and returns its path.
@@ -322,9 +323,9 @@ func TestPacksAnswerARepeatOnce(t *testing.T) {
 	}
 }
 
-// TestCompleteSignInAnswersARepeatOnce verifies that CompleteSignIn sent again with the same request ID gets the first answer after the
+// TestAPastedCallbackAnswersARepeatOnce verifies that Answer sent again with the same request ID gets the first answer after the
 // sign-in it completed ended, and that a request with another request ID or none delivers the callback again and finds no sign-in.
-func TestCompleteSignInAnswersARepeatOnce(t *testing.T) {
+func TestAPastedCallbackAnswersARepeatOnce(t *testing.T) {
 	tokens := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/token" {
 			http.NotFound(w, r)
@@ -341,43 +342,40 @@ func TestCompleteSignInAnswersARepeatOnce(t *testing.T) {
 	}
 	t.Setenv("SSL_CERT_FILE", certPath)
 	t.Setenv("OAUTH_DEMO_CLIENT_ID", "demo-client-id")
-	cfg, _, _, _, client := newExtensionHarness(t)
+	cfg, _, srv, _, _ := newExtensionHarness(t)
+	client := signingIn(srv)
 	place(t, cfg, "oauth-demo", fmt.Sprintf("name: oauth-demo\ntitle: OAuth Demo\nneeds: [OAUTH_DEMO_CLIENT_ID]\noauth:\n  - id: service\n"+
 		"    authorize_url: %s/authorize\n    token_url: %s/token\n    scopes: [read]\n    client_id_env: OAUTH_DEMO_CLIENT_ID\n"+
 		"    hosts: [api.example.com]\n", tokens.URL, tokens.URL))
 	ctx := t.Context()
-	stream, err := client.SignIn(ctx, &extensionsv1.SignInRequest{Profile: "default", Extension: "oauth-demo", Id: "service", Remote: true})
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: demoClient(), Remote: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
-	step, err := stream.Receive()
+	open := stepWith(t, stream, linked)
+	address, err := url.Parse(open.GetLink())
 	if err != nil {
 		t.Fatal(err)
 	}
-	open := step.GetOpen()
-	address, err := url.Parse(open.GetUrl())
-	if err != nil {
-		t.Fatal(err)
-	}
-	pasted := open.GetRedirectUri() + "?code=code-a&state=" + url.QueryEscape(address.Query().Get("state"))
+	pasted := open.GetRedirect() + "?code=code-a&state=" + url.QueryEscape(address.Query().Get("state"))
 	complete := func(id string) error {
-		_, err := client.CompleteSignIn(ctx, &extensionsv1.CompleteSignInRequest{Profile: "default", FlowId: open.GetFlowId(),
+		_, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: open.GetId(),
 			Pasted: pasted, RequestId: id})
 		return err
 	}
 	if err := complete("complete-a"); err != nil {
-		t.Fatalf("CompleteSignIn: %v", err)
+		t.Fatalf("Answer: %v", err)
 	}
-	if done, err := stream.Receive(); err != nil || done.GetDone().GetState() != extensions.SignedIn {
-		t.Fatalf("SignIn after the callback = %v, %v, want signed in", done, err)
+	if done := stepWith(t, stream, ended); done.GetSignIn().GetState() != signinv1.State_STATE_SIGNED_IN {
+		t.Fatalf("the sign-in after the callback ended with %v, want signed in", done)
 	}
 	if err := complete("complete-a"); err != nil {
-		t.Errorf("CompleteSignIn sent again with the same request ID = %v, want the first answer", err)
+		t.Errorf("Answer sent again with the same request ID = %v, want the first answer", err)
 	}
 	for _, id := range []string{"complete-b", ""} {
 		if err := complete(id); connect.CodeOf(err) != connect.CodeNotFound {
-			t.Errorf("CompleteSignIn of the ended sign-in with request ID %q = %v, want NotFound from a second delivery", id, err)
+			t.Errorf("Answer to the ended sign-in with request ID %q = %v, want NotFound from a second delivery", id, err)
 		}
 	}
 }

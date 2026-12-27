@@ -62,6 +62,9 @@ const (
 	SessionServiceImportProcedure = "/icebath.sessions.v1.SessionService/Import"
 	// SessionServiceSaveProcedure is the procedure name of the SessionService's Save RPC.
 	SessionServiceSaveProcedure = "/icebath.sessions.v1.SessionService/Save"
+	// SessionServiceDestinationsProcedure is the procedure name of the SessionService's Destinations
+	// RPC.
+	SessionServiceDestinationsProcedure = "/icebath.sessions.v1.SessionService/Destinations"
 	// SessionServiceRestoreProcedure is the procedure name of the SessionService's Restore RPC.
 	SessionServiceRestoreProcedure = "/icebath.sessions.v1.SessionService/Restore"
 	// SessionServiceUploadProcedure is the procedure name of the SessionService's Upload RPC.
@@ -262,6 +265,14 @@ var (
 			StreamType: connect.StreamTypeServer,
 			Schema:     v1.File_icebath_sessions_v1_sessions_proto.Services().ByName("SessionService").Methods().ByName("Save"),
 			Procedure:  SessionServiceSaveProcedure,
+		}
+	})
+	sessionServiceDestinationsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_sessions_v1_sessions_proto.Services().ByName("SessionService").Methods().ByName("Destinations"),
+			Procedure:        SessionServiceDestinationsProcedure,
+			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
 	sessionServiceRestoreSpec = sync.OnceValue(func() connect.Spec {
@@ -492,9 +503,12 @@ type SessionServiceClient interface {
 	// Imports transcripts into their profiles, skipping sessions already in the store. A request sent again with the same request_id gets
 	// the first answer and does nothing twice.
 	Import(context.Context, *v1.ImportRequest) (*v1.ImportResponse, error)
-	// Exports sessions to files, returns every file to the client with output "-", or uploads a trace to Hugging Face, streaming
-	// step-by-step progress. The request is refused with InvalidArgument when its options do not fit together.
+	// Exports sessions to files, returns every file to the client with output "-", or uploads a trace or a trajectory to a
+	// destination (Destinations), streaming step-by-step progress. The request is refused with InvalidArgument when its options do not fit together.
 	Save(context.Context, *v1.SaveRequest) (SessionServiceSaveClientStream, error)
+	// Lists the places sessions and trajectories can be uploaded to, with the fields each asks for, so a client can show a form.
+	// SaveRequest and a trajectory file's upload (TrajectoriesService.Upload) take a place's name and the values for its fields.
+	Destinations(context.Context, *v1.DestinationsRequest) (*v1.DestinationsResponse, error)
 	// Imports missing sessions from a JSONL export into a profile, streaming progress: a file on the server's computer (path), or an
 	// export a client sent from its own computer with Upload or UploadPart (upload).
 	Restore(context.Context, *v1.RestoreRequest) (SessionServiceRestoreClientStream, error)
@@ -727,9 +741,12 @@ type SessionServiceHandler interface {
 	// Imports transcripts into their profiles, skipping sessions already in the store. A request sent again with the same request_id gets
 	// the first answer and does nothing twice.
 	Import(context.Context, *v1.ImportRequest) (*v1.ImportResponse, error)
-	// Exports sessions to files, returns every file to the client with output "-", or uploads a trace to Hugging Face, streaming
-	// step-by-step progress. The request is refused with InvalidArgument when its options do not fit together.
+	// Exports sessions to files, returns every file to the client with output "-", or uploads a trace or a trajectory to a
+	// destination (Destinations), streaming step-by-step progress. The request is refused with InvalidArgument when its options do not fit together.
 	Save(context.Context, *v1.SaveRequest, SessionServiceSaveServerStream) error
+	// Lists the places sessions and trajectories can be uploaded to, with the fields each asks for, so a client can show a form.
+	// SaveRequest and a trajectory file's upload (TrajectoriesService.Upload) take a place's name and the values for its fields.
+	Destinations(context.Context, *v1.DestinationsRequest) (*v1.DestinationsResponse, error)
 	// Imports missing sessions from a JSONL export into a profile, streaming progress: a file on the server's computer (path), or an
 	// export a client sent from its own computer with Upload or UploadPart (upload).
 	Restore(context.Context, *v1.RestoreRequest, SessionServiceRestoreServerStream) error
@@ -826,6 +843,7 @@ func RegisterSessionServiceHandler(server *connect.Server, svc SessionServiceHan
 		connect.Method{Spec: sessionServiceExportSpec(), Handler: adapter.export},
 		connect.Method{Spec: sessionServiceImportSpec(), Handler: adapter._import},
 		connect.Method{Spec: sessionServiceSaveSpec(), Handler: adapter.save},
+		connect.Method{Spec: sessionServiceDestinationsSpec(), Handler: adapter.destinations},
 		connect.Method{Spec: sessionServiceRestoreSpec(), Handler: adapter.restore},
 		connect.Method{Spec: sessionServiceUploadSpec(), Handler: adapter.upload},
 		connect.Method{Spec: sessionServiceUploadPartSpec(), Handler: adapter.uploadPart},
@@ -1003,6 +1021,10 @@ func (UnimplementedSessionServiceHandler) Import(context.Context, *v1.ImportRequ
 
 func (UnimplementedSessionServiceHandler) Save(context.Context, *v1.SaveRequest, SessionServiceSaveServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "icebath.sessions.v1.SessionService.Save is not implemented")
+}
+
+func (UnimplementedSessionServiceHandler) Destinations(context.Context, *v1.DestinationsRequest) (*v1.DestinationsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.sessions.v1.SessionService.Destinations is not implemented")
 }
 
 func (UnimplementedSessionServiceHandler) Restore(context.Context, *v1.RestoreRequest, SessionServiceRestoreServerStream) error {
@@ -1251,6 +1273,14 @@ func (c *sessionServiceClient) Save(ctx context.Context, req *v1.SaveRequest) (S
 		return SessionServiceSaveClientStream{}, err
 	}
 	return SessionServiceSaveClientStream{stream: stream}, nil
+}
+
+func (c *sessionServiceClient) Destinations(ctx context.Context, req *v1.DestinationsRequest) (*v1.DestinationsResponse, error) {
+	var res v1.DestinationsResponse
+	if err := c.client.CallUnary(ctx, sessionServiceDestinationsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
 func (c *sessionServiceClient) Restore(ctx context.Context, req *v1.RestoreRequest) (SessionServiceRestoreClientStream, error) {
@@ -1661,6 +1691,18 @@ func (h sessionServiceHandler) save(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	return h.svc.Save(ctx, &req, SessionServiceSaveServerStream{stream: stream})
+}
+
+func (h sessionServiceHandler) destinations(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DestinationsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Destinations(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
 }
 
 func (h sessionServiceHandler) restore(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {

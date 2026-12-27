@@ -80,7 +80,7 @@ func (x *StatusRequest) GetReveal() bool {
 // A provider sign-in the proxy can forward requests with.
 type Upstream struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The upstream's name, which signin_proxy.upstream and Choose take.
+	// The upstream's name, which signin_proxy.upstream takes.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Title and description of the upstream.
 	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
@@ -401,223 +401,6 @@ func (x *StatusResponse) GetLines() []string {
 	return nil
 }
 
-type StartRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Upstream to choose first, or empty to keep the chosen one.
-	Upstream string `protobuf:"bytes,2,opt,name=upstream,proto3" json:"upstream,omitempty"`
-	// True when the user confirmed the provider terms notice.
-	Consented     bool `protobuf:"varint,3,opt,name=consented,proto3" json:"consented,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StartRequest) Reset() {
-	*x = StartRequest{}
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartRequest) ProtoMessage() {}
-
-func (x *StartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartRequest.ProtoReflect.Descriptor instead.
-func (*StartRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_proxy_v1_proxy_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *StartRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *StartRequest) GetUpstream() string {
-	if x != nil {
-		return x.Upstream
-	}
-	return ""
-}
-
-func (x *StartRequest) GetConsented() bool {
-	if x != nil {
-		return x.Consented
-	}
-	return false
-}
-
-type StopRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopRequest) Reset() {
-	*x = StopRequest{}
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopRequest) ProtoMessage() {}
-
-func (x *StopRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopRequest.ProtoReflect.Descriptor instead.
-func (*StopRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_proxy_v1_proxy_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *StopRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type ChooseRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Upstream name, or "auto".
-	Upstream      string `protobuf:"bytes,2,opt,name=upstream,proto3" json:"upstream,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChooseRequest) Reset() {
-	*x = ChooseRequest{}
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChooseRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChooseRequest) ProtoMessage() {}
-
-func (x *ChooseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChooseRequest.ProtoReflect.Descriptor instead.
-func (*ChooseRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_proxy_v1_proxy_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *ChooseRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *ChooseRequest) GetUpstream() string {
-	if x != nil {
-		return x.Upstream
-	}
-	return ""
-}
-
-// What a change did.
-type ChangeResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The outcome in sentences, in words that hold in any client.
-	Lines []string `protobuf:"bytes,1,rep,name=lines,proto3" json:"lines,omitempty"`
-	// The proxy after the change, without the access key.
-	Status        *StatusResponse `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChangeResponse) Reset() {
-	*x = ChangeResponse{}
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChangeResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChangeResponse) ProtoMessage() {}
-
-func (x *ChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_proxy_v1_proxy_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChangeResponse.ProtoReflect.Descriptor instead.
-func (*ChangeResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_proxy_v1_proxy_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *ChangeResponse) GetLines() []string {
-	if x != nil {
-		return x.Lines
-	}
-	return nil
-}
-
-func (x *ChangeResponse) GetStatus() *StatusResponse {
-	if x != nil {
-		return x.Status
-	}
-	return nil
-}
-
 var File_icebath_proxy_v1_proxy_proto protoreflect.FileDescriptor
 
 const file_icebath_proxy_v1_proxy_proto_rawDesc = "" +
@@ -653,24 +436,9 @@ const file_icebath_proxy_v1_proxy_proto_rawDesc = "" +
 	"\x03key\x18\v \x01(\tR\x03key\x12/\n" +
 	"\x06offers\x18\f \x03(\v2\x17.icebath.proxy.v1.OfferR\x06offers\x12\x16\n" +
 	"\x06notice\x18\r \x01(\tR\x06notice\x12\x14\n" +
-	"\x05lines\x18\x0e \x03(\tR\x05lines\"b\n" +
-	"\fStartRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1a\n" +
-	"\bupstream\x18\x02 \x01(\tR\bupstream\x12\x1c\n" +
-	"\tconsented\x18\x03 \x01(\bR\tconsented\"'\n" +
-	"\vStopRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"E\n" +
-	"\rChooseRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1a\n" +
-	"\bupstream\x18\x02 \x01(\tR\bupstream\"`\n" +
-	"\x0eChangeResponse\x12\x14\n" +
-	"\x05lines\x18\x01 \x03(\tR\x05lines\x128\n" +
-	"\x06status\x18\x02 \x01(\v2 .icebath.proxy.v1.StatusResponseR\x06status2\xe2\x02\n" +
+	"\x05lines\x18\x0e \x03(\tR\x05lines2j\n" +
 	"\x12SignInProxyService\x12T\n" +
-	"\x06Status\x12\x1f.icebath.proxy.v1.StatusRequest\x1a .icebath.proxy.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12R\n" +
-	"\x05Start\x12\x1e.icebath.proxy.v1.StartRequest\x1a .icebath.proxy.v1.ChangeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12L\n" +
-	"\x04Stop\x12\x1d.icebath.proxy.v1.StopRequest\x1a .icebath.proxy.v1.ChangeResponse\"\x03\x90\x02\x02\x12T\n" +
-	"\x06Choose\x12\x1f.icebath.proxy.v1.ChooseRequest\x1a .icebath.proxy.v1.ChangeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xc7\x01\n" +
+	"\x06Status\x12\x1f.icebath.proxy.v1.StatusRequest\x1a .icebath.proxy.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\xc7\x01\n" +
 	"\x14com.icebath.proxy.v1B\n" +
 	"ProxyProtoP\x01ZAgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/proxy/v1;proxyv1\xa2\x02\x03IPX\xaa\x02\x10Icebath.Proxy.V1\xca\x02\x10Icebath\\Proxy\\V1\xe2\x02\x1cIcebath\\Proxy\\V1\\GPBMetadata\xea\x02\x12Icebath::Proxy::V1b\x06proto3"
 
@@ -686,37 +454,26 @@ func file_icebath_proxy_v1_proxy_proto_rawDescGZIP() []byte {
 	return file_icebath_proxy_v1_proxy_proto_rawDescData
 }
 
-var file_icebath_proxy_v1_proxy_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_icebath_proxy_v1_proxy_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_icebath_proxy_v1_proxy_proto_goTypes = []any{
 	(*StatusRequest)(nil),         // 0: icebath.proxy.v1.StatusRequest
 	(*Upstream)(nil),              // 1: icebath.proxy.v1.Upstream
 	(*Offer)(nil),                 // 2: icebath.proxy.v1.Offer
 	(*StatusResponse)(nil),        // 3: icebath.proxy.v1.StatusResponse
-	(*StartRequest)(nil),          // 4: icebath.proxy.v1.StartRequest
-	(*StopRequest)(nil),           // 5: icebath.proxy.v1.StopRequest
-	(*ChooseRequest)(nil),         // 6: icebath.proxy.v1.ChooseRequest
-	(*ChangeResponse)(nil),        // 7: icebath.proxy.v1.ChangeResponse
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
 }
 var file_icebath_proxy_v1_proxy_proto_depIdxs = []int32{
 	1, // 0: icebath.proxy.v1.Offer.upstream:type_name -> icebath.proxy.v1.Upstream
-	8, // 1: icebath.proxy.v1.Offer.expires:type_name -> google.protobuf.Timestamp
+	4, // 1: icebath.proxy.v1.Offer.expires:type_name -> google.protobuf.Timestamp
 	1, // 2: icebath.proxy.v1.StatusResponse.upstream:type_name -> icebath.proxy.v1.Upstream
 	2, // 3: icebath.proxy.v1.StatusResponse.offers:type_name -> icebath.proxy.v1.Offer
-	3, // 4: icebath.proxy.v1.ChangeResponse.status:type_name -> icebath.proxy.v1.StatusResponse
-	0, // 5: icebath.proxy.v1.SignInProxyService.Status:input_type -> icebath.proxy.v1.StatusRequest
-	4, // 6: icebath.proxy.v1.SignInProxyService.Start:input_type -> icebath.proxy.v1.StartRequest
-	5, // 7: icebath.proxy.v1.SignInProxyService.Stop:input_type -> icebath.proxy.v1.StopRequest
-	6, // 8: icebath.proxy.v1.SignInProxyService.Choose:input_type -> icebath.proxy.v1.ChooseRequest
-	3, // 9: icebath.proxy.v1.SignInProxyService.Status:output_type -> icebath.proxy.v1.StatusResponse
-	7, // 10: icebath.proxy.v1.SignInProxyService.Start:output_type -> icebath.proxy.v1.ChangeResponse
-	7, // 11: icebath.proxy.v1.SignInProxyService.Stop:output_type -> icebath.proxy.v1.ChangeResponse
-	7, // 12: icebath.proxy.v1.SignInProxyService.Choose:output_type -> icebath.proxy.v1.ChangeResponse
-	9, // [9:13] is the sub-list for method output_type
-	5, // [5:9] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	0, // 4: icebath.proxy.v1.SignInProxyService.Status:input_type -> icebath.proxy.v1.StatusRequest
+	3, // 5: icebath.proxy.v1.SignInProxyService.Status:output_type -> icebath.proxy.v1.StatusResponse
+	5, // [5:6] is the sub-list for method output_type
+	4, // [4:5] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_icebath_proxy_v1_proxy_proto_init() }
@@ -730,7 +487,7 @@ func file_icebath_proxy_v1_proxy_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_proxy_v1_proxy_proto_rawDesc), len(file_icebath_proxy_v1_proxy_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

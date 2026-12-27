@@ -1594,123 +1594,6 @@ func (x *StopResponse) GetStanding() *Standing {
 	return nil
 }
 
-type CommandRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Profile string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Raw arguments following /peers.
-	Words string `protobuf:"bytes,2,opt,name=words,proto3" json:"words,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_peers_v1_peers_proto_msgTypes[23]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_peers_v1_peers_proto_msgTypes[23]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_peers_v1_peers_proto_rawDescGZIP(), []int{23}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetWords() string {
-	if x != nil {
-		return x.Words
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type CommandResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if the command succeeded.
-	Ok bool `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
-	// Command output or error message.
-	Output        string `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_peers_v1_peers_proto_msgTypes[24]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_peers_v1_peers_proto_msgTypes[24]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_peers_v1_peers_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *CommandResponse) GetOk() bool {
-	if x != nil {
-		return x.Ok
-	}
-	return false
-}
-
-func (x *CommandResponse) GetOutput() string {
-	if x != nil {
-		return x.Output
-	}
-	return ""
-}
-
 var File_icebath_peers_v1_peers_proto protoreflect.FileDescriptor
 
 const file_icebath_peers_v1_peers_proto_rawDesc = "" +
@@ -1828,15 +1711,7 @@ const file_icebath_peers_v1_peers_proto_rawDesc = "" +
 	"\n" +
 	"request_id\x18\x04 \x01(\tR\trequestId\"F\n" +
 	"\fStopResponse\x126\n" +
-	"\bstanding\x18\x01 \x01(\v2\x1a.icebath.peers.v1.StandingR\bstanding\"_\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
-	"\x05words\x18\x02 \x01(\tR\x05words\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"9\n" +
-	"\x0fCommandResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x16\n" +
-	"\x06output\x18\x02 \x01(\tR\x06output2\x92\a\n" +
+	"\bstanding\x18\x01 \x01(\v2\x1a.icebath.peers.v1.StandingR\bstanding2\xb9\x06\n" +
 	"\fPeersService\x12J\n" +
 	"\x04List\x12\x1d.icebath.peers.v1.ListRequest\x1a\x1e.icebath.peers.v1.ListResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\x04Save\x12\x1d.icebath.peers.v1.SaveRequest\x1a\x1e.icebath.peers.v1.SaveResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12P\n" +
@@ -1847,8 +1722,7 @@ const file_icebath_peers_v1_peers_proto_rawDesc = "" +
 	"\x04Stop\x12\x1d.icebath.peers.v1.StopRequest\x1a\x1e.icebath.peers.v1.StopResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12J\n" +
 	"\x04Runs\x12\x1d.icebath.peers.v1.RunsRequest\x1a\x1e.icebath.peers.v1.RunsResponse\"\x03\x90\x02\x02\x12W\n" +
 	"\x05Watch\x12\".icebath.peers.v1.WatchRunsRequest\x1a#.icebath.peers.v1.WatchRunsResponse\"\x03\x90\x02\x020\x01\x12P\n" +
-	"\x06Forget\x12\x1f.icebath.peers.v1.ForgetRequest\x1a .icebath.peers.v1.ForgetResponse\"\x03\x90\x02\x02\x12W\n" +
-	"\aCommand\x12 .icebath.peers.v1.CommandRequest\x1a!.icebath.peers.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xc7\x01\n" +
+	"\x06Forget\x12\x1f.icebath.peers.v1.ForgetRequest\x1a .icebath.peers.v1.ForgetResponse\"\x03\x90\x02\x02B\xc7\x01\n" +
 	"\x14com.icebath.peers.v1B\n" +
 	"PeersProtoP\x01ZAgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/peers/v1;peersv1\xa2\x02\x03IPX\xaa\x02\x10Icebath.Peers.V1\xca\x02\x10Icebath\\Peers\\V1\xe2\x02\x1cIcebath\\Peers\\V1\\GPBMetadata\xea\x02\x12Icebath::Peers::V1b\x06proto3"
 
@@ -1864,7 +1738,7 @@ func file_icebath_peers_v1_peers_proto_rawDescGZIP() []byte {
 	return file_icebath_peers_v1_peers_proto_rawDescData
 }
 
-var file_icebath_peers_v1_peers_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_icebath_peers_v1_peers_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_icebath_peers_v1_peers_proto_goTypes = []any{
 	(*StartedRun)(nil),            // 0: icebath.peers.v1.StartedRun
 	(*RunsRequest)(nil),           // 1: icebath.peers.v1.RunsRequest
@@ -1889,14 +1763,12 @@ var file_icebath_peers_v1_peers_proto_goTypes = []any{
 	(*StatusResponse)(nil),        // 20: icebath.peers.v1.StatusResponse
 	(*StopRequest)(nil),           // 21: icebath.peers.v1.StopRequest
 	(*StopResponse)(nil),          // 22: icebath.peers.v1.StopResponse
-	(*CommandRequest)(nil),        // 23: icebath.peers.v1.CommandRequest
-	(*CommandResponse)(nil),       // 24: icebath.peers.v1.CommandResponse
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
+	(*timestamppb.Timestamp)(nil), // 23: google.protobuf.Timestamp
 }
 var file_icebath_peers_v1_peers_proto_depIdxs = []int32{
 	19, // 0: icebath.peers.v1.StartedRun.standing:type_name -> icebath.peers.v1.Standing
-	25, // 1: icebath.peers.v1.StartedRun.started:type_name -> google.protobuf.Timestamp
-	25, // 2: icebath.peers.v1.StartedRun.read:type_name -> google.protobuf.Timestamp
+	23, // 1: icebath.peers.v1.StartedRun.started:type_name -> google.protobuf.Timestamp
+	23, // 2: icebath.peers.v1.StartedRun.read:type_name -> google.protobuf.Timestamp
 	0,  // 3: icebath.peers.v1.RunsResponse.runs:type_name -> icebath.peers.v1.StartedRun
 	0,  // 4: icebath.peers.v1.WatchRunsResponse.run:type_name -> icebath.peers.v1.StartedRun
 	0,  // 5: icebath.peers.v1.WatchRunsResponse.forgotten:type_name -> icebath.peers.v1.StartedRun
@@ -1915,20 +1787,18 @@ var file_icebath_peers_v1_peers_proto_depIdxs = []int32{
 	1,  // 18: icebath.peers.v1.PeersService.Runs:input_type -> icebath.peers.v1.RunsRequest
 	3,  // 19: icebath.peers.v1.PeersService.Watch:input_type -> icebath.peers.v1.WatchRunsRequest
 	5,  // 20: icebath.peers.v1.PeersService.Forget:input_type -> icebath.peers.v1.ForgetRequest
-	23, // 21: icebath.peers.v1.PeersService.Command:input_type -> icebath.peers.v1.CommandRequest
-	9,  // 22: icebath.peers.v1.PeersService.List:output_type -> icebath.peers.v1.ListResponse
-	11, // 23: icebath.peers.v1.PeersService.Save:output_type -> icebath.peers.v1.SaveResponse
-	13, // 24: icebath.peers.v1.PeersService.Remove:output_type -> icebath.peers.v1.RemoveResponse
-	15, // 25: icebath.peers.v1.PeersService.Check:output_type -> icebath.peers.v1.CheckResponse
-	17, // 26: icebath.peers.v1.PeersService.Run:output_type -> icebath.peers.v1.RunResponse
-	20, // 27: icebath.peers.v1.PeersService.Status:output_type -> icebath.peers.v1.StatusResponse
-	22, // 28: icebath.peers.v1.PeersService.Stop:output_type -> icebath.peers.v1.StopResponse
-	2,  // 29: icebath.peers.v1.PeersService.Runs:output_type -> icebath.peers.v1.RunsResponse
-	4,  // 30: icebath.peers.v1.PeersService.Watch:output_type -> icebath.peers.v1.WatchRunsResponse
-	6,  // 31: icebath.peers.v1.PeersService.Forget:output_type -> icebath.peers.v1.ForgetResponse
-	24, // 32: icebath.peers.v1.PeersService.Command:output_type -> icebath.peers.v1.CommandResponse
-	22, // [22:33] is the sub-list for method output_type
-	11, // [11:22] is the sub-list for method input_type
+	9,  // 21: icebath.peers.v1.PeersService.List:output_type -> icebath.peers.v1.ListResponse
+	11, // 22: icebath.peers.v1.PeersService.Save:output_type -> icebath.peers.v1.SaveResponse
+	13, // 23: icebath.peers.v1.PeersService.Remove:output_type -> icebath.peers.v1.RemoveResponse
+	15, // 24: icebath.peers.v1.PeersService.Check:output_type -> icebath.peers.v1.CheckResponse
+	17, // 25: icebath.peers.v1.PeersService.Run:output_type -> icebath.peers.v1.RunResponse
+	20, // 26: icebath.peers.v1.PeersService.Status:output_type -> icebath.peers.v1.StatusResponse
+	22, // 27: icebath.peers.v1.PeersService.Stop:output_type -> icebath.peers.v1.StopResponse
+	2,  // 28: icebath.peers.v1.PeersService.Runs:output_type -> icebath.peers.v1.RunsResponse
+	4,  // 29: icebath.peers.v1.PeersService.Watch:output_type -> icebath.peers.v1.WatchRunsResponse
+	6,  // 30: icebath.peers.v1.PeersService.Forget:output_type -> icebath.peers.v1.ForgetResponse
+	21, // [21:31] is the sub-list for method output_type
+	11, // [11:21] is the sub-list for method input_type
 	11, // [11:11] is the sub-list for extension type_name
 	11, // [11:11] is the sub-list for extension extendee
 	0,  // [0:11] is the sub-list for field type_name
@@ -1950,7 +1820,7 @@ func file_icebath_peers_v1_peers_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_peers_v1_peers_proto_rawDesc), len(file_icebath_peers_v1_peers_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

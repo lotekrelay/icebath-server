@@ -26,5 +26,5 @@ func (c commands) Commands(*config.Config) []slash.Command {
 
 // trajectory dispatches /trajectory commands, enforcing read-only access in restricted chats.
 func (c commands) trajectory(ctx context.Context, call *slash.Call) (string, error) {
-	return slash.Answered(c.verbs.Run(ctx, trajectoriesserver.From{Config: call.Config, Limited: call.Commands != nil}, call.Argument))
+	return slash.Answered(c.verbs.Run(ctx, trajectoriesserver.From{Config: call.Config, Platform: call.Platform, Limited: call.Commands != nil}, call.Argument))
 }

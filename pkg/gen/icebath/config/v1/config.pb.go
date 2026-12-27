@@ -263,6 +263,68 @@ func (PickerLocality) EnumDescriptor() ([]byte, []int) {
 	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{3}
 }
 
+// Which changes to a setting take nothing away from the user's protection. Set, SetAll, Put and Unset make them without the capability to
+// lower a protection. A call with any other change needs that capability.
+type Free int32
+
+const (
+	// No rule the wire names.
+	Free_FREE_UNSPECIFIED Free = 0
+	// No change is free.
+	Free_FREE_NEVER Free = 1
+	// Turning the toggle off is free, and turning it on is not.
+	Free_FREE_OFF Free = 2
+	// A change that keeps every listed item is free. A change that takes an item out is not.
+	Free_FREE_ADD Free = 3
+	// Every change is free.
+	Free_FREE_ALWAYS Free = 4
+)
+
+// Enum value maps for Free.
+var (
+	Free_name = map[int32]string{
+		0: "FREE_UNSPECIFIED",
+		1: "FREE_NEVER",
+		2: "FREE_OFF",
+		3: "FREE_ADD",
+		4: "FREE_ALWAYS",
+	}
+	Free_value = map[string]int32{
+		"FREE_UNSPECIFIED": 0,
+		"FREE_NEVER":       1,
+		"FREE_OFF":         2,
+		"FREE_ADD":         3,
+		"FREE_ALWAYS":      4,
+	}
+)
+
+func (x Free) Enum() *Free {
+	p := new(Free)
+	*p = x
+	return p
+}
+
+func (x Free) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Free) Descriptor() protoreflect.EnumDescriptor {
+	return file_icebath_config_v1_config_proto_enumTypes[4].Descriptor()
+}
+
+func (Free) Type() protoreflect.EnumType {
+	return &file_icebath_config_v1_config_proto_enumTypes[4]
+}
+
+func (x Free) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Free.Descriptor instead.
+func (Free) EnumDescriptor() ([]byte, []int) {
+	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{4}
+}
+
 // Expected filesystem target type: file, folder, or program resolved through PATH.
 type PathKind int32
 
@@ -304,11 +366,11 @@ func (x PathKind) String() string {
 }
 
 func (PathKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_icebath_config_v1_config_proto_enumTypes[4].Descriptor()
+	return file_icebath_config_v1_config_proto_enumTypes[5].Descriptor()
 }
 
 func (PathKind) Type() protoreflect.EnumType {
-	return &file_icebath_config_v1_config_proto_enumTypes[4]
+	return &file_icebath_config_v1_config_proto_enumTypes[5]
 }
 
 func (x PathKind) Number() protoreflect.EnumNumber {
@@ -317,7 +379,7 @@ func (x PathKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PathKind.Descriptor instead.
 func (PathKind) EnumDescriptor() ([]byte, []int) {
-	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{4}
+	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{5}
 }
 
 // When a modified setting takes effect.
@@ -361,11 +423,11 @@ func (x Apply) String() string {
 }
 
 func (Apply) Descriptor() protoreflect.EnumDescriptor {
-	return file_icebath_config_v1_config_proto_enumTypes[5].Descriptor()
+	return file_icebath_config_v1_config_proto_enumTypes[6].Descriptor()
 }
 
 func (Apply) Type() protoreflect.EnumType {
-	return &file_icebath_config_v1_config_proto_enumTypes[5]
+	return &file_icebath_config_v1_config_proto_enumTypes[6]
 }
 
 func (x Apply) Number() protoreflect.EnumNumber {
@@ -374,7 +436,7 @@ func (x Apply) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Apply.Descriptor instead.
 func (Apply) EnumDescriptor() ([]byte, []int) {
-	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{5}
+	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{6}
 }
 
 // What a search hit is.
@@ -414,11 +476,11 @@ func (x HitKind) String() string {
 }
 
 func (HitKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_icebath_config_v1_config_proto_enumTypes[6].Descriptor()
+	return file_icebath_config_v1_config_proto_enumTypes[7].Descriptor()
 }
 
 func (HitKind) Type() protoreflect.EnumType {
-	return &file_icebath_config_v1_config_proto_enumTypes[6]
+	return &file_icebath_config_v1_config_proto_enumTypes[7]
 }
 
 func (x HitKind) Number() protoreflect.EnumNumber {
@@ -427,7 +489,7 @@ func (x HitKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HitKind.Descriptor instead.
 func (HitKind) EnumDescriptor() ([]byte, []int) {
-	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{6}
+	return file_icebath_config_v1_config_proto_rawDescGZIP(), []int{7}
 }
 
 // One choice of a setting or of a picker, or the title of a named thing.
@@ -930,7 +992,12 @@ type Setting struct {
 	// Words for the setting's empty value: an empty text, list or table, an unset number, duration or secret, or zero on an empty
 	// setting, such as "Server time zone", "No aliases", "None" or "Not set". shown and default_shown carry these words when nothing is
 	// set, and a client shows them in an empty editor.
-	Zero          string `protobuf:"bytes,54,opt,name=zero,proto3" json:"zero,omitempty"`
+	Zero string `protobuf:"bytes,54,opt,name=zero,proto3" json:"zero,omitempty"`
+	// Which changes to the setting an interactive caller can make without the capability to lower a protection (protections:lower).
+	Free Free `protobuf:"varint,55,opt,name=free,proto3,enum=icebath.config.v1.Free" json:"free,omitempty"`
+	// True when a change to the setting reaches past the profile to the whole server, such as the switch for a service that listens on the
+	// server's computer. A connection held to one profile cannot change it, and a write is refused with the error detail config_wide.
+	Wide          bool `protobuf:"varint,56,opt,name=wide,proto3" json:"wide,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1313,6 +1380,20 @@ func (x *Setting) GetZero() string {
 		return x.Zero
 	}
 	return ""
+}
+
+func (x *Setting) GetFree() Free {
+	if x != nil {
+		return x.Free
+	}
+	return Free_FREE_UNSPECIFIED
+}
+
+func (x *Setting) GetWide() bool {
+	if x != nil {
+		return x.Wide
+	}
+	return false
 }
 
 // Local filesystem path constraint and existence check for a setting value.
@@ -4636,7 +4717,7 @@ const file_icebath_config_v1_config_proto_rawDesc = "" +
 	"searchable\x18\x05 \x01(\bR\n" +
 	"searchable\x12=\n" +
 	"\blocality\x18\x06 \x01(\x0e2!.icebath.config.v1.PickerLocalityR\blocality\x12\x16\n" +
-	"\x06beside\x18\a \x03(\tR\x06beside\"\xcd\v\n" +
+	"\x06beside\x18\a \x03(\tR\x06beside\"\x8e\f\n" +
 	"\aSetting\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x18\n" +
 	"\asection\x18\x02 \x01(\tR\asection\x12\x14\n" +
@@ -4689,7 +4770,9 @@ const file_icebath_config_v1_config_proto_rawDesc = "" +
 	"\tinput_tag\x183 \x01(\tR\binputTag\x12\x14\n" +
 	"\x05place\x184 \x01(\tR\x05place\x12\x18\n" +
 	"\achanged\x185 \x01(\bR\achanged\x12\x12\n" +
-	"\x04zero\x186 \x01(\tR\x04zero\"O\n" +
+	"\x04zero\x186 \x01(\tR\x04zero\x12+\n" +
+	"\x04free\x187 \x01(\x0e2\x17.icebath.config.v1.FreeR\x04free\x12\x12\n" +
+	"\x04wide\x188 \x01(\bR\x04wide\"O\n" +
 	"\x04Path\x12/\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1b.icebath.config.v1.PathKindR\x04kind\x12\x16\n" +
 	"\x06exists\x18\x02 \x01(\bR\x06exists\"\xe8\x01\n" +
@@ -4947,7 +5030,14 @@ const file_icebath_config_v1_config_proto_rawDesc = "" +
 	"\x0ePickerLocality\x12\x1f\n" +
 	"\x1bPICKER_LOCALITY_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16PICKER_LOCALITY_SERVER\x10\x01\x12$\n" +
-	" PICKER_LOCALITY_CLIENT_PREFERRED\x10\x02*f\n" +
+	" PICKER_LOCALITY_CLIENT_PREFERRED\x10\x02*Y\n" +
+	"\x04Free\x12\x14\n" +
+	"\x10FREE_UNSPECIFIED\x10\x00\x12\x0e\n" +
+	"\n" +
+	"FREE_NEVER\x10\x01\x12\f\n" +
+	"\bFREE_OFF\x10\x02\x12\f\n" +
+	"\bFREE_ADD\x10\x03\x12\x0f\n" +
+	"\vFREE_ALWAYS\x10\x04*f\n" +
 	"\bPathKind\x12\x19\n" +
 	"\x15PATH_KIND_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0ePATH_KIND_FILE\x10\x01\x12\x14\n" +
@@ -4995,148 +5085,150 @@ func file_icebath_config_v1_config_proto_rawDescGZIP() []byte {
 	return file_icebath_config_v1_config_proto_rawDescData
 }
 
-var file_icebath_config_v1_config_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_icebath_config_v1_config_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
 var file_icebath_config_v1_config_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_icebath_config_v1_config_proto_goTypes = []any{
 	(Kind)(0),                // 0: icebath.config.v1.Kind
 	(Source)(0),              // 1: icebath.config.v1.Source
 	(Scope)(0),               // 2: icebath.config.v1.Scope
 	(PickerLocality)(0),      // 3: icebath.config.v1.PickerLocality
-	(PathKind)(0),            // 4: icebath.config.v1.PathKind
-	(Apply)(0),               // 5: icebath.config.v1.Apply
-	(HitKind)(0),             // 6: icebath.config.v1.HitKind
-	(*Option)(nil),           // 7: icebath.config.v1.Option
-	(*ScopeTitle)(nil),       // 8: icebath.config.v1.ScopeTitle
-	(*Domain)(nil),           // 9: icebath.config.v1.Domain
-	(*Picker)(nil),           // 10: icebath.config.v1.Picker
-	(*Setting)(nil),          // 11: icebath.config.v1.Setting
-	(*Path)(nil),             // 12: icebath.config.v1.Path
-	(*Entry)(nil),            // 13: icebath.config.v1.Entry
-	(*Section)(nil),          // 14: icebath.config.v1.Section
-	(*Group)(nil),            // 15: icebath.config.v1.Group
-	(*ListRequest)(nil),      // 16: icebath.config.v1.ListRequest
-	(*OptionsRequest)(nil),   // 17: icebath.config.v1.OptionsRequest
-	(*OptionsResponse)(nil),  // 18: icebath.config.v1.OptionsResponse
-	(*ListResponse)(nil),     // 19: icebath.config.v1.ListResponse
-	(*GetRequest)(nil),       // 20: icebath.config.v1.GetRequest
-	(*GetResponse)(nil),      // 21: icebath.config.v1.GetResponse
-	(*SetRequest)(nil),       // 22: icebath.config.v1.SetRequest
-	(*SetResponse)(nil),      // 23: icebath.config.v1.SetResponse
-	(*KeyValue)(nil),         // 24: icebath.config.v1.KeyValue
-	(*SetAllRequest)(nil),    // 25: icebath.config.v1.SetAllRequest
-	(*SetAllResponse)(nil),   // 26: icebath.config.v1.SetAllResponse
-	(*RenameRequest)(nil),    // 27: icebath.config.v1.RenameRequest
-	(*RenameResponse)(nil),   // 28: icebath.config.v1.RenameResponse
-	(*ValidateRequest)(nil),  // 29: icebath.config.v1.ValidateRequest
-	(*ValidateResponse)(nil), // 30: icebath.config.v1.ValidateResponse
-	(*FindRequest)(nil),      // 31: icebath.config.v1.FindRequest
-	(*FindResponse)(nil),     // 32: icebath.config.v1.FindResponse
-	(*Hit)(nil),              // 33: icebath.config.v1.Hit
-	(*ValueRequest)(nil),     // 34: icebath.config.v1.ValueRequest
-	(*ValueResponse)(nil),    // 35: icebath.config.v1.ValueResponse
-	(*PutRequest)(nil),       // 36: icebath.config.v1.PutRequest
-	(*PutResponse)(nil),      // 37: icebath.config.v1.PutResponse
-	(*UnsetRequest)(nil),     // 38: icebath.config.v1.UnsetRequest
-	(*UnsetResponse)(nil),    // 39: icebath.config.v1.UnsetResponse
-	(*FilesRequest)(nil),     // 40: icebath.config.v1.FilesRequest
-	(*FilesResponse)(nil),    // 41: icebath.config.v1.FilesResponse
-	(*CheckRequest)(nil),     // 42: icebath.config.v1.CheckRequest
-	(*Variable)(nil),         // 43: icebath.config.v1.Variable
-	(*ShowRequest)(nil),      // 44: icebath.config.v1.ShowRequest
-	(*Shown)(nil),            // 45: icebath.config.v1.Shown
-	(*ShowResponse)(nil),     // 46: icebath.config.v1.ShowResponse
-	(*CheckResponse)(nil),    // 47: icebath.config.v1.CheckResponse
-	(*ReadRequest)(nil),      // 48: icebath.config.v1.ReadRequest
-	(*ReadResponse)(nil),     // 49: icebath.config.v1.ReadResponse
-	(*WriteRequest)(nil),     // 50: icebath.config.v1.WriteRequest
-	(*WriteResponse)(nil),    // 51: icebath.config.v1.WriteResponse
-	(*SeedRequest)(nil),      // 52: icebath.config.v1.SeedRequest
-	(*SeedResponse)(nil),     // 53: icebath.config.v1.SeedResponse
-	(*WatchRequest)(nil),     // 54: icebath.config.v1.WatchRequest
-	(*WatchResponse)(nil),    // 55: icebath.config.v1.WatchResponse
-	(*ValueChange)(nil),      // 56: icebath.config.v1.ValueChange
-	nil,                      // 57: icebath.config.v1.Option.SetsEntry
+	(Free)(0),                // 4: icebath.config.v1.Free
+	(PathKind)(0),            // 5: icebath.config.v1.PathKind
+	(Apply)(0),               // 6: icebath.config.v1.Apply
+	(HitKind)(0),             // 7: icebath.config.v1.HitKind
+	(*Option)(nil),           // 8: icebath.config.v1.Option
+	(*ScopeTitle)(nil),       // 9: icebath.config.v1.ScopeTitle
+	(*Domain)(nil),           // 10: icebath.config.v1.Domain
+	(*Picker)(nil),           // 11: icebath.config.v1.Picker
+	(*Setting)(nil),          // 12: icebath.config.v1.Setting
+	(*Path)(nil),             // 13: icebath.config.v1.Path
+	(*Entry)(nil),            // 14: icebath.config.v1.Entry
+	(*Section)(nil),          // 15: icebath.config.v1.Section
+	(*Group)(nil),            // 16: icebath.config.v1.Group
+	(*ListRequest)(nil),      // 17: icebath.config.v1.ListRequest
+	(*OptionsRequest)(nil),   // 18: icebath.config.v1.OptionsRequest
+	(*OptionsResponse)(nil),  // 19: icebath.config.v1.OptionsResponse
+	(*ListResponse)(nil),     // 20: icebath.config.v1.ListResponse
+	(*GetRequest)(nil),       // 21: icebath.config.v1.GetRequest
+	(*GetResponse)(nil),      // 22: icebath.config.v1.GetResponse
+	(*SetRequest)(nil),       // 23: icebath.config.v1.SetRequest
+	(*SetResponse)(nil),      // 24: icebath.config.v1.SetResponse
+	(*KeyValue)(nil),         // 25: icebath.config.v1.KeyValue
+	(*SetAllRequest)(nil),    // 26: icebath.config.v1.SetAllRequest
+	(*SetAllResponse)(nil),   // 27: icebath.config.v1.SetAllResponse
+	(*RenameRequest)(nil),    // 28: icebath.config.v1.RenameRequest
+	(*RenameResponse)(nil),   // 29: icebath.config.v1.RenameResponse
+	(*ValidateRequest)(nil),  // 30: icebath.config.v1.ValidateRequest
+	(*ValidateResponse)(nil), // 31: icebath.config.v1.ValidateResponse
+	(*FindRequest)(nil),      // 32: icebath.config.v1.FindRequest
+	(*FindResponse)(nil),     // 33: icebath.config.v1.FindResponse
+	(*Hit)(nil),              // 34: icebath.config.v1.Hit
+	(*ValueRequest)(nil),     // 35: icebath.config.v1.ValueRequest
+	(*ValueResponse)(nil),    // 36: icebath.config.v1.ValueResponse
+	(*PutRequest)(nil),       // 37: icebath.config.v1.PutRequest
+	(*PutResponse)(nil),      // 38: icebath.config.v1.PutResponse
+	(*UnsetRequest)(nil),     // 39: icebath.config.v1.UnsetRequest
+	(*UnsetResponse)(nil),    // 40: icebath.config.v1.UnsetResponse
+	(*FilesRequest)(nil),     // 41: icebath.config.v1.FilesRequest
+	(*FilesResponse)(nil),    // 42: icebath.config.v1.FilesResponse
+	(*CheckRequest)(nil),     // 43: icebath.config.v1.CheckRequest
+	(*Variable)(nil),         // 44: icebath.config.v1.Variable
+	(*ShowRequest)(nil),      // 45: icebath.config.v1.ShowRequest
+	(*Shown)(nil),            // 46: icebath.config.v1.Shown
+	(*ShowResponse)(nil),     // 47: icebath.config.v1.ShowResponse
+	(*CheckResponse)(nil),    // 48: icebath.config.v1.CheckResponse
+	(*ReadRequest)(nil),      // 49: icebath.config.v1.ReadRequest
+	(*ReadResponse)(nil),     // 50: icebath.config.v1.ReadResponse
+	(*WriteRequest)(nil),     // 51: icebath.config.v1.WriteRequest
+	(*WriteResponse)(nil),    // 52: icebath.config.v1.WriteResponse
+	(*SeedRequest)(nil),      // 53: icebath.config.v1.SeedRequest
+	(*SeedResponse)(nil),     // 54: icebath.config.v1.SeedResponse
+	(*WatchRequest)(nil),     // 55: icebath.config.v1.WatchRequest
+	(*WatchResponse)(nil),    // 56: icebath.config.v1.WatchResponse
+	(*ValueChange)(nil),      // 57: icebath.config.v1.ValueChange
+	nil,                      // 58: icebath.config.v1.Option.SetsEntry
 }
 var file_icebath_config_v1_config_proto_depIdxs = []int32{
-	57, // 0: icebath.config.v1.Option.sets:type_name -> icebath.config.v1.Option.SetsEntry
+	58, // 0: icebath.config.v1.Option.sets:type_name -> icebath.config.v1.Option.SetsEntry
 	2,  // 1: icebath.config.v1.ScopeTitle.scope:type_name -> icebath.config.v1.Scope
 	3,  // 2: icebath.config.v1.Picker.locality:type_name -> icebath.config.v1.PickerLocality
 	0,  // 3: icebath.config.v1.Setting.kind:type_name -> icebath.config.v1.Kind
 	1,  // 4: icebath.config.v1.Setting.source:type_name -> icebath.config.v1.Source
-	7,  // 5: icebath.config.v1.Setting.options:type_name -> icebath.config.v1.Option
-	5,  // 6: icebath.config.v1.Setting.apply:type_name -> icebath.config.v1.Apply
-	13, // 7: icebath.config.v1.Setting.entry:type_name -> icebath.config.v1.Entry
-	7,  // 8: icebath.config.v1.Setting.names:type_name -> icebath.config.v1.Option
-	12, // 9: icebath.config.v1.Setting.path:type_name -> icebath.config.v1.Path
-	9,  // 10: icebath.config.v1.Setting.domain:type_name -> icebath.config.v1.Domain
-	10, // 11: icebath.config.v1.Setting.picker:type_name -> icebath.config.v1.Picker
+	8,  // 5: icebath.config.v1.Setting.options:type_name -> icebath.config.v1.Option
+	6,  // 6: icebath.config.v1.Setting.apply:type_name -> icebath.config.v1.Apply
+	14, // 7: icebath.config.v1.Setting.entry:type_name -> icebath.config.v1.Entry
+	8,  // 8: icebath.config.v1.Setting.names:type_name -> icebath.config.v1.Option
+	13, // 9: icebath.config.v1.Setting.path:type_name -> icebath.config.v1.Path
+	10, // 10: icebath.config.v1.Setting.domain:type_name -> icebath.config.v1.Domain
+	11, // 11: icebath.config.v1.Setting.picker:type_name -> icebath.config.v1.Picker
 	2,  // 12: icebath.config.v1.Setting.scope:type_name -> icebath.config.v1.Scope
-	4,  // 13: icebath.config.v1.Path.kind:type_name -> icebath.config.v1.PathKind
-	11, // 14: icebath.config.v1.Entry.fields:type_name -> icebath.config.v1.Setting
-	7,  // 15: icebath.config.v1.Entry.names:type_name -> icebath.config.v1.Option
-	7,  // 16: icebath.config.v1.Entry.groups:type_name -> icebath.config.v1.Option
-	2,  // 17: icebath.config.v1.Section.scope:type_name -> icebath.config.v1.Scope
-	9,  // 18: icebath.config.v1.Section.domain:type_name -> icebath.config.v1.Domain
-	7,  // 19: icebath.config.v1.OptionsResponse.options:type_name -> icebath.config.v1.Option
-	3,  // 20: icebath.config.v1.OptionsResponse.locality:type_name -> icebath.config.v1.PickerLocality
-	14, // 21: icebath.config.v1.ListResponse.sections:type_name -> icebath.config.v1.Section
-	11, // 22: icebath.config.v1.ListResponse.settings:type_name -> icebath.config.v1.Setting
-	15, // 23: icebath.config.v1.ListResponse.groups:type_name -> icebath.config.v1.Group
-	8,  // 24: icebath.config.v1.ListResponse.scopes:type_name -> icebath.config.v1.ScopeTitle
-	11, // 25: icebath.config.v1.GetResponse.setting:type_name -> icebath.config.v1.Setting
-	11, // 26: icebath.config.v1.SetResponse.settings:type_name -> icebath.config.v1.Setting
-	24, // 27: icebath.config.v1.SetAllRequest.values:type_name -> icebath.config.v1.KeyValue
-	11, // 28: icebath.config.v1.SetAllResponse.settings:type_name -> icebath.config.v1.Setting
-	11, // 29: icebath.config.v1.RenameResponse.setting:type_name -> icebath.config.v1.Setting
-	33, // 30: icebath.config.v1.FindResponse.hits:type_name -> icebath.config.v1.Hit
-	6,  // 31: icebath.config.v1.Hit.kind:type_name -> icebath.config.v1.HitKind
-	45, // 32: icebath.config.v1.ShowResponse.keys:type_name -> icebath.config.v1.Shown
-	45, // 33: icebath.config.v1.ShowResponse.platforms:type_name -> icebath.config.v1.Shown
-	45, // 34: icebath.config.v1.ShowResponse.skills:type_name -> icebath.config.v1.Shown
-	43, // 35: icebath.config.v1.CheckResponse.required:type_name -> icebath.config.v1.Variable
-	43, // 36: icebath.config.v1.CheckResponse.optional:type_name -> icebath.config.v1.Variable
-	56, // 37: icebath.config.v1.WatchResponse.changes:type_name -> icebath.config.v1.ValueChange
-	16, // 38: icebath.config.v1.ConfigService.List:input_type -> icebath.config.v1.ListRequest
-	20, // 39: icebath.config.v1.ConfigService.Get:input_type -> icebath.config.v1.GetRequest
-	22, // 40: icebath.config.v1.ConfigService.Set:input_type -> icebath.config.v1.SetRequest
-	25, // 41: icebath.config.v1.ConfigService.SetAll:input_type -> icebath.config.v1.SetAllRequest
-	27, // 42: icebath.config.v1.ConfigService.Rename:input_type -> icebath.config.v1.RenameRequest
-	29, // 43: icebath.config.v1.ConfigService.Validate:input_type -> icebath.config.v1.ValidateRequest
-	31, // 44: icebath.config.v1.ConfigService.Find:input_type -> icebath.config.v1.FindRequest
-	17, // 45: icebath.config.v1.ConfigService.Options:input_type -> icebath.config.v1.OptionsRequest
-	34, // 46: icebath.config.v1.ConfigService.Value:input_type -> icebath.config.v1.ValueRequest
-	36, // 47: icebath.config.v1.ConfigService.Put:input_type -> icebath.config.v1.PutRequest
-	38, // 48: icebath.config.v1.ConfigService.Unset:input_type -> icebath.config.v1.UnsetRequest
-	40, // 49: icebath.config.v1.ConfigService.Files:input_type -> icebath.config.v1.FilesRequest
-	42, // 50: icebath.config.v1.ConfigService.Check:input_type -> icebath.config.v1.CheckRequest
-	44, // 51: icebath.config.v1.ConfigService.Show:input_type -> icebath.config.v1.ShowRequest
-	48, // 52: icebath.config.v1.ConfigService.Read:input_type -> icebath.config.v1.ReadRequest
-	50, // 53: icebath.config.v1.ConfigService.Write:input_type -> icebath.config.v1.WriteRequest
-	52, // 54: icebath.config.v1.ConfigService.Seed:input_type -> icebath.config.v1.SeedRequest
-	54, // 55: icebath.config.v1.ConfigService.Watch:input_type -> icebath.config.v1.WatchRequest
-	19, // 56: icebath.config.v1.ConfigService.List:output_type -> icebath.config.v1.ListResponse
-	21, // 57: icebath.config.v1.ConfigService.Get:output_type -> icebath.config.v1.GetResponse
-	23, // 58: icebath.config.v1.ConfigService.Set:output_type -> icebath.config.v1.SetResponse
-	26, // 59: icebath.config.v1.ConfigService.SetAll:output_type -> icebath.config.v1.SetAllResponse
-	28, // 60: icebath.config.v1.ConfigService.Rename:output_type -> icebath.config.v1.RenameResponse
-	30, // 61: icebath.config.v1.ConfigService.Validate:output_type -> icebath.config.v1.ValidateResponse
-	32, // 62: icebath.config.v1.ConfigService.Find:output_type -> icebath.config.v1.FindResponse
-	18, // 63: icebath.config.v1.ConfigService.Options:output_type -> icebath.config.v1.OptionsResponse
-	35, // 64: icebath.config.v1.ConfigService.Value:output_type -> icebath.config.v1.ValueResponse
-	37, // 65: icebath.config.v1.ConfigService.Put:output_type -> icebath.config.v1.PutResponse
-	39, // 66: icebath.config.v1.ConfigService.Unset:output_type -> icebath.config.v1.UnsetResponse
-	41, // 67: icebath.config.v1.ConfigService.Files:output_type -> icebath.config.v1.FilesResponse
-	47, // 68: icebath.config.v1.ConfigService.Check:output_type -> icebath.config.v1.CheckResponse
-	46, // 69: icebath.config.v1.ConfigService.Show:output_type -> icebath.config.v1.ShowResponse
-	49, // 70: icebath.config.v1.ConfigService.Read:output_type -> icebath.config.v1.ReadResponse
-	51, // 71: icebath.config.v1.ConfigService.Write:output_type -> icebath.config.v1.WriteResponse
-	53, // 72: icebath.config.v1.ConfigService.Seed:output_type -> icebath.config.v1.SeedResponse
-	55, // 73: icebath.config.v1.ConfigService.Watch:output_type -> icebath.config.v1.WatchResponse
-	56, // [56:74] is the sub-list for method output_type
-	38, // [38:56] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	4,  // 13: icebath.config.v1.Setting.free:type_name -> icebath.config.v1.Free
+	5,  // 14: icebath.config.v1.Path.kind:type_name -> icebath.config.v1.PathKind
+	12, // 15: icebath.config.v1.Entry.fields:type_name -> icebath.config.v1.Setting
+	8,  // 16: icebath.config.v1.Entry.names:type_name -> icebath.config.v1.Option
+	8,  // 17: icebath.config.v1.Entry.groups:type_name -> icebath.config.v1.Option
+	2,  // 18: icebath.config.v1.Section.scope:type_name -> icebath.config.v1.Scope
+	10, // 19: icebath.config.v1.Section.domain:type_name -> icebath.config.v1.Domain
+	8,  // 20: icebath.config.v1.OptionsResponse.options:type_name -> icebath.config.v1.Option
+	3,  // 21: icebath.config.v1.OptionsResponse.locality:type_name -> icebath.config.v1.PickerLocality
+	15, // 22: icebath.config.v1.ListResponse.sections:type_name -> icebath.config.v1.Section
+	12, // 23: icebath.config.v1.ListResponse.settings:type_name -> icebath.config.v1.Setting
+	16, // 24: icebath.config.v1.ListResponse.groups:type_name -> icebath.config.v1.Group
+	9,  // 25: icebath.config.v1.ListResponse.scopes:type_name -> icebath.config.v1.ScopeTitle
+	12, // 26: icebath.config.v1.GetResponse.setting:type_name -> icebath.config.v1.Setting
+	12, // 27: icebath.config.v1.SetResponse.settings:type_name -> icebath.config.v1.Setting
+	25, // 28: icebath.config.v1.SetAllRequest.values:type_name -> icebath.config.v1.KeyValue
+	12, // 29: icebath.config.v1.SetAllResponse.settings:type_name -> icebath.config.v1.Setting
+	12, // 30: icebath.config.v1.RenameResponse.setting:type_name -> icebath.config.v1.Setting
+	34, // 31: icebath.config.v1.FindResponse.hits:type_name -> icebath.config.v1.Hit
+	7,  // 32: icebath.config.v1.Hit.kind:type_name -> icebath.config.v1.HitKind
+	46, // 33: icebath.config.v1.ShowResponse.keys:type_name -> icebath.config.v1.Shown
+	46, // 34: icebath.config.v1.ShowResponse.platforms:type_name -> icebath.config.v1.Shown
+	46, // 35: icebath.config.v1.ShowResponse.skills:type_name -> icebath.config.v1.Shown
+	44, // 36: icebath.config.v1.CheckResponse.required:type_name -> icebath.config.v1.Variable
+	44, // 37: icebath.config.v1.CheckResponse.optional:type_name -> icebath.config.v1.Variable
+	57, // 38: icebath.config.v1.WatchResponse.changes:type_name -> icebath.config.v1.ValueChange
+	17, // 39: icebath.config.v1.ConfigService.List:input_type -> icebath.config.v1.ListRequest
+	21, // 40: icebath.config.v1.ConfigService.Get:input_type -> icebath.config.v1.GetRequest
+	23, // 41: icebath.config.v1.ConfigService.Set:input_type -> icebath.config.v1.SetRequest
+	26, // 42: icebath.config.v1.ConfigService.SetAll:input_type -> icebath.config.v1.SetAllRequest
+	28, // 43: icebath.config.v1.ConfigService.Rename:input_type -> icebath.config.v1.RenameRequest
+	30, // 44: icebath.config.v1.ConfigService.Validate:input_type -> icebath.config.v1.ValidateRequest
+	32, // 45: icebath.config.v1.ConfigService.Find:input_type -> icebath.config.v1.FindRequest
+	18, // 46: icebath.config.v1.ConfigService.Options:input_type -> icebath.config.v1.OptionsRequest
+	35, // 47: icebath.config.v1.ConfigService.Value:input_type -> icebath.config.v1.ValueRequest
+	37, // 48: icebath.config.v1.ConfigService.Put:input_type -> icebath.config.v1.PutRequest
+	39, // 49: icebath.config.v1.ConfigService.Unset:input_type -> icebath.config.v1.UnsetRequest
+	41, // 50: icebath.config.v1.ConfigService.Files:input_type -> icebath.config.v1.FilesRequest
+	43, // 51: icebath.config.v1.ConfigService.Check:input_type -> icebath.config.v1.CheckRequest
+	45, // 52: icebath.config.v1.ConfigService.Show:input_type -> icebath.config.v1.ShowRequest
+	49, // 53: icebath.config.v1.ConfigService.Read:input_type -> icebath.config.v1.ReadRequest
+	51, // 54: icebath.config.v1.ConfigService.Write:input_type -> icebath.config.v1.WriteRequest
+	53, // 55: icebath.config.v1.ConfigService.Seed:input_type -> icebath.config.v1.SeedRequest
+	55, // 56: icebath.config.v1.ConfigService.Watch:input_type -> icebath.config.v1.WatchRequest
+	20, // 57: icebath.config.v1.ConfigService.List:output_type -> icebath.config.v1.ListResponse
+	22, // 58: icebath.config.v1.ConfigService.Get:output_type -> icebath.config.v1.GetResponse
+	24, // 59: icebath.config.v1.ConfigService.Set:output_type -> icebath.config.v1.SetResponse
+	27, // 60: icebath.config.v1.ConfigService.SetAll:output_type -> icebath.config.v1.SetAllResponse
+	29, // 61: icebath.config.v1.ConfigService.Rename:output_type -> icebath.config.v1.RenameResponse
+	31, // 62: icebath.config.v1.ConfigService.Validate:output_type -> icebath.config.v1.ValidateResponse
+	33, // 63: icebath.config.v1.ConfigService.Find:output_type -> icebath.config.v1.FindResponse
+	19, // 64: icebath.config.v1.ConfigService.Options:output_type -> icebath.config.v1.OptionsResponse
+	36, // 65: icebath.config.v1.ConfigService.Value:output_type -> icebath.config.v1.ValueResponse
+	38, // 66: icebath.config.v1.ConfigService.Put:output_type -> icebath.config.v1.PutResponse
+	40, // 67: icebath.config.v1.ConfigService.Unset:output_type -> icebath.config.v1.UnsetResponse
+	42, // 68: icebath.config.v1.ConfigService.Files:output_type -> icebath.config.v1.FilesResponse
+	48, // 69: icebath.config.v1.ConfigService.Check:output_type -> icebath.config.v1.CheckResponse
+	47, // 70: icebath.config.v1.ConfigService.Show:output_type -> icebath.config.v1.ShowResponse
+	50, // 71: icebath.config.v1.ConfigService.Read:output_type -> icebath.config.v1.ReadResponse
+	52, // 72: icebath.config.v1.ConfigService.Write:output_type -> icebath.config.v1.WriteResponse
+	54, // 73: icebath.config.v1.ConfigService.Seed:output_type -> icebath.config.v1.SeedResponse
+	56, // 74: icebath.config.v1.ConfigService.Watch:output_type -> icebath.config.v1.WatchResponse
+	57, // [57:75] is the sub-list for method output_type
+	39, // [39:57] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_icebath_config_v1_config_proto_init() }
@@ -5154,7 +5246,7 @@ func file_icebath_config_v1_config_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_config_v1_config_proto_rawDesc), len(file_icebath_config_v1_config_proto_rawDesc)),
-			NumEnums:      7,
+			NumEnums:      8,
 			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   1,

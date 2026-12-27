@@ -10,7 +10,6 @@ import (
 	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -23,190 +22,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type StatusRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active terminal profile if empty.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StatusRequest) Reset() {
-	*x = StatusRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StatusRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StatusRequest) ProtoMessage() {}
-
-func (x *StatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
-func (*StatusRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *StatusRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type StatusResponse struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	SignedIn bool                   `protobuf:"varint,1,opt,name=signed_in,json=signedIn,proto3" json:"signed_in,omitempty"`
-	// Authenticated Spotify user ID and display name.
-	User string `protobuf:"bytes,2,opt,name=user,proto3" json:"user,omitempty"`
-	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	// Granted OAuth scopes and required scopes missing from the token.
-	Scopes  []string `protobuf:"bytes,4,rep,name=scopes,proto3" json:"scopes,omitempty"`
-	Missing []string `protobuf:"bytes,5,rep,name=missing,proto3" json:"missing,omitempty"`
-	// Access token expiration timestamp; refreshes automatically when renews is true.
-	Expires *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expires,proto3" json:"expires,omitempty"`
-	Renews  bool                   `protobuf:"varint,7,opt,name=renews,proto3" json:"renews,omitempty"`
-	// Permanent token refresh error, if any.
-	Refused string `protobuf:"bytes,8,opt,name=refused,proto3" json:"refused,omitempty"`
-	// Setup prerequisite blocking sign-in (such as a missing Client ID), if any.
-	Unready string `protobuf:"bytes,9,opt,name=unready,proto3" json:"unready,omitempty"`
-	// Configured OAuth Client ID and redirect URI.
-	ClientId string `protobuf:"bytes,10,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	Redirect string `protobuf:"bytes,11,opt,name=redirect,proto3" json:"redirect,omitempty"`
-	// Active sign-in flow ID, if one is in progress.
-	Signing       string `protobuf:"bytes,12,opt,name=signing,proto3" json:"signing,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StatusResponse) Reset() {
-	*x = StatusResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StatusResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StatusResponse) ProtoMessage() {}
-
-func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
-func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *StatusResponse) GetSignedIn() bool {
-	if x != nil {
-		return x.SignedIn
-	}
-	return false
-}
-
-func (x *StatusResponse) GetUser() string {
-	if x != nil {
-		return x.User
-	}
-	return ""
-}
-
-func (x *StatusResponse) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *StatusResponse) GetScopes() []string {
-	if x != nil {
-		return x.Scopes
-	}
-	return nil
-}
-
-func (x *StatusResponse) GetMissing() []string {
-	if x != nil {
-		return x.Missing
-	}
-	return nil
-}
-
-func (x *StatusResponse) GetExpires() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Expires
-	}
-	return nil
-}
-
-func (x *StatusResponse) GetRenews() bool {
-	if x != nil {
-		return x.Renews
-	}
-	return false
-}
-
-func (x *StatusResponse) GetRefused() string {
-	if x != nil {
-		return x.Refused
-	}
-	return ""
-}
-
-func (x *StatusResponse) GetUnready() string {
-	if x != nil {
-		return x.Unready
-	}
-	return ""
-}
-
-func (x *StatusResponse) GetClientId() string {
-	if x != nil {
-		return x.ClientId
-	}
-	return ""
-}
-
-func (x *StatusResponse) GetRedirect() string {
-	if x != nil {
-		return x.Redirect
-	}
-	return ""
-}
-
-func (x *StatusResponse) GetSigning() string {
-	if x != nil {
-		return x.Signing
-	}
-	return ""
-}
-
 type PlayerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
@@ -216,7 +31,7 @@ type PlayerRequest struct {
 
 func (x *PlayerRequest) Reset() {
 	*x = PlayerRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[2]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -228,7 +43,7 @@ func (x *PlayerRequest) String() string {
 func (*PlayerRequest) ProtoMessage() {}
 
 func (x *PlayerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[2]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -241,7 +56,7 @@ func (x *PlayerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerRequest.ProtoReflect.Descriptor instead.
 func (*PlayerRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{2}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *PlayerRequest) GetProfile() string {
@@ -268,7 +83,7 @@ type Item struct {
 
 func (x *Item) Reset() {
 	*x = Item{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[3]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -280,7 +95,7 @@ func (x *Item) String() string {
 func (*Item) ProtoMessage() {}
 
 func (x *Item) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[3]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -293,7 +108,7 @@ func (x *Item) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Item.ProtoReflect.Descriptor instead.
 func (*Item) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{3}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Item) GetKind() string {
@@ -356,7 +171,7 @@ type Device struct {
 
 func (x *Device) Reset() {
 	*x = Device{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[4]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -368,7 +183,7 @@ func (x *Device) String() string {
 func (*Device) ProtoMessage() {}
 
 func (x *Device) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[4]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -381,7 +196,7 @@ func (x *Device) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Device.ProtoReflect.Descriptor instead.
 func (*Device) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{4}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Device) GetId() string {
@@ -452,7 +267,7 @@ type PlayerResponse struct {
 
 func (x *PlayerResponse) Reset() {
 	*x = PlayerResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[5]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -464,7 +279,7 @@ func (x *PlayerResponse) String() string {
 func (*PlayerResponse) ProtoMessage() {}
 
 func (x *PlayerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[5]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -477,7 +292,7 @@ func (x *PlayerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerResponse.ProtoReflect.Descriptor instead.
 func (*PlayerResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{5}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *PlayerResponse) GetActive() bool {
@@ -545,7 +360,7 @@ type DevicesRequest struct {
 
 func (x *DevicesRequest) Reset() {
 	*x = DevicesRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[6]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -557,7 +372,7 @@ func (x *DevicesRequest) String() string {
 func (*DevicesRequest) ProtoMessage() {}
 
 func (x *DevicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[6]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -570,7 +385,7 @@ func (x *DevicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DevicesRequest.ProtoReflect.Descriptor instead.
 func (*DevicesRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{6}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DevicesRequest) GetProfile() string {
@@ -589,7 +404,7 @@ type DevicesResponse struct {
 
 func (x *DevicesResponse) Reset() {
 	*x = DevicesResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[7]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -601,7 +416,7 @@ func (x *DevicesResponse) String() string {
 func (*DevicesResponse) ProtoMessage() {}
 
 func (x *DevicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[7]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -614,7 +429,7 @@ func (x *DevicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DevicesResponse.ProtoReflect.Descriptor instead.
 func (*DevicesResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{7}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DevicesResponse) GetDevices() []*Device {
@@ -642,7 +457,7 @@ type ControlRequest struct {
 
 func (x *ControlRequest) Reset() {
 	*x = ControlRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[8]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -654,7 +469,7 @@ func (x *ControlRequest) String() string {
 func (*ControlRequest) ProtoMessage() {}
 
 func (x *ControlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[8]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -667,7 +482,7 @@ func (x *ControlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ControlRequest.ProtoReflect.Descriptor instead.
 func (*ControlRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{8}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ControlRequest) GetProfile() string {
@@ -715,7 +530,7 @@ type ControlResponse struct {
 
 func (x *ControlResponse) Reset() {
 	*x = ControlResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[9]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -727,7 +542,7 @@ func (x *ControlResponse) String() string {
 func (*ControlResponse) ProtoMessage() {}
 
 func (x *ControlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[9]
+	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -740,530 +555,10 @@ func (x *ControlResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ControlResponse.ProtoReflect.Descriptor instead.
 func (*ControlResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{9}
+	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ControlResponse) GetSaid() string {
-	if x != nil {
-		return x.Said
-	}
-	return ""
-}
-
-type SignInRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignInRequest) Reset() {
-	*x = SignInRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignInRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignInRequest) ProtoMessage() {}
-
-func (x *SignInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignInRequest.ProtoReflect.Descriptor instead.
-func (*SignInRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *SignInRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type SignInEvent struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Authorization URL to open and expected callback redirect URI.
-	Link     string `protobuf:"bytes,2,opt,name=link,proto3" json:"link,omitempty"`
-	Redirect string `protobuf:"bytes,3,opt,name=redirect,proto3" json:"redirect,omitempty"`
-	Done     bool   `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
-	// Failure or cancellation reason; empty on success.
-	Error string `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
-	// Authenticated user display name.
-	Name          string `protobuf:"bytes,6,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignInEvent) Reset() {
-	*x = SignInEvent{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignInEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignInEvent) ProtoMessage() {}
-
-func (x *SignInEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignInEvent.ProtoReflect.Descriptor instead.
-func (*SignInEvent) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *SignInEvent) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *SignInEvent) GetLink() string {
-	if x != nil {
-		return x.Link
-	}
-	return ""
-}
-
-func (x *SignInEvent) GetRedirect() string {
-	if x != nil {
-		return x.Redirect
-	}
-	return ""
-}
-
-func (x *SignInEvent) GetDone() bool {
-	if x != nil {
-		return x.Done
-	}
-	return false
-}
-
-func (x *SignInEvent) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *SignInEvent) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-type PasteRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Profile string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Id      string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	Pasted  string                 `protobuf:"bytes,3,opt,name=pasted,proto3" json:"pasted,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PasteRequest) Reset() {
-	*x = PasteRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PasteRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PasteRequest) ProtoMessage() {}
-
-func (x *PasteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PasteRequest.ProtoReflect.Descriptor instead.
-func (*PasteRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *PasteRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *PasteRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *PasteRequest) GetPasted() string {
-	if x != nil {
-		return x.Pasted
-	}
-	return ""
-}
-
-func (x *PasteRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type PasteResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PasteResponse) Reset() {
-	*x = PasteResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PasteResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PasteResponse) ProtoMessage() {}
-
-func (x *PasteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PasteResponse.ProtoReflect.Descriptor instead.
-func (*PasteResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{13}
-}
-
-type CancelSignInRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CancelSignInRequest) Reset() {
-	*x = CancelSignInRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CancelSignInRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CancelSignInRequest) ProtoMessage() {}
-
-func (x *CancelSignInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CancelSignInRequest.ProtoReflect.Descriptor instead.
-func (*CancelSignInRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *CancelSignInRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CancelSignInRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-type CancelSignInResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CancelSignInResponse) Reset() {
-	*x = CancelSignInResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CancelSignInResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CancelSignInResponse) ProtoMessage() {}
-
-func (x *CancelSignInResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CancelSignInResponse.ProtoReflect.Descriptor instead.
-func (*CancelSignInResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{15}
-}
-
-type SignOutRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Profile       string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignOutRequest) Reset() {
-	*x = SignOutRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignOutRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignOutRequest) ProtoMessage() {}
-
-func (x *SignOutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignOutRequest.ProtoReflect.Descriptor instead.
-func (*SignOutRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *SignOutRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type SignOutResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if stored credentials existed and were removed.
-	Removed       bool `protobuf:"varint,1,opt,name=removed,proto3" json:"removed,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SignOutResponse) Reset() {
-	*x = SignOutResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SignOutResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SignOutResponse) ProtoMessage() {}
-
-func (x *SignOutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SignOutResponse.ProtoReflect.Descriptor instead.
-func (*SignOutResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *SignOutResponse) GetRemoved() bool {
-	if x != nil {
-		return x.Removed
-	}
-	return false
-}
-
-type CommandRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Profile string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	Line    string                 `protobuf:"bytes,2,opt,name=line,proto3" json:"line,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[18]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[18]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{18}
-}
-
-func (x *CommandRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetLine() string {
-	if x != nil {
-		return x.Line
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type CommandResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Said          string                 `protobuf:"bytes,1,opt,name=said,proto3" json:"said,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_spotify_v1_spotify_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *CommandResponse) GetSaid() string {
 	if x != nil {
 		return x.Said
 	}
@@ -1274,23 +569,7 @@ var File_icebath_plugins_spotify_v1_spotify_proto protoreflect.FileDescriptor
 
 const file_icebath_plugins_spotify_v1_spotify_proto_rawDesc = "" +
 	"\n" +
-	"(icebath/plugins/spotify/v1/spotify.proto\x12\x1aicebath.plugins.spotify.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a icebath/options/v1/options.proto\")\n" +
-	"\rStatusRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xdc\x02\n" +
-	"\x0eStatusResponse\x12\x1b\n" +
-	"\tsigned_in\x18\x01 \x01(\bR\bsignedIn\x12\x12\n" +
-	"\x04user\x18\x02 \x01(\tR\x04user\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\x12\x16\n" +
-	"\x06scopes\x18\x04 \x03(\tR\x06scopes\x12\x18\n" +
-	"\amissing\x18\x05 \x03(\tR\amissing\x124\n" +
-	"\aexpires\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\x12\x16\n" +
-	"\x06renews\x18\a \x01(\bR\x06renews\x12\x18\n" +
-	"\arefused\x18\b \x01(\tR\arefused\x12\x18\n" +
-	"\aunready\x18\t \x01(\tR\aunready\x12\x1b\n" +
-	"\tclient_id\x18\n" +
-	" \x01(\tR\bclientId\x12\x1a\n" +
-	"\bredirect\x18\v \x01(\tR\bredirect\x12\x18\n" +
-	"\asigning\x18\f \x01(\tR\asigning\")\n" +
+	"(icebath/plugins/spotify/v1/spotify.proto\x12\x1aicebath.plugins.spotify.v1\x1a icebath/options/v1/options.proto\")\n" +
 	"\rPlayerRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x87\x01\n" +
 	"\x04Item\x12\x12\n" +
@@ -1333,48 +612,11 @@ const file_icebath_plugins_spotify_v1_spotify_proto_rawDesc = "" +
 	"\n" +
 	"request_id\x18\x05 \x01(\tR\trequestId\"%\n" +
 	"\x0fControlResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said\")\n" +
-	"\rSignInRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x8b\x01\n" +
-	"\vSignInEvent\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04link\x18\x02 \x01(\tR\x04link\x12\x1a\n" +
-	"\bredirect\x18\x03 \x01(\tR\bredirect\x12\x12\n" +
-	"\x04done\x18\x04 \x01(\bR\x04done\x12\x14\n" +
-	"\x05error\x18\x05 \x01(\tR\x05error\x12\x12\n" +
-	"\x04name\x18\x06 \x01(\tR\x04name\"o\n" +
-	"\fPasteRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x16\n" +
-	"\x06pasted\x18\x03 \x01(\tR\x06pasted\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"\x0f\n" +
-	"\rPasteResponse\"?\n" +
-	"\x13CancelSignInRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\"\x16\n" +
-	"\x14CancelSignInResponse\"*\n" +
-	"\x0eSignOutRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"+\n" +
-	"\x0fSignOutResponse\x12\x18\n" +
-	"\aremoved\x18\x01 \x01(\bR\aremoved\"]\n" +
-	"\x0eCommandRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
-	"\x04line\x18\x02 \x01(\tR\x04line\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\"%\n" +
-	"\x0fCommandResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said2\xd3\a\n" +
-	"\x0eSpotifyService\x12d\n" +
-	"\x06Status\x12).icebath.plugins.spotify.v1.StatusRequest\x1a*.icebath.plugins.spotify.v1.StatusResponse\"\x03\x90\x02\x01\x12h\n" +
+	"\x04said\x18\x01 \x01(\tR\x04said2\xd4\x02\n" +
+	"\x0eSpotifyService\x12h\n" +
 	"\x06Player\x12).icebath.plugins.spotify.v1.PlayerRequest\x1a*.icebath.plugins.spotify.v1.PlayerResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12k\n" +
 	"\aDevices\x12*.icebath.plugins.spotify.v1.DevicesRequest\x1a+.icebath.plugins.spotify.v1.DevicesResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12k\n" +
-	"\aControl\x12*.icebath.plugins.spotify.v1.ControlRequest\x1a+.icebath.plugins.spotify.v1.ControlResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12^\n" +
-	"\x06SignIn\x12).icebath.plugins.spotify.v1.SignInRequest\x1a'.icebath.plugins.spotify.v1.SignInEvent0\x01\x12e\n" +
-	"\x05Paste\x12(.icebath.plugins.spotify.v1.PasteRequest\x1a).icebath.plugins.spotify.v1.PasteResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12v\n" +
-	"\fCancelSignIn\x12/.icebath.plugins.spotify.v1.CancelSignInRequest\x1a0.icebath.plugins.spotify.v1.CancelSignInResponse\"\x03\x90\x02\x02\x12k\n" +
-	"\aSignOut\x12*.icebath.plugins.spotify.v1.SignOutRequest\x1a+.icebath.plugins.spotify.v1.SignOutResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12k\n" +
-	"\aCommand\x12*.icebath.plugins.spotify.v1.CommandRequest\x1a+.icebath.plugins.spotify.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x88\x02\n" +
+	"\aControl\x12*.icebath.plugins.spotify.v1.ControlRequest\x1a+.icebath.plugins.spotify.v1.ControlResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x88\x02\n" +
 	"\x1ecom.icebath.plugins.spotify.v1B\fSpotifyProtoP\x01ZMgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/spotify/v1;spotifyv1\xa2\x02\x03IPS\xaa\x02\x1aIcebath.Plugins.Spotify.V1\xca\x02\x1aIcebath\\Plugins\\Spotify\\V1\xe2\x02&Icebath\\Plugins\\Spotify\\V1\\GPBMetadata\xea\x02\x1dIcebath::Plugins::Spotify::V1b\x06proto3"
 
 var (
@@ -1389,58 +631,32 @@ func file_icebath_plugins_spotify_v1_spotify_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_spotify_v1_spotify_proto_rawDescData
 }
 
-var file_icebath_plugins_spotify_v1_spotify_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_icebath_plugins_spotify_v1_spotify_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_icebath_plugins_spotify_v1_spotify_proto_goTypes = []any{
-	(*StatusRequest)(nil),         // 0: icebath.plugins.spotify.v1.StatusRequest
-	(*StatusResponse)(nil),        // 1: icebath.plugins.spotify.v1.StatusResponse
-	(*PlayerRequest)(nil),         // 2: icebath.plugins.spotify.v1.PlayerRequest
-	(*Item)(nil),                  // 3: icebath.plugins.spotify.v1.Item
-	(*Device)(nil),                // 4: icebath.plugins.spotify.v1.Device
-	(*PlayerResponse)(nil),        // 5: icebath.plugins.spotify.v1.PlayerResponse
-	(*DevicesRequest)(nil),        // 6: icebath.plugins.spotify.v1.DevicesRequest
-	(*DevicesResponse)(nil),       // 7: icebath.plugins.spotify.v1.DevicesResponse
-	(*ControlRequest)(nil),        // 8: icebath.plugins.spotify.v1.ControlRequest
-	(*ControlResponse)(nil),       // 9: icebath.plugins.spotify.v1.ControlResponse
-	(*SignInRequest)(nil),         // 10: icebath.plugins.spotify.v1.SignInRequest
-	(*SignInEvent)(nil),           // 11: icebath.plugins.spotify.v1.SignInEvent
-	(*PasteRequest)(nil),          // 12: icebath.plugins.spotify.v1.PasteRequest
-	(*PasteResponse)(nil),         // 13: icebath.plugins.spotify.v1.PasteResponse
-	(*CancelSignInRequest)(nil),   // 14: icebath.plugins.spotify.v1.CancelSignInRequest
-	(*CancelSignInResponse)(nil),  // 15: icebath.plugins.spotify.v1.CancelSignInResponse
-	(*SignOutRequest)(nil),        // 16: icebath.plugins.spotify.v1.SignOutRequest
-	(*SignOutResponse)(nil),       // 17: icebath.plugins.spotify.v1.SignOutResponse
-	(*CommandRequest)(nil),        // 18: icebath.plugins.spotify.v1.CommandRequest
-	(*CommandResponse)(nil),       // 19: icebath.plugins.spotify.v1.CommandResponse
-	(*timestamppb.Timestamp)(nil), // 20: google.protobuf.Timestamp
+	(*PlayerRequest)(nil),   // 0: icebath.plugins.spotify.v1.PlayerRequest
+	(*Item)(nil),            // 1: icebath.plugins.spotify.v1.Item
+	(*Device)(nil),          // 2: icebath.plugins.spotify.v1.Device
+	(*PlayerResponse)(nil),  // 3: icebath.plugins.spotify.v1.PlayerResponse
+	(*DevicesRequest)(nil),  // 4: icebath.plugins.spotify.v1.DevicesRequest
+	(*DevicesResponse)(nil), // 5: icebath.plugins.spotify.v1.DevicesResponse
+	(*ControlRequest)(nil),  // 6: icebath.plugins.spotify.v1.ControlRequest
+	(*ControlResponse)(nil), // 7: icebath.plugins.spotify.v1.ControlResponse
 }
 var file_icebath_plugins_spotify_v1_spotify_proto_depIdxs = []int32{
-	20, // 0: icebath.plugins.spotify.v1.StatusResponse.expires:type_name -> google.protobuf.Timestamp
-	3,  // 1: icebath.plugins.spotify.v1.PlayerResponse.item:type_name -> icebath.plugins.spotify.v1.Item
-	4,  // 2: icebath.plugins.spotify.v1.PlayerResponse.device:type_name -> icebath.plugins.spotify.v1.Device
-	4,  // 3: icebath.plugins.spotify.v1.DevicesResponse.devices:type_name -> icebath.plugins.spotify.v1.Device
-	0,  // 4: icebath.plugins.spotify.v1.SpotifyService.Status:input_type -> icebath.plugins.spotify.v1.StatusRequest
-	2,  // 5: icebath.plugins.spotify.v1.SpotifyService.Player:input_type -> icebath.plugins.spotify.v1.PlayerRequest
-	6,  // 6: icebath.plugins.spotify.v1.SpotifyService.Devices:input_type -> icebath.plugins.spotify.v1.DevicesRequest
-	8,  // 7: icebath.plugins.spotify.v1.SpotifyService.Control:input_type -> icebath.plugins.spotify.v1.ControlRequest
-	10, // 8: icebath.plugins.spotify.v1.SpotifyService.SignIn:input_type -> icebath.plugins.spotify.v1.SignInRequest
-	12, // 9: icebath.plugins.spotify.v1.SpotifyService.Paste:input_type -> icebath.plugins.spotify.v1.PasteRequest
-	14, // 10: icebath.plugins.spotify.v1.SpotifyService.CancelSignIn:input_type -> icebath.plugins.spotify.v1.CancelSignInRequest
-	16, // 11: icebath.plugins.spotify.v1.SpotifyService.SignOut:input_type -> icebath.plugins.spotify.v1.SignOutRequest
-	18, // 12: icebath.plugins.spotify.v1.SpotifyService.Command:input_type -> icebath.plugins.spotify.v1.CommandRequest
-	1,  // 13: icebath.plugins.spotify.v1.SpotifyService.Status:output_type -> icebath.plugins.spotify.v1.StatusResponse
-	5,  // 14: icebath.plugins.spotify.v1.SpotifyService.Player:output_type -> icebath.plugins.spotify.v1.PlayerResponse
-	7,  // 15: icebath.plugins.spotify.v1.SpotifyService.Devices:output_type -> icebath.plugins.spotify.v1.DevicesResponse
-	9,  // 16: icebath.plugins.spotify.v1.SpotifyService.Control:output_type -> icebath.plugins.spotify.v1.ControlResponse
-	11, // 17: icebath.plugins.spotify.v1.SpotifyService.SignIn:output_type -> icebath.plugins.spotify.v1.SignInEvent
-	13, // 18: icebath.plugins.spotify.v1.SpotifyService.Paste:output_type -> icebath.plugins.spotify.v1.PasteResponse
-	15, // 19: icebath.plugins.spotify.v1.SpotifyService.CancelSignIn:output_type -> icebath.plugins.spotify.v1.CancelSignInResponse
-	17, // 20: icebath.plugins.spotify.v1.SpotifyService.SignOut:output_type -> icebath.plugins.spotify.v1.SignOutResponse
-	19, // 21: icebath.plugins.spotify.v1.SpotifyService.Command:output_type -> icebath.plugins.spotify.v1.CommandResponse
-	13, // [13:22] is the sub-list for method output_type
-	4,  // [4:13] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	1, // 0: icebath.plugins.spotify.v1.PlayerResponse.item:type_name -> icebath.plugins.spotify.v1.Item
+	2, // 1: icebath.plugins.spotify.v1.PlayerResponse.device:type_name -> icebath.plugins.spotify.v1.Device
+	2, // 2: icebath.plugins.spotify.v1.DevicesResponse.devices:type_name -> icebath.plugins.spotify.v1.Device
+	0, // 3: icebath.plugins.spotify.v1.SpotifyService.Player:input_type -> icebath.plugins.spotify.v1.PlayerRequest
+	4, // 4: icebath.plugins.spotify.v1.SpotifyService.Devices:input_type -> icebath.plugins.spotify.v1.DevicesRequest
+	6, // 5: icebath.plugins.spotify.v1.SpotifyService.Control:input_type -> icebath.plugins.spotify.v1.ControlRequest
+	3, // 6: icebath.plugins.spotify.v1.SpotifyService.Player:output_type -> icebath.plugins.spotify.v1.PlayerResponse
+	5, // 7: icebath.plugins.spotify.v1.SpotifyService.Devices:output_type -> icebath.plugins.spotify.v1.DevicesResponse
+	7, // 8: icebath.plugins.spotify.v1.SpotifyService.Control:output_type -> icebath.plugins.spotify.v1.ControlResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_spotify_v1_spotify_proto_init() }
@@ -1454,7 +670,7 @@ func file_icebath_plugins_spotify_v1_spotify_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_spotify_v1_spotify_proto_rawDesc), len(file_icebath_plugins_spotify_v1_spotify_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

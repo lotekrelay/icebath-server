@@ -12,9 +12,11 @@ import (
 	logsconfig "github.com/lotekrelay/icebath/v2/internal/logs/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
 	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
+	nemorelayrunner "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/runner"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
+	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -33,10 +35,12 @@ const (
 type commands struct {
 	config   *config.Config
 	runtimes *runtimes.Runtimes
+	// services controls a profile's runtime, like RunnerService.Control
+	services *runner.Registry
 }
 
-func Register(registry *slash.Registry, cfg *config.Config, rt *runtimes.Runtimes) {
-	registry.Register(commands{config: cfg, runtimes: rt})
+func Register(registry *slash.Registry, cfg *config.Config, rt *runtimes.Runtimes, services *runner.Registry) {
+	registry.Register(commands{config: cfg, runtimes: rt, services: services})
 }
 
 func (c commands) Commands(*config.Config) []slash.Command {
@@ -73,11 +77,16 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	if verb != "status" && verb != "show" && verb != "plugins" && verb != "log" && !access.Local(call.Platform) {
 		return "", errors.New("Only a person at an icebath client can change NeMo Relay, so /nemorelay " + verb + " was not run here.")
 	}
-	// Plugins are third-party code that reads and changes every prompt, reply and tool call, so what lets one run is refused to a sender
-	// who may not lower a protection (tools.GuardOf), as NemoRelayService refuses it. Turning off, keeping a plugin out and restarting
-	// are always allowed.
-	if why := tools.GuardOf(ctx); why != "" && (verb == "on" || verb == "run" || verb == "reinstall") {
+	// Plugins are third-party code that reads and changes every prompt, reply and tool call, so a sender who may not lower a protection cannot
+	// let one run (slash.Guard). A client needs the same capability here as for PackageService.Install and for a ConfigService write to the
+	// switch or the disabled plugins (server.Demand). Turning off, keeping a plugin out and restarting are always allowed.
+	if why := slash.Guard(ctx); why != "" && (verb == "on" || verb == "run" || verb == "reinstall") {
 		return "", errors.New("/nemorelay " + verb + " lets third-party plugins run, so it was not run. " + why)
+	}
+	if verb == "on" || verb == "run" || verb == "reinstall" {
+		if err := server.Demand(ctx, server.CanLower, "/nemorelay "+verb); err != nil {
+			return "", err
+		}
 	}
 	switch verb {
 	case "status", "show":
@@ -88,9 +97,6 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		var lines []string
 		if err := c.runtimes.Switch(ctx, profile, verb == "on", func(line string) { lines = append(lines, line) }); err != nil {
 			return "", err
-		}
-		if verb == "off" {
-			return runtimes.SwitchedOff, nil
 		}
 		return strings.Join(lines, "\n"), nil
 	case "plugins":
@@ -108,14 +114,11 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 		}
 		return runtimes.Kept(name, false), nil
 	case "restart":
-		h := c.runtimes.Of(profile)
-		if h == nil {
-			return "", errors.New("NeMo Relay is disabled for this profile. Enable it with /nemorelay on.")
-		}
-		if err := h.Restart(ctx); err != nil {
+		acted, err := c.services.Host().ControlUnit(ctx, profile, nemorelayconfig.Service, nemorelayrunner.Unit, runner.VerbRestart, 0)
+		if err != nil {
 			return "", err
 		}
-		return runtimes.Restarted(h.Standing()), nil
+		return acted.Said()
 	case "reinstall":
 		ctx, cancel := context.WithTimeout(ctx, switchLimit)
 		defer cancel()

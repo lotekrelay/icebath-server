@@ -151,10 +151,11 @@ type WebhooksServiceClient interface {
 	Test(context.Context, *v1.TestRequest) (*v1.TestResponse, error)
 	// Lists recent webhook deliveries (newest first), optionally filtered by webhook name.
 	Deliveries(context.Context, *v1.DeliveriesRequest) (*v1.DeliveriesResponse, error)
-	// Renews external subscriptions managed by the webhook's kind, such as Microsoft Graph's. A webhook whose kind has no renewal
-	// (Kind.renews false) is refused with FAILED_PRECONDITION. A request sent again with the same request_id gets the first answer and does
-	// nothing twice.
-	Renew(context.Context, *v1.NameRequest) (*v1.RenewResponse, error)
+	// Renews one owner's external subscriptions (Owner.key), such as the subscriptions for a Microsoft Graph webhook. A request without an
+	// owner covers every owner. The call renews subscriptions that are about to expire, creates missing subscriptions again and removes
+	// unwanted subscriptions. Other features that keep subscriptions with the same service are owners too. An owner without subscriptions
+	// to keep is refused with NOT_FOUND. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Renew(context.Context, *v1.RenewRequest) (*v1.RenewResponse, error)
 }
 
 // NewWebhooksServiceClient constructs a client for the icebath.plugins.webhooks.v1.WebhooksService
@@ -236,10 +237,11 @@ type WebhooksServiceHandler interface {
 	Test(context.Context, *v1.TestRequest) (*v1.TestResponse, error)
 	// Lists recent webhook deliveries (newest first), optionally filtered by webhook name.
 	Deliveries(context.Context, *v1.DeliveriesRequest) (*v1.DeliveriesResponse, error)
-	// Renews external subscriptions managed by the webhook's kind, such as Microsoft Graph's. A webhook whose kind has no renewal
-	// (Kind.renews false) is refused with FAILED_PRECONDITION. A request sent again with the same request_id gets the first answer and does
-	// nothing twice.
-	Renew(context.Context, *v1.NameRequest) (*v1.RenewResponse, error)
+	// Renews one owner's external subscriptions (Owner.key), such as the subscriptions for a Microsoft Graph webhook. A request without an
+	// owner covers every owner. The call renews subscriptions that are about to expire, creates missing subscriptions again and removes
+	// unwanted subscriptions. Other features that keep subscriptions with the same service are owners too. An owner without subscriptions
+	// to keep is refused with NOT_FOUND. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Renew(context.Context, *v1.RenewRequest) (*v1.RenewResponse, error)
 }
 
 // RegisterWebhooksServiceHandler registers svc as the icebath.plugins.webhooks.v1.WebhooksService
@@ -325,7 +327,7 @@ func (UnimplementedWebhooksServiceHandler) Deliveries(context.Context, *v1.Deliv
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.webhooks.v1.WebhooksService.Deliveries is not implemented")
 }
 
-func (UnimplementedWebhooksServiceHandler) Renew(context.Context, *v1.NameRequest) (*v1.RenewResponse, error) {
+func (UnimplementedWebhooksServiceHandler) Renew(context.Context, *v1.RenewRequest) (*v1.RenewResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.webhooks.v1.WebhooksService.Renew is not implemented")
 }
 
@@ -397,7 +399,7 @@ func (c *webhooksServiceClient) Deliveries(ctx context.Context, req *v1.Deliveri
 	return &res, nil
 }
 
-func (c *webhooksServiceClient) Renew(ctx context.Context, req *v1.NameRequest) (*v1.RenewResponse, error) {
+func (c *webhooksServiceClient) Renew(ctx context.Context, req *v1.RenewRequest) (*v1.RenewResponse, error) {
 	var res v1.RenewResponse
 	if err := c.client.CallUnary(ctx, webhooksServiceRenewSpec(), req, &res); err != nil {
 		return nil, err
@@ -496,7 +498,7 @@ func (h webhooksServiceHandler) deliveries(ctx context.Context, _ connect.Spec, 
 }
 
 func (h webhooksServiceHandler) renew(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.NameRequest
+	var req v1.RenewRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}

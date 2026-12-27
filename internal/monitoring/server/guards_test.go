@@ -2,6 +2,7 @@ package server
 
 import (
 	"maps"
+	"slices"
 	"testing"
 
 	"github.com/lotekrelay/icebath/v2/internal/server"
@@ -14,5 +15,14 @@ func TestMakingAMetricsTokenIsGuarded(t *testing.T) {
 	want := map[string]string{monitoringv1connect.MonitoringServiceTokenProcedure: server.CanLower}
 	if got := (&service{}).Guards(); !maps.Equal(got, want) {
 		t.Fatalf("Guards() = %v, want %v", got, want)
+	}
+}
+
+// TestAnAgentProcessReadsTheExportsAndSendsNothing verifies that the procedures opened to an agent process are the ones that read the
+// state of the exports, so a process the agent started can neither flush an export nor send a test, make a token or read the events.
+func TestAnAgentProcessReadsTheExportsAndSendsNothing(t *testing.T) {
+	want := []string{monitoringv1connect.MonitoringServiceOverviewProcedure, monitoringv1connect.MonitoringServiceWatchProcedure}
+	if got := (&service{}).Reads(); !slices.Equal(got, want) {
+		t.Fatalf("Reads() = %v, want %v", got, want)
 	}
 }

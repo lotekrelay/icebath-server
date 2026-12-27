@@ -190,7 +190,7 @@ func (a *Agent) tiers(settings *config.Config, id string, route provider.Route, 
 		facts := a.facts(models.Offline(a.ctx), settings, route)
 		for _, speed := range provider.SpeedChoices() {
 			tier, err := provider.Tier(speed.Value)
-			if speed.Value == provider.SpeedNormal || err == nil && len(speedFields(windowed(tier), facts, route.Mode)) > 0 {
+			if speed.Value == provider.SpeedNormal || err == nil && len(a.speedFields(windowed(tier), facts, route.Mode)) > 0 {
 				option.Choices = append(option.Choices, acp.Choice{Value: speed.Value, Title: speed.Title, About: speed.About})
 			}
 		}

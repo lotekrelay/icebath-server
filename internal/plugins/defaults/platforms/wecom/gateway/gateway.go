@@ -121,6 +121,7 @@ func Register(registry *gateway.Registry) {
 		},
 		Connect: connectApp,
 	})
+	registry.Register(gateway.Preparation{App: wecomconfig.CallbackName, Options: materialOptions, Build: material})
 }
 
 // unpaired says which of Bot ID and Secret is missing when only the other is set, which keeps WeCom from connecting, or returns "".

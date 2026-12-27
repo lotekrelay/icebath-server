@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"path/filepath"
 	"slices"
@@ -12,7 +13,9 @@ import (
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/sessions/export"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
+	"github.com/lotekrelay/icebath/v2/internal/surface"
 	"github.com/lotekrelay/icebath/v2/internal/trajectories"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -22,10 +25,11 @@ type Verbs struct {
 	trajectories *trajectories.Trajectories
 }
 
-// From identifies the caller's profile config and whether write commands are restricted.
+// From identifies the caller's profile config, the surface the command came from, and whether write commands are restricted.
 type From struct {
-	Config  *config.Config
-	Limited bool
+	Config   *config.Config
+	Platform string
+	Limited  bool
 }
 
 // Help text for /trajectory.
@@ -33,7 +37,7 @@ const guide = "**/trajectory** - export session trajectories for training and co
 	"\n" +
 	"  `list`                     List this profile's trajectory files\n" +
 	"  `save on|off`              Enable or disable saving after every reply\n" +
-	"  `upload <file> [--public]` Upload to your Hugging Face trajectory dataset\n" +
+	"  `upload <file>`            Upload to an upload destination, with a --set <field>=<value> for each thing it asks for\n" +
 	"  `compress <file or folder>` Compress trajectories to the token budget\n" +
 	"  `jobs`                     List compression jobs and their status\n" +
 	"  `show <id>`                Show a job's details and metrics\n" +
@@ -43,9 +47,10 @@ const guide = "**/trajectory** - export session trajectories for training and co
 
 type verb struct {
 	name, usage, help string
-	flags, values     string
-	reads             bool
-	run               func(c *call) (string, error)
+	// Options without a value, options with one value, and options that may appear several times.
+	flags, values, lists string
+	reads                bool
+	run                  func(c *call) (string, error)
 }
 
 type call struct {
@@ -58,8 +63,9 @@ func (v *Verbs) verbs() []verb {
 	return []verb{
 		{name: "list", usage: "list", help: "List the profile's trajectory files", reads: true, run: v.list},
 		{name: "save", usage: "save on|off", help: "Enable or disable saving session trajectories after each reply", run: v.save},
-		{name: "upload", usage: "upload <file> [--public]", help: "Upload a trajectory file to your Hugging Face trajectory dataset",
-			flags: "public", run: v.upload},
+		{name: "upload", usage: "upload <file> [--to <destination>] [--set <field>=<value>] [--keep]",
+			help:  "Upload a trajectory file to a destination with secrets masked, and with --keep save the values given for later uploads",
+			flags: "keep", values: "to", lists: "set", run: v.upload},
 		{name: "compress", usage: "compress <file or folder> [--output P] [--target N] [--summary N] [--tokenizer T] " +
 			"[--model provider:model] [--sample PERCENT] [--seed N] [--dry]",
 			help: "Compress trajectories to the token budget using a helper model for middle turns (the given model, " +
@@ -69,7 +75,7 @@ func (v *Verbs) verbs() []verb {
 		{name: "show", usage: "show <id>", help: "Show compression job details and metrics", reads: true, run: v.show},
 		{name: "stop", usage: "stop <id>", help: "Stop a compression job while keeping finished trajectories", run: v.stop},
 		{name: "continue", usage: "continue <id>", help: "Resume a compression job without reprocessing finished trajectories", run: v.resume},
-		{name: "remove", usage: "remove <id>", help: "Remove a finished compression job while keeping its output files", run: v.remove},
+		{name: "remove", usage: "remove <id>", help: "Remove a compression job while keeping its output files, stopping it first when it runs", run: v.remove},
 	}
 }
 
@@ -104,7 +110,7 @@ func (v *Verbs) Run(ctx context.Context, from From, line string) (string, error)
 	if slash.Asked(words[1:], 0) {
 		return "/trajectory " + verb.usage + "\n" + verb.help + ".", nil
 	}
-	given, err := slash.Parse("trajectory", verb.name, verb.usage, slash.Options{Flags: verb.flags, Values: verb.values}, line, words[1:])
+	given, err := slash.Parse("trajectory", verb.name, verb.usage, slash.Options{Flags: verb.flags, Values: verb.values, Lists: verb.lists}, line, words[1:])
 	if err != nil {
 		return "", err
 	}
@@ -152,7 +158,15 @@ func (v *Verbs) upload(c *call) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	said, _, err := v.trajectories.Upload(c.ctx, c.from.Config, path, c.Has("public"), "")
+	set, err := c.Pairs("set")
+	if err != nil {
+		return "", err
+	}
+	if !surface.IsDirect(c.from.Platform) && export.Secret(v.trajectories.Places(), c.Value("to"), slices.Collect(maps.Keys(set))) {
+		return "", errors.New("A chat app cannot send a secret, because the secret would stay in the chat. Run this upload in an icebath client, or save " +
+			"the secret in the profile's keys file.")
+	}
+	said, _, err := v.trajectories.Upload(c.ctx, c.from.Config, path, c.Value("to"), set, c.Has("keep"))
 	return said, err
 }
 
@@ -288,5 +302,5 @@ func (v *Verbs) remove(c *call) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return v.trajectories.Remove(c.from.Config, id)
+	return v.trajectories.Remove(c.ctx, c.from.Config, id)
 }

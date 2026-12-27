@@ -46,6 +46,14 @@ func (s *service) Guards() map[string]string {
 	}
 }
 
+// Demands lists SetLoop and SetHeartbeat, whose handlers hold setting writable folders on a loop or heartbeat to CanLower.
+func (s *service) Demands() map[string]string {
+	return map[string]string{
+		loopsv1connect.LoopsServiceSetLoopProcedure:      server.CanLower,
+		loopsv1connect.LoopsServiceSetHeartbeatProcedure: server.CanLower,
+	}
+}
+
 // Reads lists the calls that only read loops and heartbeats, which an agent process may make.
 func (s *service) Reads() []string {
 	return []string{loopsv1connect.LoopsServiceListProcedure, loopsv1connect.LoopsServiceWatchProcedure,

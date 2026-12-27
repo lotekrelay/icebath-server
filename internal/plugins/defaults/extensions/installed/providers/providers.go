@@ -59,6 +59,7 @@ const requested = "icebath.extensions.provider.request"
 type providers struct {
 	host     *extensions.Extensions
 	kinds    *provider.Registry
+	wires    *transport.Registry
 	measures *monitoring.Registry
 }
 
@@ -67,7 +68,7 @@ func Register(registry *provider.Registry, wires *transport.Registry, catalog *m
 	kinds.Register(extensions.Parts{Take: []extensions.Kind{{Noun: "model provider", Spec: &protocolv1.ModelProvider{}, Grant: "provider",
 		Trust:   "Acts as a model provider: receives every request, including session messages, tool definitions, and account keys.",
 		Private: true}}})
-	p := &providers{host: kinds.Host(), kinds: registry, measures: measures}
+	p := &providers{host: kinds.Host(), kinds: registry, wires: wires, measures: measures}
 	registry.Register(p)
 	wires.Register(p)
 	catalog.Register(p)
@@ -205,11 +206,10 @@ func (p *providers) Live() []provider.Spec {
 	return out
 }
 
-// format resolves the provider API mode from the spec, defaulting to extension-managed streaming.
-func format(spec *protocolv1.ModelProvider) provider.APIMode {
-	switch mode := provider.APIMode(strings.TrimSpace(spec.GetWire())); mode {
-	case provider.ModeChatCompletions, provider.ModeAnthropicMessages, provider.ModeCodexResponses, provider.ModeGeminiNative,
-		provider.ModeBedrockConverse:
+// format returns the API mode the spec names when a registered transport sends requests in it over HTTP, or the mode in which the
+// extension handles requests directly.
+func (p *providers) format(spec *protocolv1.ModelProvider) provider.APIMode {
+	if mode := provider.APIMode(strings.TrimSpace(spec.GetWire())); p.wires.Described(mode).Exchanges {
 		return mode
 	}
 	return wire
@@ -220,7 +220,7 @@ func (p *providers) spec(o offer) provider.Spec {
 	spec, title := o.spec, o.extension.Title()
 	out := provider.Spec{Name: o.name, DisplayName: cmp.Or(spec.GetTitle(), o.name), Description: cmp.Or(spec.GetAbout(), "Provided by extension "+title),
 		SignupURL: spec.GetSite(), Aliases: spec.GetAliases(), BaseURL: spec.GetBaseUrl(), BaseURLEnv: spec.GetBaseUrlEnv(),
-		ModelsURL: spec.GetModelsUrl(), Mode: format(spec), Auth: provider.AuthAPIKey, KeyEnv: spec.GetKeyEnv(), Headers: spec.GetHeaders(),
+		ModelsURL: spec.GetModelsUrl(), Mode: p.format(spec), Auth: provider.AuthAPIKey, KeyEnv: spec.GetKeyEnv(), Headers: spec.GetHeaders(),
 		Local: spec.GetLocal(), Aggregator: spec.GetAggregator(), Vision: spec.GetVision(), OmitTemperature: spec.GetOmitTemperature(),
 		DefaultMaxTokens: int(spec.GetDefaultMaxTokens()), ReservedTools: spec.GetReservedTools(), ShortToolIDs: spec.GetShortToolIds()}
 	switch strings.TrimSpace(spec.GetAuth()) {

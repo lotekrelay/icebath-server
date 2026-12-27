@@ -42,7 +42,7 @@ func (c commands) Commands(*config.Config) []slash.Command {
 			UiAction: slash.OpenView("chatapps"), Shows: []string{"list"},
 			Sessionless: true},
 		{Name: "restart", Usage: "[now|cancel]", Help: "Restart the icebath server once work in progress finishes, at once with now, or " +
-			"cancel a waiting restart", Run: c.restart},
+			"cancel a waiting restart", Lasting: true, Run: c.restart},
 		{Name: "branch", Aliases: []string{"fork"}, Usage: "[here] [title]", Steers: true,
 			Help: "Copy this session into a branch, in a new thread where the chat app allows, or here with here", Run: c.branch},
 		{Name: "save", Usage: "<format> [filename] [redact]", Help: "Export this session as a file and post it in this chat",
@@ -93,7 +93,7 @@ func (c commands) platforms(ctx context.Context, call *slash.Call) (string, erro
 	case (verb == "pause" || verb == "resume") && len(fields) == 2:
 		return c.gateway.PauseApp(call.Config.Profile(), fields[1], slash.By(ctx), verb == "pause")
 	case verb == "pause" || verb == "resume":
-		return "", fmt.Errorf("Name the chat app to %s, such as /platforms %s telegram.", verb, verb)
+		return "", fmt.Errorf("Say which chat app to %s after /platforms %s. /platforms lists them.", verb, verb)
 	}
 	return "", errors.New("Send /platforms to list chat apps, or /platforms pause <app> or /platforms resume <app>.")
 }

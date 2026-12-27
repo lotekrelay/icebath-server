@@ -44,8 +44,6 @@ const (
 	PeersServiceWatchProcedure = "/icebath.peers.v1.PeersService/Watch"
 	// PeersServiceForgetProcedure is the procedure name of the PeersService's Forget RPC.
 	PeersServiceForgetProcedure = "/icebath.peers.v1.PeersService/Forget"
-	// PeersServiceCommandProcedure is the procedure name of the PeersService's Command RPC.
-	PeersServiceCommandProcedure = "/icebath.peers.v1.PeersService/Command"
 )
 
 var (
@@ -129,14 +127,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	peersServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_peers_v1_peers_proto.Services().ByName("PeersService").Methods().ByName("Command"),
-			Procedure:        PeersServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // PeersServiceClient is a client for the icebath.peers.v1.PeersService service.
@@ -167,9 +157,6 @@ type PeersServiceClient interface {
 	// Forgets a run the profile keeps, and stops following it. The run itself goes on on the peer. A request sent again with the same
 	// request_id gets the first answer and does nothing twice.
 	Forget(context.Context, *v1.ForgetRequest) (*v1.ForgetResponse, error)
-	// Runs the words of a /peers slash command and returns its answer. A request sent again with the same request_id gets the first
-	// answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewPeersServiceClient constructs a client for the icebath.peers.v1.PeersService service. Multiple
@@ -226,9 +213,6 @@ type PeersServiceHandler interface {
 	// Forgets a run the profile keeps, and stops following it. The run itself goes on on the peer. A request sent again with the same
 	// request_id gets the first answer and does nothing twice.
 	Forget(context.Context, *v1.ForgetRequest) (*v1.ForgetResponse, error)
-	// Runs the words of a /peers slash command and returns its answer. A request sent again with the same request_id gets the first
-	// answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterPeersServiceHandler registers svc as the icebath.peers.v1.PeersService implementation on
@@ -246,7 +230,6 @@ func RegisterPeersServiceHandler(server *connect.Server, svc PeersServiceHandler
 		connect.Method{Spec: peersServiceRunsSpec(), Handler: adapter.runs},
 		connect.Method{Spec: peersServiceWatchSpec(), Handler: adapter.watch},
 		connect.Method{Spec: peersServiceForgetSpec(), Handler: adapter.forget},
-		connect.Method{Spec: peersServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -306,10 +289,6 @@ func (UnimplementedPeersServiceHandler) Watch(context.Context, *v1.WatchRunsRequ
 
 func (UnimplementedPeersServiceHandler) Forget(context.Context, *v1.ForgetRequest) (*v1.ForgetResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.peers.v1.PeersService.Forget is not implemented")
-}
-
-func (UnimplementedPeersServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.peers.v1.PeersService.Command is not implemented")
 }
 
 type peersServiceClient struct {
@@ -391,14 +370,6 @@ func (c *peersServiceClient) Watch(ctx context.Context, req *v1.WatchRunsRequest
 func (c *peersServiceClient) Forget(ctx context.Context, req *v1.ForgetRequest) (*v1.ForgetResponse, error) {
 	var res v1.ForgetResponse
 	if err := c.client.CallUnary(ctx, peersServiceForgetSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *peersServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, peersServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -516,18 +487,6 @@ func (h peersServiceHandler) forget(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	res, err := h.svc.Forget(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h peersServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

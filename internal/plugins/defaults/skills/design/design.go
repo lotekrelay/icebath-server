@@ -5,6 +5,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/doctor"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/hooks"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packs"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/server"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/skills"
@@ -16,6 +17,7 @@ import (
 // along with their slash commands, hooks, health checks, and services.
 func Register(registries *plugins.Registries) {
 	config.Register(registries.Config)
+	packages.Register(registries.Packages)
 	p := packs.New(registries.Terminal.Host(), registries.Packages.Host(), registries.Skills)
 	skills.Register(registries.Skills, p)
 	hooks.Register(registries.Hooks, p, registries.Tools)
@@ -25,6 +27,5 @@ func Register(registries *plugins.Registries) {
 	status.Register(registries.Status, p)
 	registerSecurity(registries.Security, p)
 	registerBackup(registries.Backup)
-	registerUninstall(registries.Uninstall)
 	registerMonitoring(registries.Monitoring, p)
 }

@@ -300,12 +300,12 @@ func TestArmRefusesWhatCanNeverBeKeptWarm(t *testing.T) {
 		{"parent-warmed session", func(_ *Host, _ *provider.Sent, pace *Pace, _ **provider.Response) { pace.Skip = true },
 			"parent agent manages prefix warming"},
 		{"prompt caching off", func(h *Host, _ *provider.Sent, _ *Pace, _ **provider.Response) {
-			if err := h.cfg.Set(transportconfig.PromptCacheTTL, transportconfig.CacheOff); err != nil {
+			if err := h.cfg.Set(promptcacheconfig.TTL, promptcacheconfig.Off); err != nil {
 				panic(err)
 			}
 		}, "prompt caching disabled"},
 		{"unmarked markers-only mode", func(_ *Host, sent *provider.Sent, _ *Pace, _ **provider.Response) {
-			sent.Mode, sent.Attempt.Marked = provider.ModeAnthropicMessages, false
+			sent.Attempt.MarkedOnly, sent.Attempt.Marked = true, false
 		}, "request has no cache markers"},
 		{"budget thinking", func(_ *Host, sent *provider.Sent, _ *Pace, _ **provider.Response) { sent.Attempt.Budget = true },
 			"request cannot be replayed safely (budget thinking)"},

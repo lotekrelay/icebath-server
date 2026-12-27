@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/spf13/cast"
+
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
@@ -22,20 +24,32 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// saying forwards package manager progress lines to say.
+// saying forwards package manager progress lines to say, and keeps why a run failed.
 type saying struct {
 	say func(line string)
+	// Why each step failed, set by a run that is recorded
+	failed []string
 }
 
-func (s saying) Line(text string, _ packages.Tone) {
+func (s *saying) Line(text string, _ packages.Tone) {
 	if text = strings.TrimSpace(text); text != "" && s.say != nil {
 		s.say(text)
 	}
 }
 
-func (s saying) Status(string) {}
+func (s *saying) Status(string) {}
 
-func (s saying) Live() bool { return false }
+func (s *saying) Live() bool { return false }
+
+func (s *saying) Stepped(step packages.Step) {
+	if !step.OK {
+		s.failed = append(s.failed, step.Detail)
+	}
+}
+
+func (s *saying) Warned(message string) { s.Line(message, packages.ToneWarn) }
+
+func (s *saying) Refused(string) {}
 
 // Installed reports the runtime Python environment status and any platform restriction reason.
 func (r *Runtimes) Installed() (packages.Standing, string) {
@@ -66,7 +80,7 @@ func (r *Runtimes) Install(ctx context.Context, cfg *config.Config, say func(lin
 			return python, nil
 		}
 	}
-	python, err := pm.ProvisionExtra(ctx, cfg, nemorelayconfig.Extra, saying{say: say})
+	python, err := pm.ProvisionExtra(ctx, cfg, nemorelayconfig.Extra, &saying{say: say})
 	if err == nil {
 		// One Python environment serves every profile, so each profile's standing moved.
 		r.moved("")
@@ -74,33 +88,64 @@ func (r *Runtimes) Install(ctx context.Context, cfg *config.Config, say func(lin
 	return python, err
 }
 
-// Reinstall removes and reprovisions the runtime Python environment from pinned versions.
+// Reinstall has the packages host install the runtime's Python environment again from pinned versions, as PackageService.Install does with
+// again set. The host stops the runtimes meanwhile and starts them again after (Pause).
 func (r *Runtimes) Reinstall(ctx context.Context, cfg *config.Config, say func(line string)) error {
 	pm := r.packages.Host()
 	if pm == nil {
 		return errors.New("Cannot install the NeMo Relay runtime because no package manager is available.")
 	}
-	for _, h := range r.Hosts() {
-		h.Stop(ctx, "runtime is being reinstalled")
-	}
-	if err := pm.RemoveExtra(ctx, nemorelayconfig.Extra); err != nil {
-		r.moved("")
+	run := &saying{say: say}
+	ok, err := pm.Install(ctx, cfg, packages.InstallArgs{Names: []string{nemorelayconfig.Extra}, Again: true}, run)
+	switch {
+	case err != nil:
 		return err
+	case !ok && len(run.failed) > 0:
+		return errors.New(strings.Join(run.failed, " "))
+	case !ok:
+		return errors.New("The NeMo Relay runtime was not reinstalled. /programs history says how the run ended.")
 	}
-	if _, err := pm.ProvisionExtra(ctx, cfg, nemorelayconfig.Extra, saying{say: say}); err != nil {
-		r.moved("")
-		return err
-	}
-	for _, h := range r.Hosts() {
-		h.mu.Lock()
-		h.phase, h.why, h.backoff, h.next = Stopped, "", 0, time.Time{}
-		h.mu.Unlock()
-	}
-	r.moved("")
 	return nil
 }
 
-// Switch enables or disables Relay for the profile, installing and starting the runtime when enabled.
+// Pause stops every profile's runtime while the packages host replaces the Python environment they run in, and returns the function that
+// lets them start again and starts the ones that ran. Until then no runtime starts, and sessions go on without NeMo Relay.
+func (r *Runtimes) Pause(ctx context.Context) func() {
+	r.mu.Lock()
+	r.paused++
+	r.mu.Unlock()
+	var ran []*Host
+	for _, h := range r.Hosts() {
+		if h.alive() != nil {
+			ran = append(ran, h)
+		}
+		h.Stop(ctx, "runtime is being reinstalled")
+	}
+	return func() {
+		r.mu.Lock()
+		r.paused--
+		r.mu.Unlock()
+		for _, h := range r.Hosts() {
+			h.mu.Lock()
+			h.phase, h.why, h.backoff, h.next = Stopped, "", 0, time.Time{}
+			h.mu.Unlock()
+		}
+		r.moved("")
+		for _, h := range ran {
+			go h.ready(r.Context(), 0)
+		}
+	}
+}
+
+// held reports whether the Python environment the runtimes run in is being replaced.
+func (r *Runtimes) held() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.paused > 0
+}
+
+// Switch enables or disables Relay for the profile, installing and starting the runtime when enabled. It tells say each step, and the last
+// line on success is the outcome.
 func (r *Runtimes) Switch(ctx context.Context, cfg *config.Config, on bool, say func(line string)) error {
 	if !on {
 		if err := cfg.Set(nemorelayconfig.Enabled, false); err != nil {
@@ -108,6 +153,9 @@ func (r *Runtimes) Switch(ctx context.Context, cfg *config.Config, on bool, say 
 		}
 		if h := r.Host(cfg.Profile()); h != nil {
 			h.Stop(ctx, "Relay was disabled for this profile")
+		}
+		if say != nil {
+			say(SwitchedOff)
 		}
 		return nil
 	}
@@ -117,7 +165,7 @@ func (r *Runtimes) Switch(ctx context.Context, cfg *config.Config, on bool, say 
 	if say != nil {
 		say(Warning)
 	}
-	if _, err := r.Install(ctx, cfg, say); err != nil {
+	if err := r.installing(ctx, cfg, say); err != nil {
 		return err
 	}
 	if err := cfg.Set(nemorelayconfig.Enabled, true); err != nil {
@@ -128,9 +176,11 @@ func (r *Runtimes) Switch(ctx context.Context, cfg *config.Config, on bool, say 
 		return errors.New("NeMo Relay is not enabled for this profile.")
 	}
 	h.mu.Lock()
-	if h.phase == Broken {
+	// A person who turns NeMo Relay on again does not wait for the retry of an earlier failure.
+	if h.phase == Broken || h.phase == Waiting {
 		h.phase, h.why = Stopped, ""
 	}
+	h.backoff, h.next = 0, time.Time{}
 	h.mu.Unlock()
 	if h.ready(ctx, cfg.GetDuration(nemorelayconfig.PluginTimeout)) == nil {
 		standing := h.Standing()
@@ -141,6 +191,25 @@ func (r *Runtimes) Switch(ctx context.Context, cfg *config.Config, on bool, say 
 		say(fmt.Sprintf("NeMo Relay %s is running for this profile on Python %s. %s", standing.Relay, standing.Python, Plugged(standing.Plugins)))
 	}
 	return nil
+}
+
+// installing provisions the runtime for a profile that turns NeMo Relay on. Meanwhile the profile's standing stays in the installing phase
+// with the last progress line as its reason, so a client that watches the standing follows the steps.
+func (r *Runtimes) installing(ctx context.Context, cfg *config.Config, say func(line string)) (err error) {
+	h := r.Host(cfg.Profile())
+	if standing, _ := r.Installed(); h == nil || standing == packages.Current {
+		_, err = r.Install(ctx, cfg, say)
+		return err
+	}
+	h.provisioning()
+	defer func() { h.provisioned(err) }()
+	_, err = r.Install(ctx, cfg, func(line string) {
+		h.installing(line)
+		if say != nil {
+			say(line)
+		}
+	})
+	return err
 }
 
 // Plugged formats a user-facing summary of plugin activation status.
@@ -245,6 +314,48 @@ func Keep(cfg *config.Config, name string, off bool, aliases ...string) error {
 	}
 	slices.Sort(kept)
 	return cfg.Change(nemorelayconfig.Off, kept)
+}
+
+// Disable saves value as the profile's disabled list and returns a sentence for each plugin the change keeps out or lets run. A plugin taken
+// out of the list runs again under every name: its other names leave the list with it, unless the change puts one of them there.
+func (r *Runtimes) Disable(cfg *config.Config, value any) (string, error) {
+	before := cast.ToStringSlice(cfg.Written(nemorelayconfig.Off))
+	names := []string{}
+	for _, name := range cast.ToStringSlice(value) {
+		if name = strings.TrimSpace(name); name != "" && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	// runs lists each plugin that runs again once, and gone lists the other names for the plugins already looked at.
+	var runs, gone []string
+	for _, name := range before {
+		if slices.Contains(names, name) || slices.Contains(gone, name) {
+			continue
+		}
+		aliases := r.Aliases(cfg.Profile(), name)
+		names = slices.DeleteFunc(names, func(each string) bool { return slices.Contains(before, each) && slices.Contains(aliases, each) })
+		if gone = append(gone, aliases...); !slices.ContainsFunc(names, func(each string) bool { return slices.Contains(aliases, each) }) {
+			runs = append(runs, name)
+		}
+	}
+	slices.Sort(names)
+	var saved any
+	if value != nil {
+		saved = names
+	}
+	if err := cfg.Set(nemorelayconfig.Off, saved); err != nil {
+		return "", err
+	}
+	var said []string
+	for _, name := range names {
+		if !slices.Contains(before, name) {
+			said = append(said, Kept(name, true))
+		}
+	}
+	for _, name := range runs {
+		said = append(said, Kept(name, false))
+	}
+	return strings.Join(said, " "), nil
 }
 
 // Aliases returns alternate names for name from the profile's last runtime report: the manifest reference for a dynamic plugin ID, or the

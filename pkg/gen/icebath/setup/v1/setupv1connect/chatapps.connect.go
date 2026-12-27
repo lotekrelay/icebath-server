@@ -28,6 +28,8 @@ const (
 	ChatAppsServiceListProcedure = "/icebath.setup.v1.ChatAppsService/List"
 	// ChatAppsServiceInstallProcedure is the procedure name of the ChatAppsService's Install RPC.
 	ChatAppsServiceInstallProcedure = "/icebath.setup.v1.ChatAppsService/Install"
+	// ChatAppsServiceMaterialProcedure is the procedure name of the ChatAppsService's Material RPC.
+	ChatAppsServiceMaterialProcedure = "/icebath.setup.v1.ChatAppsService/Material"
 	// ChatAppsServiceWatchProcedure is the procedure name of the ChatAppsService's Watch RPC.
 	ChatAppsServiceWatchProcedure = "/icebath.setup.v1.ChatAppsService/Watch"
 )
@@ -46,6 +48,14 @@ var (
 			StreamType:       connect.StreamTypeUnary,
 			Schema:           v1.File_icebath_setup_v1_chatapps_proto.Services().ByName("ChatAppsService").Methods().ByName("Install"),
 			Procedure:        ChatAppsServiceInstallProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
+		}
+	})
+	chatAppsServiceMaterialSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType:       connect.StreamTypeUnary,
+			Schema:           v1.File_icebath_setup_v1_chatapps_proto.Services().ByName("ChatAppsService").Methods().ByName("Material"),
+			Procedure:        ChatAppsServiceMaterialProcedure,
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
@@ -68,6 +78,12 @@ type ChatAppsServiceClient interface {
 	// nothing and says so.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Install(context.Context, *v1.InstallAppRequest) (*v1.InstallAppResponse, error)
+	// Answers with the material a user needs to create a chat app's bot at its vendor and connect it to this profile: the files to paste or
+	// upload in the vendor's console, the bot's commands, and the steps in order. ChatApp.material says which apps have it.
+	// An app can take options, such as the bot's name. A request without options gets the material for the defaults, and every answer lists
+	// the options with their values, so a client shows them as a form and asks again with the user's changes.
+	// With save the files are also saved in the profile folder, and saving again replaces them.
+	Material(context.Context, *v1.MaterialRequest) (*v1.MaterialResponse, error)
 	// Streams the list at once and again each time what it shows changes.
 	Watch(context.Context, *v1.ChatAppsRequest) (ChatAppsServiceWatchClientStream, error)
 }
@@ -107,6 +123,12 @@ type ChatAppsServiceHandler interface {
 	// nothing and says so.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Install(context.Context, *v1.InstallAppRequest) (*v1.InstallAppResponse, error)
+	// Answers with the material a user needs to create a chat app's bot at its vendor and connect it to this profile: the files to paste or
+	// upload in the vendor's console, the bot's commands, and the steps in order. ChatApp.material says which apps have it.
+	// An app can take options, such as the bot's name. A request without options gets the material for the defaults, and every answer lists
+	// the options with their values, so a client shows them as a form and asks again with the user's changes.
+	// With save the files are also saved in the profile folder, and saving again replaces them.
+	Material(context.Context, *v1.MaterialRequest) (*v1.MaterialResponse, error)
 	// Streams the list at once and again each time what it shows changes.
 	Watch(context.Context, *v1.ChatAppsRequest, ChatAppsServiceWatchServerStream) error
 }
@@ -118,6 +140,7 @@ func RegisterChatAppsServiceHandler(server *connect.Server, svc ChatAppsServiceH
 	server.Register(
 		connect.Method{Spec: chatAppsServiceListSpec(), Handler: adapter.list},
 		connect.Method{Spec: chatAppsServiceInstallSpec(), Handler: adapter.install},
+		connect.Method{Spec: chatAppsServiceMaterialSpec(), Handler: adapter.material},
 		connect.Method{Spec: chatAppsServiceWatchSpec(), Handler: adapter.watch},
 	)
 }
@@ -148,6 +171,10 @@ func (UnimplementedChatAppsServiceHandler) Install(context.Context, *v1.InstallA
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.setup.v1.ChatAppsService.Install is not implemented")
 }
 
+func (UnimplementedChatAppsServiceHandler) Material(context.Context, *v1.MaterialRequest) (*v1.MaterialResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.setup.v1.ChatAppsService.Material is not implemented")
+}
+
 func (UnimplementedChatAppsServiceHandler) Watch(context.Context, *v1.ChatAppsRequest, ChatAppsServiceWatchServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "icebath.setup.v1.ChatAppsService.Watch is not implemented")
 }
@@ -167,6 +194,14 @@ func (c *chatAppsServiceClient) List(ctx context.Context, req *v1.ChatAppsReques
 func (c *chatAppsServiceClient) Install(ctx context.Context, req *v1.InstallAppRequest) (*v1.InstallAppResponse, error) {
 	var res v1.InstallAppResponse
 	if err := c.client.CallUnary(ctx, chatAppsServiceInstallSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *chatAppsServiceClient) Material(ctx context.Context, req *v1.MaterialRequest) (*v1.MaterialResponse, error) {
+	var res v1.MaterialResponse
+	if err := c.client.CallUnary(ctx, chatAppsServiceMaterialSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -200,6 +235,18 @@ func (h chatAppsServiceHandler) install(ctx context.Context, _ connect.Spec, str
 		return err
 	}
 	res, err := h.svc.Install(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h chatAppsServiceHandler) material(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.MaterialRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Material(ctx, &req)
 	if err != nil {
 		return err
 	}

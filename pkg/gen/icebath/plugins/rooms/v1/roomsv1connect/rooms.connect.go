@@ -58,8 +58,6 @@ const (
 	RoomsServiceDiscardProcedure = "/icebath.plugins.rooms.v1.RoomsService/Discard"
 	// RoomsServiceApproveProcedure is the procedure name of the RoomsService's Approve RPC.
 	RoomsServiceApproveProcedure = "/icebath.plugins.rooms.v1.RoomsService/Approve"
-	// RoomsServiceCommandProcedure is the procedure name of the RoomsService's Command RPC.
-	RoomsServiceCommandProcedure = "/icebath.plugins.rooms.v1.RoomsService/Command"
 	// RoomsServicePeersProcedure is the procedure name of the RoomsService's Peers RPC.
 	RoomsServicePeersProcedure = "/icebath.plugins.rooms.v1.RoomsService/Peers"
 	// RoomsServiceShareProcedure is the procedure name of the RoomsService's Share RPC.
@@ -223,14 +221,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	roomsServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_rooms_v1_rooms_proto.Services().ByName("RoomsService").Methods().ByName("Command"),
-			Procedure:        RoomsServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	roomsServicePeersSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -375,9 +365,6 @@ type RoomsServiceClient interface {
 	Discard(context.Context, *v1.DiscardRequest) (*v1.DiscardResponse, error)
 	// Answers a pending member approval prompt. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Approve(context.Context, *v1.ApproveRequest) (*v1.ApproveResponse, error)
-	// Runs a /rooms slash command and returns its output. A request sent again with the same request_id gets the first answer and does
-	// nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Lists peers available for room sharing and remote members, and the current shares of a room.
 	Peers(context.Context, *v1.PeersRequest) (*v1.PeersResponse, error)
 	// Shares a room hosted here with a peer, which keeps a synced copy for its users. Sharing again returns the existing share.
@@ -507,9 +494,6 @@ type RoomsServiceHandler interface {
 	Discard(context.Context, *v1.DiscardRequest) (*v1.DiscardResponse, error)
 	// Answers a pending member approval prompt. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Approve(context.Context, *v1.ApproveRequest) (*v1.ApproveResponse, error)
-	// Runs a /rooms slash command and returns its output. A request sent again with the same request_id gets the first answer and does
-	// nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 	// Lists peers available for room sharing and remote members, and the current shares of a room.
 	Peers(context.Context, *v1.PeersRequest) (*v1.PeersResponse, error)
 	// Shares a room hosted here with a peer, which keeps a synced copy for its users. Sharing again returns the existing share.
@@ -569,7 +553,6 @@ func RegisterRoomsServiceHandler(server *connect.Server, svc RoomsServiceHandler
 		connect.Method{Spec: roomsServiceRetrySpec(), Handler: adapter.retry},
 		connect.Method{Spec: roomsServiceDiscardSpec(), Handler: adapter.discard},
 		connect.Method{Spec: roomsServiceApproveSpec(), Handler: adapter.approve},
-		connect.Method{Spec: roomsServiceCommandSpec(), Handler: adapter.command},
 		connect.Method{Spec: roomsServicePeersSpec(), Handler: adapter.peers},
 		connect.Method{Spec: roomsServiceShareSpec(), Handler: adapter.share},
 		connect.Method{Spec: roomsServiceUnshareSpec(), Handler: adapter.unshare},
@@ -684,10 +667,6 @@ func (UnimplementedRoomsServiceHandler) Discard(context.Context, *v1.DiscardRequ
 
 func (UnimplementedRoomsServiceHandler) Approve(context.Context, *v1.ApproveRequest) (*v1.ApproveResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.rooms.v1.RoomsService.Approve is not implemented")
-}
-
-func (UnimplementedRoomsServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.rooms.v1.RoomsService.Command is not implemented")
 }
 
 func (UnimplementedRoomsServiceHandler) Peers(context.Context, *v1.PeersRequest) (*v1.PeersResponse, error) {
@@ -873,14 +852,6 @@ func (c *roomsServiceClient) Discard(ctx context.Context, req *v1.DiscardRequest
 func (c *roomsServiceClient) Approve(ctx context.Context, req *v1.ApproveRequest) (*v1.ApproveResponse, error) {
 	var res v1.ApproveResponse
 	if err := c.client.CallUnary(ctx, roomsServiceApproveSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *roomsServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, roomsServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1182,18 +1153,6 @@ func (h roomsServiceHandler) approve(ctx context.Context, _ connect.Spec, stream
 		return err
 	}
 	res, err := h.svc.Approve(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h roomsServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

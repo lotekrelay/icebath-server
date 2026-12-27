@@ -12,7 +12,10 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/extensions"
+	extensionssignin "github.com/lotekrelay/icebath/v2/internal/extensions/signin"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -204,61 +207,49 @@ func (v *Verbs) signIns(cfg *config.Config, words []strs.Word) (string, error) {
 // signIn starts a browser sign-in, or signs out of or refreshes a stored one: signin|signout|refresh <extension>:<client>.
 func (v *Verbs) signIn(ctx context.Context, cfg *config.Config, verb string, words []strs.Word) (string, error) {
 	if len(words) != 1 {
-		return "", fmt.Errorf("Name the sign-in as <extension>:<client>, for example /extensions %s mail:google.", verb)
+		return "", fmt.Errorf("Write the sign-in as <extension>:<client>, for example /extensions %s mail:google.", verb)
 	}
 	extension, id, ok := strings.Cut(words[0].Text, ":")
 	if !ok || extension == "" || id == "" {
-		return "", fmt.Errorf("Name the sign-in as <extension>:<client>, for example /extensions %s mail:google.", verb)
+		return "", fmt.Errorf("Write the sign-in as <extension>:<client>, for example /extensions %s mail:google.", verb)
 	}
-	host := v.service.host
+	subject := extensionssignin.Subject(extension, id)
 	switch verb {
 	case "signout":
-		if _, err := host.SignOut(ctx, cfg, extension, id); err != nil {
-			return "", err
+		done, err := v.host.SignOut(ctx, cfg, subject, false)
+		if err != nil {
+			return "", signin.Plain(err)
 		}
-		return "Signed out of " + extension + ":" + id + "; the grant was removed from this profile.", nil
+		return done.GetSaid(), nil
 	case "refresh":
-		if _, err := host.RefreshSignIn(ctx, cfg, extension, id); err != nil {
-			return "", err
+		renewed, err := v.host.Renew(ctx, cfg, subject)
+		if err != nil {
+			return "", signin.Plain(err)
 		}
-		return "Refreshed the " + extension + ":" + id + " sign-in.", nil
+		return renewed.GetSaid(), nil
 	}
 	if !localSurface(ctx) {
 		return "", fmt.Errorf("/extensions signin opens a sign-in page in a browser on the computer running icebath, so it runs only " +
 			"from your icebath client.")
 	}
-	// opening is what the sign-in says to do, with the address it opens.
-	type opening struct{ text, address string }
-	opened := make(chan opening, 1)
-	failed := make(chan error, 1)
-	host.Go(func() {
-		state, err := host.SignIn(host.Context(), cfg, extension, id, false, func(flowID, address, redirectURI, text string) error {
-			opened <- opening{address: address, text: text + "\nOpen this address in a browser on the computer running icebath to sign " +
-				"in, then run /extensions signins to check the result: " + address}
-			return nil
-		}, nil)
-		if err != nil {
-			select {
-			case failed <- err:
-			default:
-			}
-			log.Warn().Str("extension", extension).Str("client", id).Err(err).Msg("Extension sign-in failed")
+	begun, err := v.host.Begin(ctx, cfg, signin.Request{Subject: subject}, func(last *signinv1.Step) {
+		if last.GetFailure() != signinv1.Failure_FAILURE_UNSPECIFIED {
+			log.Warn().Str("extension", extension).Str("client", id).Str("error", last.GetError()).Msg("Extension sign-in failed")
 			return
 		}
-		log.Info().Str("extension", state.Extension).Str("client", state.ID).Msg("Extension sign-in stored")
+		log.Info().Str("extension", extension).Str("client", id).Msg("Extension sign-in stored")
 	})
-	select {
-	case open := <-opened:
-		// The address returns to a loopback address of the computer running icebath, so only a client there is asked to open it.
-		if call, ok := ctx.Value(callKey{}).(*slash.Call); ok && call != nil {
-			call.OpenLink(ctx, open.address, true)
-		}
-		return open.text, nil
-	case err := <-failed:
+	if err != nil {
 		return "", err
-	case <-ctx.Done():
-		return "", ctx.Err()
 	}
+	address, _ := begun.Link()
+	// The browser comes back from the address to a loopback address on the computer running icebath, so only a client there is asked to
+	// open it.
+	if call, ok := ctx.Value(callKey{}).(*slash.Call); ok && call != nil {
+		call.OpenLink(ctx, address, true)
+	}
+	return strings.Join(begun.Said(), "\n") + "\nOpen this address in a browser on the computer running icebath to sign in, then run " +
+		"/extensions signins to check the result: " + address, nil
 }
 
 // presence reports whether the programs the named catalog extensions drive are installed, or for the picks for new users without names.

@@ -49,8 +49,8 @@ type Adding struct {
 	KeepWhenUnreachable bool
 	// Tools to turn on, every other one off. Empty keeps the catalog entry's choice, or every tool.
 	Include []string
-	// Sign-in flow, "browser" or "device", and the loopback address a client receives the browser's callback on.
-	Flow, ClientRedirect string
+	// How a sign-in the add starts reaches the user's browser.
+	Browsing Browsing
 }
 
 // Added is how an Add ended.
@@ -339,7 +339,7 @@ func (m *Servers) install(ctx context.Context, cfg *config.Config, a Adding, ent
 func (m *Servers) signFirst(ctx context.Context, job *adding, a Adding, settings map[string]any, out Added, notice string,
 	signing func(*Signin)) Added {
 	settings[mcpconfig.Enabled] = true
-	signin, err := m.LoginWith(job.cfg, job.name, settings, a.Flow, a.ClientRedirect)
+	signin, err := m.LoginWith(job.cfg, job.name, settings, a.Browsing)
 	if err != nil {
 		return job.failed(out, fmt.Sprintf("Could not start the sign-in to %s, so it was not added. %s", job.name, strs.Full(err.Error())))
 	}

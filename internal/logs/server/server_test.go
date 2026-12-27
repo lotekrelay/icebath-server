@@ -176,3 +176,46 @@ func TestAConnectionHeldToOneProfileReadsItsOwnLogs(t *testing.T) {
 		}
 	})
 }
+
+// TestALogOfARunningFeatureIsListedBeforeItsFirstLine verifies that Files lists a feature's log by its name before anything is written to
+// it when the feature says the log is always listed, that Read answers it with no records, and that another log no one wrote stays out.
+func TestALogOfARunningFeatureIsListedBeforeItsFirstLine(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	t.Cleanup(func() { cfg.Close() })
+	lg := logs.New(cfg)
+	srv := server.New(cfg)
+	s := &service{config: cfg, logs: lg, verbs: Register(srv, cfg, lg)}
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(cfg.ProfileDir("default"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	folder := lg.FolderOf("default")
+	lg.Naming(func(*config.Config) []logs.Named {
+		return []logs.Named{{Title: "Runtime", Path: filepath.Join(folder, "runtime-a.log"), Always: true},
+			{Title: "Unused", Path: filepath.Join(folder, "runtime-b.log")}}
+	})
+	files, err := s.Files(t.Context(), &logsv1.FilesRequest{Profile: "default"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[string]string{}
+	for _, file := range files.GetFiles() {
+		listed[file.GetName()] = file.GetTitle()
+	}
+	if _, unused := listed["runtime-b"]; listed["runtime-a"] != "Runtime" || unused {
+		t.Fatalf("Files() lists %v, want runtime-a and not runtime-b", listed)
+	}
+	read, err := s.Read(t.Context(), &logsv1.ReadRequest{Profile: "default", File: "runtime-a"})
+	if err != nil || len(read.GetRecords()) != 0 || read.GetFile().GetName() != "runtime-a" {
+		t.Fatalf("Read(runtime-a) = %v, %v, want the log with no records", read, err)
+	}
+}

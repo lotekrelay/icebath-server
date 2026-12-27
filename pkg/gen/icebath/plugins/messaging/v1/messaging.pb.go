@@ -32,7 +32,9 @@ type SendRequest struct {
 	Message string `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
 	// Optional first line put above the message, such as an alert title.
 	Subject string `protobuf:"bytes,4,opt,name=subject,proto3" json:"subject,omitempty"`
-	// WhatsApp participants to mention natively, as phone numbers or participant IDs. Other chat apps refuse mentions.
+	// People to mention, each by a name, a handle or an ID from the chat app, such as a username, or a phone number in WhatsApp. When
+	// the message itself does not mention someone with an @, they are mentioned on a line above it. The request is refused when
+	// the chat app has no mentions or cannot tell who one of them is.
 	Mentions []string `protobuf:"bytes,5,rep,name=mentions,proto3" json:"mentions,omitempty"`
 	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
 	// first one and does nothing twice. Empty sends every request as a new one.

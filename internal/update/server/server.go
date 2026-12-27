@@ -23,10 +23,9 @@ type service struct {
 	verbs   *Verbs
 	// Answers to the requests that carried a request ID. Every call that takes one may restart this server, so the ledger holds the answers
 	// on disk too, and applying holds the updates Apply started while they run.
-	ledger    ledger
+	ledger    *server.Ledger
 	applying  applying
 	settled   server.Receipts[*updatev1.SettleResponse]
-	commanded server.Receipts[*updatev1.CommandResponse]
 	restarted server.Receipts[*updatev1.RestartResponse]
 	rebooted  server.Receipts[*updatev1.RestartServerResponse]
 }
@@ -34,7 +33,7 @@ type service struct {
 // Register registers the UpdateService RPC handler and returns the /update command runner.
 func Register(host *server.Server, cfg *config.Config, up *update.Updater) *Verbs {
 	verbs := &Verbs{config: cfg, updater: up}
-	answers := ledger{path: filepath.Join(cfg.Dir(), "updates", "requests.json")}
+	answers := server.NewLedger(filepath.Join(cfg.Dir(), "updates", "requests.json"))
 	host.Register(&service{config: cfg, updater: up, verbs: verbs, ledger: answers})
 	return verbs
 }
@@ -63,7 +62,7 @@ func (s *service) Check(ctx context.Context, _ *updatev1.CheckRequest) (*updatev
 }
 
 func (s *service) Plan(ctx context.Context, request *updatev1.PlanRequest) (*updatev1.PlanResponse, error) {
-	p, err := s.updater.Plan(ctx, options(ctx, request.GetOptions(), byClient))
+	p, err := s.updater.Plan(ctx, options(ctx, request.GetOptions(), ByClient))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error())
 	}
@@ -94,7 +93,7 @@ func (s *service) Apply(ctx context.Context, request *updatev1.ApplyRequest, str
 	}
 	key := asker(ctx) + "\x00" + id
 	// The server that took the settings folder over after the update restarted the one that ran it answers with the update's last event.
-	if last, ok := kept[*updatev1.ApplyResponse](&s.ledger, key); ok {
+	if last, ok := server.Recall[*updatev1.ApplyResponse](s.ledger, key); ok {
 		return stream.Send(last)
 	}
 	run, first := s.applying.hold(key)
@@ -116,7 +115,7 @@ func (s *service) Apply(ctx context.Context, request *updatev1.ApplyRequest, str
 		return err
 	}
 	if last := run.last(); last != nil {
-		s.ledger.keep(key, last)
+		s.ledger.Keep(key, last)
 	}
 	return nil
 }
@@ -137,7 +136,7 @@ func (s *service) apply(ctx context.Context, request *updatev1.ApplyRequest, sen
 			send(&updatev1.ApplyResponse{Event: &updatev1.ApplyResponse_Status{Status: p.Status}})
 		}
 	}
-	done, err := s.updater.Apply(ctx, options(ctx, request.GetOptions(), byClient), tell)
+	done, err := s.updater.Apply(ctx, options(ctx, request.GetOptions(), ByClient), tell)
 	if question, asked := errors.AsType[*update.Question](err); asked {
 		return send(&updatev1.ApplyResponse{Event: &updatev1.ApplyResponse_Question{Question: question.Text}})
 	}
@@ -218,7 +217,7 @@ func (s *service) Settle(ctx context.Context, request *updatev1.SettleRequest) (
 		return nil, err
 	}
 	id := request.GetRequestId()
-	return once(ctx, &s.ledger, &s.settled, asker(ctx), id, func() (*updatev1.SettleResponse, error) {
+	return s.settled.OnceLasting(ctx, s.ledger, asker(ctx), id, nil, func() (*updatev1.SettleResponse, error) {
 		// Finishing an update starts and stops servers, held as apply holds an update.
 		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
 			return nil, err
@@ -240,23 +239,9 @@ func (s *service) Settle(ctx context.Context, request *updatev1.SettleRequest) (
 	})
 }
 
-func (s *service) Command(ctx context.Context, request *updatev1.CommandRequest) (*updatev1.CommandResponse, error) {
-	id := request.GetRequestId()
-	return once(ctx, &s.ledger, &s.commanded, asker(ctx), id, func() (*updatev1.CommandResponse, error) {
-		said, err := s.verbs.Run(lasting(ctx, id), From{Profile: server.Window(ctx), By: byClient}, request.GetLine())
-		// A refusal of the caller's standing (server.Demand) keeps its own code.
-		if refused, ok := errors.AsType[*connect.Error](err); ok {
-			return nil, refused
-		}
-		if err != nil {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error())
-		}
-		return &updatev1.CommandResponse{Said: said}, nil
-	})
-}
-
-// byClient is the trigger an update receipt records for a caller of UpdateService that names none.
-const byClient = "client"
+// ByClient is the trigger an update receipt records when an UpdateService caller does not give a trigger, and when a client runs /update
+// outside a session.
+const ByClient = "client"
 
 // options converts a proto Options message to update.Options, defaulting By to the given caller.
 func options(ctx context.Context, o *updatev1.Options, by string) update.Options {
@@ -284,7 +269,7 @@ func (s *service) Restart(ctx context.Context, request *updatev1.RestartRequest)
 		return nil, err
 	}
 	id := request.GetRequestId()
-	return once(ctx, &s.ledger, &s.restarted, asker(ctx), id, func() (*updatev1.RestartResponse, error) {
+	return s.restarted.OnceLasting(ctx, s.ledger, asker(ctx), id, nil, func() (*updatev1.RestartResponse, error) {
 		// Restarting servers is held as apply holds an update.
 		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
 			return nil, err
@@ -302,7 +287,7 @@ func (s *service) RestartServer(ctx context.Context, request *updatev1.RestartSe
 		return nil, err
 	}
 	id := request.GetRequestId()
-	return once(ctx, &s.ledger, &s.rebooted, asker(ctx), id, func() (*updatev1.RestartServerResponse, error) {
+	return s.rebooted.OnceLasting(ctx, s.ledger, asker(ctx), id, nil, func() (*updatev1.RestartServerResponse, error) {
 		// Restarting this server, or calling off its restart, is held as apply holds an update.
 		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
 			return nil, err

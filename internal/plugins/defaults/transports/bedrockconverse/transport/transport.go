@@ -56,6 +56,19 @@ func Register(registry *transport.Registry, cfg *config.Config, providers *provi
 	registry.Register(&registrant{registry: registry, config: cfg, providers: providers, models: m})
 }
 
+// Formats describes the API format this transport serves.
+func (r *registrant) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeBedrockConverse, Title: "Bedrock Converse", About: "Used by Amazon Bedrock", Order: 50,
+		Exchanges: true, Marks: transport.Marks{Field: "cachePoint", Tools: "toolConfig", Only: true},
+		StreamType: "application/vnd.amazon.eventstream", Traits: traits()}}
+}
+
+// traits returns the Converse facts used by the code below the transports.
+func traits() provider.Traits {
+	return provider.Traits{Paths: []string{"converse", "converse-stream"}, Reasoning: provider.AnthropicFields,
+		Tier: func(tier string) map[string]any { return map[string]any{"serviceTier": map[string]any{"type": tier}} }}
+}
+
 func (r *registrant) Factories() map[provider.APIMode]provider.Factory {
 	return map[provider.APIMode]provider.Factory{
 		provider.ModeBedrockConverse: func(route provider.Route) (provider.Client, error) {
@@ -207,7 +220,7 @@ func (c *client) build(ctx context.Context, request *provider.Request, known *tr
 		maps.Copy(budget, nested)
 	}
 	p.hops = transport.OutputHops(budget)
-	if tier := known.Facts.AskedTier(p.body); usual || tier != "" && known.Facts.TierRefused(provider.ModeBedrockConverse, tier) {
+	if tier := known.Facts.AskedTier(p.body); usual || tier != "" && known.Facts.TierRefused(traits(), tier) {
 		p.body = known.Facts.WithoutTier(p.body)
 	}
 	p.body = known.Facts.ApplyRefused(p.body)
@@ -397,7 +410,7 @@ func (c *client) header(p *prepared) (http.Header, error) {
 	for name, value := range p.headers {
 		h.Set(name, value)
 	}
-	if err := transport.Extra(h, p.call.Config, p.spec, c.route, p.settings, p.call.Affinity, false); err != nil {
+	if err := transport.Extra(h, p.call.Config, p.spec, c.route, p.settings, p.call.Affinity); err != nil {
 		return nil, err
 	}
 	return h, nil

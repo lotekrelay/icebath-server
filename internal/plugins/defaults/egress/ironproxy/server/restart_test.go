@@ -14,13 +14,13 @@ import (
 	ironterminal "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/terminal"
 	"github.com/lotekrelay/icebath/v2/internal/profile"
 	"github.com/lotekrelay/icebath/v2/internal/secrets"
+	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	egressv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1"
 )
 
-// keyProxy returns the EgressService for a fresh settings folder with its default profile in use, and the key proxy wired as the plugin
-// wires it.
-func keyProxy(t *testing.T) (*service, *config.Config) {
+// keyProxy returns the EgressService for a fresh settings folder with its default profile in use, and the key proxy, wired the same way the
+// plugin does it, over the given secret stores.
+func keyProxy(t *testing.T, stores ...*vault) (*service, *config.Config) {
 	t.Helper()
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -30,7 +30,13 @@ func keyProxy(t *testing.T) (*service, *config.Config) {
 	host := terminal.New(cfg, hooks.New(cfg))
 	programs := packages.New(cfg)
 	sources := secrets.New(cfg)
-	ironconfig.Register(cfg)
+	for _, store := range stores {
+		name := store.Spec().Name
+		cfg.Register(config.Sections{{Key: secretsconfig.Section(name), Parent: secretsconfig.Key, Title: store.Spec().Label,
+			Settings: []config.Setting{{Key: secretsconfig.Of(name, secretsconfig.Enabled), Title: "Load", Default: false}}}})
+		sources.Register(store)
+	}
+	ironconfig.Register(cfg, &sources.Registry)
 	egress := ironterminal.Register(&host.Registry, &profile.Registry{}, cfg, &programs.Registry, &sources.Registry)
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
@@ -49,17 +55,16 @@ func keyProxy(t *testing.T) (*service, *config.Config) {
 // checks' refusal, the same one Start answers, instead of starting a proxy the profile turned off.
 func TestRestartingAProxyThatDoesNotRunAnswersTheStartRefusal(t *testing.T) {
 	s, cfg := keyProxy(t)
-	restarted, err := s.restart(context.Background(), cfg)
+	stopped, started, err := s.restart(context.Background(), cfg)
 	if err != nil {
 		t.Fatalf("restart() error = %v, want the refusal in the answer", err)
 	}
-	started := restarted.GetStarted()
-	if restarted.GetStopped() || started.GetRefusal() != "Hide is off. Run /egress on first." || started.GetPid() != 0 {
-		t.Fatalf("restart() = %v, want nothing stopped and the Hide refusal", restarted)
+	if stopped || started.Refusal != "Hide is off. Run /egress on first." || started.PID != 0 {
+		t.Fatalf("restart() = %v, %+v, want nothing stopped and the Hide refusal", stopped, started)
 	}
 	direct, err := s.start(context.Background(), cfg)
-	if err != nil || direct.GetRefusal() != started.GetRefusal() {
-		t.Fatalf("start() = %v, %v, want the same refusal as restart", direct, err)
+	if err != nil || direct.Refusal != started.Refusal {
+		t.Fatalf("start() = %+v, %v, want the same refusal as restart", direct, err)
 	}
 }
 
@@ -76,9 +81,9 @@ func TestRestartingForgetsAProxyThatIsGone(t *testing.T) {
 	if err := os.WriteFile(stale, []byte("2147483646"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	restarted, err := s.restart(context.Background(), cfg)
-	if err != nil || restarted.GetStopped() || restarted.GetStarted().GetRefusal() == "" {
-		t.Fatalf("restart() = %v, %v, want nothing stopped and the start refusal", restarted, err)
+	stopped, started, err := s.restart(context.Background(), cfg)
+	if err != nil || stopped || started.Refusal == "" {
+		t.Fatalf("restart() = %v, %+v, %v, want nothing stopped and the start refusal", stopped, started, err)
 	}
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Errorf("the stale process file is still there: %v", err)
@@ -101,14 +106,5 @@ func TestRotationAndUncoveredProvidersAreExplained(t *testing.T) {
 	s, cfg := keyProxy(t)
 	if status := s.status(context.Background(), cfg); status.GetRotateWarning() != "" || len(status.GetMappings()) != 0 {
 		t.Errorf("status() without tokens = %v, want an empty rotation warning", status)
-	}
-}
-
-// TestStartRequestCannotSkipTheStartChecks verifies that StartRequest carries nothing but the profile, so no client can skip the start
-// checks that refuse a proxy with Hide off.
-func TestStartRequestCannotSkipTheStartChecks(t *testing.T) {
-	fields := (&egressv1.StartRequest{}).ProtoReflect().Descriptor().Fields()
-	if fields.Len() != 1 || fields.Get(0).Name() != "profile" {
-		t.Fatalf("StartRequest fields = %v, want only profile", fields)
 	}
 }

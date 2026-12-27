@@ -1,11 +1,14 @@
 package server
 
 import (
+	"context"
+	"slices"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
 	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
@@ -187,5 +190,69 @@ func TestAccessChangesActOncePerRequestID(t *testing.T) {
 	}
 	if bare := clearing(""); bare.GetCleared() != 0 {
 		t.Errorf("Clear with no request ID = %v, want it run again and clear nothing", bare)
+	}
+}
+
+// linking is a chat app that links accounts itself. It counts the accounts it removed, and refuses with refusal when one is set.
+type linking struct {
+	people   []access.Person
+	unlinked []string
+	refusal  error
+}
+
+func (*linking) Keeper() string { return "relay" }
+
+func (l *linking) Linked(context.Context, *config.Config) ([]access.Person, error) {
+	return l.people, l.refusal
+}
+
+func (l *linking) Unlink(_ context.Context, _ *config.Config, platform, user string) error {
+	l.unlinked = append(l.unlinked, platform+":"+user)
+	return nil
+}
+
+// TestLinkedAccountsAreListedAndRevoked verifies that List shows the accounts a chat app links itself beside the approved people, each
+// with the app that links it, that Revoke asks that app to remove one once per request ID and again under another request ID or none, and
+// that List reports a problem for an app when it cannot read the app's accounts, instead of leaving them out silently.
+func TestLinkedAccountsAreListedAndRevoked(t *testing.T) {
+	s, _ := setup(t)
+	ctx := t.Context()
+	relay := &linking{people: []access.Person{{Platform: "telegram", User: "user-1", Name: "Ann"}}}
+	s.access.Linking(func() []access.Linker { return []access.Linker{relay} })
+	if _, err := s.Add(ctx, &accessv1.PersonRequest{Platform: "telegram", User: "user-2"}); err != nil {
+		t.Fatal(err)
+	}
+	listed, err := s.List(ctx, &accessv1.ListRequest{})
+	if err != nil || len(listed.GetApproved()) != 2 || len(listed.GetProblems()) != 0 {
+		t.Fatalf("List = %v, %v, want an approved person and a linked account", listed, err)
+	}
+	if ann := listed.GetApproved()[1]; ann.GetUser() != "user-1" || ann.GetOrigin() != accessv1.Origin_ORIGIN_LINKED || ann.GetThrough() != "relay" {
+		t.Errorf("linked account = %v, want user-1 linked through relay", ann)
+	}
+	revoke := func(user, id string) (*accessv1.RevokeResponse, error) {
+		return s.Revoke(ctx, &accessv1.PersonRequest{Platform: "telegram", User: user, RequestId: id})
+	}
+	first, err := revoke("user-1", "request-a")
+	if err != nil || first.GetPerson().GetOrigin() != accessv1.Origin_ORIGIN_LINKED || !slices.Equal(first.GetLinks(), []string{"relay"}) ||
+		!slices.Equal(relay.unlinked, []string{"telegram:user-1"}) {
+		t.Fatalf("Revoke = %v, %v after removing %v, want the linked account removed", first, err, relay.unlinked)
+	}
+	if again, err := revoke("user-1", "request-a"); err != nil || !proto.Equal(first, again) || len(relay.unlinked) != 1 {
+		t.Errorf("Revoke sent again with its request ID = %v, %v after %d removals, want the first answer", again, err, len(relay.unlinked))
+	}
+	for i, id := range []string{"request-b", ""} {
+		if _, err := revoke("user-1", id); err != nil || len(relay.unlinked) != i+2 {
+			t.Errorf("Revoke with request ID %q = %v after %d removals, want it run again", id, err, len(relay.unlinked))
+		}
+	}
+	relay.people, relay.refusal = nil, &access.LinkError{Fault: access.LinkAway, Why: "The record is away."}
+	if listed, err = s.List(ctx, &accessv1.ListRequest{}); err != nil || len(listed.GetApproved()) != 1 || len(listed.GetProblems()) != 1 {
+		t.Errorf("List with an unreadable record = %v, %v, want one problem", listed, err)
+	}
+	if revoked, err := revoke("user-2", ""); err != nil || len(revoked.GetProblems()) != 1 {
+		t.Errorf("Revoke with an unreadable record = %v, %v, want the approval removed and the problem said", revoked, err)
+	}
+	if _, err := revoke("user-1", ""); connect.CodeOf(err) != connect.CodeUnavailable {
+		t.Errorf("Revoke for a user icebath does not know, with an unreadable record = %v, want Unavailable", err)
 	}
 }

@@ -12,9 +12,8 @@ import (
 	bitwardenconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/config"
 	bitwardenpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/packages"
 	bitwardensecrets "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/secrets"
-	bitwardenserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/server"
 	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	"github.com/lotekrelay/icebath/v2/internal/server"
+	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
@@ -39,7 +38,7 @@ func compose(t *testing.T) (*config.Config, slash.Command) {
 	store := bitwardensecrets.Register(registry, &pk.Registry)
 	host.Register(registry)
 	var commands slash.Registry
-	Register(&commands, bitwardenserver.Register(&server.Registry{}, cfg, store))
+	Register(&commands, secretsserver.New(cfg, store.Host()))
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}

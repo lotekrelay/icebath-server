@@ -52,6 +52,9 @@ type Person struct {
 	At      time.Time `json:"at"`
 	// Added marks a user the owner added directly by ID (Add), as opposed to one approved from a pairing request
 	Added bool `json:"added,omitempty"`
+	// Through is the chat app that links the account and carries its messages, and is empty when this package stores the account. See
+	// Linker.
+	Through string `json:"-"`
 }
 
 // Asking represents a pending pairing request. Only a salted hash of the code is stored, never the code itself.

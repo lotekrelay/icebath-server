@@ -8,6 +8,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
 	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/email/dialect"
 )
 
 // Shape defines email access rules: direct chats only, ignoring unknown senders to avoid replying to spam.
@@ -25,7 +26,8 @@ func Register(cfg *config.Config) {
 		{Key: SMTPHost, Title: "Outgoing server", About: "SMTP server for outgoing mail.", Default: "",
 			Env: []string{"EMAIL_SMTP_HOST"}, Private: true},
 	}
-	settings = append(settings, gatewayconfig.Common(Name, "Email", gatewayconfig.Has{Tier: gatewayconfig.TierMinimal})...)
+	settings = append(settings, gatewayconfig.Common(Name, "Email", gatewayconfig.Has{Tier: gatewayconfig.TierMinimal,
+		Small: dialect.HTML().Small != nil})...)
 	settings = append(settings,
 		config.Setting{Key: DisplayName, Title: "Sender name", About: "Name displayed on outgoing mail.",
 			Default: "", Empty: true, Env: []string{"EMAIL_DISPLAY_NAME"}},

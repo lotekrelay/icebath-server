@@ -338,7 +338,7 @@ func slice(e entry, page int, after *cursor, marks Marks, lanes bool) *projectsv
 		copied := &projectsv1.TreeRepo{Id: repo.GetId(), Label: repo.GetLabel(), Path: repo.GetPath(), Count: repo.GetCount()}
 		for _, lane := range repo.GetLanes() {
 			kept := &projectsv1.TreeLane{Id: lane.GetId(), Label: lane.GetLabel(), Path: lane.GetPath(), Main: lane.GetMain(),
-				Kanban: lane.GetKanban(), Git: lane.GetGit(), Count: lane.GetCount()}
+				Kind: lane.GetKind(), Owner: lane.GetOwner(), Shared: lane.GetShared(), Git: lane.GetGit(), Count: lane.GetCount()}
 			if lanes {
 				for _, row := range lane.GetSessions() {
 					if onPage[row.GetId()] {

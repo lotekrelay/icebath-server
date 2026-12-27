@@ -430,12 +430,6 @@ func (c *Config) EnvOrigin(name string) string {
 	return ""
 }
 
-// opToken overrides reading .op.env when already set in the shell or profile .env.
-const opToken = "OP_SERVICE_ACCOUNT_TOKEN"
-
-// opFile is the fallback environment file in a profile directory for service account tokens.
-const opFile = ".op.env"
-
 // ProjectEnvPath returns the .env path alongside the icebath executable, or "" if unavailable. The path names the folder of the program
 // this process runs and is resolved once for the process, so the program layer, the deployment variables and the follow watcher all
 // read and watch the same file, and a lookup costs no walk of the program's path.
@@ -452,32 +446,38 @@ var projectEnv = sync.OnceValue(func() string {
 	return filepath.Join(filepath.Dir(fsx.Resolved(exe)), ".env")
 })
 
-// Layers returns the override (over) and fallback (fill) environment maps from .op.env and the program .env.
+// Layers returns the override (over) and fallback (fill) environment maps from the keys files plugins declare
+// (KeysFiles) and the program .env.
 func (c *Config) Layers() (over, fill map[string]string) {
 	read := keep(c.standing(), topic{kind: "layers"}, c.loadLayers)
 	return read.over, read.fill
 }
 
-// loadLayers reloads .op.env and the program .env when their file versions change.
+// loadLayers reloads the keys files plugins declare and the program .env when their file versions change.
 func (c *Config) loadLayers() envLayers {
 	name := c.Profile()
 	path := c.EnvPath()
-	// A profile a plugin runs elsewhere has no layer of its own on this host: its .op.env is not read, and the .env beside icebath
-	// applies as it does for a profile without a .env.
+	// A profile that a plugin runs elsewhere does not have its own layer on this host. Its keys files are not read, and the .env beside
+	// icebath applies to it in the same way it applies to a profile without a .env.
 	if c.Away() != nil {
 		path = ""
 	}
-	op, project := "", ProjectEnvPath()
+	project := ProjectEnvPath()
+	var own []KeysFile
 	if path != "" {
-		op = filepath.Join(filepath.Dir(path), opFile)
+		own = c.KeysFiles()
 	}
-	stamp, settled := versions(path, op, project)
+	read := []string{path, project}
+	for _, file := range own {
+		read = append(read, file.Path)
+	}
+	stamp, settled := versions(read...)
 	c.envMu.Lock()
 	defer c.envMu.Unlock()
-	if read, ok := c.layers[name]; ok && read.settled && read.stamp == stamp {
-		return read
+	if kept, ok := c.layers[name]; ok && kept.settled && kept.stamp == stamp {
+		return kept
 	}
-	read, err := ReadDotenv(project)
+	beside, err := ReadDotenv(project)
 	if err != nil && c.once("dotenv", project, version(project)) {
 		log.Warn().Str("path", project).Err(err).Msg("Failed to read .env beside icebath, skipping its variables")
 	}
@@ -485,23 +485,22 @@ func (c *Config) loadLayers() envLayers {
 	over, fill := map[string]string{}, map[string]string{}
 	if path != "" {
 		dotenv, _ := ReadDotenv(path)
-		if tok, _ := c.LookupProcess(opToken); tok == "" && dotenv[opToken] == "" {
-			vars, err := ReadDotenv(op)
-			if err != nil && c.once("dotenv", op, version(op)) {
-				log.Warn().Err(err).Msg("Failed to read profile .op.env, skipping its variables")
+		for _, file := range own {
+			if set, _ := c.LookupProcess(file.For); set != "" || dotenv[file.For] != "" {
+				continue
 			}
-			c.tellMalformed(op, version(op))
-			maps.Copy(fill, vars)
+			vars, err := ReadDotenv(file.Path)
+			if err != nil && c.once("dotenv", file.Path, version(file.Path)) {
+				log.Warn().Str("path", file.Path).Err(err).Msg("Failed to read one of the profile's keys files, skipping its variables")
+			}
+			c.tellMalformed(file.Path, version(file.Path))
+			filling(fill, vars)
 		}
 	}
 	if path != "" && fsx.Exists(path) {
-		for key, value := range read {
-			if _, ok := fill[key]; !ok {
-				fill[key] = value
-			}
-		}
+		filling(fill, beside)
 	} else {
-		over = read
+		over = beside
 	}
 	// Notify freshness listeners before releasing the lock if layer variables changed.
 	if was := c.layers[name]; !maps.Equal(was.over, over) || !maps.Equal(was.fill, fill) {
@@ -509,6 +508,15 @@ func (c *Config) loadLayers() envLayers {
 	}
 	c.layers[name] = envLayers{over: over, fill: fill, stamp: stamp, settled: settled}
 	return c.layers[name]
+}
+
+// filling adds the variables of vars that fill does not hold yet to fill.
+func filling(fill, vars map[string]string) {
+	for name, value := range vars {
+		if _, held := fill[name]; !held {
+			fill[name] = value
+		}
+	}
 }
 
 // envLayers caches parsed layer maps and file stamps for a profile.

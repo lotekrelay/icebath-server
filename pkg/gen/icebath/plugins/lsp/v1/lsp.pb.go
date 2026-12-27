@@ -220,7 +220,7 @@ type Server struct {
 	Path string `protobuf:"bytes,5,opt,name=path,proto3" json:"path,omitempty"`
 	// Installation guidance displayed to the user; empty when already installed.
 	Install string `protobuf:"bytes,6,opt,name=install,proto3" json:"install,omitempty"`
-	// True if missing and supported for automatic installation.
+	// True if missing and icebath can install it as program.
 	Installable bool `protobuf:"varint,7,opt,name=installable,proto3" json:"installable,omitempty"`
 	// True for user-defined servers, paired with the configured shell command.
 	Added bool `protobuf:"varint,8,opt,name=added,proto3" json:"added,omitempty"`
@@ -239,7 +239,9 @@ type Server struct {
 	// Primary server ID that this fallback server delegates to and inherits disabled state from.
 	StandsInFor string `protobuf:"bytes,15,opt,name=stands_in_for,json=standsInFor,proto3" json:"stands_in_for,omitempty"`
 	// Workspace roots delegated to the primary server due to project configuration.
-	Declined      []string `protobuf:"bytes,16,rep,name=declined,proto3" json:"declined,omitempty"`
+	Declined []string `protobuf:"bytes,16,rep,name=declined,proto3" json:"declined,omitempty"`
+	// Name of the PackageService program that is this server, empty when icebath does not install it.
+	Program       string `protobuf:"bytes,17,opt,name=program,proto3" json:"program,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -384,6 +386,13 @@ func (x *Server) GetDeclined() []string {
 		return x.Declined
 	}
 	return nil
+}
+
+func (x *Server) GetProgram() string {
+	if x != nil {
+		return x.Program
+	}
+	return ""
 }
 
 // How the language servers of a profile stand.
@@ -575,7 +584,10 @@ type InstallRequest struct {
 	// Target server ID.
 	Server string `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
 	// Install all missing installable servers instead of a single server.
-	All           bool `protobuf:"varint,3,opt,name=all,proto3" json:"all,omitempty"`
+	All bool `protobuf:"varint,3,opt,name=all,proto3" json:"all,omitempty"`
+	// Client-made ID of this request. A request sent again with the same request_id, after its stream was lost, gets the first one's outcome
+	// and exit code and does nothing twice, and the first one finishes although its client went away. Empty sends every request as a new one.
+	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -629,6 +641,13 @@ func (x *InstallRequest) GetAll() bool {
 		return x.All
 	}
 	return false
+}
+
+func (x *InstallRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
 }
 
 // Server installed or verified during installation.
@@ -967,7 +986,7 @@ type WhichRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Profile name; defaults to the active profile when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Language server ID.
+	// Language server ID, or the name of its program in PackageService.
 	Server        string `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1605,7 +1624,7 @@ const file_icebath_plugins_lsp_v1_lsp_proto_rawDesc = "" +
 	"\arunning\x18\x05 \x01(\bR\arunning\"2\n" +
 	"\x04Pair\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12\x12\n" +
-	"\x04root\x18\x02 \x01(\tR\x04root\"\xb9\x03\n" +
+	"\x04root\x18\x02 \x01(\tR\x04root\"\xd3\x03\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1e\n" +
@@ -1625,7 +1644,8 @@ const file_icebath_plugins_lsp_v1_lsp_proto_rawDesc = "" +
 	"\askipped\x18\r \x03(\tR\askipped\x12\x14\n" +
 	"\x05retry\x18\x0e \x01(\tR\x05retry\x12\"\n" +
 	"\rstands_in_for\x18\x0f \x01(\tR\vstandsInFor\x12\x1a\n" +
-	"\bdeclined\x18\x10 \x03(\tR\bdeclined\"\xc4\x05\n" +
+	"\bdeclined\x18\x10 \x03(\tR\bdeclined\x12\x18\n" +
+	"\aprogram\x18\x11 \x01(\tR\aprogram\"\xc4\x05\n" +
 	"\x0eStatusResponse\x12\x1a\n" +
 	"\bchecking\x18\x01 \x01(\bR\bchecking\x12.\n" +
 	"\x13install_when_needed\x18\x02 \x01(\bR\x11installWhenNeeded\x12\x1b\n" +
@@ -1643,11 +1663,13 @@ const file_icebath_plugins_lsp_v1_lsp_proto_rawDesc = "" +
 	"\x06broken\x18\r \x03(\v2\x1c.icebath.plugins.lsp.v1.PairR\x06broken\x12I\n" +
 	"\x11untrusted_skipped\x18\x0e \x03(\v2\x1c.icebath.plugins.lsp.v1.PairR\x10untrustedSkipped\x12\x1a\n" +
 	"\bdisabled\x18\x0f \x03(\tR\bdisabled\x12\x1a\n" +
-	"\bwarnings\x18\x10 \x03(\tR\bwarnings\"T\n" +
+	"\bwarnings\x18\x10 \x03(\tR\bwarnings\"s\n" +
 	"\x0eInstallRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x16\n" +
 	"\x06server\x18\x02 \x01(\tR\x06server\x12\x10\n" +
-	"\x03all\x18\x03 \x01(\bR\x03all\"Q\n" +
+	"\x03all\x18\x03 \x01(\bR\x03all\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\"Q\n" +
 	"\tInstalled\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x18\n" +
@@ -1704,11 +1726,11 @@ const file_icebath_plugins_lsp_v1_lsp_proto_rawDesc = "" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tR\trequestId\")\n" +
 	"\rTrustResponse\x12\x18\n" +
-	"\afolders\x18\x01 \x03(\tR\afolders2\xee\x05\n" +
+	"\afolders\x18\x01 \x03(\tR\afolders2\xf3\x05\n" +
 	"\n" +
 	"LspService\x12\\\n" +
-	"\x06Status\x12%.icebath.plugins.lsp.v1.StatusRequest\x1a&.icebath.plugins.lsp.v1.StatusResponse\"\x03\x90\x02\x02\x12Y\n" +
-	"\aInstall\x12&.icebath.plugins.lsp.v1.InstallRequest\x1a$.icebath.plugins.lsp.v1.InstallEvent0\x01\x12Y\n" +
+	"\x06Status\x12%.icebath.plugins.lsp.v1.StatusRequest\x1a&.icebath.plugins.lsp.v1.StatusResponse\"\x03\x90\x02\x02\x12^\n" +
+	"\aInstall\x12&.icebath.plugins.lsp.v1.InstallRequest\x1a$.icebath.plugins.lsp.v1.InstallEvent\"\x03\x90\x02\x020\x01\x12Y\n" +
 	"\x05Which\x12$.icebath.plugins.lsp.v1.WhichRequest\x1a%.icebath.plugins.lsp.v1.WhichResponse\"\x03\x90\x02\x02\x12Z\n" +
 	"\x04Stop\x12#.icebath.plugins.lsp.v1.StopRequest\x1a$.icebath.plugins.lsp.v1.StopResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12W\n" +
 	"\x03Add\x12\".icebath.plugins.lsp.v1.AddRequest\x1a#.icebath.plugins.lsp.v1.AddResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Z\n" +

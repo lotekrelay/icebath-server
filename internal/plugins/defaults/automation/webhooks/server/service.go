@@ -69,13 +69,20 @@ type Service struct {
 	renewals  server.Receipts[*webhooksv1.RenewResponse]
 }
 
+// Topics for the change signals this feature raises and its own streams hear. The first says that a profile's webhooks moved, and the
+// second that a profile's delivery journal was written.
+const (
+	changedWebhooks   = "webhooks"
+	changedDeliveries = "webhook_deliveries"
+)
+
 // Changing hands the service the carrier it raises changes of the webhook lists and the delivery journals on, so a watch of either hears
 // them without polling.
 func (s *Service) Changing(changes *hooks.Changes) { s.changes = changes }
 
 // raise tells listeners that the webhook list of profile moved, or the list of every profile when profile is empty.
 func (s *Service) raise(profile string) {
-	s.changes.Raise(hooks.Change{Topic: hooks.ChangedWebhooks, Profile: profile})
+	s.changes.Raise(hooks.Change{Topic: changedWebhooks, Profile: profile})
 }
 
 // Ingress lists the HTTP handlers the chat app links of a profile publish on the shared listener instead of binding a port of their
@@ -198,6 +205,9 @@ func (s service) record(ctx context.Context, cfg *config.Config, hook *Hook) *we
 	if kind.Detail != nil {
 		out.Details = kind.Detail(cfg, hook)
 	}
+	if kind.Renewal != nil {
+		out.RenewalOwner = kind.Renewal.OwnerOf(hook)
+	}
 	if hook.Previous != "" && time.Now().Before(hook.PreviousUntil) {
 		out.PreviousUntil = timestamppb.New(hook.PreviousUntil)
 	}
@@ -270,10 +280,16 @@ func (s service) list(ctx context.Context, cfg *config.Config) (*webhooksv1.List
 		response.Hooks = append(response.Hooks, s.record(ctx, cfg, hook))
 	}
 	response.Listener = s.hooks.Listener(cfg)
-	// Include the webhook kinds a webhook may take, with the change types each allows and whether it renews subscriptions.
+	// Include the webhook kinds, with the change types each allows and whether it renews subscriptions, and the subscription owners.
 	for _, kind := range s.hooks.Kinds() {
 		response.Kinds = append(response.Kinds, &webhooksv1.Kind{Name: kind.Name, Title: kind.Title, About: kind.About, Posted: kind.Posted,
-			Changes: kind.Changes, Renews: kind.Renew != nil})
+			Changes: kind.Changes, Renews: kind.Renewal != nil})
+		if kind.Renewal == nil {
+			continue
+		}
+		for _, owner := range kind.Renewal.Owners(cfg) {
+			response.Owners = append(response.Owners, &webhooksv1.Owner{Key: owner.Key, Title: owner.Title})
+		}
 	}
 	// Include available signature schemes, with the wildcard scheme first.
 	for _, name := range hooksig.Names() {
@@ -585,41 +601,63 @@ func (s service) remove(ctx context.Context, cfg *config.Config, name string) (*
 	return &webhooksv1.RemoveResponse{}, nil
 }
 
-// Renew refreshes external state for a webhook (for example, Microsoft Graph subscriptions) and returns the status message. It runs once
-// per request ID, so a request sent again gets the first answer.
-func (s service) Renew(ctx context.Context, request *webhooksv1.NameRequest) (*webhooksv1.RenewResponse, error) {
+// Renew renews the external subscriptions kept for one owner, or for every owner of the profile. It runs once per request ID, so a request
+// sent again gets the first answer.
+func (s service) Renew(ctx context.Context, request *webhooksv1.RenewRequest) (*webhooksv1.RenewResponse, error) {
 	cfg, err := server.Profile(ctx, s.hooks.config, request.GetProfile())
 	if err != nil {
 		return nil, err
 	}
-	name := normalName(request.GetName())
-	return s.hooks.renewals.Once(ctx, cfg.Profile()+"\x00"+name, request.GetRequestId(), func() (*webhooksv1.RenewResponse, error) {
-		return s.renew(context.WithoutCancel(ctx), cfg, name)
+	owner := strings.TrimSpace(request.GetOwner())
+	return s.hooks.renewals.Once(ctx, cfg.Profile()+"\x00"+owner, request.GetRequestId(), func() (*webhooksv1.RenewResponse, error) {
+		return s.renew(context.WithoutCancel(ctx), cfg, owner)
 	})
 }
 
-// renew refreshes the external state the kind of the webhook name of cfg's profile keeps, such as its subscriptions.
-func (s service) renew(ctx context.Context, cfg *config.Config, name string) (*webhooksv1.RenewResponse, error) {
+// renew renews the subscriptions kept for owner in cfg's profile, or for every owner of every kind when it is empty.
+func (s service) renew(ctx context.Context, cfg *config.Config, owner string) (*webhooksv1.RenewResponse, error) {
 	hooks, err := s.hooks.routes(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
-	hook := hooks[name]
-	if hook == nil {
-		return nil, invalid(fmt.Errorf("Webhook %s was not found.", name))
+	var renewals []Renewal
+	var renewed *Hook
+	if owner == "" {
+		for _, kind := range s.hooks.Kinds() {
+			if kind.Renewal != nil {
+				renewals = append(renewals, kind.Renewal)
+			}
+		}
+	} else {
+		renewal, hook := s.hooks.renewal(cfg, hooks, owner)
+		if renewal == nil {
+			return nil, connect.NewError(connect.CodeNotFound, "Nothing in this profile keeps subscriptions as "+strs.Typed(owner)+
+				", so there is nothing to renew.")
+		}
+		renewals, renewed = append(renewals, renewal), hook
 	}
-	kind := s.hooks.of(hook)
-	if kind.Renew == nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Sprintf("%s webhooks keep no subscriptions, so there is nothing to "+
-			"renew.", kind.Title))
+	response := &webhooksv1.RenewResponse{}
+	var said []string
+	for _, renewal := range renewals {
+		did, failed := renewal.Renew(ctx, cfg, owner)
+		if failed != nil {
+			err = failed
+			break
+		}
+		response.Renewed, response.Created = append(response.Renewed, did.Renewed...), append(response.Created, did.Made...)
+		response.Removed, response.Lost = append(response.Removed, did.Removed...), append(response.Lost, did.Lost...)
+		response.Problems, said = append(response.Problems, did.Problems...), append(said, did.Said)
 	}
-	said, err := kind.Renew(ctx, cfg, hook)
-	// A renewal that failed part of the way may still have made or dropped subscriptions, which the webhook's details list.
+	// A renewal that failed partway may still have made or dropped subscriptions, and the webhook details list those.
 	s.hooks.raise(cfg.Profile())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, strs.Full(err.Error()))
 	}
-	return &webhooksv1.RenewResponse{Hook: s.record(ctx, cfg, hook), Said: said}, nil
+	if renewed != nil {
+		response.Hook = s.record(ctx, cfg, renewed)
+	}
+	response.Said = cmp.Or(strings.Join(said, " "), "Nothing in this profile keeps subscriptions.")
+	return response, nil
 }
 
 // Rotate runs once per request ID, and to its end even when the caller stops waiting, so a request sent again gets the secret the first

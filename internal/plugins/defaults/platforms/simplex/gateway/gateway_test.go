@@ -3,9 +3,11 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/gif"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -29,6 +31,8 @@ type fake struct {
 	// Simulate older simplex-chat bare update payloads when true.
 	old    bool
 	events chan map[string]any
+	// When true, every message with a mention is refused.
+	unmentioned bool
 }
 
 func (f *fake) said(prefix string) []string {
@@ -92,6 +96,7 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		f.commands = append(f.commands, asked.Command)
 		old := f.old
+		unreadable := f.unmentioned && strings.Contains(asked.Command, `"mentions":{"`)
 		f.mu.Unlock()
 		var answer any = map[string]any{"type": "cmdOk"}
 		switch command := asked.Command; {
@@ -99,6 +104,20 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			answer = map[string]any{"type": "activeUser", "user": map[string]any{"userId": 1, "profile": map[string]string{"displayName": "ice"}}}
 		case strings.HasPrefix(command, "/_send @404"):
 			answer = map[string]any{"type": "chatCmdError", "chatError": map[string]any{"type": "errorStore", "storeError": map[string]string{"type": "contactNotFound"}}}
+		case unreadable:
+			answer = map[string]any{"type": "chatCmdError", "chatError": map[string]any{"type": "errorStore", "storeError": map[string]string{"type": "invalidMention"}}}
+		case command == "/_members #404":
+			answer = map[string]any{"type": "chatCmdError", "chatError": map[string]any{"type": "errorStore", "storeError": map[string]string{"type": "groupNotFound"}}}
+		case command == "/_members #4":
+			answer = map[string]any{"type": "groupMembers", "group": map[string]any{"members": []any{
+				map[string]any{"memberId": "ADA", "groupMemberId": 12, "memberContactId": 7, "localDisplayName": "ada",
+					"memberProfile": map[string]string{"displayName": "Ada Lovelace"}},
+				map[string]any{"groupMemberId": 13, "localDisplayName": "bob", "memberProfile": map[string]string{"displayName": "Bob"}},
+				map[string]any{"memberId": "SAM1", "groupMemberId": 14, "localDisplayName": "sam", "memberProfile": map[string]string{"displayName": "Sam"}},
+				map[string]any{"memberId": "SAM2", "groupMemberId": 15, "localDisplayName": "sam_1", "memberProfile": map[string]string{"displayName": "Sam"}}}}}
+		case strings.HasPrefix(command, "/_members #"):
+			answer = map[string]any{"type": "groupMembers", "group": map[string]any{"members": []any{map[string]any{"memberId": "ADA", "groupMemberId": 12,
+				"localDisplayName": "ada", "memberProfile": map[string]string{"displayName": "Ada Lovelace"}}}}}
 		case strings.HasPrefix(command, "/_send "):
 			posted++
 			// Return newChatItems or legacy newChatItem depending on version mode.
@@ -369,6 +388,46 @@ func TestSimpleX(t *testing.T) {
 	}
 }
 
+// TestSimpleXMentions verifies how a member is mentioned, and that a message SimpleX refuses for its mention goes out with the name as text.
+func TestSimpleXMentions(t *testing.T) {
+	program := &fake{events: make(chan map[string]any, 8)}
+	server := httptest.NewServer(program)
+	t.Cleanup(server.Close)
+	cfg := gatewaytest.Config(t, simplexconfig.Register, map[string]any{simplexconfig.SocketURL: "ws" + strings.TrimPrefix(server.URL, "http")})
+	platform := gatewaytest.Platform(t, Register)
+	link, _ := gatewaytest.Link(t, cfg, platform)
+	conn, err := platform.Connect(context.Background(), link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	// The connection is up once the client has sent a command over it. Before that the members cannot be listed.
+	program.await(t, "/_files_folder ")
+	c, ctx, loft := conn.(*client), context.Background(), gateway.Chat{ID: "group:3", Kind: gateway.Group}
+	out := gateway.Outgoing{Text: "Hi @Ada, look", Mentions: []gateway.Mention{{Person: gateway.Person{ID: "ADA"}, Text: "@Ada"}}}
+	send := func() string {
+		if _, err := c.Send(ctx, loft, out); err != nil {
+			t.Fatal(err)
+		}
+		return program.await(t, "/_send #3 ")
+	}
+	if sent := send(); !strings.Contains(sent, `"text":"Hi @'Ada Lovelace', look"`) || !strings.Contains(sent, `"mentions":{"Ada Lovelace":12}`) {
+		t.Errorf("mention = %q", sent)
+	}
+	program.mu.Lock()
+	program.unmentioned = true
+	program.mu.Unlock()
+	if sent := send(); !strings.Contains(sent, `"text":"Hi @Ada, look"`) || strings.Contains(sent, "mentions") {
+		t.Errorf("message after a refused mention = %q", sent)
+	}
+	if err := c.Edit(ctx, loft, "102", out); err != nil {
+		t.Fatal(err)
+	}
+	if edit := program.await(t, "/_update item #3 102 "); !strings.Contains(edit, `"text":"Hi @Ada, look"`) || !strings.Contains(edit, `"mentions":{}`) {
+		t.Errorf("edit after a refused mention = %q", edit)
+	}
+}
+
 func TestSimpleXNotRunning(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
 	server.Close()
@@ -377,5 +436,58 @@ func TestSimpleXNotRunning(t *testing.T) {
 	link, _ := gatewaytest.Link(t, cfg, platform)
 	if _, err := platform.Connect(context.Background(), link); err == nil || !strings.Contains(err.Error(), "Cannot reach simplex-chat") {
 		t.Errorf("expected connection error when daemon is down, got %v", err)
+	}
+}
+
+// TestSimpleXMentionee verifies that a member of a group is found by contact ID, member ID, shown name and the name simplex-chat keeps them
+// under, that a name two members share and everyone in a direct chat find nobody, and that a group simplex-chat does not have and an ID it
+// cannot read are refused. It also verifies how names are written: people with the same name are numbered, each member keeps one name, at
+// most three are mentioned, and a name inside an open text style stays as text.
+func TestSimpleXMentionee(t *testing.T) {
+	program := &fake{events: make(chan map[string]any, 8)}
+	server := httptest.NewServer(program)
+	t.Cleanup(server.Close)
+	cfg := gatewaytest.Config(t, simplexconfig.Register, map[string]any{simplexconfig.SocketURL: "ws" + strings.TrimPrefix(server.URL, "http")})
+	platform := gatewaytest.Platform(t, Register)
+	link, _ := gatewaytest.Link(t, cfg, platform)
+	conn, err := platform.Connect(context.Background(), link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	// The connection is up once the client has sent a command over it.
+	program.await(t, "/_files_folder ")
+	c, crew := conn.(*client), gateway.Chat{ID: "group:4", Kind: gateway.Group}
+	for who, want := range map[string]string{"7": "7", "ADA": "7", "ada lovelace": "7", "@ada": "7", "bob": "member:13", "member:13": "member:13",
+		"Sam": "", "sam_1": "SAM2", "SAM1": "SAM1", "Cy": ""} {
+		if person, err := c.Mentionee(t.Context(), crew, who); err != nil || person.ID != want {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q", who, person, err, want)
+		}
+	}
+	if person, err := c.Mentionee(t.Context(), gateway.Chat{ID: "7", Kind: gateway.Direct}, "ada"); err != nil || person.ID != "" {
+		t.Errorf("Mentionee in a direct chat = %+v, %v, want nobody and no error", person, err)
+	}
+	for id, gone := range map[string]bool{"group:404": true, "loft": false} {
+		_, err := c.Mentionee(t.Context(), gateway.Chat{ID: id, Kind: gateway.Group}, "ada")
+		if refused, ok := errors.AsType[*gateway.Refusal](err); !ok || refused.Gone != gone {
+			t.Errorf("Mentionee in %s = %v, want it refused, and the group gone %t", id, err, gone)
+		}
+	}
+
+	calls := []gateway.Mention{{Person: gateway.Person{ID: "SAM1"}, Text: "@sam"}, {Person: gateway.Person{ID: "SAM2"}, Text: "@sam_1"},
+		{Person: gateway.Person{ID: "member:13"}, Text: "@bob"}, {Person: gateway.Person{ID: "7"}, Text: "@Ada Lovelace"}}
+	for _, w := range []struct {
+		text, want string
+		named      map[string]int64
+	}{
+		{"@sam, @sam_1 and @bob, @Ada Lovelace and @sam", "@Sam, @Sam_1 and @Bob, @Ada Lovelace and @Sam",
+			map[string]int64{"Sam": 14, "Sam_1": 15, "Bob": 13}},
+		{"ask @Ada Lovelace", "ask @'Ada Lovelace'", map[string]int64{"Ada Lovelace": 12}},
+		{"*@bob* and @bob", "*@bob* and @Bob", map[string]int64{"Bob": 13}},
+		{"say *hello @bob now*", "say *hello @bob now*", nil},
+	} {
+		if got, named := c.mentioned(t.Context(), crew, w.text, calls); got != w.want || !maps.Equal(named, w.named) {
+			t.Errorf("mentioned(%q) = %q, %v, want %q, %v", w.text, got, named, w.want, w.named)
+		}
 	}
 }

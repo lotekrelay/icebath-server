@@ -35,27 +35,32 @@ func TestTierFieldsFromFacts(t *testing.T) {
 		"flex": {Body: map[string]any{"service_tier": "flex"}},
 	}}
 	unknown := provider.Facts{ID: "model-b"}
+	fast := provider.Traits{Tier: func(string) map[string]any { return map[string]any{"speed": "fast"} }}
+	nested := provider.Traits{Tier: func(tier string) map[string]any {
+		return map[string]any{"serviceTier": map[string]any{"type": tier}}
+	}}
+	untiered := provider.Traits{Tier: func(string) map[string]any { return nil }}
 	cases := []struct {
-		name  string
-		facts provider.Facts
-		mode  provider.APIMode
-		tier  string
-		want  map[string]any
+		name   string
+		facts  provider.Facts
+		traits provider.Traits
+		tier   string
+		want   map[string]any
 	}{
-		{"listed fast mode with header", listed, provider.ModeAnthropicMessages, "priority",
+		{"listed fast mode with header", listed, fast, "priority",
 			map[string]any{"speed": "fast", "extra_headers": map[string]any{"x-mode": "fast-preview"}}},
-		{"listed flex mode", listed, provider.ModeChatCompletions, "flex", map[string]any{"service_tier": "flex"}},
-		{"unlisted tier fallback", listed, provider.ModeChatCompletions, "ultrafast", map[string]any{"service_tier": "ultrafast"}},
-		{"unknown model on chat completions", unknown, provider.ModeChatCompletions, "flex", map[string]any{"service_tier": "flex"}},
-		{"unknown model on Responses", unknown, provider.ModeCodexResponses, "priority", map[string]any{"service_tier": "priority"}},
-		{"unknown model on Bedrock Converse", unknown, provider.ModeBedrockConverse, "flex",
+		{"listed flex mode", listed, provider.Traits{}, "flex", map[string]any{"service_tier": "flex"}},
+		{"unlisted tier fallback", listed, provider.Traits{}, "ultrafast", map[string]any{"service_tier": "ultrafast"}},
+		{"unknown model on a service_tier format", unknown, provider.Traits{}, "flex", map[string]any{"service_tier": "flex"}},
+		{"unknown model at priority on a service_tier format", unknown, provider.Traits{}, "priority", map[string]any{"service_tier": "priority"}},
+		{"unknown model on a format with a nested field", unknown, nested, "flex",
 			map[string]any{"serviceTier": map[string]any{"type": "flex"}}},
-		{"unknown model fast mode on Anthropic Messages", unknown, provider.ModeAnthropicMessages, "priority", map[string]any{"speed": "fast"}},
-		{"ACP mode", unknown, provider.ModeACP, "priority", nil},
-		{"non-static tier", unknown, provider.ModeChatCompletions, "auto", nil},
+		{"unknown model on a format with a fast mode", unknown, fast, "priority", map[string]any{"speed": "fast"}},
+		{"format without tiers", unknown, untiered, "priority", nil},
+		{"non-static tier", unknown, provider.Traits{}, "auto", nil},
 	}
 	for _, c := range cases {
-		if got := provider.TierFields(c.facts, c.mode, c.tier); !reflect.DeepEqual(got, c.want) {
+		if got := provider.TierFields(c.facts, c.traits, c.tier); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: %v, want %v", c.name, got, c.want)
 		}
 	}
@@ -81,10 +86,10 @@ func TestRefusedTiers(t *testing.T) {
 	}
 	for _, c := range cases {
 		facts := provider.Facts{ID: "model-a", Refused: c.refused}
-		if got := facts.TierRefused(provider.ModeChatCompletions, "flex"); got != c.want {
+		if got := facts.TierRefused(provider.Traits{}, "flex"); got != c.want {
 			t.Errorf("%s: TierRefused = %v, want %v", c.name, got, c.want)
 		}
-		if asked := provider.TierFields(facts, provider.ModeChatCompletions, "flex") != nil; asked == c.want {
+		if asked := provider.TierFields(facts, provider.Traits{}, "flex") != nil; asked == c.want {
 			t.Errorf("%s: TierFields non-nil = %v", c.name, asked)
 		}
 	}
@@ -110,7 +115,7 @@ func TestTheShapesOfATier(t *testing.T) {
 	}
 	facts := provider.Facts{ID: "model-a", Modes: map[string]provider.Mode{"fast": {Body: map[string]any{"routing": "quick"},
 		Headers: map[string]string{"x-mode": "quick"}}}}
-	extra := provider.TierFields(facts, provider.ModeChatCompletions, "priority")
+	extra := provider.TierFields(facts, provider.Traits{}, "priority")
 	extra["model"] = "model-a"
 	if got := facts.AskedTier(extra); got != "priority" {
 		t.Fatalf("Facts.AskedTier = %q, want priority", got)

@@ -102,6 +102,19 @@ func (c *Config) Changes() int64 {
 	return h.told.Load()
 }
 
+// Steady runs read, which works an answer out from several settings, and runs it again while a value of any profile changed during the
+// run. The answer is then one the settings had at one moment, and never a mix of values from before and after a change, which no
+// later answer would correct for a caller that asks once. read keeps its answer itself and does nothing a second run must not repeat.
+func (c *Config) Steady(read func()) {
+	for {
+		before := c.Changes()
+		read()
+		if c.Changes() == before {
+			return
+		}
+	}
+}
+
 // freshened notifies Fresh callbacks and wakes Follow watchers without requiring config locks.
 func (c *core) freshened(profile string) {
 	h := &c.follows
@@ -322,12 +335,10 @@ func heldSum(path, version string) string {
 // stamp builds a composite change-detection stamp for all inputs affecting this Config (and all profiles when every is true).
 func (c *Config) stamp(looked map[string]string, every bool) string {
 	shared, own := c.Files()
-	env := c.EnvPath()
-	op := ""
-	if env != "" {
-		op = filepath.Join(filepath.Dir(env), opFile)
+	paths := []string{shared, own, c.EnvPath(), ProjectEnvPath()}
+	for _, file := range c.KeysFiles() {
+		paths = append(paths, file.Path)
 	}
-	paths := []string{shared, own, env, op, ProjectEnvPath()}
 	if dir := ManagedDir(); dir != "" {
 		paths = append(paths, filepath.Join(dir, "config.yaml"), filepath.Join(dir, ".env"), filepath.Join(dir, declaredFile))
 	}
@@ -340,10 +351,9 @@ func (c *Config) stamp(looked map[string]string, every bool) string {
 		for _, name := range listed {
 			view := c.In(name)
 			_, profileOwn := view.Files()
-			profileEnv := view.EnvPath()
-			paths = append(paths, profileOwn, profileEnv)
-			if profileEnv != "" {
-				paths = append(paths, filepath.Join(filepath.Dir(profileEnv), opFile))
+			paths = append(paths, profileOwn, view.EnvPath())
+			for _, file := range view.KeysFiles() {
+				paths = append(paths, file.Path)
 			}
 			if marked, ok := view.layer().(Marked); ok {
 				paths = append(paths, marked.Marks(view)...)

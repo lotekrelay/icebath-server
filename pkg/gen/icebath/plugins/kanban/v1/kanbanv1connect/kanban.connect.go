@@ -142,8 +142,6 @@ const (
 	KanbanServiceWatchEventsProcedure = "/icebath.plugins.kanban.v1.KanbanService/WatchEvents"
 	// KanbanServiceEventKindsProcedure is the procedure name of the KanbanService's EventKinds RPC.
 	KanbanServiceEventKindsProcedure = "/icebath.plugins.kanban.v1.KanbanService/EventKinds"
-	// KanbanServiceCommandProcedure is the procedure name of the KanbanService's Command RPC.
-	KanbanServiceCommandProcedure = "/icebath.plugins.kanban.v1.KanbanService/Command"
 )
 
 var (
@@ -603,14 +601,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
-	kanbanServiceCommandSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_kanban_v1_kanban_proto.Services().ByName("KanbanService").Methods().ByName("Command"),
-			Procedure:        KanbanServiceCommandProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 )
 
 // KanbanServiceClient is a client for the icebath.plugins.kanban.v1.KanbanService service.
@@ -776,9 +766,6 @@ type KanbanServiceClient interface {
 	WatchEvents(context.Context, *v1.WatchEventsRequest) (KanbanServiceWatchEventsClientStream, error)
 	// Lists every event kind the board records, in display order, with its title and meaning.
 	EventKinds(context.Context, *v1.EventKindsRequest) (*v1.EventKindsResponse, error)
-	// Runs /kanban words (the text after the slash and the command name) and returns their output. A request sent again with the same
-	// request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // NewKanbanServiceClient constructs a client for the icebath.plugins.kanban.v1.KanbanService
@@ -992,9 +979,6 @@ type KanbanServiceHandler interface {
 	WatchEvents(context.Context, *v1.WatchEventsRequest, KanbanServiceWatchEventsServerStream) error
 	// Lists every event kind the board records, in display order, with its title and meaning.
 	EventKinds(context.Context, *v1.EventKindsRequest) (*v1.EventKindsResponse, error)
-	// Runs /kanban words (the text after the slash and the command name) and returns their output. A request sent again with the same
-	// request_id gets the first answer and does nothing twice.
-	Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error)
 }
 
 // RegisterKanbanServiceHandler registers svc as the icebath.plugins.kanban.v1.KanbanService
@@ -1059,7 +1043,6 @@ func RegisterKanbanServiceHandler(server *connect.Server, svc KanbanServiceHandl
 		connect.Method{Spec: kanbanServiceEventsSpec(), Handler: adapter.events},
 		connect.Method{Spec: kanbanServiceWatchEventsSpec(), Handler: adapter.watchEvents},
 		connect.Method{Spec: kanbanServiceEventKindsSpec(), Handler: adapter.eventKinds},
-		connect.Method{Spec: kanbanServiceCommandSpec(), Handler: adapter.command},
 	)
 }
 
@@ -1324,10 +1307,6 @@ func (UnimplementedKanbanServiceHandler) WatchEvents(context.Context, *v1.WatchE
 
 func (UnimplementedKanbanServiceHandler) EventKinds(context.Context, *v1.EventKindsRequest) (*v1.EventKindsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.kanban.v1.KanbanService.EventKinds is not implemented")
-}
-
-func (UnimplementedKanbanServiceHandler) Command(context.Context, *v1.CommandRequest) (*v1.CommandResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.kanban.v1.KanbanService.Command is not implemented")
 }
 
 type kanbanServiceClient struct {
@@ -1785,14 +1764,6 @@ func (c *kanbanServiceClient) WatchEvents(ctx context.Context, req *v1.WatchEven
 func (c *kanbanServiceClient) EventKinds(ctx context.Context, req *v1.EventKindsRequest) (*v1.EventKindsResponse, error) {
 	var res v1.EventKindsResponse
 	if err := c.client.CallUnary(ctx, kanbanServiceEventKindsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *kanbanServiceClient) Command(ctx context.Context, req *v1.CommandRequest) (*v1.CommandResponse, error) {
-	var res v1.CommandResponse
-	if err := c.client.CallUnary(ctx, kanbanServiceCommandSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -2470,18 +2441,6 @@ func (h kanbanServiceHandler) eventKinds(ctx context.Context, _ connect.Spec, st
 		return err
 	}
 	res, err := h.svc.EventKinds(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h kanbanServiceHandler) command(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CommandRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Command(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -31,18 +31,18 @@ func Register(registry *slash.Registry, verbs *connectorserver.Verbs, stores *se
 func (c commands) Commands(*config.Config) []slash.Command {
 	return []slash.Command{{Name: connectorserver.Command, Usage: "[status|link [app]|code <code>|unlink <app> <user ID>]",
 		Help: "Link chat accounts to this agent through the relay connector", Run: c.run, UiAction: slash.OpenView(connectorserver.Command),
-		Shows: []string{"status"}}}
+		Shows: []string{"status"}, Sessionless: true}}
 }
 
 // admitting lists the /connector verbs that change which chat accounts reach the agent.
 var admitting = []string{"link", "unlink"}
 
-// run executes a /connector command line for the session's profile. The connector admits each account it links before delivery, so
-// the profile's allowlist and pairing do not apply to it, and /connector link and /connector unlink change who can reach the bot as
-// /pairing does: from a chat app only an approver in a direct chat with the bot runs them, as only such an approver runs /pairing
-// there (access.Standing). Verbs.Run holds every sender besides: a shared chat, where every member would read a link code, a restricted
-// sender, a run a chat scheduled and a client icebath cannot verify are refused a code (tools.GuardOf), and a client run through
-// ConnectorService.Command is held to CanLower, as ConnectorService.RequestLink is.
+// run executes a /connector command line for the call's profile. The connector admits each account it links before delivery, so the
+// profile's allowlist and pairing do not apply to it. /connector link and /connector unlink change who can reach the bot, just like
+// /pairing. From a chat app, only an approver in a direct chat with the bot can run them, and /pairing has the same rule there
+// (access.Standing). Verbs.Run checks every sender too. It refuses to give a code in a shared chat, where every member would read it, to a
+// restricted sender, or to a run that a chat scheduled. A client needs CanLower, the capability that ConnectorService.RequestLink also
+// requires (slash.Lowering).
 func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	if words, err := strs.Chat(call.Argument); err == nil && len(words) > 0 && slices.Contains(admitting, strings.ToLower(words[0].Text)) {
 		if err := c.admits(ctx, call, strings.ToLower(words[0].Text)); err != nil {

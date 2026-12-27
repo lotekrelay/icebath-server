@@ -949,7 +949,7 @@ func (p *placement) fixedModel(parent *run, a *Agent) string {
 	if p.fixed == nil {
 		return ""
 	}
-	if p.model != "" || p.fixed.Mode == provider.ModeACP {
+	if p.model != "" || a.transports.Format(*p.fixed).Agent {
 		return p.model
 	}
 	_, route, _ := a.parentRoute(parent, p)

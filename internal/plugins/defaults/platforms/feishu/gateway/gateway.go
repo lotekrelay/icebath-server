@@ -53,6 +53,7 @@ func Register(registry *gateway.Registry) {
 		Requires: []string{feishuconfig.AppID, feishuconfig.AppSecret},
 		Connect:  connect,
 	})
+	registry.Register(gateway.Preparation{App: feishuconfig.Name, Options: materialOptions, Build: material})
 }
 
 // apiError represents a non-zero status code returned by the Feishu API.

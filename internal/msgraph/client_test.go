@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -21,6 +22,7 @@ import (
 	msgraphconfig "github.com/lotekrelay/icebath/v2/internal/msgraph/config"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	graph "github.com/lotekrelay/icebath/v2/pkg/msgraph"
 )
 
@@ -293,6 +295,7 @@ func TestPassKeepsPausedOwnedProfileAndSkipsUnowned(t *testing.T) {
 				g.Scheduling(func(string) bool { return false }, rn.Shifted)
 			}
 			g.Register(wantStub{{
+				Holder:   "test",
 				Owner:    "test:sub",
 				Title:    "Test subscription",
 				Resource: "users",
@@ -357,15 +360,15 @@ func TestStopWaitsForInFlightServeAndBlocksFurtherNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := update(t.Context(), cfg, func(state *State) error {
-		state.Subscriptions["sub-1"] = &Subscription{ID: "sub-1", Owner: "test:sub", Resource: "users", Secret: "secret-1", Status: Active,
-			Expires: time.Now().Add(time.Hour)}
+		state.Subscriptions["sub-1"] = &Subscription{ID: "sub-1", Holder: "test", Owner: "test:sub", Resource: "users", Secret: "secret-1",
+			Status: Active, Expires: time.Now().Add(time.Hour)}
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 
 	taker := &blockingTaker{
-		wants:   []Want{{Owner: "test:sub", Title: "Test", Resource: "users", Changes: []string{"created"}}},
+		wants:   []Want{{Holder: "test", Owner: "test:sub", Title: "Test", Resource: "users", Changes: []string{"created"}}},
 		entered: make(chan struct{}),
 		release: make(chan struct{}),
 	}
@@ -440,5 +443,60 @@ func TestStopWaitsForInFlightServeAndBlocksFurtherNotifications(t *testing.T) {
 	g.mu.Unlock()
 	if afterWatch != 0 {
 		t.Fatalf("lifecycles spawned after Watch closed = %d, want 0", afterWatch)
+	}
+}
+
+// TestKeepRenewsForOneHolder verifies that Holders lists every holder with subscriptions in the profile. A pass for one holder works on its
+// subscriptions and leaves the refusals for the other holders. A pass without a holder works on all subscriptions. Keep refuses a pass
+// while another process runs a pass.
+func TestKeepRenewsForOneHolder(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	t.Cleanup(func() { cfg.Close() })
+	g := New(cfg, nil)
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(cfg.ProfileDir("default"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	g.Register(wantStub{{Holder: "notes", Owner: "notes:users", Title: "Notes", Resource: "users"},
+		{Holder: "mail", Owner: "mail:groups", Title: "Mail", Resource: "groups"}})
+	if holders := g.Holders(cfg); !slices.Equal(holders, []Holder{{Key: "mail", Title: "Mail"}, {Key: "notes", Title: "Notes"}}) {
+		t.Fatalf("Holders = %v, want mail and notes", holders)
+	}
+	refused := func() []string {
+		refusals, _ := g.Refusals(cfg, "")
+		var out []string
+		for _, refusal := range refusals {
+			out = append(out, refusal.Holder)
+		}
+		return out
+	}
+	// The profile has no app credentials, so each pass records a refusal for every subscription it worked on.
+	did, err := g.Keep(t.Context(), cfg, "mail", false)
+	if err == nil || !slices.Equal(refused(), []string{"mail"}) || !strings.Contains(did.Said(false), "(0 for Mail)") {
+		t.Errorf("Keep for mail = %q, %v with refusals for %v, want only mail worked on", did.Said(false), err, refused())
+	}
+	if _, err := g.Keep(t.Context(), cfg, "notes", false); err == nil || !slices.Equal(refused(), []string{"mail", "notes"}) {
+		t.Errorf("Keep for notes = %v with refusals for %v, want what was found about mail kept", err, refused())
+	}
+	if did, err := g.Keep(t.Context(), cfg, "", false); err == nil || !slices.Equal(refused(), []string{"mail", "notes"}) ||
+		!strings.Contains(did.Said(false), "for this profile") {
+		t.Errorf("Keep for everything = %q, %v with refusals for %v, want both worked on", did.Said(false), err, refused())
+	}
+	release, free, err := fsx.TryLock(keepLock(cfg))
+	if err != nil || !free {
+		t.Fatalf("taking the maintenance lock = %v, %v", free, err)
+	}
+	defer release()
+	if _, err := g.Keep(t.Context(), cfg, "mail", false); err == nil || !strings.Contains(err.Error(), "Another icebath process") {
+		t.Errorf("Keep with the maintenance lock held = %v, want it refused", err)
 	}
 }

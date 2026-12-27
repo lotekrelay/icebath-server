@@ -12,7 +12,9 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	"github.com/lotekrelay/icebath/v2/internal/mcp"
 	mcpconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/config"
+	mcpsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/signin"
 	mcptools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/tools"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -128,16 +130,7 @@ func (c commands) run(ctx context.Context, cfg *config.Config, call *slash.Call,
 		if verb == "sign-in-all" {
 			return c.signInAll(ctx, cfg, args)
 		}
-		cleared, err := c.manager.Logout(cfg, "", true)
-		switch {
-		case err != nil && len(cleared) > 0:
-			return "", fmt.Errorf("Signed out of %s. %w", strs.And(cleared), err)
-		case err != nil:
-			return "", err
-		case len(cleared) == 0:
-			return "No MCP server has a saved sign-in.", nil
-		}
-		return "Signed out of " + strs.And(cleared) + ". Sign in again with /mcp sign-in <server> when you need them.", nil
+		return c.signOut(ctx, cfg, "")
 	case "sign-in":
 		if len(args) < 1 || len(args) > 2 {
 			break
@@ -172,14 +165,7 @@ func (c commands) run(ctx context.Context, cfg *config.Config, call *slash.Call,
 		case "remove":
 			return c.remove(cfg, name, given.Has("purge"))
 		}
-		cleared, err := c.manager.Logout(cfg, name, false)
-		switch {
-		case err != nil:
-			return "", err
-		case len(cleared) == 0:
-			return name + " has no saved sign-in.", nil
-		}
-		return "Signed out of " + name + ". Sign in again with /mcp sign-in " + name + " when you need it.", nil
+		return c.signOut(ctx, cfg, name)
 	}
 	return "", given.Wrong("/mcp has no " + strs.Typed(verb) + " with these words. Send /mcp help for what it does.")
 }
@@ -203,19 +189,25 @@ func flowOf(name string, words []string) (string, error) {
 // result. A server whose saved sign-in still works, or that fails at once, is reported right away. call is the slash call whose client
 // is asked to open the address, nil when the text alone carries it.
 func (c commands) signIn(ctx context.Context, cfg *config.Config, call *slash.Call, name, flow string) (string, error) {
-	signin, err := c.manager.Login(cfg, name, flow, "")
+	begun, err := c.signIns.Begin(ctx, cfg, signin.Request{Subject: mcpsignin.Subject(name), Method: flow}, nil)
 	if err != nil {
 		return "", err
 	}
-	link, code, err := signin.Prepared(ctx)
-	if err != nil {
-		return "", err
-	}
+	link, code := begun.Link()
 	if link == "" {
-		return "Signed in to " + name + ". It offers " + strs.Count(signin.Tools, "tool") + ".", nil
+		return "Signed in to " + name + ". It offers " + strs.Count(len(begun.Last().GetTools()), "tool") + ".", nil
 	}
-	return opened(ctx, call, name, link, code, signin.Login.Note(), "icebath connects "+name+" once you approve. Send /mcp show "+name+
-		" to check."), nil
+	return opened(ctx, call, name, link, code, strings.Join(begun.Said(), "\n"), "icebath connects "+name+" once you approve. Send /mcp show "+
+		name+" to check."), nil
+}
+
+// signOut clears the saved sign-in for the named server, or for every server when name is empty.
+func (c commands) signOut(ctx context.Context, cfg *config.Config, name string) (string, error) {
+	done, err := c.signIns.SignOut(ctx, cfg, mcpsignin.Subject(name), name == "")
+	if err != nil {
+		return "", signin.Plain(err)
+	}
+	return done.GetSaid(), nil
 }
 
 // opened says how to finish a sign-in to name: open link, and enter code there for a sign-in with a code. It asks call's client to open

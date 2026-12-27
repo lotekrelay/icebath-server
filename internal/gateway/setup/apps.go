@@ -49,6 +49,8 @@ type App struct {
 	// by a QR code to scan
 	Missing string
 	Links   bool
+	// Material reports that the app has setup material (gateway.Material).
+	Material bool
 	// Home is the default destination chat, or empty when none is set.
 	Home string
 	// Settings is the settings section that configures the app.
@@ -108,7 +110,7 @@ func (a *Apps) List(cfg *config.Config) []App {
 		missing, links := gateway.Missing(cfg, platform)
 		app := App{Name: platform.Name, Title: platform.Title, About: platform.About, Enabled: cfg.GetBool(gatewayconfig.Enabled(platform.Name)),
 			Ready: missing == "", Missing: missing, Links: links, Home: cfg.GetString(gatewayconfig.Home(platform.Name)),
-			Settings: gatewayconfig.Platform(platform.Name), Status: Off}
+			Settings: gatewayconfig.Platform(platform.Name), Status: Off, Material: a.gateway.HasMaterial(cfg, platform.Name)}
 		switch {
 		case gateway.Wanted(cfg, platform):
 			app.Status = Configured
@@ -251,6 +253,12 @@ func (a *Apps) Install(ctx context.Context, cfg *config.Config, name string) (In
 	return result, nil
 }
 
+// Material builds the setup material for the chat app named app in cfg's profile, with values by option key. With save it saves the files
+// in the profile folder. It refuses with *gateway.MaterialError.
+func (a *Apps) Material(ctx context.Context, cfg *config.Config, app string, values map[string]string, save bool) (gateway.Prepared, error) {
+	return a.gateway.Material(ctx, cfg, app, values, save)
+}
+
 // started brings the extension up and reports the chat apps that appeared since before.
 func (a *Apps) started(cfg *config.Config, name string, before map[string]bool, already bool) Installed {
 	result := Installed{Extension: name, Already: already}
@@ -377,8 +385,8 @@ func (a *Apps) served(cfg *config.Config) map[string]bool {
 func (a *Apps) Signature(cfg *config.Config, apps []App, offers []Offer, notices []string) string {
 	sum := sha256.New()
 	for _, app := range apps {
-		fmt.Fprintf(sum, "app\x00%s\x00%s\x00%t\x00%t\x00%s\x00%t\x00%s\x00%s\x00%s\n", app.Name, app.Status, app.Enabled, app.Ready,
-			app.Missing, app.Links, app.Home, app.Connection, app.Problem)
+		fmt.Fprintf(sum, "app\x00%s\x00%s\x00%t\x00%t\x00%s\x00%t\x00%t\x00%s\x00%s\x00%s\n", app.Name, app.Status, app.Enabled,
+			app.Ready, app.Missing, app.Links, app.Material, app.Home, app.Connection, app.Problem)
 	}
 	for _, e := range a.extensions.Installed(cfg) {
 		fmt.Fprintf(sum, "extension\x00%s\x00%t\x00%s\n", e.Name, e.On, e.Problem)

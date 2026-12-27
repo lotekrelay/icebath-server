@@ -678,8 +678,8 @@ func (v *Verbs) answer(c *call, choice string) (string, error) {
 		return "", c.Wrong(fmt.Sprintf("Multiple approvals pending in %s (%s). Specify which member to answer.", found.Name,
 			strs.And(handles)))
 	}
-	// A client answering through RoomsService.Command or a session command is held as RoomsService.Approve holds it. The profile's owner
-	// on the HTTP API answers here as it answers a run's approval there.
+	// A client answering through /rooms needs the same capability as for RoomsService.Approve. The profile's owner on the HTTP API may answer
+	// here too, just like a run's approval there.
 	if !c.from.API {
 		if err := server.Demand(c.ctx, server.CanApprove, "/rooms "+c.verb.name); err != nil {
 			return "", err

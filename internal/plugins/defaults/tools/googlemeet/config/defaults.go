@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
 )
 
 func identities() []config.Option {
@@ -36,11 +37,13 @@ func Register(cfg *config.Config) {
 			{Pattern: `1//0[A-Za-z0-9_-]{20,}`, Glued: true},
 		}})
 	cfg.Register(config.Sections{{
-		Key:   Key,
-		Title: "Google Meet",
-		About: "Join, transcribe and summarize calls",
-		Group: config.GroupAbilities,
-		Order: 85,
+		Key:    Key,
+		Parent: toolsconfig.Key,
+		Title:  "Google Meet",
+		About:  "Join, transcribe and summarize calls",
+		Area:   true,
+		Group:  config.GroupAbilities,
+		Order:  58,
 		Settings: []config.Setting{
 			{Key: Name, Title: "Display name", About: "Bot name shown to meeting participants.",
 				Help: "Choose a name that identifies it as a bot.", Default: DefaultName},

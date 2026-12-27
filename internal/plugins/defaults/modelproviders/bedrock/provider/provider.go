@@ -14,13 +14,15 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/httpx"
 )
 
-// specs holds the cache of the foundation models application inference profiles stand for.
+// specs holds the provider registry and a cache. The registry knows the formats that a setting may choose. The cache maps application
+// inference profiles to their foundation models.
 type specs struct {
+	registry  *provider.Registry
 	inference *inference
 }
 
 func Register(registry *provider.Registry) {
-	registry.Register(specs{inference: &inference{}})
+	registry.Register(specs{registry: registry, inference: &inference{}})
 }
 
 func (s specs) Specs() []provider.Spec {
@@ -41,7 +43,7 @@ func (s specs) Specs() []provider.Spec {
 		PriceSource:        priceSource,
 		TierShares:         tierShares(),
 		AutoTier:           transportconfig.CacheShort,
-		Route:              route,
+		Route:              s.route,
 		Foundation:         s.inference.foundation,
 		RequestHeaders:     guardrailHeaders,
 		Shape:              guardrail,

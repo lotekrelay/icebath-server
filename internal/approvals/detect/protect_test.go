@@ -341,3 +341,30 @@ func TestASearchedCommandIsDataAndAPrintedOrRunOneIsRefused(t *testing.T) {
 		t.Error("FirstLifecycle found no span in a stop of the service")
 	}
 }
+
+// Verify that a call to a route the server holds to the user, spliced from quoted pieces or percent escapes, is found by a reader that was
+// given the server's routes, such as the procedure that runs slash commands, and not by one that knows only the core services, while a core
+// route is found by both.
+func TestASplicedCallOfAServersRouteNeedsApproval(t *testing.T) {
+	const command = "/icebath.plugins.agent.v1.AgentService/Command"
+	told, untold := New(Options{Profile: "default", Routes: ControlRoutes(command)}), New(Options{Profile: "default"})
+	const host = "curl http://localhost:7700"
+	for _, spliced := range []string{host + "/icebath.plugins.agent.v1.AgentService/Com\"ma\"nd", host + "/icebath.plugins.agent.v1.AgentServ'ice'/Command",
+		host + "/icebath.plugins.agent.v1.AgentService/%43ommand"} {
+		if got := told.Dangerous(spliced); got != lifecycleSplice {
+			t.Errorf("Dangerous(%q) with the server's routes = %q, want %q", spliced, got, lifecycleSplice)
+		}
+		if got := untold.Dangerous(spliced); got == lifecycleSplice {
+			t.Errorf("Dangerous(%q) without the server's routes = %q, want the route missed", spliced, got)
+		}
+	}
+	core := host + "/icebath.config.v1.ConfigService/Wri\"te\""
+	for _, r := range []*Reader{told, untold} {
+		if got := r.Dangerous(core); got != lifecycleSplice {
+			t.Errorf("Dangerous(%q) = %q, want %q", core, got, lifecycleSplice)
+		}
+	}
+	if got := told.Dangerous(host + "/icebath.plugins.agent.v1.AgentService/Wat\"ch\""); got == lifecycleSplice {
+		t.Errorf("a spliced read is taken for a control route: %q", got)
+	}
+}

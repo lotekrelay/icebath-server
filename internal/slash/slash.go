@@ -61,6 +61,9 @@ type Command struct {
 	LocalOnly bool
 	// Sessionless marks a command that runs with a profile and a folder alone, before any session exists.
 	Sessionless bool
+	// Lasting marks a command that may stop or restart this server. Its answer to a request that carried a request ID is therefore kept on
+	// disk. The server that takes the settings folder over answers that request when it is sent again, and does nothing twice.
+	Lasting bool
 	// ReadOnly marks a command that changes nothing in the session, so a viewer who does not hold the session may run it.
 	ReadOnly bool
 	// Needs lists the client features the caller's client must have declared for the command to be offered to it (surface.go).

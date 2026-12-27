@@ -5,16 +5,24 @@ package icebath.plugins.lsp.v1;
 import "icebath/options/v1/options.proto";
 
 // Manages the language servers that check the files the agent edits, on the server's computer. /lsp runs the same verbs. Every RPC but
-// Status and Which runs only for a client on the server's computer and a profile that is not hosted, and is refused with
-// PermissionDenied otherwise.
+// Status and Which runs only for a client on the server's computer and a profile that is not hosted, and is refused with PermissionDenied
+// otherwise. Each language server that icebath can install is a program in PackageService, and Server.program gives its name. Install and
+// PackageService.Install with that program put it in the same store for the same callers, and PackageService lists, checks, updates and
+// removes it either way.
 service LspService {
   // Returns language server status and configuration for a profile.
   rpc Status(StatusRequest) returns (StatusResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Installs one language server or all installable servers, streaming progress and final results.
-  rpc Install(InstallRequest) returns (stream InstallEvent);
-  // Resolves the binary path for a language server.
+  // Installs one language server or all installable servers, streaming progress and final results. It installs programs in
+  // PackageService, and the outcome groups the servers it could not install by the prerequisite they lack. One server that fails does not
+  // stop the others.
+  // A request sent again with the same request_id waits for the first one to end, gets its outcome and exit code, and does nothing twice.
+  rpc Install(InstallRequest) returns (stream InstallEvent) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Resolves the binary path for a language server: the command set for it, a copy on PATH, or the program that icebath installed. An
+  // unknown server is refused with NotFound.
   rpc Which(WhichRequest) returns (WhichResponse) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -91,7 +99,7 @@ message Server {
   string path = 5;
   // Installation guidance displayed to the user; empty when already installed.
   string install = 6;
-  // True if missing and supported for automatic installation.
+  // True if missing and icebath can install it as program.
   bool installable = 7;
   // True for user-defined servers, paired with the configured shell command.
   bool added = 8;
@@ -111,6 +119,8 @@ message Server {
   string stands_in_for = 15;
   // Workspace roots delegated to the primary server due to project configuration.
   repeated string declined = 16;
+  // Name of the PackageService program that is this server, empty when icebath does not install it.
+  string program = 17;
 }
 
 // How the language servers of a profile stand.
@@ -157,6 +167,9 @@ message InstallRequest {
   string server = 2;
   // Install all missing installable servers instead of a single server.
   bool all = 3;
+  // Client-made ID of this request. A request sent again with the same request_id, after its stream was lost, gets the first one's outcome
+  // and exit code and does nothing twice, and the first one finishes although its client went away. Empty sends every request as a new one.
+  string request_id = 4;
 }
 
 // Server installed or verified during installation.
@@ -212,7 +225,7 @@ message InstallEvent {
 message WhichRequest {
   // Profile name; defaults to the active profile when empty.
   string profile = 1;
-  // Language server ID.
+  // Language server ID, or the name of its program in PackageService.
   string server = 2;
 }
 

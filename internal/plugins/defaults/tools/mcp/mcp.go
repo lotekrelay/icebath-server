@@ -13,6 +13,7 @@ import (
 	mcpprompt "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/prompt"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/security"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/server"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/signin"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/slash"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/status"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/tools"
@@ -31,7 +32,8 @@ func Register(registries *plugins.Registries) {
 	verbs := server.Register(registries.Server, registries.Config, manager, registries.Sessions, registries.Tools, registries.Approvals.Host(),
 		registries.Hooks.Host(), registries.Gateway, registries.MCP.Host())
 	mcpapi.Register(registries.API)
-	slash.Register(registries.Slash, registries.Config, manager, registries.Sessions, verbs)
+	signin.Register(registries.SignIn, manager)
+	slash.Register(registries.Slash, registries.Config, manager, registries.Sessions, verbs, registries.SignIn.Host())
 	status.Register(registries.Status, manager)
 	acp.Register(registries.ACP, manager)
 	mcpprompt.Register(registries.Prompt, manager)

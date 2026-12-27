@@ -18,6 +18,9 @@ import (
 const (
 	FFmpeg = "ffmpeg"
 	Silk   = "silk"
+	// The local speech engine for the CPU, and for an NVIDIA GPU
+	SherpaCPU = "sherpa-onnx"
+	SherpaGPU = "sherpa-onnx-cuda"
 )
 
 var (
@@ -27,9 +30,12 @@ var (
 	extras []byte
 )
 
-// Register declares the ffmpeg binary and silk Python extra.
+// pins parses the pinned downloads, on first use.
+var pins = sync.OnceValue(func() map[string]packages.Pin { return packages.Pins(lock) })
+
+// Register declares the ffmpeg binary, the local speech engine's libraries, and the silk Python extra.
 func Register(host *packages.Packages, cfg *config.Config) {
-	host.Register(packages.Declared{Tools: []packages.Package{ffmpeg(packages.Pins(lock)[FFmpeg], cfg)}, Sets: packages.Extras(extras, map[string]packages.Shown{
+	host.Register(packages.Declared{Tools: []packages.Package{ffmpeg(pins()[FFmpeg], cfg), Sherpa(false), Sherpa(true)}, Sets: packages.Extras(extras, map[string]packages.Shown{
 		Silk: {Title: "SILK reader", About: "Reads SILK voice notes from QQ and WeChat", Feature: "Voice"},
 	})})
 }
@@ -43,6 +49,27 @@ var (
 // lazyRegexp compiles expr the first time it is asked for and returns that regexp on every call.
 func lazyRegexp(expr string) func() *regexp.Regexp {
 	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(expr) })
+}
+
+// Sherpa returns the sherpa-onnx library icebath loads for speech on the CPU, or on an NVIDIA GPU when gpu is set. icebath knows the C
+// interface for that version only, so it does not list any upstream versions to move to.
+func Sherpa(gpu bool) packages.Package {
+	name, about, lacking := SherpaCPU, "Speaks and hears wake words locally", "sherpa-onnx is not published for this system"
+	if gpu {
+		name, about, lacking = SherpaGPU, "Speaks and hears wake words on an NVIDIA GPU", "sherpa-onnx has no GPU build for this system"
+	}
+	pin, gaps := pins()[name], map[string]string{}
+	for _, target := range packages.Targets {
+		if len(pin.For(target)) == 0 {
+			gaps[target] = lacking
+		}
+	}
+	const library = "lib/libsherpa-onnx-c-api"
+	return packages.Loaded(packages.Package{
+		Name: name, About: about, Feature: "Voice", Pin: pin, Gaps: gaps, Optional: true, OffPath: true, NoProbe: true,
+		Binary: map[string]string{"win32": "lib/sherpa-onnx-c-api.dll", "darwin-arm64": library + ".dylib", "darwin-x64": library + ".dylib",
+			"posix": library + ".so"},
+	})
 }
 
 func ffmpeg(pin packages.Pin, cfg *config.Config) packages.Package {

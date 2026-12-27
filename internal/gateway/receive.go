@@ -265,7 +265,7 @@ func (g *Gateway) Admits(ctx context.Context, cfg *config.Config, platform strin
 	}
 	return g.access.Opens(ctx, cfg, access.Request{Platform: app.Name, Chat: chat.ID, Kind: kindOf(chat.Kind), Thread: chat.Thread,
 		User: from.ID, Aliases: from.Aliases, Name: from.Name, Bot: from.Bot, Roles: from.Roles, ChatAliases: known,
-		Trusted: app.Access.Trusted})
+		Fronted: from.App, Trusted: app.Access.Trusted})
 }
 
 // Readmits reports whether a message saved before a restart would still be admitted when it runs. The settings that decide are the
@@ -338,7 +338,7 @@ func admission(link *Link, message Message) access.Request {
 	return access.Request{Platform: link.Platform.Name, Chat: message.Chat.ID, Kind: kindOf(message.Chat.Kind),
 		Thread: message.Chat.Thread, User: message.From.ID, Aliases: message.From.Aliases, Name: message.From.Name, Bot: message.From.Bot,
 		Mentioned: message.Mentioned || message.Press != nil, Roles: roles, ChatAliases: known, Text: message.Text,
-		Joined: message.Joined, Others: message.Others, Trusted: link.Platform.Access.Trusted}
+		Joined: message.Joined, Others: message.Others, Fronted: message.From.App, Trusted: link.Platform.Access.Trusted}
 }
 
 // acknowledge responds to a button press on platforms that require acknowledgment.

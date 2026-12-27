@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	promptcacheconfig "github.com/lotekrelay/icebath/v2/internal/promptcache/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
 	"github.com/lotekrelay/icebath/v2/internal/surface"
@@ -89,7 +90,7 @@ type Caching struct {
 }
 
 // cacheOff lists config values that disable prompt caching.
-var cacheOff = []string{transportconfig.CacheOff, "false", "disabled", "no", "none"}
+var cacheOff = []string{promptcacheconfig.Off, "false", "disabled", "no", "none"}
 
 // OneShot reports whether a request is a standalone helper call (no session, no tools, no assistant/tool history,
 // and at most one user message) that will not benefit from writing a prompt cache entry.
@@ -110,8 +111,8 @@ func OneShot(request *provider.Request, tools []map[string]any) bool {
 }
 
 // Caching resolves prompt caching settings for request on route using cfg and learned model facts.
-// Caching is disabled for one-shot requests, unsupported APIs, local non-Anthropic routes without known support,
-// or models known to reject markers.
+// Caching is disabled for one-shot requests, API formats without markers, models known to reject markers, and local
+// routes where the format borrows the markers and support is unknown.
 func (r *Registry) Caching(cfg *config.Config, request *provider.Request, route provider.Route, facts provider.Facts) Caching {
 	if OneShot(request, request.Tools) {
 		return Caching{}
@@ -128,19 +129,19 @@ func (r *Registry) caching(cfg *config.Config, request *provider.Request, route 
 	if _, refused := facts.Remedy(FieldCacheTTL); refused {
 		ttl = transportconfig.CacheShort
 	}
-	anthropic := route.Mode == provider.ModeAnthropicMessages
-	if !anthropic && route.Mode != provider.ModeChatCompletions || !facts.Sends(FieldCacheMarkers) {
+	marks := r.Format(route).Marks
+	if !marks.Planned || !facts.Sends(FieldCacheMarkers) {
 		return Caching{}
 	}
-	c := Caching{TTL: ttl, Static: request.StaticSystemPrefix, Session: request.SessionSystem, Native: anthropic,
-		ToolParts: facts.Sends(provider.FieldToolPartMarkers), DirectTools: anthropic && r.toolCache(route), scaffolds: r.shared().scaffolds}
+	c := Caching{TTL: ttl, Static: request.StaticSystemPrefix, Session: request.SessionSystem, Native: marks.Native,
+		ToolParts: facts.Sends(provider.FieldToolPartMarkers), DirectTools: marks.Native && r.toolCache(route), scaffolds: r.shared().scaffolds}
 	switch {
-	case !anthropic && facts.Markers != provider.Unknown:
+	case !marks.Native && facts.Markers != provider.Unknown:
 		c.On = facts.Markers == provider.Yes
 	case facts.Caching == provider.Yes:
 		c.On = true
 	case facts.Caching == provider.Unknown:
-		c.On = anthropic || !route.Local
+		c.On = marks.Native || !route.Local
 	}
 	return c
 }
@@ -151,17 +152,27 @@ func (r *Registry) CachesPrompts(ctx context.Context, host Knower, cfg *config.C
 	return r.caching(cfg, request, route, Know(ctx, host, cfg, route, "").Facts).On
 }
 
+// cacheSetting returns the profile's prompt cache duration, or Automatic when cfg is nil or the duration is not set.
+func cacheSetting(cfg *config.Config) string {
+	if cfg == nil {
+		return promptcacheconfig.Auto
+	}
+	return cmp.Or(strings.ToLower(strings.TrimSpace(cfg.GetString(promptcacheconfig.TTL))), promptcacheconfig.Auto)
+}
+
+// CacheAutomatic reports whether the prompt cache duration in cfg is Automatic.
+func CacheAutomatic(cfg *config.Config) bool {
+	return cacheSetting(cfg) == promptcacheconfig.Auto
+}
+
 // CacheTime resolves the prompt cache TTL ("5m", "1h", or empty when disabled) for request on route,
 // clamped by the provider spec auto tier and route ceiling.
 func (r *Registry) CacheTime(cfg *config.Config, request *provider.Request, route provider.Route) string {
-	ttl := transportconfig.CacheAuto
-	if cfg != nil {
-		ttl = strings.ToLower(strings.TrimSpace(cfg.GetString(transportconfig.PromptCacheTTL)))
-	}
+	ttl := cacheSetting(cfg)
 	if slices.Contains(cacheOff, ttl) {
 		return ""
 	}
-	if ttl == transportconfig.CacheAuto {
+	if ttl == promptcacheconfig.Auto {
 		ttl = autoTier(request)
 		if bound := r.declared(route, func(spec provider.Spec) string { return cacheTier(spec.AutoTier) }); tierRank(bound) < tierRank(ttl) {
 			ttl = bound

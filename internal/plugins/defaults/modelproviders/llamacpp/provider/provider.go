@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"slices"
@@ -10,15 +11,41 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	llamacppconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 )
 
 type specs struct {
 	engine *engine.Engine
+	verbs  *server.Verbs
 }
 
-func Register(registry *provider.Registry, e *engine.Engine) {
-	registry.Register(&specs{engine: e})
+func Register(registry *provider.Registry, e *engine.Engine, verbs *server.Verbs) {
+	registry.Register(&specs{engine: e, verbs: verbs})
+}
+
+// Loads reports whether instance is served by the server icebath runs, which loads and unloads models when asked. A llama.cpp server the
+// user runs decides that itself.
+func (s *specs) Loads(instance provider.Instance) bool {
+	if instance.Spec.BaseURL == "" {
+		return instance.Spec.Name == llamacppconfig.Name
+	}
+	return s.engine.Managed(instance.Spec.BaseURL)
+}
+
+// Load starts a job that loads model into the server, starting the server first when it is stopped.
+func (s *specs) Load(_ context.Context, cfg *config.Config, _ provider.Route, model string) (*runnerv1.Job, error) {
+	j, err := s.verbs.Load(cfg, model)
+	if err != nil {
+		return nil, err
+	}
+	return server.Task(j).Message(), nil
+}
+
+// Unload unloads model from the server's memory.
+func (s *specs) Unload(ctx context.Context, _ *config.Config, _ provider.Route, model string) (string, error) {
+	return s.verbs.Unload(ctx, model)
 }
 
 // Specs registers the llama.cpp provider supporting icebath's managed server and external servers.

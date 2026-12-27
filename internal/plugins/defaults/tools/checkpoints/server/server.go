@@ -26,10 +26,9 @@ type service struct {
 	sessions *sessions.Registry
 	terminal *terminal.Terminal
 	// Answers of the requests that carried a request ID
-	restores     server.Receipts[*checkpointsv1.RestoreResponse]
-	prunes       server.Receipts[*checkpointsv1.PruneResponse]
-	clears       server.Receipts[*checkpointsv1.ClearResponse]
-	legacyClears server.Receipts[*checkpointsv1.ClearLegacyResponse]
+	restores server.Receipts[*checkpointsv1.RestoreResponse]
+	prunes   server.Receipts[*checkpointsv1.PruneResponse]
+	clears   server.Receipts[*checkpointsv1.ClearResponse]
 }
 
 // Register adds CheckpointService to registry and returns the verbs /checkpoints runs through it.
@@ -201,13 +200,8 @@ func (s *service) Status(ctx context.Context, request *checkpointsv1.StatusReque
 		return nil, err
 	}
 	status := checkpoints.Open(cfg).Status(ctx)
-	response := &checkpointsv1.StatusResponse{Base: status.Base, Exists: status.Exists, StoreBytes: status.StoreBytes,
-		LegacyBytes: status.LegacyBytes, TotalBytes: status.TotalBytes, Footprint: status.Footprint, Profile: cfg.Profile(),
-		Projects: projects(status.Projects)}
-	for _, archive := range status.Archives {
-		response.Archives = append(response.Archives, &checkpointsv1.Archive{Name: archive.Name, Bytes: archive.Bytes, Modified: stamp(archive.Modified)})
-	}
-	return response, nil
+	return &checkpointsv1.StatusResponse{Base: status.Base, Exists: status.Exists, StoreBytes: status.StoreBytes,
+		TotalBytes: status.TotalBytes, Footprint: status.Footprint, Profile: cfg.Profile(), Projects: projects(status.Projects)}, nil
 }
 
 // projects converts project statuses into their protobuf form.
@@ -265,17 +259,6 @@ func (s *service) Clear(ctx context.Context, request *checkpointsv1.ClearRequest
 			return nil, connect.NewError(connect.CodeInternal, "Could not delete the checkpoints: "+err.Error()+".")
 		}
 		return &checkpointsv1.ClearResponse{Freed: freed}, nil
-	})
-}
-
-func (s *service) ClearLegacy(ctx context.Context, request *checkpointsv1.ClearLegacyRequest) (*checkpointsv1.ClearLegacyResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.legacyClears.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*checkpointsv1.ClearLegacyResponse, error) {
-		cleared := checkpoints.Open(cfg).ClearLegacy()
-		return &checkpointsv1.ClearLegacyResponse{Deleted: int32(cleared.Deleted), Freed: cleared.Freed, Errors: int32(cleared.Errors)}, nil
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -96,13 +97,15 @@ const storageGuide = "**/storage**: look after the sessions of a profile and the
 	"and --calls take a count or a range such as 10-200, 10+ or -200, and --cost an amount or a range. --title, --source, --model, " +
 	"--provider, --branch, --ended, --user, --chat and --kind take text, --folder a folder, and --zone the time zone of dates. " +
 	"--archived and --pinned include those sessions in a delete, and --running includes running sessions in an archive. A task that " +
-	"another icebath process blocks runs anyway with force. Use /storage help <command> for its usage."
+	"another icebath process blocks runs anyway with force. An export with --upload goes to an upload destination, and each --set gives " +
+	"one of the fields it asks for, which --keep saves for later uploads. Use /storage help <command> for its usage."
 
 // storageVerb is one /storage command.
 type storageVerb struct {
 	name, usage string
-	// flags and values name the options the command takes without and with a value.
-	flags, values string
+	// flags are the command's options without a value, values are the options with a value, and lists are the options that may appear
+	// several times.
+	flags, values, lists string
 	// paths marks a command that names files or folders of the server's computer, which a chat app may not do.
 	paths bool
 	run   func(c *storageCall) (string, error)
@@ -124,9 +127,9 @@ func (v *Verbs) catalog() []storageVerb {
 		{name: "archive", usage: "archive [conditions] [--running] [apply]", flags: conditionFlags, values: conditionValues,
 			run: v.archived},
 		{name: "export", usage: "export [<session>] [--format md|jsonl|html|qmd|trace|trajectory] [--output <path>] [conditions] " +
-			"[--prompts] [--lineage] [--raw] [--force] [--delete] [--upload] [--public] [--token <token>] [--keep] [--preview]",
-			flags: conditionFlags + " prompts lineage raw force delete upload public keep preview", values: conditionValues + " format output token",
-			run: v.exported},
+			"[--prompts] [--lineage] [--raw] [--force] [--delete] [--upload <destination>] [--set <field>=<value>] [--keep] [--preview]",
+			flags: conditionFlags + " prompts lineage raw force delete keep preview", values: conditionValues + " format output upload",
+			lists: "set", run: v.exported},
 		{name: "restore", usage: "restore <file>", paths: true, run: v.restored},
 		{name: "import", usage: "import [<agent> [<number>]]", run: v.imported},
 		{name: "optimize", usage: "optimize [force]", run: v.optimized},
@@ -175,7 +178,7 @@ func (v *Verbs) Storage(ctx context.Context, asker Asker, line string) (string, 
 		return "", errors.New("/storage " + found.name + " names files of the server's computer, so it runs only in an icebath client, " +
 			"not in a chat app.")
 	}
-	given, err := slash.Parse("storage", found.name, found.usage, slash.Options{Flags: found.flags, Values: found.values}, line, rest)
+	given, err := slash.Parse("storage", found.name, found.usage, slash.Options{Flags: found.flags, Values: found.values, Lists: found.lists}, line, rest)
 	if err != nil {
 		return slash.Answered("", err)
 	}
@@ -457,13 +460,18 @@ func (v *Verbs) exported(c *storageCall) (string, error) {
 		return "", errors.New("A slash command cannot hand files over. Leave --output out to save in the profile's exports folder, or " +
 			"name a place on the server's computer.")
 	}
-	if (output != "" || c.Has("token")) && !surface.IsDirect(c.asker.Platform) {
-		return "", errors.New("A chat app may not name a place on the server's computer or a token, which would stay in the chat. Run " +
-			"this export in an icebath client, or save the token as " + export.TokenVariables[0] + " in the profile's keys file.")
+	set, err := c.Pairs("set")
+	if err != nil {
+		return "", err
+	}
+	secret := export.Secret(&v.s.sessions.Registry, c.Value("upload"), slices.Collect(maps.Keys(set)))
+	if (output != "" || secret) && !surface.IsDirect(c.asker.Platform) {
+		return "", errors.New("A chat app cannot choose a place on the server's computer. It also cannot send a secret, because the secret would stay in the chat. Run " +
+			"this export in an icebath client, or save the secret in the profile's keys file.")
 	}
 	request := &sessionsv1.SaveRequest{Format: c.Value("format"), Session: strs.First(c.Words), Profile: c.profile(), Output: output,
 		Prompts: c.Has("prompts"), Lineage: c.Has("lineage"), Raw: c.Has("raw"), Redact: !c.Has("raw"), Force: c.Has("force"),
-		DeleteAfter: c.Has("delete"), Upload: c.Has("upload"), Public: c.Has("public"), Token: c.Value("token"), KeepToken: c.Has("keep"),
+		DeleteAfter: c.Has("delete"), Destination: c.Value("upload"), Values: set, Keep: c.Has("keep"),
 		DryRun: c.Has("preview"), Base: c.asker.Folder}
 	filtered := slices.ContainsFunc(append(strings.Fields(conditionValues), strings.Fields(conditionFlags)...), func(key string) bool {
 		return key != "zone" && c.Has(key)
@@ -477,7 +485,7 @@ func (v *Verbs) exported(c *storageCall) (string, error) {
 	}
 	var lines []string
 	var failure string
-	err := v.s.save(c.ctx, request, func(response *sessionsv1.SaveResponse) error {
+	err = v.s.save(c.ctx, request, func(response *sessionsv1.SaveResponse) error {
 		line := strs.Line(safetext.CleanText(response.GetLine()))
 		switch {
 		case response.GetFailed():

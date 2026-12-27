@@ -1,11 +1,9 @@
 package provider
 
 import (
-	"cmp"
 	"maps"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -287,57 +285,6 @@ func (f Facts) StartAt(setting float64) float64 {
 		return share
 	}
 	return setting
-}
-
-// API selects the APIMode for a model given the configured mode and current route mode. ACP and Codex app-server routes always use their
-// configured or current mode.
-func (f Facts) API(configured, current APIMode) APIMode {
-	switch {
-	case current == ModeACP:
-		return current
-	case current == ModeCodexAppServer || configured == ModeCodexAppServer:
-		return cmp.Or(configured, current)
-	}
-	if configured != "" && (len(f.APIs) == 0 || slices.Contains(f.APIs, configured)) {
-		return configured
-	}
-	if len(f.APIs) > 0 && !slices.Contains(f.APIs, current) {
-		return f.APIs[0]
-	}
-	return current
-}
-
-// APIOfEndpoint maps an endpoint path (such as /chat/completions or /v1/responses) to its APIMode, or empty if unsupported.
-func APIOfEndpoint(path string) APIMode {
-	path = strings.ToLower(strings.TrimRight(strings.TrimSpace(path), "/"))
-	switch {
-	case strings.HasSuffix(path, "chat/completions"):
-		return ModeChatCompletions
-	case strings.HasSuffix(path, "responses"):
-		return ModeCodexResponses
-	case strings.HasSuffix(path, "messages"):
-		return ModeAnthropicMessages
-	case strings.HasSuffix(path, "generatecontent") || strings.HasSuffix(path, "streamgeneratecontent"):
-		return ModeGeminiNative
-	case strings.HasSuffix(path, "converse") || strings.HasSuffix(path, "converse-stream"):
-		return ModeBedrockConverse
-	}
-	return ""
-}
-
-// sdkPackages maps AI SDK package names to their APIMode.
-var sdkPackages = sync.OnceValue(func() map[string]APIMode {
-	return map[string]APIMode{
-		"@ai-sdk/anthropic":         ModeAnthropicMessages,
-		"@ai-sdk/openai":            ModeCodexResponses,
-		"@ai-sdk/openai-compatible": ModeChatCompletions,
-		"@ai-sdk/google":            ModeGeminiNative,
-	}
-})
-
-// APIOfPackage returns the APIMode for an AI SDK package name, or empty if unsupported.
-func APIOfPackage(name string) APIMode {
-	return sdkPackages()[strings.ToLower(strings.TrimSpace(name))]
 }
 
 // Clone returns a copy of f that shares no map or slice with it.

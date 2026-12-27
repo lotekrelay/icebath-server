@@ -106,6 +106,7 @@ func Register(registry *gateway.Registry) {
 		Requires: []string{lineconfig.AccessToken, lineconfig.Secret},
 		Connect:  connect,
 	})
+	registry.Register(gateway.Preparation{App: lineconfig.Name, Build: material})
 }
 
 // account manages a LINE Official Account connection.
@@ -592,7 +593,7 @@ func (a *account) messages(out gateway.Outgoing) []map[string]any {
 	text := strings.TrimSpace(strings.Join(append([]string{out.Text}, notes...), "\n"))
 	var texts []map[string]any
 	for _, part := range gateway.Split(text, messageLimit, func(part string) string { return part }, markup.UTF16) {
-		texts = append(texts, map[string]any{"type": "text", "text": part})
+		texts = append(texts, written(part, out.Mentions))
 	}
 	if len(texts) > 0 {
 		var items []map[string]any
@@ -618,6 +619,10 @@ func (a *account) messages(out gateway.Outgoing) []map[string]any {
 
 // Send delivers a reply using an active free reply token when valid, falling back to paid push messages or a pending slow-reply buffer.
 func (a *account) Send(ctx context.Context, place gateway.Chat, out gateway.Outgoing) (gateway.Sent, error) {
+	// LINE takes mentions in groups and rooms only.
+	if !strings.HasPrefix(place.ID, "C") && !strings.HasPrefix(place.ID, "R") {
+		out.Mentions = nil
+	}
 	messages := a.messages(out)
 	if out.Role == gateway.Answer && a.hold(place.ID, messages) {
 		return gateway.Sent{}, nil

@@ -221,11 +221,21 @@ func vswhere() string {
 	return ""
 }
 
-// Resolve reports where command resolves for the profile: an absolute path as given, then the profile PATH, then the managed store
+// Resolve reports where command, or program's own command when command is empty, resolves for the profile: an absolute path as given, then the profile PATH, then the managed store
 // copy of program (by default the program whose binary has the command's name), then the directories where tools install outside
 // PATH. Every place checked is recorded in order, and nothing is installed or started.
 func (h *Packages) Resolve(cfg *config.Config, command, program string) (Resolution, error) {
-	command = strings.TrimSpace(command)
+	command, program = strings.TrimSpace(command), strings.TrimSpace(program)
+	if command == "" && program != "" {
+		p, err := h.Package(program)
+		if err != nil {
+			return Resolution{}, err
+		}
+		command = p.Name
+		if commands := p.commands(CurrentTarget()); len(commands) > 0 {
+			command = commands[0]
+		}
+	}
 	if command == "" {
 		return Resolution{}, invalid("Give a command to resolve.")
 	}

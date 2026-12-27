@@ -1,5 +1,7 @@
 package config
 
+import "maps"
+
 // Layer represents per-session config overrides layered over files and below environment variables.
 type Layer struct {
 	Values map[string]any
@@ -9,6 +11,25 @@ type Layer struct {
 // With returns a Config with session layer applied, or c unchanged if layer is nil.
 func (c *Config) With(layer *Layer) *Config {
 	return &Config{core: c.core, profile: c.profile, plain: c.plain, session: layer, making: c.making, batch: c.batch, noting: c.noting}
+}
+
+// Coming returns c with the other settings from the current save already applied, for a Guard that judges one setting by others. A user who
+// saves a service's keys and its toggle at once has set the keys. The new values count like saved values, below the environment. It returns
+// c itself unless the current save has several settings. A Guard writes through c, never through the returned Config.
+func (c *Config) Coming() *Config {
+	if c.coming == nil {
+		return c
+	}
+	layer := &Layer{Values: maps.Clone(c.coming)}
+	if c.session != nil {
+		layer.Bare = c.session.Bare
+		for key, value := range c.session.Values {
+			if _, saved := layer.Values[key]; !saved {
+				layer.Values[key] = value
+			}
+		}
+	}
+	return c.With(layer)
 }
 
 // layered returns the session layer override for key, or (nil, true) under a Bare layer or ICEBATH_IGNORE_USER_CONFIG.

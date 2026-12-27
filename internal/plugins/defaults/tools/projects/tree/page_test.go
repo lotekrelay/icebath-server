@@ -3,12 +3,16 @@ package tree
 import (
 	"context"
 	"errors"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath/v2/internal/worktrees"
+	projectsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/projects/v1"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 )
 
@@ -165,5 +169,57 @@ func TestBuildPropagatesPanicAndHonorsWaitCancel(t *testing.T) {
 	trees.mu.Unlock()
 	if remaining != 0 {
 		t.Errorf("trees.builds has %d entries after cancel, want 0", remaining)
+	}
+}
+
+// TestWorktreesStandInTheLaneOfTheirPurpose verifies that a session in a worktree is placed on a lane with a kind and an owner when the
+// worktree's maker said why it was made. An owner's worktrees that are shown together share one lane, which comes last in the repository,
+// also after they were removed. A worktree without a stated purpose, the main checkout and a paged tree keep their lanes.
+func TestWorktreesStandInTheLaneOfTheirPurpose(t *testing.T) {
+	const repo = "/work/app"
+	made := map[string]worktrees.Purposed{}
+	for _, tree := range []worktrees.Purposed{
+		{Path: repo + "/.worktrees/one", Repo: repo, Purpose: worktrees.Purpose{Kind: worktrees.KindTask, Owner: "errands", Title: "Errands",
+			Shared: true}},
+		{Path: repo + "/.worktrees/gone", Repo: repo, Purpose: worktrees.Purpose{Kind: worktrees.KindTask, Owner: "errands", Title: "Errands",
+			Shared: true}},
+		{Path: repo + "/.worktrees/own", Repo: repo, Purpose: worktrees.Purpose{Kind: worktrees.KindSession, Owner: "session-a"}},
+	} {
+		made[tree.Path] = tree
+	}
+	live := []string{repo + "/.worktrees/one", repo + "/.worktrees/own", repo + "/.worktrees/hand"}
+	in := Input{Hydrate: true, Exists: func(path string) bool { return path == repo },
+		Resolve: func(path string) (Checkout, bool) {
+			if path == repo {
+				return Checkout{Repo: repo, Tree: repo, Main: true}, true
+			}
+			return Checkout{Repo: repo, Tree: path}, slices.Contains(live, path)
+		},
+		Purpose: func(path string) (worktrees.Purposed, bool) { tree, ok := made[path]; return tree, ok }}
+	for i, dir := range append([]string{repo + "/.worktrees/gone", repo}, live...) {
+		in.Sessions = append(in.Sessions, &sessionsv1.Session{Id: strconv.Itoa(i), Directory: dir, GitRoot: repo, GitBranch: "main"})
+	}
+	built := Build(in)
+	if len(built.Nodes) != 1 || len(built.Nodes[0].GetRepos()) != 1 {
+		t.Fatalf("Build = %v, want one project with one repository", built.Nodes)
+	}
+	lanes := map[string]*projectsv1.TreeLane{}
+	listed := built.Nodes[0].GetRepos()[0].GetLanes()
+	for _, lane := range listed {
+		lanes[lane.GetId()] = lane
+	}
+	errands := lanes[repo+"::owner::errands"]
+	if errands.GetCount() != 2 || errands.GetKind() != worktrees.KindTask || errands.GetOwner() != "errands" || !errands.GetShared() ||
+		errands.GetLabel() != "Errands" || listed[len(listed)-1] != errands {
+		t.Errorf("the errands lane = %v among %v, want both worktrees on it and it last", errands, listed)
+	}
+	if own := lanes[repo+"/.worktrees/own"]; own.GetKind() != worktrees.KindSession || own.GetOwner() != "session-a" || own.GetShared() {
+		t.Errorf("the lane for a session's worktree = %v, want its kind and owner", own)
+	}
+	if hand := lanes[repo+"/.worktrees/hand"]; hand.GetCount() != 1 || hand.GetKind() != "" || hand.GetOwner() != "" {
+		t.Errorf("the lane for a worktree without a stated purpose = %v, want a blank kind and owner", hand)
+	}
+	if trunk := lanes[repo+"::branch::main"]; !trunk.GetMain() || trunk.GetCount() != 1 || trunk.GetKind() != "" {
+		t.Errorf("the main checkout lane = %v, want only its own session", trunk)
 	}
 }

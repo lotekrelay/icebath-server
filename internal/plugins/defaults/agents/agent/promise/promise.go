@@ -16,7 +16,8 @@ type Mode int
 const (
 	// Never nudge replies that promise work.
 	Off Mode = iota
-	// Nudge only when the prompt or reply references the workspace (directory, file, code, or path). Default for Automatic on Codex.
+	// Nudge only when the prompt or reply references the workspace (directory, file, code, or path). Automatic uses this mode on formats where
+	// a reply may only announce work.
 	Workspace
 	// Nudge any reply that promises work.
 	All
@@ -28,8 +29,9 @@ var words = sync.OnceValue(func() map[string]bool {
 })
 
 // ModeOf returns the promise-nudge mode for setting and model. Booleans, word toggles, and model ID lists resolve to All or Off.
-// Otherwise Automatic resolves to Workspace for Codex and Off for other formats.
-func ModeOf(setting any, model string, codex bool) Mode {
+// In every other case Automatic resolves to Workspace when replies on the model's request format may only announce an action, and to Off
+// when not.
+func ModeOf(setting any, model string, announces bool) Mode {
 	switch value := setting.(type) {
 	case bool:
 		if value {
@@ -54,7 +56,7 @@ func ModeOf(setting any, model string, codex bool) Mode {
 	case []string:
 		return listed(value, model)
 	}
-	if codex {
+	if announces {
 		return Workspace
 	}
 	return Off

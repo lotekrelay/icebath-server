@@ -478,6 +478,8 @@ func (w *Worktrees) create(ctx context.Context, cfg *config.Config, repo string,
 	} else {
 		log.Debug().Str("tree", path).Str("reason", reason).Msg("Worktree locked")
 	}
+	// A feature's tree may have used this path before.
+	w.Undeclare(path)
 	w.Remember(cfg, repo)
 	w.Hooks().Recorded(ctx, repo)
 	if request.Started {

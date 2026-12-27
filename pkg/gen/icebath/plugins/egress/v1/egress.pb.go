@@ -229,7 +229,8 @@ type StatusResponse struct {
 	// Proxy process ID (0 if not running) and whether it is listening.
 	Pid       int32 `protobuf:"varint,7,opt,name=pid,proto3" json:"pid,omitempty"`
 	Listening bool  `protobuf:"varint,8,opt,name=listening,proto3" json:"listening,omitempty"`
-	// Credential source as written in settings: "env", "bitwarden", or a ${NAME} reference.
+	// Where the proxy reads the real keys, copied from settings: "env" for the environment, a secret store's name from
+	// SecretService.Sources, or a ${NAME} reference.
 	CredentialSource string `protobuf:"bytes,9,opt,name=credential_source,json=credentialSource,proto3" json:"credential_source,omitempty"`
 	// True when Docker sandboxes refuse to start until the proxy is ready.
 	Enforce bool `protobuf:"varint,10,opt,name=enforce,proto3" json:"enforce,omitempty"`
@@ -384,13 +385,13 @@ type TurnRequest struct {
 	Again bool `protobuf:"varint,3,opt,name=again,proto3" json:"again,omitempty"`
 	// Override tunnel port. 0 keeps the configured setting.
 	TunnelPort int32 `protobuf:"varint,4,opt,name=tunnel_port,json=tunnelPort,proto3" json:"tunnel_port,omitempty"`
-	// Switch credential source to Bitwarden (from_bitwarden) or back to environment variables (no_bitwarden).
-	FromBitwarden bool `protobuf:"varint,5,opt,name=from_bitwarden,json=fromBitwarden,proto3" json:"from_bitwarden,omitempty"`
-	NoBitwarden   bool `protobuf:"varint,6,opt,name=no_bitwarden,json=noBitwarden,proto3" json:"no_bitwarden,omitempty"`
+	// Read the real keys from "env", the environment, or from the secret store that SecretService.Sources lists under this name. Empty
+	// keeps the source from settings.
+	CredentialSource string `protobuf:"bytes,5,opt,name=credential_source,json=credentialSource,proto3" json:"credential_source,omitempty"`
 	// Rotate tokens for all providers (requires restarting active sandboxes). Read StatusResponse.rotate_warning before asking for it.
-	Rotate bool `protobuf:"varint,7,opt,name=rotate,proto3" json:"rotate,omitempty"`
+	Rotate bool `protobuf:"varint,6,opt,name=rotate,proto3" json:"rotate,omitempty"`
 	// Complete setup without starting the proxy.
-	Stopped       bool `protobuf:"varint,8,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	Stopped       bool `protobuf:"varint,7,opt,name=stopped,proto3" json:"stopped,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -453,18 +454,11 @@ func (x *TurnRequest) GetTunnelPort() int32 {
 	return 0
 }
 
-func (x *TurnRequest) GetFromBitwarden() bool {
+func (x *TurnRequest) GetCredentialSource() string {
 	if x != nil {
-		return x.FromBitwarden
+		return x.CredentialSource
 	}
-	return false
-}
-
-func (x *TurnRequest) GetNoBitwarden() bool {
-	if x != nil {
-		return x.NoBitwarden
-	}
-	return false
+	return ""
 }
 
 func (x *TurnRequest) GetRotate() bool {
@@ -778,347 +772,6 @@ func (*TurnEvent_Minted) isTurnEvent_Kind() {}
 
 func (*TurnEvent_Done) isTurnEvent_Kind() {}
 
-type StartRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StartRequest) Reset() {
-	*x = StartRequest{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartRequest) ProtoMessage() {}
-
-func (x *StartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartRequest.ProtoReflect.Descriptor instead.
-func (*StartRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *StartRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-type StartResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The running proxy's process ID and port, and whether it listens.
-	Pid       int32 `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
-	Port      int32 `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
-	Listening bool  `protobuf:"varint,3,opt,name=listening,proto3" json:"listening,omitempty"`
-	// Refusal reason and remediation hint when startup is blocked.
-	Refusal string `protobuf:"bytes,4,opt,name=refusal,proto3" json:"refusal,omitempty"`
-	Hint    string `protobuf:"bytes,5,opt,name=hint,proto3" json:"hint,omitempty"`
-	// Credential source diagnostic notes collected before startup.
-	Notes         []string `protobuf:"bytes,6,rep,name=notes,proto3" json:"notes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StartResponse) Reset() {
-	*x = StartResponse{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartResponse) ProtoMessage() {}
-
-func (x *StartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartResponse.ProtoReflect.Descriptor instead.
-func (*StartResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *StartResponse) GetPid() int32 {
-	if x != nil {
-		return x.Pid
-	}
-	return 0
-}
-
-func (x *StartResponse) GetPort() int32 {
-	if x != nil {
-		return x.Port
-	}
-	return 0
-}
-
-func (x *StartResponse) GetListening() bool {
-	if x != nil {
-		return x.Listening
-	}
-	return false
-}
-
-func (x *StartResponse) GetRefusal() string {
-	if x != nil {
-		return x.Refusal
-	}
-	return ""
-}
-
-func (x *StartResponse) GetHint() string {
-	if x != nil {
-		return x.Hint
-	}
-	return ""
-}
-
-func (x *StartResponse) GetNotes() []string {
-	if x != nil {
-		return x.Notes
-	}
-	return nil
-}
-
-type StopRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopRequest) Reset() {
-	*x = StopRequest{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopRequest) ProtoMessage() {}
-
-func (x *StopRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopRequest.ProtoReflect.Descriptor instead.
-func (*StopRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *StopRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *StopRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type StopResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if a running proxy was stopped.
-	Stopped       bool `protobuf:"varint,1,opt,name=stopped,proto3" json:"stopped,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopResponse) Reset() {
-	*x = StopResponse{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopResponse) ProtoMessage() {}
-
-func (x *StopResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopResponse.ProtoReflect.Descriptor instead.
-func (*StopResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *StopResponse) GetStopped() bool {
-	if x != nil {
-		return x.Stopped
-	}
-	return false
-}
-
-type RestartRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RestartRequest) Reset() {
-	*x = RestartRequest{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RestartRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RestartRequest) ProtoMessage() {}
-
-func (x *RestartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RestartRequest.ProtoReflect.Descriptor instead.
-func (*RestartRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *RestartRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *RestartRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type RestartResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if a running proxy was stopped first.
-	Stopped bool `protobuf:"varint,1,opt,name=stopped,proto3" json:"stopped,omitempty"`
-	// How the start went, with its refusal and hint when the start checks blocked it.
-	Started       *StartResponse `protobuf:"bytes,2,opt,name=started,proto3" json:"started,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RestartResponse) Reset() {
-	*x = RestartResponse{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RestartResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RestartResponse) ProtoMessage() {}
-
-func (x *RestartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RestartResponse.ProtoReflect.Descriptor instead.
-func (*RestartResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *RestartResponse) GetStopped() bool {
-	if x != nil {
-		return x.Stopped
-	}
-	return false
-}
-
-func (x *RestartResponse) GetStarted() *StartResponse {
-	if x != nil {
-		return x.Started
-	}
-	return nil
-}
-
 type ReloadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile name, the active profile when empty.
@@ -1129,7 +782,7 @@ type ReloadRequest struct {
 
 func (x *ReloadRequest) Reset() {
 	*x = ReloadRequest{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[14]
+	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +794,7 @@ func (x *ReloadRequest) String() string {
 func (*ReloadRequest) ProtoMessage() {}
 
 func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[14]
+	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +807,7 @@ func (x *ReloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadRequest.ProtoReflect.Descriptor instead.
 func (*ReloadRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{14}
+	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ReloadRequest) GetProfile() string {
@@ -1172,7 +825,7 @@ type ReloadResponse struct {
 
 func (x *ReloadResponse) Reset() {
 	*x = ReloadResponse{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[15]
+	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1184,7 +837,7 @@ func (x *ReloadResponse) String() string {
 func (*ReloadResponse) ProtoMessage() {}
 
 func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[15]
+	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1197,106 +850,7 @@ func (x *ReloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReloadResponse.ProtoReflect.Descriptor instead.
 func (*ReloadResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{15}
-}
-
-type TextRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Show the stand-in tokens whole instead of masked.
-	ShowTokens    bool `protobuf:"varint,2,opt,name=show_tokens,json=showTokens,proto3" json:"show_tokens,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TextRequest) Reset() {
-	*x = TextRequest{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TextRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TextRequest) ProtoMessage() {}
-
-func (x *TextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TextRequest.ProtoReflect.Descriptor instead.
-func (*TextRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *TextRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *TextRequest) GetShowTokens() bool {
-	if x != nil {
-		return x.ShowTokens
-	}
-	return false
-}
-
-type TextResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The report, plain text in lines.
-	Text          string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TextResponse) Reset() {
-	*x = TextResponse{}
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TextResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TextResponse) ProtoMessage() {}
-
-func (x *TextResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_egress_v1_egress_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TextResponse.ProtoReflect.Descriptor instead.
-func (*TextResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *TextResponse) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
+	return file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP(), []int{9}
 }
 
 var File_icebath_plugins_egress_v1_egress_proto protoreflect.FileDescriptor
@@ -1327,17 +881,16 @@ const file_icebath_plugins_egress_v1_egress_proto_rawDesc = "" +
 	"\bmappings\x18\v \x03(\v2\".icebath.plugins.egress.v1.MappingR\bmappings\x12\x1c\n" +
 	"\tuncovered\x18\f \x03(\tR\tuncovered\x12%\n" +
 	"\x0erotate_warning\x18\r \x01(\tR\rrotateWarning\x12%\n" +
-	"\x0euncovered_note\x18\x0e \x01(\tR\runcoveredNote\"\xea\x01\n" +
+	"\x0euncovered_note\x18\x0e \x01(\tR\runcoveredNote\"\xcd\x01\n" +
 	"\vTurnRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x0e\n" +
 	"\x02on\x18\x02 \x01(\bR\x02on\x12\x14\n" +
 	"\x05again\x18\x03 \x01(\bR\x05again\x12\x1f\n" +
 	"\vtunnel_port\x18\x04 \x01(\x05R\n" +
-	"tunnelPort\x12%\n" +
-	"\x0efrom_bitwarden\x18\x05 \x01(\bR\rfromBitwarden\x12!\n" +
-	"\fno_bitwarden\x18\x06 \x01(\bR\vnoBitwarden\x12\x16\n" +
-	"\x06rotate\x18\a \x01(\bR\x06rotate\x12\x18\n" +
-	"\astopped\x18\b \x01(\bR\astopped\"S\n" +
+	"tunnelPort\x12+\n" +
+	"\x11credential_source\x18\x05 \x01(\tR\x10credentialSource\x12\x16\n" +
+	"\x06rotate\x18\x06 \x01(\bR\x06rotate\x12\x18\n" +
+	"\astopped\x18\a \x01(\bR\astopped\"S\n" +
 	"\bTurnLine\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x123\n" +
 	"\x04tone\x18\x02 \x01(\x0e2\x1f.icebath.plugins.egress.v1.ToneR\x04tone\"f\n" +
@@ -1355,53 +908,21 @@ const file_icebath_plugins_egress_v1_egress_proto_rawDesc = "" +
 	"\x04line\x18\x01 \x01(\v2#.icebath.plugins.egress.v1.TurnLineH\x00R\x04line\x12;\n" +
 	"\x06minted\x18\x02 \x01(\v2!.icebath.plugins.egress.v1.MintedH\x00R\x06minted\x129\n" +
 	"\x04done\x18\x03 \x01(\v2#.icebath.plugins.egress.v1.TurnDoneH\x00R\x04doneB\x06\n" +
-	"\x04kind\"(\n" +
-	"\fStartRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x97\x01\n" +
-	"\rStartResponse\x12\x10\n" +
-	"\x03pid\x18\x01 \x01(\x05R\x03pid\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\x05R\x04port\x12\x1c\n" +
-	"\tlistening\x18\x03 \x01(\bR\tlistening\x12\x18\n" +
-	"\arefusal\x18\x04 \x01(\tR\arefusal\x12\x12\n" +
-	"\x04hint\x18\x05 \x01(\tR\x04hint\x12\x14\n" +
-	"\x05notes\x18\x06 \x03(\tR\x05notes\"F\n" +
-	"\vStopRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"(\n" +
-	"\fStopResponse\x12\x18\n" +
-	"\astopped\x18\x01 \x01(\bR\astopped\"I\n" +
-	"\x0eRestartRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"o\n" +
-	"\x0fRestartResponse\x12\x18\n" +
-	"\astopped\x18\x01 \x01(\bR\astopped\x12B\n" +
-	"\astarted\x18\x02 \x01(\v2(.icebath.plugins.egress.v1.StartResponseR\astarted\")\n" +
+	"\x04kind\")\n" +
 	"\rReloadRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x10\n" +
-	"\x0eReloadResponse\"H\n" +
-	"\vTextRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1f\n" +
-	"\vshow_tokens\x18\x02 \x01(\bR\n" +
-	"showTokens\"\"\n" +
-	"\fTextResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text*h\n" +
+	"\x0eReloadResponse*h\n" +
 	"\x04Tone\x12\x14\n" +
 	"\x10TONE_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tTONE_STEP\x10\x01\x12\r\n" +
 	"\tTONE_GOOD\x10\x02\x12\r\n" +
 	"\tTONE_WARN\x10\x03\x12\f\n" +
 	"\bTONE_BAD\x10\x04\x12\x0f\n" +
-	"\vTONE_DETAIL\x10\x052\xcb\x05\n" +
+	"\vTONE_DETAIL\x10\x052\xb7\x02\n" +
 	"\rEgressService\x12f\n" +
 	"\x06Status\x12(.icebath.plugins.egress.v1.StatusRequest\x1a).icebath.plugins.egress.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12V\n" +
-	"\x04Turn\x12&.icebath.plugins.egress.v1.TurnRequest\x1a$.icebath.plugins.egress.v1.TurnEvent0\x01\x12c\n" +
-	"\x05Start\x12'.icebath.plugins.egress.v1.StartRequest\x1a(.icebath.plugins.egress.v1.StartResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12`\n" +
-	"\x04Stop\x12&.icebath.plugins.egress.v1.StopRequest\x1a'.icebath.plugins.egress.v1.StopResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12i\n" +
-	"\aRestart\x12).icebath.plugins.egress.v1.RestartRequest\x1a*.icebath.plugins.egress.v1.RestartResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12f\n" +
-	"\x06Reload\x12(.icebath.plugins.egress.v1.ReloadRequest\x1a).icebath.plugins.egress.v1.ReloadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12`\n" +
-	"\x04Text\x12&.icebath.plugins.egress.v1.TextRequest\x1a'.icebath.plugins.egress.v1.TextResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\x80\x02\n" +
+	"\x04Turn\x12&.icebath.plugins.egress.v1.TurnRequest\x1a$.icebath.plugins.egress.v1.TurnEvent0\x01\x12f\n" +
+	"\x06Reload\x12(.icebath.plugins.egress.v1.ReloadRequest\x1a).icebath.plugins.egress.v1.ReloadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x80\x02\n" +
 	"\x1dcom.icebath.plugins.egress.v1B\vEgressProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1;egressv1\xa2\x02\x03IPE\xaa\x02\x19Icebath.Plugins.Egress.V1\xca\x02\x19Icebath\\Plugins\\Egress\\V1\xe2\x02%Icebath\\Plugins\\Egress\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Egress::V1b\x06proto3"
 
 var (
@@ -1417,27 +938,19 @@ func file_icebath_plugins_egress_v1_egress_proto_rawDescGZIP() []byte {
 }
 
 var file_icebath_plugins_egress_v1_egress_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_icebath_plugins_egress_v1_egress_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_icebath_plugins_egress_v1_egress_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_icebath_plugins_egress_v1_egress_proto_goTypes = []any{
-	(Tone)(0),               // 0: icebath.plugins.egress.v1.Tone
-	(*StatusRequest)(nil),   // 1: icebath.plugins.egress.v1.StatusRequest
-	(*Mapping)(nil),         // 2: icebath.plugins.egress.v1.Mapping
-	(*StatusResponse)(nil),  // 3: icebath.plugins.egress.v1.StatusResponse
-	(*TurnRequest)(nil),     // 4: icebath.plugins.egress.v1.TurnRequest
-	(*TurnLine)(nil),        // 5: icebath.plugins.egress.v1.TurnLine
-	(*Minted)(nil),          // 6: icebath.plugins.egress.v1.Minted
-	(*TurnDone)(nil),        // 7: icebath.plugins.egress.v1.TurnDone
-	(*TurnEvent)(nil),       // 8: icebath.plugins.egress.v1.TurnEvent
-	(*StartRequest)(nil),    // 9: icebath.plugins.egress.v1.StartRequest
-	(*StartResponse)(nil),   // 10: icebath.plugins.egress.v1.StartResponse
-	(*StopRequest)(nil),     // 11: icebath.plugins.egress.v1.StopRequest
-	(*StopResponse)(nil),    // 12: icebath.plugins.egress.v1.StopResponse
-	(*RestartRequest)(nil),  // 13: icebath.plugins.egress.v1.RestartRequest
-	(*RestartResponse)(nil), // 14: icebath.plugins.egress.v1.RestartResponse
-	(*ReloadRequest)(nil),   // 15: icebath.plugins.egress.v1.ReloadRequest
-	(*ReloadResponse)(nil),  // 16: icebath.plugins.egress.v1.ReloadResponse
-	(*TextRequest)(nil),     // 17: icebath.plugins.egress.v1.TextRequest
-	(*TextResponse)(nil),    // 18: icebath.plugins.egress.v1.TextResponse
+	(Tone)(0),              // 0: icebath.plugins.egress.v1.Tone
+	(*StatusRequest)(nil),  // 1: icebath.plugins.egress.v1.StatusRequest
+	(*Mapping)(nil),        // 2: icebath.plugins.egress.v1.Mapping
+	(*StatusResponse)(nil), // 3: icebath.plugins.egress.v1.StatusResponse
+	(*TurnRequest)(nil),    // 4: icebath.plugins.egress.v1.TurnRequest
+	(*TurnLine)(nil),       // 5: icebath.plugins.egress.v1.TurnLine
+	(*Minted)(nil),         // 6: icebath.plugins.egress.v1.Minted
+	(*TurnDone)(nil),       // 7: icebath.plugins.egress.v1.TurnDone
+	(*TurnEvent)(nil),      // 8: icebath.plugins.egress.v1.TurnEvent
+	(*ReloadRequest)(nil),  // 9: icebath.plugins.egress.v1.ReloadRequest
+	(*ReloadResponse)(nil), // 10: icebath.plugins.egress.v1.ReloadResponse
 }
 var file_icebath_plugins_egress_v1_egress_proto_depIdxs = []int32{
 	2,  // 0: icebath.plugins.egress.v1.StatusResponse.mappings:type_name -> icebath.plugins.egress.v1.Mapping
@@ -1446,26 +959,17 @@ var file_icebath_plugins_egress_v1_egress_proto_depIdxs = []int32{
 	5,  // 3: icebath.plugins.egress.v1.TurnEvent.line:type_name -> icebath.plugins.egress.v1.TurnLine
 	6,  // 4: icebath.plugins.egress.v1.TurnEvent.minted:type_name -> icebath.plugins.egress.v1.Minted
 	7,  // 5: icebath.plugins.egress.v1.TurnEvent.done:type_name -> icebath.plugins.egress.v1.TurnDone
-	10, // 6: icebath.plugins.egress.v1.RestartResponse.started:type_name -> icebath.plugins.egress.v1.StartResponse
-	1,  // 7: icebath.plugins.egress.v1.EgressService.Status:input_type -> icebath.plugins.egress.v1.StatusRequest
-	4,  // 8: icebath.plugins.egress.v1.EgressService.Turn:input_type -> icebath.plugins.egress.v1.TurnRequest
-	9,  // 9: icebath.plugins.egress.v1.EgressService.Start:input_type -> icebath.plugins.egress.v1.StartRequest
-	11, // 10: icebath.plugins.egress.v1.EgressService.Stop:input_type -> icebath.plugins.egress.v1.StopRequest
-	13, // 11: icebath.plugins.egress.v1.EgressService.Restart:input_type -> icebath.plugins.egress.v1.RestartRequest
-	15, // 12: icebath.plugins.egress.v1.EgressService.Reload:input_type -> icebath.plugins.egress.v1.ReloadRequest
-	17, // 13: icebath.plugins.egress.v1.EgressService.Text:input_type -> icebath.plugins.egress.v1.TextRequest
-	3,  // 14: icebath.plugins.egress.v1.EgressService.Status:output_type -> icebath.plugins.egress.v1.StatusResponse
-	8,  // 15: icebath.plugins.egress.v1.EgressService.Turn:output_type -> icebath.plugins.egress.v1.TurnEvent
-	10, // 16: icebath.plugins.egress.v1.EgressService.Start:output_type -> icebath.plugins.egress.v1.StartResponse
-	12, // 17: icebath.plugins.egress.v1.EgressService.Stop:output_type -> icebath.plugins.egress.v1.StopResponse
-	14, // 18: icebath.plugins.egress.v1.EgressService.Restart:output_type -> icebath.plugins.egress.v1.RestartResponse
-	16, // 19: icebath.plugins.egress.v1.EgressService.Reload:output_type -> icebath.plugins.egress.v1.ReloadResponse
-	18, // 20: icebath.plugins.egress.v1.EgressService.Text:output_type -> icebath.plugins.egress.v1.TextResponse
-	14, // [14:21] is the sub-list for method output_type
-	7,  // [7:14] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	1,  // 6: icebath.plugins.egress.v1.EgressService.Status:input_type -> icebath.plugins.egress.v1.StatusRequest
+	4,  // 7: icebath.plugins.egress.v1.EgressService.Turn:input_type -> icebath.plugins.egress.v1.TurnRequest
+	9,  // 8: icebath.plugins.egress.v1.EgressService.Reload:input_type -> icebath.plugins.egress.v1.ReloadRequest
+	3,  // 9: icebath.plugins.egress.v1.EgressService.Status:output_type -> icebath.plugins.egress.v1.StatusResponse
+	8,  // 10: icebath.plugins.egress.v1.EgressService.Turn:output_type -> icebath.plugins.egress.v1.TurnEvent
+	10, // 11: icebath.plugins.egress.v1.EgressService.Reload:output_type -> icebath.plugins.egress.v1.ReloadResponse
+	9,  // [9:12] is the sub-list for method output_type
+	6,  // [6:9] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_egress_v1_egress_proto_init() }
@@ -1484,7 +988,7 @@ func file_icebath_plugins_egress_v1_egress_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_egress_v1_egress_proto_rawDesc), len(file_icebath_plugins_egress_v1_egress_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   18,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

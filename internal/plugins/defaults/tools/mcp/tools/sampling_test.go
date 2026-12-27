@@ -46,6 +46,11 @@ func (w *helperWire) Factories() map[provider.APIMode]provider.Factory {
 	}}
 }
 
+// Formats says the mock's format caps its output, the way the real format does.
+func (w *helperWire) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeAnthropicMessages, Capped: true}}
+}
+
 // helperCall is a single mock provider client backed by helperWire.
 type helperCall struct {
 	wire  *helperWire

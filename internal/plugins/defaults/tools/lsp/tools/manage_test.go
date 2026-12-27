@@ -1,7 +1,6 @@
 package tools
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,7 +10,10 @@ import (
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/packages"
+	packagesconfig "github.com/lotekrelay/icebath/v2/internal/packages/config"
 	lspconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/config"
+	lsppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/packages"
 	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
 )
 
@@ -21,10 +23,13 @@ func managed(t *testing.T, text string) (*Servers, *config.Config, string) {
 	dir := t.TempDir()
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
 	t.Setenv(config.ManagedSystemEnv, "")
+	t.Setenv(packages.RuntimeDirEnv, filepath.Join(dir, "runtime"))
 	cfg := config.New(dir)
 	toolsconfig.Register(cfg, func() []config.Option { return nil }, nil, nil)
 	lspconfig.Register(cfg)
-	m := newServers(nil, nil)
+	pm := packages.New(cfg)
+	lsppackages.Register(&pm.Registry, nil)
+	m := newServers(nil, pm)
 	t.Cleanup(func() { m.Close() })
 	cfg.Register(sections{})
 	guard(cfg, m)
@@ -61,7 +66,7 @@ func looked(m *Servers, cfg *config.Config) {
 	m.looksMu.Lock()
 	defer m.looksMu.Unlock()
 	m.looks[cfg.Profile()] = &look{m: m, cfg: cfg.In(cfg.Profile()), made: time.Now(), process: os.Getenv("PATH"), pathed: true,
-		found: map[string]string{}, staged: map[string]string{}}
+		found: map[string]string{}, stored: map[string]string{}}
 }
 
 // Fixture config with env references, custom server settings, and built-in server overrides.
@@ -260,10 +265,7 @@ func TestStatusShowsWhatIsWritten(t *testing.T) {
 	m, cfg, _ := managed(t, servers+other)
 	t.Setenv("LSP_TEST_ROOT", "/opt/lsp-test")
 	looked(m, cfg)
-	report, err := m.Report(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	report := m.Report(cfg)
 	if !slices.Equal(report.Excludes, []string{"${LSP_TEST_ROOT}/vendor"}) ||
 		!slices.Equal(report.Trusted, []string{"${LSP_TEST_ROOT}/code"}) {
 		t.Fatalf("excludes = %v, trusted = %v", report.Excludes, report.Trusted)
@@ -321,12 +323,55 @@ func TestUnknownInstallerIsToldAsWritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("LSP_TEST_PM", "bogus")
-	var told lack
-	if pm := m.nodeManager(withLack(context.Background(), func(l lack) { told = l }), cfg, "pyright"); pm != "" {
+	// Installing a Node server asks for the installer before it downloads anything.
+	pm, err := lsppackages.Manager(cfg)
+	if err == nil {
 		t.Fatalf("expected unknown package manager to be rejected, got %q", pm)
 	}
-	if !strings.Contains(told.say, "“${LSP_TEST_PM}”") || strings.Contains(told.say, "bogus") {
-		t.Fatalf("unexpected blocker message: %q", told.say)
+	if !strings.Contains(err.Error(), "“${LSP_TEST_PM}”") || strings.Contains(err.Error(), "bogus") {
+		t.Fatalf("unexpected blocker message: %q", err)
+	}
+	if ok, err := m.packages.Install(t.Context(), cfg, packages.InstallArgs{Names: []string{lsppackages.Pyright}}, nil); ok || err != nil {
+		t.Fatalf("installing pyright with an unknown installer = %v, %v, want it refused", ok, err)
+	}
+	if runs := m.packages.History(cfg); len(runs) != 1 || len(runs[0].Steps) != 1 || !strings.Contains(runs[0].Steps[0].Detail, "“${LSP_TEST_PM}”") {
+		t.Fatalf("the refused install left %+v, want one failed step naming the installer as written", runs)
+	}
+	_, blocked := m.provide(t.Context(), cfg, m.service(cfg).byID("pyright"), func(string) {})
+	if blocked == nil {
+		t.Fatal("pyright was installed with an unknown installer")
+	}
+	if blocked.what != "npm, pnpm or yarn" || blocked.setting != lspconfig.PackageManager || blocked.value != "npm" {
+		t.Fatalf("unexpected blocker: %+v", blocked)
+	}
+	if !strings.Contains(blocked.say, "“${LSP_TEST_PM}”") || strings.Contains(blocked.say, "bogus") {
+		t.Fatalf("unexpected blocker message: %q", blocked.say)
+	}
+}
+
+// TestServersBlockedByTheSameThingShareANeed verifies that servers stopped by the same missing runtime or the same setting are told in one
+// need, in the order they were tried, with the setting and value that lift it, and that a server whose own install failed is told alone.
+func TestServersBlockedByTheSameThingShareANeed(t *testing.T) {
+	m, _, _ := managed(t, "")
+	blocked := func(server, program string, failure *packages.InstallError) attempt {
+		l := m.lacking(program, packages.Step{Name: program, Detail: failure.Error(), Failure: failure})
+		return attempt{server: server, lack: &l}
+	}
+	npm := packages.Failure(packages.NPM, "The download failed.", "Try again.")
+	off := packages.Failure(lsppackages.Ty, "Requires uv.", "Turn on Download when needed.")
+	off.Lack = &packages.Lack{What: "uv", Say: "Turn on Download when needed.", Setting: packagesconfig.LazyInstalls, Value: "true"}
+	own := packages.Failure(lsppackages.Gopls, "go ended with exit code 1.", "none")
+	own.Log = "/srv/gopls.log"
+	got := gather([]attempt{blocked("pyright", lsppackages.Pyright, npm), blocked("ty", lsppackages.Ty, off), {server: "mine", path: "/srv/mine"},
+		blocked("gopls", lsppackages.Gopls, own), blocked("dockerfile-ls", lsppackages.Dockerfile, npm),
+		{server: "clangd", lack: &lack{say: "Install clangd.", byHand: true}}})
+	want := Outcome{Installed: []Installed{{Server: "mine", Path: "/srv/mine"}}, Done: "Installed mine.", Needs: []Need{
+		{Servers: []string{"pyright", "dockerfile-ls"}, Text: "pyright and dockerfile-ls need npm. icebath could not set up npm. The download failed. Try again."},
+		{Servers: []string{"ty"}, Text: "ty needs uv. Turn on Download when needed.", Setting: packagesconfig.LazyInstalls, Value: "true"},
+		{Servers: []string{"gopls"}, Text: "gopls could not be installed. Go ended with exit code 1. Full output saved to /srv/gopls.log."},
+		{Servers: []string{"clangd"}, Text: "Install clangd.", ByHand: true}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("gather = %+v, want %+v", got, want)
 	}
 }
 
@@ -347,31 +392,43 @@ func TestEntriesOfBuiltInServersKeepTheirFileDetection(t *testing.T) {
 	}
 }
 
-// TestRecipesNameTheirInstallers verifies that server IDs map to their recipe keys and binaries, that installers are named for display,
-// that pip recipes are found by binary, and that Node package managers get their install arguments.
-func TestRecipesNameTheirInstallers(t *testing.T) {
-	for id, want := range map[string]string{"typescript": "typescript-language-server", "vue-language-server": "@vue/language-server",
-		"gopls": "gopls"} {
-		if got := recipeKey(id); got != want {
-			t.Errorf("recipeKey(%q) = %q, want %q", id, got, want)
+// TestServersNameTheirPrograms verifies that the packages host declares a program for each language server icebath installs, and that
+// icebath looks for the server under that program's command. It also verifies that installers have display names, and that a server icebath
+// does not install says how to install it.
+func TestServersNameTheirPrograms(t *testing.T) {
+	m, cfg, _ := managed(t, "")
+	s := m.service(cfg)
+	programs := map[string]string{}
+	for _, srv := range builtins() {
+		if srv.managed == "" {
+			if srv.install == "" {
+				t.Errorf("%s has neither a program nor instructions to install it", srv.id)
+			}
+			continue
+		}
+		programs[srv.id] = srv.managed
+		p, err := m.packages.Package(srv.managed)
+		if err != nil {
+			t.Errorf("%s refers to a program that is not declared: %v", srv.id, err)
+			continue
+		}
+		if p.Via == nil || !slices.Contains(srv.names, p.Via.Program) || p.Holds == nil || !p.OffPath || !p.Optional {
+			t.Errorf("%s has the program %+v, want one kept off PATH, held to the server's computer and run as one of %v", srv.id, p.Via, srv.names)
 		}
 	}
-	for key, want := range map[string]string{"@vue/language-server": "vue-language-server", "dockerfile-language-server-nodejs": "docker-langserver",
-		"mystery": "mystery"} {
-		if got := binOf(key); got != want {
-			t.Errorf("binOf(%q) = %q, want %q", key, got, want)
+	for id, want := range map[string]string{"typescript": lsppackages.TypeScript, "vue-language-server": lsppackages.Vue, "gopls": lsppackages.Gopls,
+		"dockerfile-ls": lsppackages.Dockerfile, "rust-analyzer": ""} {
+		if programs[id] != want {
+			t.Errorf("%s has the program %q, want %q", id, programs[id], want)
 		}
 	}
-	for strategy, want := range map[string]string{npmInstall: "npm", goInstall: "Go", pipInstall: "pip", manualInstall: ""} {
-		if got := installer(strategy); got != want {
-			t.Errorf("installer(%q) = %q, want %q", strategy, got, want)
+	for id, want := range map[string]string{"pyright": "npm", "gopls": "Go", "ty": "uv"} {
+		if got := s.installer(s.byID(id)); got != want {
+			t.Errorf("%s has the installer %q, want %q", id, got, want)
 		}
 	}
-	if !pipBinary("ty") || pipBinary("gopls") {
-		t.Error("pipBinary should find ty and not gopls")
-	}
-	if got := nodeArgs()["pnpm"]("/srv/lsp"); !slices.Equal(got, []string{"add", "--dir", "/srv/lsp"}) {
-		t.Errorf("pnpm install arguments = %v, want add --dir /srv/lsp", got)
+	if m.Drop(lsppackages.Gopls) != 0 {
+		t.Error("Drop stopped a language server while none runs")
 	}
 }
 

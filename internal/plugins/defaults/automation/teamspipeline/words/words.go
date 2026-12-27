@@ -3,19 +3,15 @@ package words
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	"github.com/lotekrelay/icebath/v2/internal/msgraph"
 	pipelineconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/pipeline"
-	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -40,8 +36,8 @@ func meetingOf(word string) pipeline.Meeting {
 	return pipeline.Meeting{ID: word}
 }
 
-// Run executes a /teams-pipeline verb for cfg. Read-only verbs work from any platform; mutating or Microsoft Graph verbs require a local
-// session.
+// Run executes a /teams-pipeline verb for cfg. A verb that only reads works from any platform. A verb that changes something or asks
+// Microsoft Graph works only from an icebath client.
 func Run(ctx context.Context, teams *pipeline.Pipeline, cfg *config.Config, line, platform string) (string, error) {
 	fields := strings.Fields(line)
 	verb := "status"
@@ -75,25 +71,17 @@ func Run(ctx context.Context, teams *pipeline.Pipeline, cfg *config.Config, line
 	case "status", "show", "validate":
 		return Said(teams.Standing(cfg)), nil
 	case "on", "off":
-		// Turning summaries on sends every Teams transcript to the summary model unattended, so it is refused to a sender who may not
-		// lower a protection (tools.GuardOf) and held for a client run through TeamsPipelineService.Command as its Switch holds it.
+		// Turning summaries on sends every Teams transcript to the summary model unattended, so it is refused to a sender who may not lower a
+		// protection. A client needs the same capability here as for a ConfigService write to the switch.
 		if verb == "on" {
-			if why := tools.GuardOf(ctx); why != "" {
-				return "", errors.New("Teams meeting summaries send every transcript to the summary model, so they were not turned on. " + why)
-			}
-			if err := server.Demand(ctx, server.CanLower, "/teams-pipeline on"); err != nil {
+			if _, err := slash.Lowering(ctx, "/teams-pipeline on", "sends every meeting transcript to the summary model"); err != nil {
 				return "", err
 			}
 		}
 		if err := cfg.Set(pipelineconfig.Enabled, verb == "on"); err != nil {
 			return "", err
 		}
-		if verb == "off" {
-			return "Teams meeting summaries disabled. Existing subscriptions expire automatically within three days, or remove them now with " +
-				"/teams-pipeline unsubscribe.", nil
-		}
-		return "Teams meeting summaries enabled. Transcripts will be sent to the meeting-summary helper model. " +
-			strings.Join(teams.Standing(cfg).Problems, " "), nil
+		return Switched(teams, cfg), nil
 	case "token":
 		health, err := teams.Token(ctx, cfg, len(fields) > 0 && strings.EqualFold(fields[0], "refresh"))
 		if err != nil {
@@ -240,9 +228,19 @@ func Run(ctx context.Context, teams *pipeline.Pipeline, cfg *config.Config, line
 		if err != nil {
 			return "", err
 		}
-		return Upkept(upkept, dryRun), nil
+		return upkept.Said(dryRun), nil
 	}
 	return wrong("Unknown /teams-pipeline verb: " + verb + ".")
+}
+
+// Switched says what turning meeting summaries on or off for cfg's profile did, and what still keeps them from running.
+func Switched(teams *pipeline.Pipeline, cfg *config.Config) string {
+	if !cfg.GetBool(pipelineconfig.Enabled) {
+		return "Teams meeting summaries disabled. Existing subscriptions expire automatically within three days, or remove them now with " +
+			"/teams-pipeline unsubscribe."
+	}
+	return strings.TrimSpace("Teams meeting summaries enabled. Transcripts will be sent to the meeting-summary helper model. " +
+		strings.Join(teams.Standing(cfg).Problems, " "))
 }
 
 // Line formats a single-line summary of a pipeline job.
@@ -295,33 +293,6 @@ func Fetched(found pipeline.Fetched) string {
 		lines = append(lines, "Call record "+found.CallRecord.ID+".")
 	}
 	return strings.Join(lines, "\n")
-}
-
-// Upkept formats the result of a subscription maintenance pass or dry run.
-func Upkept(u msgraph.Upkeep, dryRun bool) string {
-	line := fmt.Sprintf("Microsoft Graph reports %s for the app (%d for this profile).", strs.Count(u.Remote, "subscription"), u.Ours)
-	switch {
-	case dryRun && len(u.Due) > 0:
-		line += " Due for renewal: " + strings.Join(u.Due, ", ") + "."
-	case dryRun:
-		line += " None due for renewal."
-	}
-	if len(u.Renewed) > 0 {
-		line += " Renewed: " + strings.Join(u.Renewed, ", ") + "."
-	}
-	if len(u.Made) > 0 {
-		line += " Created: " + strings.Join(u.Made, ", ") + "."
-	}
-	if len(u.Lost) > 0 {
-		line += " Lost by Microsoft: " + strings.Join(u.Lost, ", ") + "."
-	}
-	if len(u.Removed) > 0 {
-		line += " Removed obsolete subscriptions: " + strings.Join(u.Removed, ", ") + "."
-	}
-	for _, problem := range u.Problems {
-		line += " " + problem
-	}
-	return line
 }
 
 // Said formats the pipeline's current standing as human-readable status lines.

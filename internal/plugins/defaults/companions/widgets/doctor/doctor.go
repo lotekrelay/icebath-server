@@ -10,21 +10,27 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/doctor"
 	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/feeds"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/service"
 )
 
 type checks struct {
 	fetcher *service.Service
+	pets    *store.Store
+	hatches *hatchery.Hatchery
 }
 
-func Register(registry *doctor.Registry, fetcher *service.Service) {
-	registry.Register(checks{fetcher: fetcher})
+func Register(registry *doctor.Registry, fetcher *service.Service, pets *store.Store, hatches *hatchery.Hatchery) {
+	registry.Register(checks{fetcher: fetcher, pets: pets, hatches: hatches})
 }
 
 func (c checks) Checks(*config.Config) []doctor.Check {
 	return []doctor.Check{
 		{Name: "widgets.weather", Title: "Weather widget", Area: doctor.AreaNetwork, Order: 80, Reach: doctor.Online, Run: c.weather},
 		{Name: "widgets.ticker", Title: "Ticker widget", Area: doctor.AreaNetwork, Order: 81, Reach: doctor.Online, Run: c.ticker},
+		{Name: "widgets.pets", Title: "Pets", Area: doctor.AreaStorage, Order: 80, Run: c.files},
+		{Name: "widgets.hatches", Title: "Hatches", Area: doctor.AreaStorage, Order: 81, Run: c.hatching},
 	}
 }
 

@@ -28,14 +28,6 @@ const (
 	CodexAppServiceStatusProcedure = "/icebath.plugins.codexappserver.v1.CodexAppService/Status"
 	// CodexAppServiceUseProcedure is the procedure name of the CodexAppService's Use RPC.
 	CodexAppServiceUseProcedure = "/icebath.plugins.codexappserver.v1.CodexAppService/Use"
-	// CodexAppServiceInstallProcedure is the procedure name of the CodexAppService's Install RPC.
-	CodexAppServiceInstallProcedure = "/icebath.plugins.codexappserver.v1.CodexAppService/Install"
-	// CodexAppServiceAccountProcedure is the procedure name of the CodexAppService's Account RPC.
-	CodexAppServiceAccountProcedure = "/icebath.plugins.codexappserver.v1.CodexAppService/Account"
-	// CodexAppServiceSignInProcedure is the procedure name of the CodexAppService's SignIn RPC.
-	CodexAppServiceSignInProcedure = "/icebath.plugins.codexappserver.v1.CodexAppService/SignIn"
-	// CodexAppServiceSignOutProcedure is the procedure name of the CodexAppService's SignOut RPC.
-	CodexAppServiceSignOutProcedure = "/icebath.plugins.codexappserver.v1.CodexAppService/SignOut"
 	// CodexAppServiceExtrasProcedure is the procedure name of the CodexAppService's Extras RPC.
 	CodexAppServiceExtrasProcedure = "/icebath.plugins.codexappserver.v1.CodexAppService/Extras"
 )
@@ -57,38 +49,6 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	codexAppServiceInstallSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_codexappserver_v1_codexappserver_proto.Services().ByName("CodexAppService").Methods().ByName("Install"),
-			Procedure:        CodexAppServiceInstallProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	codexAppServiceAccountSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_codexappserver_v1_codexappserver_proto.Services().ByName("CodexAppService").Methods().ByName("Account"),
-			Procedure:        CodexAppServiceAccountProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
-	codexAppServiceSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_codexappserver_v1_codexappserver_proto.Services().ByName("CodexAppService").Methods().ByName("SignIn"),
-			Procedure:        CodexAppServiceSignInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	codexAppServiceSignOutSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_codexappserver_v1_codexappserver_proto.Services().ByName("CodexAppService").Methods().ByName("SignOut"),
-			Procedure:        CodexAppServiceSignOutProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	codexAppServiceExtrasSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
@@ -103,20 +63,11 @@ var (
 // service.
 type CodexAppServiceClient interface {
 	// Returns Codex app server status, binary info, provider routing, and live session servers. It inspects the binary only when look is
-	// true.
+	// true, and reads the account only when account is true.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
 	// Switches a profile or session provider between the Codex app server backend and its native request format.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Use(context.Context, *v1.UseRequest) (*v1.UseResponse, error)
-	// Installs or updates Codex to the pinned release via the package manager.
-	Install(context.Context, *v1.InstallRequest) (*v1.InstallResponse, error)
-	// Reads the active account from Codex's own authentication state.
-	Account(context.Context, *v1.AccountRequest) (*v1.AccountResponse, error)
-	// Starts a Codex native sign-in flow and returns the login URL and optional device code.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignIn(context.Context, *v1.SignInRequest) (*v1.SignInResponse, error)
-	// Signs out of Codex's native authentication.
-	SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error)
 	// Lists Codex's configured plugins and MCP servers.
 	Extras(context.Context, *v1.ExtrasRequest) (*v1.ExtrasResponse, error)
 }
@@ -132,20 +83,11 @@ func NewCodexAppServiceClient(client *connect.Client) CodexAppServiceClient {
 // icebath.plugins.codexappserver.v1.CodexAppService service.
 type CodexAppServiceHandler interface {
 	// Returns Codex app server status, binary info, provider routing, and live session servers. It inspects the binary only when look is
-	// true.
+	// true, and reads the account only when account is true.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
 	// Switches a profile or session provider between the Codex app server backend and its native request format.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
 	Use(context.Context, *v1.UseRequest) (*v1.UseResponse, error)
-	// Installs or updates Codex to the pinned release via the package manager.
-	Install(context.Context, *v1.InstallRequest) (*v1.InstallResponse, error)
-	// Reads the active account from Codex's own authentication state.
-	Account(context.Context, *v1.AccountRequest) (*v1.AccountResponse, error)
-	// Starts a Codex native sign-in flow and returns the login URL and optional device code.
-	// A request sent again with the same request_id gets the first answer and does nothing twice.
-	SignIn(context.Context, *v1.SignInRequest) (*v1.SignInResponse, error)
-	// Signs out of Codex's native authentication.
-	SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error)
 	// Lists Codex's configured plugins and MCP servers.
 	Extras(context.Context, *v1.ExtrasRequest) (*v1.ExtrasResponse, error)
 }
@@ -157,10 +99,6 @@ func RegisterCodexAppServiceHandler(server *connect.Server, svc CodexAppServiceH
 	server.Register(
 		connect.Method{Spec: codexAppServiceStatusSpec(), Handler: adapter.status},
 		connect.Method{Spec: codexAppServiceUseSpec(), Handler: adapter.use},
-		connect.Method{Spec: codexAppServiceInstallSpec(), Handler: adapter.install},
-		connect.Method{Spec: codexAppServiceAccountSpec(), Handler: adapter.account},
-		connect.Method{Spec: codexAppServiceSignInSpec(), Handler: adapter.signIn},
-		connect.Method{Spec: codexAppServiceSignOutSpec(), Handler: adapter.signOut},
 		connect.Method{Spec: codexAppServiceExtrasSpec(), Handler: adapter.extras},
 	)
 }
@@ -174,22 +112,6 @@ func (UnimplementedCodexAppServiceHandler) Status(context.Context, *v1.StatusReq
 
 func (UnimplementedCodexAppServiceHandler) Use(context.Context, *v1.UseRequest) (*v1.UseResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.codexappserver.v1.CodexAppService.Use is not implemented")
-}
-
-func (UnimplementedCodexAppServiceHandler) Install(context.Context, *v1.InstallRequest) (*v1.InstallResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.codexappserver.v1.CodexAppService.Install is not implemented")
-}
-
-func (UnimplementedCodexAppServiceHandler) Account(context.Context, *v1.AccountRequest) (*v1.AccountResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.codexappserver.v1.CodexAppService.Account is not implemented")
-}
-
-func (UnimplementedCodexAppServiceHandler) SignIn(context.Context, *v1.SignInRequest) (*v1.SignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.codexappserver.v1.CodexAppService.SignIn is not implemented")
-}
-
-func (UnimplementedCodexAppServiceHandler) SignOut(context.Context, *v1.SignOutRequest) (*v1.SignOutResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.codexappserver.v1.CodexAppService.SignOut is not implemented")
 }
 
 func (UnimplementedCodexAppServiceHandler) Extras(context.Context, *v1.ExtrasRequest) (*v1.ExtrasResponse, error) {
@@ -211,38 +133,6 @@ func (c *codexAppServiceClient) Status(ctx context.Context, req *v1.StatusReques
 func (c *codexAppServiceClient) Use(ctx context.Context, req *v1.UseRequest) (*v1.UseResponse, error) {
 	var res v1.UseResponse
 	if err := c.client.CallUnary(ctx, codexAppServiceUseSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *codexAppServiceClient) Install(ctx context.Context, req *v1.InstallRequest) (*v1.InstallResponse, error) {
-	var res v1.InstallResponse
-	if err := c.client.CallUnary(ctx, codexAppServiceInstallSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *codexAppServiceClient) Account(ctx context.Context, req *v1.AccountRequest) (*v1.AccountResponse, error) {
-	var res v1.AccountResponse
-	if err := c.client.CallUnary(ctx, codexAppServiceAccountSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *codexAppServiceClient) SignIn(ctx context.Context, req *v1.SignInRequest) (*v1.SignInResponse, error) {
-	var res v1.SignInResponse
-	if err := c.client.CallUnary(ctx, codexAppServiceSignInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *codexAppServiceClient) SignOut(ctx context.Context, req *v1.SignOutRequest) (*v1.SignOutResponse, error) {
-	var res v1.SignOutResponse
-	if err := c.client.CallUnary(ctx, codexAppServiceSignOutSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -276,54 +166,6 @@ func (h codexAppServiceHandler) use(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	res, err := h.svc.Use(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h codexAppServiceHandler) install(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.InstallRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Install(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h codexAppServiceHandler) account(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.AccountRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Account(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h codexAppServiceHandler) signIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h codexAppServiceHandler) signOut(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignOutRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SignOut(ctx, &req)
 	if err != nil {
 		return err
 	}

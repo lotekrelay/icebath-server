@@ -4,7 +4,8 @@ import (
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/langfuse/v1/langfusev1connect"
+	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
 )
 
 // captures returns the available trace content capture options.
@@ -22,20 +23,22 @@ func Register(cfg *config.Config) {
 		{Pattern: `pk-lf-[A-Za-z0-9\-]{8,}`},
 	}})
 	cfg.Register(config.Sections{{
-		Key:   Key,
-		Title: "Langfuse",
-		About: "Export session traces",
-		Group: config.GroupSessions,
-		Order: 70,
+		Key:    Key,
+		Parent: monitoringconfig.Key,
+		Title:  "Langfuse",
+		About:  "Export session traces",
+		Order:  30,
 		Domain: &config.Domain{
-			Domain:  Key,
-			Service: langfusev1connect.LangfuseServiceName,
-			RPCs:    []string{"Status", "Watch", "Switch", "Test", "Flush"},
-			Label:   "Langfuse",
+			Domain:   monitoringconfig.Key,
+			Service:  monitoringv1connect.MonitoringServiceName,
+			RPCs:     []string{"Overview", "Watch", "Test", "Flush"},
+			Resource: Key,
+			Label:    "Langfuse",
 		},
 		Settings: []config.Setting{
 			{Key: Enabled, Title: "Send traces", About: "Export session activity and content to your Langfuse project.",
-				Help: "Sends prompts, replies, tool calls, and results to the URL below. Requires both keys and explicit enablement.", Default: false, Slash: "langfuse"},
+				Help: "Sends prompts, replies, tool calls, and results to the URL below. Requires both keys and explicit enablement.", Default: false, Slash: "langfuse",
+				Free: config.FreeOff},
 			{Key: PublicKey, Title: "Public key", About: "Langfuse project public key, starting with pk-lf-.",
 				Help: "Find both keys under Settings, API keys in your Langfuse project.", Default: "",
 				Env: []string{"ICEBATH_LANGFUSE_PUBLIC_KEY", "LANGFUSE_PUBLIC_KEY"}, Private: true},

@@ -21,7 +21,7 @@ func Register(host *setup.Setup, gw *gateway.Gateway) {
 
 func (s steps) Steps(*config.Config) []setup.Step {
 	return []setup.Step{{Step: firstrun.Step{ID: "chat-apps", Title: "Chat apps", Order: 80, Slash: "/chatapps",
-		About: "Chat apps where users can message the agent (e.g., Telegram, Slack, Discord), configured with bot tokens and access rules."},
+		About: "Chat apps where users can message the agent, configured with bot tokens and access rules."},
 		Look: s.look}}
 }
 

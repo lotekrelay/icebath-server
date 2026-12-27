@@ -5,8 +5,9 @@ package icebath.plugins.cron.v1;
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
-// Scheduled jobs of a profile: prompts and scripts that run on a schedule, their runs, notepads, incidents and delivery, and the
-// scheduler that checks them.
+// A profile's scheduled jobs: prompts and scripts that run on a schedule, their runs, notepads, incidents and delivery, and the
+// scheduler that checks them. DoctorService.Run with the check cron.jobs lists the jobs' health problems, such as overdue runs, failing
+// deliveries or missing scripts. Each problem's ref ends with its job ID.
 service CronService {
   // Lists profile jobs ordered by next scheduled run, with the state of the scheduler and the pending suggestions.
   rpc List(ListRequest) returns (ListResponse) {
@@ -67,6 +68,7 @@ service CronService {
   // Sets, deletes or renames a note of a job's notepad and returns the notepad.
   // A request sent again with the same request_id gets the first answer and does nothing twice.
   rpc Note(NoteRequest) returns (NotesResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
   // Lists the job blueprints built in and offered by extensions.
@@ -129,10 +131,6 @@ service CronService {
   }
   // Reports whether the profile's jobs are being scheduled: the scheduler serving them, its heartbeat, the job store and the next run.
   rpc Status(StatusRequest) returns (StatusResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Lists health problems of the profile's jobs, such as overdue runs, failing deliveries, or missing scripts.
-  rpc Doctor(DoctorRequest) returns (DoctorResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Adds the catalog starter automations not yet offered or answered to the pending suggestions.
@@ -883,32 +881,6 @@ message StatusResponse {
   Job next = 9;
   // Plain-language report of the above, one finding per line.
   repeated string lines = 10;
-}
-
-// Health problem of one job found by the job doctor.
-message Issue {
-  // ID and display name of the job.
-  string job = 1;
-  string job_name = 2;
-  // What is wrong, and what to do about it.
-  string problem = 3;
-  string fix = 4;
-  // True when the problem stops the job from running or delivering, false for a warning.
-  bool severe = 5;
-}
-
-// Asks for the job doctor's findings.
-message DoctorRequest {
-  // Target profile name, the active profile when empty.
-  string profile = 1;
-}
-
-// The job doctor's findings.
-message DoctorResponse {
-  // Problems found, by job.
-  repeated Issue issues = 1;
-  // Jobs checked.
-  int32 checked = 2;
 }
 
 // Adds the catalog starters to the suggestions.

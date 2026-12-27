@@ -128,19 +128,6 @@ var (
 	GeminiFields    = ReasoningFields{Switch: FieldThinkingConfig, Effort: FieldThinkingLevel, Budget: FieldThinkingTokens}
 )
 
-// ReasoningFieldsOf returns the ReasoningFields for mode.
-func ReasoningFieldsOf(mode APIMode) ReasoningFields {
-	switch mode {
-	case ModeCodexResponses, ModeCodexAppServer:
-		return ResponsesFields
-	case ModeAnthropicMessages, ModeBedrockConverse:
-		return AnthropicFields
-	case ModeGeminiNative:
-		return GeminiFields
-	}
-	return ChatFields
-}
-
 // Reasoned holds the resolved reasoning parameters for a request given model facts and refusals.
 type Reasoned struct {
 	// Send reports whether any reasoning field should be included in the request.

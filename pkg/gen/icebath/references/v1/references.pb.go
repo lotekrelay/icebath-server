@@ -22,6 +22,71 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// How far along an item is, in the same terms for every source.
+type Stage int32
+
+const (
+	// The source did not say.
+	Stage_STAGE_UNSPECIFIED Stage = 0
+	// Its author still prepares it, such as a draft pull request.
+	Stage_STAGE_DRAFT Stage = 1
+	// Nobody started on it, such as an issue in the backlog.
+	Stage_STAGE_WAITING Stage = 2
+	// In progress or in review, such as an open pull request.
+	Stage_STAGE_ACTIVE Stage = 3
+	// Finished, such as a merged pull request or a completed issue.
+	Stage_STAGE_DONE Stage = 4
+	// Closed without being finished.
+	Stage_STAGE_DROPPED Stage = 5
+)
+
+// Enum value maps for Stage.
+var (
+	Stage_name = map[int32]string{
+		0: "STAGE_UNSPECIFIED",
+		1: "STAGE_DRAFT",
+		2: "STAGE_WAITING",
+		3: "STAGE_ACTIVE",
+		4: "STAGE_DONE",
+		5: "STAGE_DROPPED",
+	}
+	Stage_value = map[string]int32{
+		"STAGE_UNSPECIFIED": 0,
+		"STAGE_DRAFT":       1,
+		"STAGE_WAITING":     2,
+		"STAGE_ACTIVE":      3,
+		"STAGE_DONE":        4,
+		"STAGE_DROPPED":     5,
+	}
+)
+
+func (x Stage) Enum() *Stage {
+	p := new(Stage)
+	*p = x
+	return p
+}
+
+func (x Stage) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Stage) Descriptor() protoreflect.EnumDescriptor {
+	return file_icebath_references_v1_references_proto_enumTypes[0].Descriptor()
+}
+
+func (Stage) Type() protoreflect.EnumType {
+	return &file_icebath_references_v1_references_proto_enumTypes[0]
+}
+
+func (x Stage) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Stage.Descriptor instead.
+func (Stage) EnumDescriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{0}
+}
+
 // Asks for completions of an @-reference token.
 type CompleteRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -397,6 +462,572 @@ func (x *PrefixesResponse) GetEnabled() bool {
 	return false
 }
 
+// Asks for the preview of the item a link points to.
+type PreviewRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile, which lends the credentials its previewers need. Empty means the window's profile, or else the server's active profile.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// Pasted link, such as "https://github.com/octocat/hello-world/pull/12", with or without its scheme. The short form of a link, such as
+	// "octocat/hello-world#12", and the reference that attaches the item, such as "@pr:octocat/hello-world#12", also work.
+	Link          string `protobuf:"bytes,2,opt,name=link,proto3" json:"link,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewRequest) Reset() {
+	*x = PreviewRequest{}
+	mi := &file_icebath_references_v1_references_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewRequest) ProtoMessage() {}
+
+func (x *PreviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_references_v1_references_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewRequest.ProtoReflect.Descriptor instead.
+func (*PreviewRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *PreviewRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *PreviewRequest) GetLink() string {
+	if x != nil {
+		return x.Link
+	}
+	return ""
+}
+
+// One more thing a source says about an item, which not every kind of item has.
+type Fact struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable name, such as "additions", "base_branch" or "priority".
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Name for a person, such as "Lines added".
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// Value for a person, such as "12", "main" or "Urgent".
+	Value string `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
+	// The value as a number, such as a count or a priority's rank. Absent when the value does not have a number.
+	Number        *int64 `protobuf:"varint,4,opt,name=number,proto3,oneof" json:"number,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Fact) Reset() {
+	*x = Fact{}
+	mi := &file_icebath_references_v1_references_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Fact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Fact) ProtoMessage() {}
+
+func (x *Fact) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_references_v1_references_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Fact.ProtoReflect.Descriptor instead.
+func (*Fact) Descriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Fact) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Fact) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Fact) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *Fact) GetNumber() int64 {
+	if x != nil && x.Number != nil {
+		return *x.Number
+	}
+	return 0
+}
+
+// One label on an item.
+type Label struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Label name, such as "bug".
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Color people gave the label at its source, such as "#5e6ad2", or empty when the source did not say.
+	Color         string `protobuf:"bytes,2,opt,name=color,proto3" json:"color,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Label) Reset() {
+	*x = Label{}
+	mi := &file_icebath_references_v1_references_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Label) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Label) ProtoMessage() {}
+
+func (x *Label) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_references_v1_references_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Label.ProtoReflect.Descriptor instead.
+func (*Label) Descriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Label) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Label) GetColor() string {
+	if x != nil {
+		return x.Color
+	}
+	return ""
+}
+
+// Preview of the item a link points to.
+type PreviewResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Previewer that answered, by its name in PreviewersResponse, such as "github".
+	Source string `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
+	// Name of its service for a person, such as "GitHub".
+	SourceTitle string `protobuf:"bytes,2,opt,name=source_title,json=sourceTitle,proto3" json:"source_title,omitempty"`
+	// Kind of the item, such as "pull_request" or "issue".
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The kind's name for a person, such as "Pull request".
+	KindTitle string `protobuf:"bytes,4,opt,name=kind_title,json=kindTitle,proto3" json:"kind_title,omitempty"`
+	// Short name people call the item by, such as "octocat/hello-world#12" or "ENG-12". It differs from the link's when the item moved.
+	Name string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
+	// Title of the item.
+	Title string `protobuf:"bytes,6,opt,name=title,proto3" json:"title,omitempty"`
+	// State in the source's words, such as "Merged" or "In Review".
+	State string `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
+	// How far along the item is, for a client that shows items from every source in the same way.
+	Stage Stage `protobuf:"varint,8,opt,name=stage,proto3,enum=icebath.references.v1.Stage" json:"stage,omitempty"`
+	// Who made the item, or empty when the source did not say.
+	Author string `protobuf:"bytes,9,opt,name=author,proto3" json:"author,omitempty"`
+	// Who works on the item.
+	Assignees []string `protobuf:"bytes,10,rep,name=assignees,proto3" json:"assignees,omitempty"`
+	// The item's labels, in the order its source lists them.
+	Labels []*Label `protobuf:"bytes,11,rep,name=labels,proto3" json:"labels,omitempty"`
+	// Plain-text excerpt of the description with markup removed, at most 280 characters.
+	Excerpt string `protobuf:"bytes,12,opt,name=excerpt,proto3" json:"excerpt,omitempty"`
+	// Link to the item at its source.
+	Url string `protobuf:"bytes,13,opt,name=url,proto3" json:"url,omitempty"`
+	// True when only some people can open the item.
+	Private bool `protobuf:"varint,14,opt,name=private,proto3" json:"private,omitempty"`
+	// Last update time from the source (RFC 3339).
+	UpdatedAt string `protobuf:"bytes,15,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// True when a rate limit kept the lookup from going out and the last known preview answered instead.
+	Stale bool `protobuf:"varint,16,opt,name=stale,proto3" json:"stale,omitempty"`
+	// Other facts from the source about the item, in the order to show them, such as a pull request's branches and change counts.
+	Facts []*Fact `protobuf:"bytes,17,rep,name=facts,proto3" json:"facts,omitempty"`
+	// Reference that attaches the item to a message, such as "@pr:octocat/hello-world#12".
+	Reference     string `protobuf:"bytes,18,opt,name=reference,proto3" json:"reference,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewResponse) Reset() {
+	*x = PreviewResponse{}
+	mi := &file_icebath_references_v1_references_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewResponse) ProtoMessage() {}
+
+func (x *PreviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_references_v1_references_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewResponse.ProtoReflect.Descriptor instead.
+func (*PreviewResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PreviewResponse) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetSourceTitle() string {
+	if x != nil {
+		return x.SourceTitle
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetKindTitle() string {
+	if x != nil {
+		return x.KindTitle
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetStage() Stage {
+	if x != nil {
+		return x.Stage
+	}
+	return Stage_STAGE_UNSPECIFIED
+}
+
+func (x *PreviewResponse) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetAssignees() []string {
+	if x != nil {
+		return x.Assignees
+	}
+	return nil
+}
+
+func (x *PreviewResponse) GetLabels() []*Label {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
+func (x *PreviewResponse) GetExcerpt() string {
+	if x != nil {
+		return x.Excerpt
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
+}
+
+func (x *PreviewResponse) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *PreviewResponse) GetStale() bool {
+	if x != nil {
+		return x.Stale
+	}
+	return false
+}
+
+func (x *PreviewResponse) GetFacts() []*Fact {
+	if x != nil {
+		return x.Facts
+	}
+	return nil
+}
+
+func (x *PreviewResponse) GetReference() string {
+	if x != nil {
+		return x.Reference
+	}
+	return ""
+}
+
+// Asks which links have a preview.
+type PreviewersRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile name. Empty means the window's profile, or else the server's active profile.
+	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewersRequest) Reset() {
+	*x = PreviewersRequest{}
+	mi := &file_icebath_references_v1_references_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewersRequest) ProtoMessage() {}
+
+func (x *PreviewersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_references_v1_references_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewersRequest.ProtoReflect.Descriptor instead.
+func (*PreviewersRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *PreviewersRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+// One service that supports link previews.
+type Previewer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable name, such as "github".
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Name of the service for a person, such as "GitHub".
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// Items it previews, such as "GitHub pull requests".
+	About string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	// Link it previews, such as "https://github.com/owner/repo/pull/12".
+	Example string `protobuf:"bytes,4,opt,name=example,proto3" json:"example,omitempty"`
+	// Hosts in its links, so a client asks for a preview only when a link goes to one of them.
+	Hosts []string `protobuf:"bytes,5,rep,name=hosts,proto3" json:"hosts,omitempty"`
+	// Anything the profile must still set before its links have a preview, in a sentence, or empty when nothing is missing.
+	Lacks         string `protobuf:"bytes,6,opt,name=lacks,proto3" json:"lacks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Previewer) Reset() {
+	*x = Previewer{}
+	mi := &file_icebath_references_v1_references_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Previewer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Previewer) ProtoMessage() {}
+
+func (x *Previewer) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_references_v1_references_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Previewer.ProtoReflect.Descriptor instead.
+func (*Previewer) Descriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Previewer) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Previewer) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Previewer) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *Previewer) GetExample() string {
+	if x != nil {
+		return x.Example
+	}
+	return ""
+}
+
+func (x *Previewer) GetHosts() []string {
+	if x != nil {
+		return x.Hosts
+	}
+	return nil
+}
+
+func (x *Previewer) GetLacks() string {
+	if x != nil {
+		return x.Lacks
+	}
+	return ""
+}
+
+// Services that support link previews.
+type PreviewersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Previewers in registration order.
+	Previewers    []*Previewer `protobuf:"bytes,1,rep,name=previewers,proto3" json:"previewers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewersResponse) Reset() {
+	*x = PreviewersResponse{}
+	mi := &file_icebath_references_v1_references_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewersResponse) ProtoMessage() {}
+
+func (x *PreviewersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_references_v1_references_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewersResponse.ProtoReflect.Descriptor instead.
+func (*PreviewersResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *PreviewersResponse) GetPreviewers() []*Previewer {
+	if x != nil {
+		return x.Previewers
+	}
+	return nil
+}
+
 // Asks for the preview of a GitHub pull request.
 type PullRequestRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -416,7 +1047,7 @@ type PullRequestRequest struct {
 
 func (x *PullRequestRequest) Reset() {
 	*x = PullRequestRequest{}
-	mi := &file_icebath_references_v1_references_proto_msgTypes[6]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -428,7 +1059,7 @@ func (x *PullRequestRequest) String() string {
 func (*PullRequestRequest) ProtoMessage() {}
 
 func (x *PullRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_references_v1_references_proto_msgTypes[6]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -441,7 +1072,7 @@ func (x *PullRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullRequestRequest.ProtoReflect.Descriptor instead.
 func (*PullRequestRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{6}
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PullRequestRequest) GetProfile() string {
@@ -524,7 +1155,7 @@ type PullRequestResponse struct {
 
 func (x *PullRequestResponse) Reset() {
 	*x = PullRequestResponse{}
-	mi := &file_icebath_references_v1_references_proto_msgTypes[7]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -536,7 +1167,7 @@ func (x *PullRequestResponse) String() string {
 func (*PullRequestResponse) ProtoMessage() {}
 
 func (x *PullRequestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_references_v1_references_proto_msgTypes[7]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -549,7 +1180,7 @@ func (x *PullRequestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullRequestResponse.ProtoReflect.Descriptor instead.
 func (*PullRequestResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{7}
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PullRequestResponse) GetOwner() string {
@@ -695,7 +1326,7 @@ type IssueRequest struct {
 
 func (x *IssueRequest) Reset() {
 	*x = IssueRequest{}
-	mi := &file_icebath_references_v1_references_proto_msgTypes[8]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +1338,7 @@ func (x *IssueRequest) String() string {
 func (*IssueRequest) ProtoMessage() {}
 
 func (x *IssueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_references_v1_references_proto_msgTypes[8]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +1351,7 @@ func (x *IssueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueRequest.ProtoReflect.Descriptor instead.
 func (*IssueRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{8}
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *IssueRequest) GetProfile() string {
@@ -762,7 +1393,7 @@ type IssueLabel struct {
 
 func (x *IssueLabel) Reset() {
 	*x = IssueLabel{}
-	mi := &file_icebath_references_v1_references_proto_msgTypes[9]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -774,7 +1405,7 @@ func (x *IssueLabel) String() string {
 func (*IssueLabel) ProtoMessage() {}
 
 func (x *IssueLabel) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_references_v1_references_proto_msgTypes[9]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -787,7 +1418,7 @@ func (x *IssueLabel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueLabel.ProtoReflect.Descriptor instead.
 func (*IssueLabel) Descriptor() ([]byte, []int) {
-	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{9}
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *IssueLabel) GetName() string {
@@ -838,7 +1469,7 @@ type IssueResponse struct {
 
 func (x *IssueResponse) Reset() {
 	*x = IssueResponse{}
-	mi := &file_icebath_references_v1_references_proto_msgTypes[10]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -850,7 +1481,7 @@ func (x *IssueResponse) String() string {
 func (*IssueResponse) ProtoMessage() {}
 
 func (x *IssueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_references_v1_references_proto_msgTypes[10]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -863,7 +1494,7 @@ func (x *IssueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueResponse.ProtoReflect.Descriptor instead.
 func (*IssueResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{10}
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *IssueResponse) GetWorkspace() string {
@@ -991,7 +1622,7 @@ type ReferenceRequest struct {
 
 func (x *ReferenceRequest) Reset() {
 	*x = ReferenceRequest{}
-	mi := &file_icebath_references_v1_references_proto_msgTypes[11]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1003,7 +1634,7 @@ func (x *ReferenceRequest) String() string {
 func (*ReferenceRequest) ProtoMessage() {}
 
 func (x *ReferenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_references_v1_references_proto_msgTypes[11]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1016,7 +1647,7 @@ func (x *ReferenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferenceRequest.ProtoReflect.Descriptor instead.
 func (*ReferenceRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{11}
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ReferenceRequest) GetPath() string {
@@ -1044,7 +1675,7 @@ type ReferenceResponse struct {
 
 func (x *ReferenceResponse) Reset() {
 	*x = ReferenceResponse{}
-	mi := &file_icebath_references_v1_references_proto_msgTypes[12]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1056,7 +1687,7 @@ func (x *ReferenceResponse) String() string {
 func (*ReferenceResponse) ProtoMessage() {}
 
 func (x *ReferenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_references_v1_references_proto_msgTypes[12]
+	mi := &file_icebath_references_v1_references_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1069,7 +1700,7 @@ func (x *ReferenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferenceResponse.ProtoReflect.Descriptor instead.
 func (*ReferenceResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{12}
+	return file_icebath_references_v1_references_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ReferenceResponse) GetText() string {
@@ -1107,7 +1738,54 @@ const file_icebath_references_v1_references_proto_rawDesc = "" +
 	"\x04from\x18\x05 \x01(\tR\x04from\"g\n" +
 	"\x10PrefixesResponse\x129\n" +
 	"\bprefixes\x18\x01 \x03(\v2\x1d.icebath.references.v1.PrefixR\bprefixes\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\"\x84\x01\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\">\n" +
+	"\x0ePreviewRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x12\n" +
+	"\x04link\x18\x02 \x01(\tR\x04link\"n\n" +
+	"\x04Fact\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05value\x18\x03 \x01(\tR\x05value\x12\x1b\n" +
+	"\x06number\x18\x04 \x01(\x03H\x00R\x06number\x88\x01\x01B\t\n" +
+	"\a_number\"1\n" +
+	"\x05Label\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05color\x18\x02 \x01(\tR\x05color\"\xab\x04\n" +
+	"\x0fPreviewResponse\x12\x16\n" +
+	"\x06source\x18\x01 \x01(\tR\x06source\x12!\n" +
+	"\fsource_title\x18\x02 \x01(\tR\vsourceTitle\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x1d\n" +
+	"\n" +
+	"kind_title\x18\x04 \x01(\tR\tkindTitle\x12\x12\n" +
+	"\x04name\x18\x05 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x06 \x01(\tR\x05title\x12\x14\n" +
+	"\x05state\x18\a \x01(\tR\x05state\x122\n" +
+	"\x05stage\x18\b \x01(\x0e2\x1c.icebath.references.v1.StageR\x05stage\x12\x16\n" +
+	"\x06author\x18\t \x01(\tR\x06author\x12\x1c\n" +
+	"\tassignees\x18\n" +
+	" \x03(\tR\tassignees\x124\n" +
+	"\x06labels\x18\v \x03(\v2\x1c.icebath.references.v1.LabelR\x06labels\x12\x18\n" +
+	"\aexcerpt\x18\f \x01(\tR\aexcerpt\x12\x10\n" +
+	"\x03url\x18\r \x01(\tR\x03url\x12\x18\n" +
+	"\aprivate\x18\x0e \x01(\bR\aprivate\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x0f \x01(\tR\tupdatedAt\x12\x14\n" +
+	"\x05stale\x18\x10 \x01(\bR\x05stale\x121\n" +
+	"\x05facts\x18\x11 \x03(\v2\x1b.icebath.references.v1.FactR\x05facts\x12\x1c\n" +
+	"\treference\x18\x12 \x01(\tR\treference\"-\n" +
+	"\x11PreviewersRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x91\x01\n" +
+	"\tPreviewer\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\x12\x18\n" +
+	"\aexample\x18\x04 \x01(\tR\aexample\x12\x14\n" +
+	"\x05hosts\x18\x05 \x03(\tR\x05hosts\x12\x14\n" +
+	"\x05lacks\x18\x06 \x01(\tR\x05lacks\"V\n" +
+	"\x12PreviewersResponse\x12@\n" +
+	"\n" +
+	"previewers\x18\x01 \x03(\v2 .icebath.references.v1.PreviewerR\n" +
+	"previewers\"\x84\x01\n" +
 	"\x12PullRequestRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x12\x12\n" +
@@ -1177,11 +1855,22 @@ const file_icebath_references_v1_references_proto_rawDesc = "" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x16\n" +
 	"\x06folder\x18\x02 \x01(\bR\x06folder\"'\n" +
 	"\x11ReferenceResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text2\x8c\x04\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text*w\n" +
+	"\x05Stage\x12\x15\n" +
+	"\x11STAGE_UNSPECIFIED\x10\x00\x12\x0f\n" +
+	"\vSTAGE_DRAFT\x10\x01\x12\x11\n" +
+	"\rSTAGE_WAITING\x10\x02\x12\x10\n" +
+	"\fSTAGE_ACTIVE\x10\x03\x12\x0e\n" +
+	"\n" +
+	"STAGE_DONE\x10\x04\x12\x11\n" +
+	"\rSTAGE_DROPPED\x10\x052\xd7\x05\n" +
 	"\x11ReferencesService\x12d\n" +
 	"\bComplete\x12&.icebath.references.v1.CompleteRequest\x1a'.icebath.references.v1.CompleteResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12`\n" +
 	"\bPrefixes\x12&.icebath.references.v1.PrefixesRequest\x1a'.icebath.references.v1.PrefixesResponse\"\x03\x90\x02\x01\x12c\n" +
-	"\tReference\x12'.icebath.references.v1.ReferenceRequest\x1a(.icebath.references.v1.ReferenceResponse\"\x03\x90\x02\x01\x12m\n" +
+	"\tReference\x12'.icebath.references.v1.ReferenceRequest\x1a(.icebath.references.v1.ReferenceResponse\"\x03\x90\x02\x01\x12a\n" +
+	"\aPreview\x12%.icebath.references.v1.PreviewRequest\x1a&.icebath.references.v1.PreviewResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12f\n" +
+	"\n" +
+	"Previewers\x12(.icebath.references.v1.PreviewersRequest\x1a).icebath.references.v1.PreviewersResponse\"\x03\x90\x02\x01\x12m\n" +
 	"\vPullRequest\x12).icebath.references.v1.PullRequestRequest\x1a*.icebath.references.v1.PullRequestResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12[\n" +
 	"\x05Issue\x12#.icebath.references.v1.IssueRequest\x1a$.icebath.references.v1.IssueResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\xef\x01\n" +
 	"\x19com.icebath.references.v1B\x0fReferencesProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/references/v1;referencesv1\xa2\x02\x03IRX\xaa\x02\x15Icebath.References.V1\xca\x02\x15Icebath\\References\\V1\xe2\x02!Icebath\\References\\V1\\GPBMetadata\xea\x02\x17Icebath::References::V1b\x06proto3"
@@ -1198,41 +1887,58 @@ func file_icebath_references_v1_references_proto_rawDescGZIP() []byte {
 	return file_icebath_references_v1_references_proto_rawDescData
 }
 
-var file_icebath_references_v1_references_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_icebath_references_v1_references_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_icebath_references_v1_references_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_icebath_references_v1_references_proto_goTypes = []any{
-	(*CompleteRequest)(nil),     // 0: icebath.references.v1.CompleteRequest
-	(*Offer)(nil),               // 1: icebath.references.v1.Offer
-	(*CompleteResponse)(nil),    // 2: icebath.references.v1.CompleteResponse
-	(*PrefixesRequest)(nil),     // 3: icebath.references.v1.PrefixesRequest
-	(*Prefix)(nil),              // 4: icebath.references.v1.Prefix
-	(*PrefixesResponse)(nil),    // 5: icebath.references.v1.PrefixesResponse
-	(*PullRequestRequest)(nil),  // 6: icebath.references.v1.PullRequestRequest
-	(*PullRequestResponse)(nil), // 7: icebath.references.v1.PullRequestResponse
-	(*IssueRequest)(nil),        // 8: icebath.references.v1.IssueRequest
-	(*IssueLabel)(nil),          // 9: icebath.references.v1.IssueLabel
-	(*IssueResponse)(nil),       // 10: icebath.references.v1.IssueResponse
-	(*ReferenceRequest)(nil),    // 11: icebath.references.v1.ReferenceRequest
-	(*ReferenceResponse)(nil),   // 12: icebath.references.v1.ReferenceResponse
+	(Stage)(0),                  // 0: icebath.references.v1.Stage
+	(*CompleteRequest)(nil),     // 1: icebath.references.v1.CompleteRequest
+	(*Offer)(nil),               // 2: icebath.references.v1.Offer
+	(*CompleteResponse)(nil),    // 3: icebath.references.v1.CompleteResponse
+	(*PrefixesRequest)(nil),     // 4: icebath.references.v1.PrefixesRequest
+	(*Prefix)(nil),              // 5: icebath.references.v1.Prefix
+	(*PrefixesResponse)(nil),    // 6: icebath.references.v1.PrefixesResponse
+	(*PreviewRequest)(nil),      // 7: icebath.references.v1.PreviewRequest
+	(*Fact)(nil),                // 8: icebath.references.v1.Fact
+	(*Label)(nil),               // 9: icebath.references.v1.Label
+	(*PreviewResponse)(nil),     // 10: icebath.references.v1.PreviewResponse
+	(*PreviewersRequest)(nil),   // 11: icebath.references.v1.PreviewersRequest
+	(*Previewer)(nil),           // 12: icebath.references.v1.Previewer
+	(*PreviewersResponse)(nil),  // 13: icebath.references.v1.PreviewersResponse
+	(*PullRequestRequest)(nil),  // 14: icebath.references.v1.PullRequestRequest
+	(*PullRequestResponse)(nil), // 15: icebath.references.v1.PullRequestResponse
+	(*IssueRequest)(nil),        // 16: icebath.references.v1.IssueRequest
+	(*IssueLabel)(nil),          // 17: icebath.references.v1.IssueLabel
+	(*IssueResponse)(nil),       // 18: icebath.references.v1.IssueResponse
+	(*ReferenceRequest)(nil),    // 19: icebath.references.v1.ReferenceRequest
+	(*ReferenceResponse)(nil),   // 20: icebath.references.v1.ReferenceResponse
 }
 var file_icebath_references_v1_references_proto_depIdxs = []int32{
-	1,  // 0: icebath.references.v1.CompleteResponse.offers:type_name -> icebath.references.v1.Offer
-	4,  // 1: icebath.references.v1.PrefixesResponse.prefixes:type_name -> icebath.references.v1.Prefix
-	9,  // 2: icebath.references.v1.IssueResponse.labels:type_name -> icebath.references.v1.IssueLabel
-	0,  // 3: icebath.references.v1.ReferencesService.Complete:input_type -> icebath.references.v1.CompleteRequest
-	3,  // 4: icebath.references.v1.ReferencesService.Prefixes:input_type -> icebath.references.v1.PrefixesRequest
-	11, // 5: icebath.references.v1.ReferencesService.Reference:input_type -> icebath.references.v1.ReferenceRequest
-	6,  // 6: icebath.references.v1.ReferencesService.PullRequest:input_type -> icebath.references.v1.PullRequestRequest
-	8,  // 7: icebath.references.v1.ReferencesService.Issue:input_type -> icebath.references.v1.IssueRequest
-	2,  // 8: icebath.references.v1.ReferencesService.Complete:output_type -> icebath.references.v1.CompleteResponse
-	5,  // 9: icebath.references.v1.ReferencesService.Prefixes:output_type -> icebath.references.v1.PrefixesResponse
-	12, // 10: icebath.references.v1.ReferencesService.Reference:output_type -> icebath.references.v1.ReferenceResponse
-	7,  // 11: icebath.references.v1.ReferencesService.PullRequest:output_type -> icebath.references.v1.PullRequestResponse
-	10, // 12: icebath.references.v1.ReferencesService.Issue:output_type -> icebath.references.v1.IssueResponse
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	2,  // 0: icebath.references.v1.CompleteResponse.offers:type_name -> icebath.references.v1.Offer
+	5,  // 1: icebath.references.v1.PrefixesResponse.prefixes:type_name -> icebath.references.v1.Prefix
+	0,  // 2: icebath.references.v1.PreviewResponse.stage:type_name -> icebath.references.v1.Stage
+	9,  // 3: icebath.references.v1.PreviewResponse.labels:type_name -> icebath.references.v1.Label
+	8,  // 4: icebath.references.v1.PreviewResponse.facts:type_name -> icebath.references.v1.Fact
+	12, // 5: icebath.references.v1.PreviewersResponse.previewers:type_name -> icebath.references.v1.Previewer
+	17, // 6: icebath.references.v1.IssueResponse.labels:type_name -> icebath.references.v1.IssueLabel
+	1,  // 7: icebath.references.v1.ReferencesService.Complete:input_type -> icebath.references.v1.CompleteRequest
+	4,  // 8: icebath.references.v1.ReferencesService.Prefixes:input_type -> icebath.references.v1.PrefixesRequest
+	19, // 9: icebath.references.v1.ReferencesService.Reference:input_type -> icebath.references.v1.ReferenceRequest
+	7,  // 10: icebath.references.v1.ReferencesService.Preview:input_type -> icebath.references.v1.PreviewRequest
+	11, // 11: icebath.references.v1.ReferencesService.Previewers:input_type -> icebath.references.v1.PreviewersRequest
+	14, // 12: icebath.references.v1.ReferencesService.PullRequest:input_type -> icebath.references.v1.PullRequestRequest
+	16, // 13: icebath.references.v1.ReferencesService.Issue:input_type -> icebath.references.v1.IssueRequest
+	3,  // 14: icebath.references.v1.ReferencesService.Complete:output_type -> icebath.references.v1.CompleteResponse
+	6,  // 15: icebath.references.v1.ReferencesService.Prefixes:output_type -> icebath.references.v1.PrefixesResponse
+	20, // 16: icebath.references.v1.ReferencesService.Reference:output_type -> icebath.references.v1.ReferenceResponse
+	10, // 17: icebath.references.v1.ReferencesService.Preview:output_type -> icebath.references.v1.PreviewResponse
+	13, // 18: icebath.references.v1.ReferencesService.Previewers:output_type -> icebath.references.v1.PreviewersResponse
+	15, // 19: icebath.references.v1.ReferencesService.PullRequest:output_type -> icebath.references.v1.PullRequestResponse
+	18, // 20: icebath.references.v1.ReferencesService.Issue:output_type -> icebath.references.v1.IssueResponse
+	14, // [14:21] is the sub-list for method output_type
+	7,  // [7:14] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_icebath_references_v1_references_proto_init() }
@@ -1241,18 +1947,20 @@ func file_icebath_references_v1_references_proto_init() {
 		return
 	}
 	file_icebath_references_v1_references_proto_msgTypes[7].OneofWrappers = []any{}
+	file_icebath_references_v1_references_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_references_v1_references_proto_rawDesc), len(file_icebath_references_v1_references_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   13,
+			NumEnums:      1,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_icebath_references_v1_references_proto_goTypes,
 		DependencyIndexes: file_icebath_references_v1_references_proto_depIdxs,
+		EnumInfos:         file_icebath_references_v1_references_proto_enumTypes,
 		MessageInfos:      file_icebath_references_v1_references_proto_msgTypes,
 	}.Build()
 	File_icebath_references_v1_references_proto = out.File

@@ -55,6 +55,18 @@ func Register(registry *transport.Registry, cfg *config.Config, providers *provi
 	registry.Register(&registrant{registry: registry, config: cfg, providers: providers, models: m})
 }
 
+// Formats describes the API format this transport serves.
+func (r *registrant) Formats() []transport.Format {
+	return []transport.Format{{Mode: provider.ModeCodexResponses, Title: "OpenAI responses", About: "Used by OpenAI and compatible services",
+		Order: 20, Exchanges: true, Announces: true, SummaryWithoutTools: true, Traits: traits()}}
+}
+
+// traits returns the Responses facts used by the code below the transports.
+func traits() provider.Traits {
+	return provider.Traits{Paths: []string{"responses"}, Packages: []string{"@ai-sdk/openai"}, Names: []string{"responses", "openai-responses"},
+		Reasoning: provider.ResponsesFields}
+}
+
 func (r *registrant) Factories() map[provider.APIMode]provider.Factory {
 	return map[provider.APIMode]provider.Factory{
 		provider.ModeCodexResponses: func(route provider.Route) (provider.Client, error) {

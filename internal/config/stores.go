@@ -15,10 +15,10 @@ import (
 var ProtectedStores = []string{"sessions.db", "state.db", "sessions"}
 
 // ownStores lists icebath's own credential stores in a profile or icebath folder, as slash-separated paths relative to it: sign-ins and
-// their lock, the keys files, webhook secrets, a credentials file, MCP sign-in tokens, paired chat users, the credential vault and its
+// their lock, the keys file, webhook secrets, a credentials file, MCP sign-in tokens, paired chat users, the credential vault and its
 // files, the egress proxy's key and token, the copied browser profile, the web app's sign-ins, the server each profile's clients use on
 // this computer with its password (internal/remote), and the records icebath keeps about each extension, such as its sign-ins.
-var ownStores = []string{"auth.json", "auth.lock", ".env", ".op.env", "webhook_subscriptions.json", "credentials", "mcp-tokens", "pairing",
+var ownStores = []string{"auth.json", "auth.lock", ".env", "webhook_subscriptions.json", "credentials", "mcp-tokens", "pairing",
 	"vault", "vault/vault.key", "vault/vault.json.enc", "vault/vault.keyref", "proxy/ca.key", "proxy/management.token", "browser-profile",
 	"webapp", "server.json", "extension-state"}
 

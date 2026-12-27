@@ -8,9 +8,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	connectorgateway "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -27,7 +25,7 @@ const guide = "/connector: link chat accounts to this agent through the relay co
 	"\n" +
 	"A person links an account by sending /link <code> to the shared bot in a direct message, from the account to link."
 
-// Verbs handles /connector subcommands for sessions, chats and ConnectorService.
+// Verbs handles /connector subcommands.
 type Verbs struct {
 	config *config.Config
 	apps   *connectorgateway.Apps
@@ -131,12 +129,10 @@ func (v *Verbs) status(ctx context.Context, cfg *config.Config, _ slash.Given) (
 
 // link mints a link code for a fronted chat app, the only one when the agent fronts one.
 func (v *Verbs) link(ctx context.Context, cfg *config.Config, given slash.Given) (string, error) {
-	// A link code admits whichever account sends it to the shared bot to the agent, so it is refused to a sender who may not lower a
-	// protection (tools.GuardOf), and held for a client run through ConnectorService.Command as RequestLink holds it.
-	if why := tools.GuardOf(ctx); why != "" {
-		return "", errors.New("A link code lets a chat account reach this agent, so none was made. " + why)
-	}
-	if err := server.Demand(ctx, server.CanLower, "/connector link"); err != nil {
+	// A link code lets whichever account sends it to the shared bot reach the agent, so a sender who may not lower a protection cannot get
+	// a code. A client needs the same capability here and in ConnectorService.RequestLink.
+	ctx, err := slash.Lowering(ctx, "/connector link", "makes a code that lets a chat account reach this agent")
+	if err != nil {
 		return "", err
 	}
 	platform := strings.ToLower(word(given, 0))

@@ -106,6 +106,9 @@ type Standing struct {
 	Last       End       `json:"last,omitzero"`
 	Next       time.Time `json:"next,omitzero"`
 	Profiles   []string  `json:"profiles,omitempty"`
+	// Units are the separate processes that the service runs, for every profile until Visible leaves out the profiles that a caller does
+	// not reach.
+	Units []Unit `json:"units,omitempty"`
 }
 
 // Unwell returns a user-facing description if the service is unhealthy (permanently down, crashing, restarting, or unready), or empty if
@@ -212,8 +215,10 @@ type supervisor struct {
 	dirty   bool
 	quit    context.CancelFunc
 	watched chan struct{}
-	wound   sync.Once
-	late    error
+	// following tracks the goroutines that keep each service's units current. quit ends them.
+	following sync.WaitGroup
+	wound     sync.Once
+	late      error
 }
 
 // own returns this instance's id, minting it on first use.
@@ -251,6 +256,9 @@ type tended struct {
 	timer                    *time.Timer
 	cancel                   context.CancelCauseFunc
 	done                     chan struct{}
+	// units are the service's processes from the last read, and counting serializes the reads.
+	units    []Unit
+	counting sync.Mutex
 }
 
 // serviceName matches valid lowercase service identifiers.
@@ -292,6 +300,11 @@ func (r *Runner) supervise() {
 	r.changed()
 	ctx, quit := context.WithCancel(context.Background())
 	s.quit, s.watched = quit, make(chan struct{})
+	for _, t := range s.tended {
+		if keeper, ok := t.starter.(Keeper); ok {
+			s.following.Go(func() { r.followUnits(ctx, t, keeper) })
+		}
+	}
 	go r.watchServices(ctx, s.watched)
 }
 
@@ -864,6 +877,7 @@ func (r *Runner) standing(t *tended, serving bool, claimed []string) Standing {
 	if out.Claims {
 		out.Profiles = claimed
 	}
+	out.Units = slices.Clone(t.units)
 	return out
 }
 
@@ -908,8 +922,8 @@ func (r *Runner) Services() []Standing {
 // HostOnly rejects service control commands sent over a profile-scoped ticket because services are host-wide.
 const HostOnly = "This connection's ticket is scoped to a single profile and cannot control host services."
 
-// Visible filters standings to services claiming at least one profile accepted by reaches,
-// trimming each standing's Profiles slice to the visible profiles.
+// Visible filters standings to services that claim at least one profile accepted by reaches or run a unit for one or for every profile,
+// trimming each standing's Profiles and Units to the visible ones.
 func Visible(standings []Standing, reaches func(profile string) bool) []Standing {
 	out := make([]Standing, 0, len(standings))
 	for _, standing := range standings {
@@ -919,10 +933,16 @@ func Visible(standings []Standing, reaches func(profile string) bool) []Standing
 				profiles = append(profiles, profile)
 			}
 		}
-		if len(profiles) == 0 {
+		var units []Unit
+		for _, unit := range standing.Units {
+			if unit.Profile == "" || reaches(unit.Profile) {
+				units = append(units, unit)
+			}
+		}
+		if len(profiles) == 0 && len(units) == 0 {
 			continue
 		}
-		standing.Profiles = profiles
+		standing.Profiles, standing.Units = profiles, units
 		out = append(out, standing)
 	}
 	return out
@@ -1078,6 +1098,7 @@ func (r *Runner) halting() (first, last []*tended) {
 	if quit != nil {
 		quit()
 		<-watched
+		s.following.Wait()
 	}
 	return first, last
 }

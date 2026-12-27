@@ -28,15 +28,9 @@ import (
 const (
 	// unexplainedShare is the fraction of the known window below which a local server's size refusal is treated as unexplained.
 	unexplainedShare = 0.5
-	// nativeMargin and nativeShare reserve headroom below the local compaction trigger.
-	nativeMargin = 8192
-	nativeShare  = 0.8
 	// recoveryPause delays retries after emergency compression.
 	recoveryPause = 2 * time.Second
 )
-
-// nativeField is the request parameter enabling provider-side context compaction.
-const nativeField = "context_management"
 
 // quotedCount matches four or more consecutive digits in size error messages.
 var quotedCount = lazyRegexp(`\p{Nd}{4,}`)
@@ -65,14 +59,14 @@ func (a *Agent) recover(ctx context.Context, r *run, settings *config.Config, en
 	if apiErr != nil {
 		message = apiErr.Message
 	}
-	if nativeRejected(failure) {
+	if field, refused := a.transports.RefusedCompaction(env.Route, failure); refused {
 		r.mu.Lock()
 		off := r.cx.nativeOff
 		r.cx.nativeOff = true
 		r.mu.Unlock()
 		// Record refusal so future requests on this model do not send native compaction.
 		a.learn(settings, env.Route, func(learned *provider.Facts) {
-			learned.Refuse(nativeField, provider.RemedyDrop)
+			learned.Refuse(field, provider.RemedyDrop)
 			learned.Compacts = provider.No
 		})
 		if !off {
@@ -347,6 +341,16 @@ func (a *Agent) recoverTooLarge(ctx context.Context, r *run, settings *config.Co
 	return unfit(ctx, agentfailure.ExitCompressionSpent, agentfailure.Site(agentfailure.TooLarge, agentfailure.Fields{Model: model}))
 }
 
+// outputLimit returns the title of the setting that limits reply length on route's API format, or empty when the format lacks that setting.
+func (a *Agent) outputLimit(settings *config.Config, route provider.Route) string {
+	key := a.transports.Format(route).OutputLimit
+	if key == "" {
+		return ""
+	}
+	_, setting, _ := settings.Setting(key)
+	return setting.Title
+}
+
 // recoverLength handles context-length refusals by clamping output caps, updating window limits, or compressing history.
 func (a *Agent) recoverLength(ctx context.Context, r *run, settings *config.Config, env *contexts.Env, engine contexts.Engine, message string,
 	request []*sessionsv1.Message, tokens int, model, overflow string) (recovery, string, error) {
@@ -391,8 +395,8 @@ func (a *Agent) recoverLength(ctx context.Context, r *run, settings *config.Conf
 			}
 		}
 		hint := "Check the output token limit set for the model on its server or proxy."
-		if env.Route.Mode == provider.ModeAnthropicMessages {
-			hint = "Lower Max output with /settings max output."
+		if limit := a.outputLimit(settings, env.Route); limit != "" {
+			hint = "Lower " + limit + " with /settings " + strings.ToLower(limit) + "."
 		}
 		a.warn(r, "The provider refused the reply length asked for as more than it allows for this model, and did not say how much it allows. "+
 			"Summarizing can't fix this, because the limit is on the reply.\n"+hint)
@@ -560,51 +564,26 @@ func pause(ctx context.Context, wait time.Duration) {
 	}
 }
 
-// checkpointSuppressed logs once when CheckpointRequired disables provider-native compaction.
+// checkpointSuppressed logs once when CheckpointRequired disables provider compaction.
 var checkpointSuppressed sync.Once
 
-// nativeCompaction returns the provider compaction configuration when enabled and compatible with checkpoint settings.
-func nativeCompaction(settings *config.Config, route provider.Route, facts provider.Facts) []map[string]any {
-	if route.Mode != provider.ModeCodexResponses || facts.Compacts != provider.Yes || !settings.GetBool(contextsconfig.CodexNative) ||
-		!settings.GetBool(contextsconfig.Enabled) {
+// compacts returns the request fields that make the provider summarize the session, or nil when compression is off, a checkpoint is
+// required first, or the transport for route has no provider compaction to turn on.
+func (a *Agent) compacts(settings *config.Config, route provider.Route, facts provider.Facts, trigger, window int) map[string]any {
+	if !settings.GetBool(contextsconfig.Enabled) {
+		return nil
+	}
+	fields := a.transports.Compacts(settings, route, facts, trigger, window)
+	if len(fields) == 0 {
 		return nil
 	}
 	if settings.GetBool(contextsconfig.CheckpointRequired) {
 		checkpointSuppressed.Do(func() {
-			log.Warn().Msgf("%s is enabled, so provider-native compaction (%s) is disabled to preserve icebath checkpoints.",
-				contextsconfig.CheckpointRequired, nativeField)
+			log.Warn().Msgf("%s is enabled, so provider compaction is disabled to preserve icebath checkpoints.", contextsconfig.CheckpointRequired)
 		})
 		return nil
 	}
-	if !facts.Sends(nativeField) {
-		return nil
-	}
-	return []map[string]any{{"type": "compaction", "compact_threshold": settings.GetInt(contextsconfig.CodexCompactThreshold)}}
-}
-
-// below returns a threshold with headroom below limit, or 0 if limit is unknown.
-func below(limit int) int {
-	switch {
-	case limit <= 0:
-		return 0
-	case limit > nativeMargin:
-		return max(1024, limit-nativeMargin)
-	}
-	return max(1024, int(float64(limit)*nativeShare))
-}
-
-// nativeThreshold returns the compaction threshold capped below the local trigger.
-func nativeThreshold(set, trigger, fallback int) int {
-	upper := below(trigger)
-	switch {
-	case set <= 0 && upper > 0:
-		return upper
-	case set <= 0:
-		return fallback
-	case upper == 0:
-		return set
-	}
-	return max(1024, min(set, upper))
+	return fields
 }
 
 // nativeFields returns provider compaction parameters when enabled for the current run and route.
@@ -615,40 +594,11 @@ func (a *Agent) nativeFields(r *run, settings *config.Config, route provider.Rou
 	if off {
 		return nil
 	}
-	facts := a.facts(a.ctx, settings, route)
-	management := nativeCompaction(settings, route, facts)
-	if management == nil {
-		return nil
-	}
 	trigger := 0
 	if engine != nil {
 		trigger = engine.Status().Threshold
 	}
-	fallback := facts.CompactAt
-	if fallback <= 0 {
-		fallback = below(a.window(a.ctx, settings, route))
-	}
-	management[0]["compact_threshold"] = nativeThreshold(settings.GetInt(contextsconfig.CodexCompactThreshold), trigger, fallback)
-	return map[string]any{nativeField: management}
-}
-
-// nativeRejected reports whether err indicates the provider rejected the context_management field.
-func nativeRejected(err error) bool {
-	failure, ok := errors.AsType[*provider.APIError](err)
-	if !ok || failure.StatusCode != 0 && failure.StatusCode != 400 {
-		return false
-	}
-	text := strings.ToLower(failure.Message)
-	if !strings.Contains(text, "context_management") && !strings.Contains(text, "compact_threshold") {
-		return false
-	}
-	for _, marker := range []string{"unknown", "unsupported", "invalid", "unexpected", "not permitted", "not allowed", "unrecognized", "extra field",
-		"no such", "bad request", "not supported"} {
-		if strings.Contains(text, marker) {
-			return true
-		}
-	}
-	return false
+	return a.compacts(settings, route, a.facts(a.ctx, settings, route), trigger, a.window(a.ctx, settings, route))
 }
 
 // outgrownTold is added to the failure of a reply that outgrew the model after its message was left out of the session.

@@ -25,6 +25,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 	runnerconfig "github.com/lotekrelay/icebath/v2/internal/runner/config"
+	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions/export"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
 	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
@@ -33,6 +34,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/trajectories"
 	trajectoriesconfig "github.com/lotekrelay/icebath/v2/internal/trajectories/config"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	batchv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
 	"github.com/lotekrelay/icebath/v2/pkg/logx"
@@ -75,10 +77,11 @@ type Batches struct {
 	wake chan struct{}
 	// watch registers batch state files with the runner once when Start runs.
 	watch sync.Once
-	// moves wakes the Watch streams when a batch of this process changes
+	// moves wakes Follow when a batch of this process changes
 	moves moves
-	// answered holds the answers of the BatchService calls that carried a request ID
-	answered answers
+	// started holds the answers to the BatchService.Start calls that carried a request ID. A request sent again with the same ID gets that
+	// answer and does not start a second batch
+	started server.Receipts[*batchv1.StartResponse]
 }
 
 func New(cfg *config.Config, host *runner.Runner, toolset *tools.Registry, shells *terminal.Terminal, kept *trajectories.Trajectories) *Batches {
@@ -119,7 +122,7 @@ func (b *Batches) TakeUp(_ context.Context, cfg *config.Config, cut runner.Cut) 
 
 // Service returns the runner service definition for batch execution.
 func (b *Batches) Service() runner.Service {
-	return runner.Service{Name: "batches", Title: "Batches", About: "Runs the agent over prompt datasets, one run per row",
+	return runner.Service{Name: Service, Title: serviceTitle, About: "Runs the agent over prompt datasets, one run per row",
 		Limit: stopLimit}
 }
 
@@ -312,7 +315,7 @@ func (b *Batches) Here(cfg *config.Config, name string) bool {
 	return b.going(cfg.Profile(), strings.TrimSpace(name)) != nil
 }
 
-// Batch actions a client can offer for a batch, each named after the RPC that performs it.
+// Actions a client can offer for a batch, with their names in /batch and the HTTP API.
 const (
 	ActionStop     = "stop"
 	ActionContinue = "continue"
@@ -325,8 +328,8 @@ func Continues(record *Record) bool {
 	return record.State != Running && (record.State != Done || record.Failed > 0)
 }
 
-// Actions lists what can be done to the batch at the moment, here saying whether it runs in this process: stop while it runs here,
-// continue while Continues accepts it, and remove unless it runs in another process, which alone can stop it.
+// Actions lists what can be done to the batch at the moment. here says whether it runs in this process. A batch can stop while it runs
+// here, continue while Continues accepts it, and be removed unless another process runs it, because only that process can stop it.
 func Actions(record *Record, here bool) []string {
 	out := []string{}
 	if record.State == Running && here {
@@ -368,7 +371,7 @@ type running struct {
 	moves *moves
 }
 
-// readying ensures each container image is prepared at most once per batch run.
+// readying ensures that each container image is prepared only once per batch run.
 type readying struct {
 	once sync.Once
 	err  error
@@ -403,7 +406,7 @@ func (r *running) say(text string) {
 	}
 }
 
-// warn logs a warning message at most once per batch run.
+// warn logs a warning message only once per batch run.
 func (r *running) warn(text string) {
 	r.mu.Lock()
 	seen := r.warned[text]
@@ -414,7 +417,7 @@ func (r *running) warn(text string) {
 	}
 }
 
-// save persists the current batch record to disk and tells the Watch streams.
+// save persists the current batch record to disk and tells the followers.
 func (r *running) save() {
 	r.mu.Lock()
 	record := *r.record
@@ -670,6 +673,15 @@ func (b *Batches) resume(cfg *config.Config, name, why string) (*Record, error) 
 	if !validName(name) {
 		return nil, ErrNoBatch
 	}
+	// A run leaves the live set a moment after its record says how it ended, so a resume that comes in between waits for that.
+	if r := b.going(cfg.Profile(), name); r != nil {
+		r.mu.Lock()
+		ended := r.record.State != Running
+		r.mu.Unlock()
+		if ended {
+			<-r.over
+		}
+	}
 	dir := filepath.Join(Folder(cfg), name)
 	record, err := readRecord(dir)
 	if err != nil {
@@ -730,11 +742,14 @@ func (b *Batches) spawn(cfg *config.Config, record *Record, resume bool, why str
 	go func() {
 		defer b.group.Done()
 		defer close(r.over)
-		// The Watch streams are told once the batch left the live set and its lock is released, so they read it from its folder.
+		// The followers are notified once the batch left the live set and its lock is released, so they read it from its folder.
 		defer b.moves.tell()
-		defer release()
 		defer func() {
+			// The folder is unlocked and the batch leaves the live set in one step under the lock spawn holds. A resume that comes right
+			// after the run ended then never finds the batch gone from this process while this process still locks its folder, which
+			// would read as another process running it.
 			b.mu.Lock()
+			release()
 			delete(b.live, k)
 			b.mu.Unlock()
 			r.mu.Lock()
@@ -786,7 +801,11 @@ func (b *Batches) Remove(ctx context.Context, cfg *config.Config, name string) (
 	}
 	if r := b.going(cfg.Profile(), name); r != nil {
 		r.stop("Removed by user.")
-		<-r.over
+		select {
+		case <-r.over:
+		case <-ctx.Done():
+			return "", stateError(fmt.Sprintf("Batch %s is still stopping, so it was not removed. Remove it once it stopped.", name))
+		}
 	}
 	dir := filepath.Join(Folder(cfg), name)
 	record, err := readRecord(dir)
@@ -797,6 +816,8 @@ func (b *Batches) Remove(ctx context.Context, cfg *config.Config, name string) (
 		return "", stateError(fmt.Sprintf("Batch %s is running in another icebath process on this host. Stop it there first.",
 			record.Name))
 	}
+	// The row sessions go before the folder that lists them, also when the caller goes away meanwhile, so none is left without its batch.
+	ctx = context.WithoutCancel(ctx)
 	deleted := 0
 	if store, err := b.host.Store(cfg); err == nil {
 		for _, session := range rowSessions(dir) {
@@ -1459,7 +1480,7 @@ func (b *Batches) keep(r *running, number int, e entry, given, all []string, t *
 		return
 	}
 	if len(turns) < 2 {
-		failRow(r, row, "Row session contains no messages.")
+		failRow(r, row, "Row session does not contain any messages.")
 		return
 	}
 	// Preserve the original structured prompt from the dataset on the first user turn.

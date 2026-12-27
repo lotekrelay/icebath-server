@@ -12,13 +12,12 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
-	peersv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/peers/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/peers/v1/peersv1connect"
 )
 
-// TestSavingWhereAPeersKeyGoesIsKeptToTheUser verifies that saving a peer, which saves another server's key and the address it is sent
-// to, needs CanLower through PeersService.Save and through /peers add and set run by Command, and is refused to a guarded sender, before
-// anything is saved, and that Command says the refusal in its own words.
+// TestSavingWhereAPeersKeyGoesIsKeptToTheUser verifies that saving a peer needs CanLower through PeersService.Save and through /peers add
+// and set, because it saves another server's key and the address that receives the key. A guarded sender is refused before anything is
+// saved.
 func TestSavingWhereAPeersKeyGoesIsKeptToTheUser(t *testing.T) {
 	want := map[string]string{peersv1connect.PeersServiceSaveProcedure: server.CanLower}
 	if got := (&service{}).Guards(); !maps.Equal(got, want) {
@@ -51,10 +50,6 @@ func TestSavingWhereAPeersKeyGoesIsKeptToTheUser(t *testing.T) {
 		for _, line := range lines {
 			if said, _, err := v.Run(ctx, from, line); err == nil || !strings.Contains(err.Error(), "does not allow") {
 				t.Errorf("/peers %s through a ticket without CanLower = %q, %v, want it refused", line, said, err)
-			}
-			told, err := (&service{config: cfg, verbs: v}).Command(ctx, &peersv1.CommandRequest{Profile: "default", Words: line})
-			if err != nil || !strings.HasPrefix(told.GetOutput(), "This connection's ticket does not allow") {
-				t.Errorf("PeersService.Command %s through a ticket without CanLower = %v, %v, want the refusal in its own words", line, told, err)
 			}
 		}
 	})

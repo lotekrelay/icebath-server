@@ -79,189 +79,6 @@ func (Serving) EnumDescriptor() ([]byte, []int) {
 	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{0}
 }
 
-// How a driver fares across its health checks.
-type Verdict int32
-
-const (
-	// Not stated, such as a verdict word icebath does not know.
-	Verdict_VERDICT_UNSPECIFIED Verdict = 0
-	// The driver works.
-	Verdict_VERDICT_OK Verdict = 1
-	// The driver works in part: some checks failed.
-	Verdict_VERDICT_DEGRADED Verdict = 2
-	// The driver does not work.
-	Verdict_VERDICT_FAILED Verdict = 3
-	// The checks could not run.
-	Verdict_VERDICT_UNAVAILABLE Verdict = 4
-)
-
-// Enum value maps for Verdict.
-var (
-	Verdict_name = map[int32]string{
-		0: "VERDICT_UNSPECIFIED",
-		1: "VERDICT_OK",
-		2: "VERDICT_DEGRADED",
-		3: "VERDICT_FAILED",
-		4: "VERDICT_UNAVAILABLE",
-	}
-	Verdict_value = map[string]int32{
-		"VERDICT_UNSPECIFIED": 0,
-		"VERDICT_OK":          1,
-		"VERDICT_DEGRADED":    2,
-		"VERDICT_FAILED":      3,
-		"VERDICT_UNAVAILABLE": 4,
-	}
-)
-
-func (x Verdict) Enum() *Verdict {
-	p := new(Verdict)
-	*p = x
-	return p
-}
-
-func (x Verdict) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (Verdict) Descriptor() protoreflect.EnumDescriptor {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes[1].Descriptor()
-}
-
-func (Verdict) Type() protoreflect.EnumType {
-	return &file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes[1]
-}
-
-func (x Verdict) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use Verdict.Descriptor instead.
-func (Verdict) EnumDescriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{1}
-}
-
-// How one health check came out.
-type CheckStatus int32
-
-const (
-	// A status word icebath does not know, which Check.reported keeps.
-	CheckStatus_CHECK_STATUS_UNSPECIFIED CheckStatus = 0
-	// The check passed.
-	CheckStatus_CHECK_STATUS_PASS CheckStatus = 1
-	// A problem that does not stop the driver.
-	CheckStatus_CHECK_STATUS_WARN CheckStatus = 2
-	// The check failed.
-	CheckStatus_CHECK_STATUS_FAIL CheckStatus = 3
-	// The check did not run, and detail says why.
-	CheckStatus_CHECK_STATUS_SKIP CheckStatus = 4
-)
-
-// Enum value maps for CheckStatus.
-var (
-	CheckStatus_name = map[int32]string{
-		0: "CHECK_STATUS_UNSPECIFIED",
-		1: "CHECK_STATUS_PASS",
-		2: "CHECK_STATUS_WARN",
-		3: "CHECK_STATUS_FAIL",
-		4: "CHECK_STATUS_SKIP",
-	}
-	CheckStatus_value = map[string]int32{
-		"CHECK_STATUS_UNSPECIFIED": 0,
-		"CHECK_STATUS_PASS":        1,
-		"CHECK_STATUS_WARN":        2,
-		"CHECK_STATUS_FAIL":        3,
-		"CHECK_STATUS_SKIP":        4,
-	}
-)
-
-func (x CheckStatus) Enum() *CheckStatus {
-	p := new(CheckStatus)
-	*p = x
-	return p
-}
-
-func (x CheckStatus) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (CheckStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes[2].Descriptor()
-}
-
-func (CheckStatus) Type() protoreflect.EnumType {
-	return &file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes[2]
-}
-
-func (x CheckStatus) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use CheckStatus.Descriptor instead.
-func (CheckStatus) EnumDescriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{2}
-}
-
-// Whether a driver has one macOS privacy permission.
-type PermissionState int32
-
-const (
-	// Not stated.
-	PermissionState_PERMISSION_STATE_UNSPECIFIED PermissionState = 0
-	// macOS granted the permission.
-	PermissionState_PERMISSION_STATE_GRANTED PermissionState = 1
-	// macOS has not granted the permission.
-	PermissionState_PERMISSION_STATE_DENIED PermissionState = 2
-	// Not known, such as when the driver is not installed or did not report the permission.
-	PermissionState_PERMISSION_STATE_UNKNOWN PermissionState = 3
-	// Not used on the server's operating system: Linux and Windows have no such permission.
-	PermissionState_PERMISSION_STATE_NOT_NEEDED PermissionState = 4
-)
-
-// Enum value maps for PermissionState.
-var (
-	PermissionState_name = map[int32]string{
-		0: "PERMISSION_STATE_UNSPECIFIED",
-		1: "PERMISSION_STATE_GRANTED",
-		2: "PERMISSION_STATE_DENIED",
-		3: "PERMISSION_STATE_UNKNOWN",
-		4: "PERMISSION_STATE_NOT_NEEDED",
-	}
-	PermissionState_value = map[string]int32{
-		"PERMISSION_STATE_UNSPECIFIED": 0,
-		"PERMISSION_STATE_GRANTED":     1,
-		"PERMISSION_STATE_DENIED":      2,
-		"PERMISSION_STATE_UNKNOWN":     3,
-		"PERMISSION_STATE_NOT_NEEDED":  4,
-	}
-)
-
-func (x PermissionState) Enum() *PermissionState {
-	p := new(PermissionState)
-	*p = x
-	return p
-}
-
-func (x PermissionState) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (PermissionState) Descriptor() protoreflect.EnumDescriptor {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes[3].Descriptor()
-}
-
-func (PermissionState) Type() protoreflect.EnumType {
-	return &file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes[3]
-}
-
-func (x PermissionState) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use PermissionState.Descriptor instead.
-func (PermissionState) EnumDescriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{3}
-}
-
 // Asks for the computer use drivers a profile can select.
 type DriversRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -544,28 +361,21 @@ type DriverStatus struct {
 	Program string `protobuf:"bytes,10,opt,name=program,proto3" json:"program,omitempty"`
 	// True when the profile's settings choose a custom program, which icebath does not update. False when icebath manages the program.
 	Custom bool `protobuf:"varint,11,opt,name=custom,proto3" json:"custom,omitempty"`
-	// The version the program reports, or empty when unknown.
+	// The version the driver reports, or empty when unknown.
 	Version string `protobuf:"bytes,12,opt,name=version,proto3" json:"version,omitempty"`
-	// Whether the program meets icebath's runtime contract. Unset for an extension driver or a program that is not installed.
-	Contract *Contract `protobuf:"bytes,13,opt,name=contract,proto3" json:"contract,omitempty"`
-	// Whether a driver server answers: for the built-in driver, a cua-driver server on the driver's default socket, and for an
-	// extension driver, the extension's own process.
-	Running Serving `protobuf:"varint,14,opt,name=running,proto3,enum=icebath.plugins.computeruse.v1.Serving" json:"running,omitempty"`
-	// Background services on the server's computer that run a cua-driver server, and whether each answers. Only Linux has them.
-	Daemons []*Daemon `protobuf:"bytes,15,rep,name=daemons,proto3" json:"daemons,omitempty"`
-	// True when the profile's sessions run the driver inside the profile's sandboxed desktop, which brings its own cua-driver. The
-	// program fields then describe the server's computer and not the program the sessions use.
-	Sandboxed bool `protobuf:"varint,16,opt,name=sandboxed,proto3" json:"sandboxed,omitempty"`
-	// True if the driver can be used now. The built-in driver needs a supported operating system, and then either the profile's sandboxed
-	// desktop, which brings the program, or a program on the server's computer that is installed, meets the contract, has every
-	// background service answering, and on macOS has the Accessibility and Screen Recording permissions. An extension driver is ready
-	// when the extension says it can run.
-	Ready bool `protobuf:"varint,17,opt,name=ready,proto3" json:"ready,omitempty"`
+	// Whether the driver's own server or process answers.
+	Running Serving `protobuf:"varint,13,opt,name=running,proto3,enum=icebath.plugins.computeruse.v1.Serving" json:"running,omitempty"`
+	// True when the profile's sessions run the driver inside the profile's sandboxed desktop, which brings its own copy. The program,
+	// version, facts and permissions then describe the server's computer and not what the sessions use.
+	Sandboxed bool `protobuf:"varint,14,opt,name=sandboxed,proto3" json:"sandboxed,omitempty"`
+	// True if the driver can be used now.
+	Ready bool `protobuf:"varint,15,opt,name=ready,proto3" json:"ready,omitempty"`
 	// True if the driver ships health checks that Doctor runs. The built-in driver always has them.
-	Doctor bool `protobuf:"varint,18,opt,name=doctor,proto3" json:"doctor,omitempty"`
-	// The built-in driver's macOS privacy permissions, in the form Permissions returns, given when its program is installed. On Linux and
-	// Windows every state is PERMISSION_STATE_NOT_NEEDED. Unset for an extension driver.
-	Permissions   *DriverPermissions `protobuf:"bytes,19,opt,name=permissions,proto3" json:"permissions,omitempty"`
+	Doctor bool `protobuf:"varint,16,opt,name=doctor,proto3" json:"doctor,omitempty"`
+	// Other facts from the driver about itself, in the order to show them, such as whether its background services answer.
+	Facts []*Fact `protobuf:"bytes,17,rep,name=facts,proto3" json:"facts,omitempty"`
+	// System permissions that the driver needs, in the form Permissions returns.
+	Permissions   *DriverPermissions `protobuf:"bytes,18,opt,name=permissions,proto3" json:"permissions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -684,25 +494,11 @@ func (x *DriverStatus) GetVersion() string {
 	return ""
 }
 
-func (x *DriverStatus) GetContract() *Contract {
-	if x != nil {
-		return x.Contract
-	}
-	return nil
-}
-
 func (x *DriverStatus) GetRunning() Serving {
 	if x != nil {
 		return x.Running
 	}
 	return Serving_SERVING_UNSPECIFIED
-}
-
-func (x *DriverStatus) GetDaemons() []*Daemon {
-	if x != nil {
-		return x.Daemons
-	}
-	return nil
 }
 
 func (x *DriverStatus) GetSandboxed() bool {
@@ -726,166 +522,18 @@ func (x *DriverStatus) GetDoctor() bool {
 	return false
 }
 
+func (x *DriverStatus) GetFacts() []*Fact {
+	if x != nil {
+		return x.Facts
+	}
+	return nil
+}
+
 func (x *DriverStatus) GetPermissions() *DriverPermissions {
 	if x != nil {
 		return x.Permissions
 	}
 	return nil
-}
-
-// Whether a cua-driver program meets icebath's runtime contract: a version icebath supports and every command option icebath uses.
-type Contract struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// True if the program meets the contract.
-	Met bool `protobuf:"varint,1,opt,name=met,proto3" json:"met,omitempty"`
-	// The version the program's manifest gives, or empty when the manifest has no version.
-	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
-	// The minimum version the contract accepts, such as "0.20.0".
-	Minimum string `protobuf:"bytes,3,opt,name=minimum,proto3" json:"minimum,omitempty"`
-	// Why the program does not meet the contract, such as an option it lacks. Empty when it meets the contract.
-	Reason        string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Contract) Reset() {
-	*x = Contract{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Contract) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Contract) ProtoMessage() {}
-
-func (x *Contract) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Contract.ProtoReflect.Descriptor instead.
-func (*Contract) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *Contract) GetMet() bool {
-	if x != nil {
-		return x.Met
-	}
-	return false
-}
-
-func (x *Contract) GetVersion() string {
-	if x != nil {
-		return x.Version
-	}
-	return ""
-}
-
-func (x *Contract) GetMinimum() string {
-	if x != nil {
-		return x.Minimum
-	}
-	return ""
-}
-
-func (x *Contract) GetReason() string {
-	if x != nil {
-		return x.Reason
-	}
-	return ""
-}
-
-// A background service on the server's computer that runs a cua-driver server.
-type Daemon struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// File name of the service, such as "cua-driver.service".
-	Unit string `protobuf:"bytes,1,opt,name=unit,proto3" json:"unit,omitempty"`
-	// Kind of service: "systemd user unit" or "XDG autostart entry".
-	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	// Path to the file that defines the service.
-	Path string `protobuf:"bytes,3,opt,name=path,proto3" json:"path,omitempty"`
-	// Socket path the server listens at. Empty means the driver's default socket.
-	Socket string `protobuf:"bytes,4,opt,name=socket,proto3" json:"socket,omitempty"`
-	// Whether a server answers on the socket.
-	State         Serving `protobuf:"varint,5,opt,name=state,proto3,enum=icebath.plugins.computeruse.v1.Serving" json:"state,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Daemon) Reset() {
-	*x = Daemon{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Daemon) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Daemon) ProtoMessage() {}
-
-func (x *Daemon) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Daemon.ProtoReflect.Descriptor instead.
-func (*Daemon) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *Daemon) GetUnit() string {
-	if x != nil {
-		return x.Unit
-	}
-	return ""
-}
-
-func (x *Daemon) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *Daemon) GetPath() string {
-	if x != nil {
-		return x.Path
-	}
-	return ""
-}
-
-func (x *Daemon) GetSocket() string {
-	if x != nil {
-		return x.Socket
-	}
-	return ""
-}
-
-func (x *Daemon) GetState() Serving {
-	if x != nil {
-		return x.State
-	}
-	return Serving_SERVING_UNSPECIFIED
 }
 
 // Asks for the selected driver's health checks.
@@ -903,7 +551,7 @@ type DoctorRequest struct {
 
 func (x *DoctorRequest) Reset() {
 	*x = DoctorRequest{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[7]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -915,7 +563,7 @@ func (x *DoctorRequest) String() string {
 func (*DoctorRequest) ProtoMessage() {}
 
 func (x *DoctorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[7]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -928,7 +576,7 @@ func (x *DoctorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DoctorRequest.ProtoReflect.Descriptor instead.
 func (*DoctorRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{7}
+	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DoctorRequest) GetProfile() string {
@@ -989,7 +637,7 @@ type DoctorResponse struct {
 
 func (x *DoctorResponse) Reset() {
 	*x = DoctorResponse{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[8]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1001,7 +649,7 @@ func (x *DoctorResponse) String() string {
 func (*DoctorResponse) ProtoMessage() {}
 
 func (x *DoctorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[8]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1014,7 +662,7 @@ func (x *DoctorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DoctorResponse.ProtoReflect.Descriptor instead.
 func (*DoctorResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{8}
+	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DoctorResponse) GetDriver() string {
@@ -1115,163 +763,7 @@ func (x *DoctorResponse) GetEnvironment() *Environment {
 	return nil
 }
 
-// Where a driver's health checks ran on Linux with a Wayland display: inside the icebath server, with the environment computer use
-// sessions use, which can differ from a client's shell.
-type Environment struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Wayland display the driver sees, such as "wayland-0".
-	WaylandDisplay string `protobuf:"bytes,1,opt,name=wayland_display,json=waylandDisplay,proto3" json:"wayland_display,omitempty"`
-	// X11 display the driver sees, such as ":0", or empty when none is set.
-	X11Display string `protobuf:"bytes,2,opt,name=x11_display,json=x11Display,proto3" json:"x11_display,omitempty"`
-	// True when the driver connects to Wayland directly instead of through X11.
-	NativeWayland bool `protobuf:"varint,3,opt,name=native_wayland,json=nativeWayland,proto3" json:"native_wayland,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Environment) Reset() {
-	*x = Environment{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Environment) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Environment) ProtoMessage() {}
-
-func (x *Environment) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Environment.ProtoReflect.Descriptor instead.
-func (*Environment) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *Environment) GetWaylandDisplay() string {
-	if x != nil {
-		return x.WaylandDisplay
-	}
-	return ""
-}
-
-func (x *Environment) GetX11Display() string {
-	if x != nil {
-		return x.X11Display
-	}
-	return ""
-}
-
-func (x *Environment) GetNativeWayland() bool {
-	if x != nil {
-		return x.NativeWayland
-	}
-	return false
-}
-
-// One health check.
-type Check struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Name of the check, such as "tcc_accessibility" or "service cua-driver.service".
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The check's outcome.
-	Status CheckStatus `protobuf:"varint,2,opt,name=status,proto3,enum=icebath.plugins.computeruse.v1.CheckStatus" json:"status,omitempty"`
-	// The status word the driver gave, such as "pass", kept for a status icebath does not know.
-	Reported string `protobuf:"bytes,3,opt,name=reported,proto3" json:"reported,omitempty"`
-	// The check's findings in words.
-	Detail string `protobuf:"bytes,4,opt,name=detail,proto3" json:"detail,omitempty"`
-	// How to fix a failed check, or empty.
-	Fix string `protobuf:"bytes,5,opt,name=fix,proto3" json:"fix,omitempty"`
-	// Measurements the check took, by name, as text, such as "display_count".
-	Data          map[string]string `protobuf:"bytes,6,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Check) Reset() {
-	*x = Check{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Check) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Check) ProtoMessage() {}
-
-func (x *Check) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Check.ProtoReflect.Descriptor instead.
-func (*Check) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *Check) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *Check) GetStatus() CheckStatus {
-	if x != nil {
-		return x.Status
-	}
-	return CheckStatus_CHECK_STATUS_UNSPECIFIED
-}
-
-func (x *Check) GetReported() string {
-	if x != nil {
-		return x.Reported
-	}
-	return ""
-}
-
-func (x *Check) GetDetail() string {
-	if x != nil {
-		return x.Detail
-	}
-	return ""
-}
-
-func (x *Check) GetFix() string {
-	if x != nil {
-		return x.Fix
-	}
-	return ""
-}
-
-func (x *Check) GetData() map[string]string {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
-// Asks for the selected driver's macOS privacy permissions.
+// Asks for the permissions the selected driver needs.
 type PermissionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile. Empty means the calling window's profile, or the server's active profile when the caller has no window.
@@ -1282,7 +774,7 @@ type PermissionsRequest struct {
 
 func (x *PermissionsRequest) Reset() {
 	*x = PermissionsRequest{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[11]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1294,7 +786,7 @@ func (x *PermissionsRequest) String() string {
 func (*PermissionsRequest) ProtoMessage() {}
 
 func (x *PermissionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[11]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +799,7 @@ func (x *PermissionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PermissionsRequest.ProtoReflect.Descriptor instead.
 func (*PermissionsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{11}
+	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PermissionsRequest) GetProfile() string {
@@ -1317,21 +809,24 @@ func (x *PermissionsRequest) GetProfile() string {
 	return ""
 }
 
-// Asks macOS for each privacy permission the built-in driver lacks.
+// Asks the system for a permission the selected driver lacks.
 type GrantRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile. Empty means the calling window's profile, or the server's active profile when the caller has no window.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
 	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// Name of the permission, one of DriverPermissions.permissions. Empty asks for each one the driver lacks. The system may ask for
+	// several in one prompt.
+	Permission    string `protobuf:"bytes,3,opt,name=permission,proto3" json:"permission,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GrantRequest) Reset() {
 	*x = GrantRequest{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[12]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1343,7 +838,7 @@ func (x *GrantRequest) String() string {
 func (*GrantRequest) ProtoMessage() {}
 
 func (x *GrantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[12]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1356,7 +851,7 @@ func (x *GrantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantRequest.ProtoReflect.Descriptor instead.
 func (*GrantRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{12}
+	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GrantRequest) GetProfile() string {
@@ -1373,34 +868,34 @@ func (x *GrantRequest) GetRequestId() string {
 	return ""
 }
 
-// The selected driver's macOS privacy permissions.
+func (x *GrantRequest) GetPermission() string {
+	if x != nil {
+		return x.Permission
+	}
+	return ""
+}
+
+// The system permissions that the selected driver needs.
 type DriverPermissions struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Value of the Driver setting that selects the driver.
 	Driver string `protobuf:"bytes,1,opt,name=driver,proto3" json:"driver,omitempty"`
-	// Whether the driver has Accessibility, which lets it read and operate the controls in other apps.
-	Accessibility PermissionState `protobuf:"varint,2,opt,name=accessibility,proto3,enum=icebath.plugins.computeruse.v1.PermissionState" json:"accessibility,omitempty"`
-	// Whether the driver has Screen Recording, which lets it capture windows.
-	ScreenRecording PermissionState `protobuf:"varint,3,opt,name=screen_recording,json=screenRecording,proto3,enum=icebath.plugins.computeruse.v1.PermissionState" json:"screen_recording,omitempty"`
-	// Whether macOS lets the driver capture windows under its Screen Recording grant. macOS can refuse captures while the grant shows as
-	// given, until the driver restarts.
-	Capture PermissionState `protobuf:"varint,4,opt,name=capture,proto3,enum=icebath.plugins.computeruse.v1.PermissionState" json:"capture,omitempty"`
-	// Where the driver read the permissions, by key, such as the app the grants belong to. Empty when the driver reports nothing.
-	Source map[string]string `protobuf:"bytes,5,rep,name=source,proto3" json:"source,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// The macOS bundle ID that receives the grants, "com.trycua.driver". Empty on other systems.
-	App string `protobuf:"bytes,6,opt,name=app,proto3" json:"app,omitempty"`
-	// Why the permissions are not known, such as a driver that is not installed or comes from an extension, or why a request for them
-	// failed. Empty otherwise.
-	Problem string `protobuf:"bytes,7,opt,name=problem,proto3" json:"problem,omitempty"`
-	// Steps that get the missing permissions, one sentence each.
-	Fixes         []string `protobuf:"bytes,8,rep,name=fixes,proto3" json:"fixes,omitempty"`
+	// Permissions that the driver needs on the server's computer. Empty when it does not need any there, and when problem says why they are
+	// unknown.
+	Permissions []*Permission `protobuf:"bytes,2,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	// Facts from the driver about its permissions, such as the app that receives them from the system.
+	Facts []*Fact `protobuf:"bytes,3,rep,name=facts,proto3" json:"facts,omitempty"`
+	// Why the permissions are not known, such as a driver that is not installed, or why a request for one failed. Empty otherwise.
+	Problem string `protobuf:"bytes,4,opt,name=problem,proto3" json:"problem,omitempty"`
+	// Steps that solve the problem, one sentence each.
+	Fixes         []string `protobuf:"bytes,5,rep,name=fixes,proto3" json:"fixes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DriverPermissions) Reset() {
 	*x = DriverPermissions{}
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[13]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1412,7 +907,7 @@ func (x *DriverPermissions) String() string {
 func (*DriverPermissions) ProtoMessage() {}
 
 func (x *DriverPermissions) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[13]
+	mi := &file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1425,7 +920,7 @@ func (x *DriverPermissions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriverPermissions.ProtoReflect.Descriptor instead.
 func (*DriverPermissions) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{13}
+	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DriverPermissions) GetDriver() string {
@@ -1435,39 +930,18 @@ func (x *DriverPermissions) GetDriver() string {
 	return ""
 }
 
-func (x *DriverPermissions) GetAccessibility() PermissionState {
+func (x *DriverPermissions) GetPermissions() []*Permission {
 	if x != nil {
-		return x.Accessibility
-	}
-	return PermissionState_PERMISSION_STATE_UNSPECIFIED
-}
-
-func (x *DriverPermissions) GetScreenRecording() PermissionState {
-	if x != nil {
-		return x.ScreenRecording
-	}
-	return PermissionState_PERMISSION_STATE_UNSPECIFIED
-}
-
-func (x *DriverPermissions) GetCapture() PermissionState {
-	if x != nil {
-		return x.Capture
-	}
-	return PermissionState_PERMISSION_STATE_UNSPECIFIED
-}
-
-func (x *DriverPermissions) GetSource() map[string]string {
-	if x != nil {
-		return x.Source
+		return x.Permissions
 	}
 	return nil
 }
 
-func (x *DriverPermissions) GetApp() string {
+func (x *DriverPermissions) GetFacts() []*Fact {
 	if x != nil {
-		return x.App
+		return x.Facts
 	}
-	return ""
+	return nil
 }
 
 func (x *DriverPermissions) GetProblem() string {
@@ -1488,7 +962,7 @@ var File_icebath_plugins_computeruse_v1_computeruse_proto protoreflect.FileDescr
 
 const file_icebath_plugins_computeruse_v1_computeruse_proto_rawDesc = "" +
 	"\n" +
-	"0icebath/plugins/computeruse/v1/computeruse.proto\x12\x1eicebath.plugins.computeruse.v1\x1a icebath/options/v1/options.proto\"*\n" +
+	"0icebath/plugins/computeruse/v1/computeruse.proto\x12\x1eicebath.plugins.computeruse.v1\x1a icebath/options/v1/options.proto\x1a+icebath/plugins/computeruse/v1/driver.proto\"*\n" +
 	"\x0eDriversRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x8d\x01\n" +
 	"\x0fDriversResponse\x12D\n" +
@@ -1505,7 +979,7 @@ const file_icebath_plugins_computeruse_v1_computeruse_proto_rawDesc = "" +
 	"\textension\x18\x06 \x01(\tR\textension\x12\x16\n" +
 	"\x06doctor\x18\a \x01(\bR\x06doctor\")\n" +
 	"\rStatusRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xc3\x05\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xf7\x04\n" +
 	"\fDriverStatus\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -1519,25 +993,13 @@ const file_icebath_plugins_computeruse_v1_computeruse_proto_rawDesc = "" +
 	"\aprogram\x18\n" +
 	" \x01(\tR\aprogram\x12\x16\n" +
 	"\x06custom\x18\v \x01(\bR\x06custom\x12\x18\n" +
-	"\aversion\x18\f \x01(\tR\aversion\x12D\n" +
-	"\bcontract\x18\r \x01(\v2(.icebath.plugins.computeruse.v1.ContractR\bcontract\x12A\n" +
-	"\arunning\x18\x0e \x01(\x0e2'.icebath.plugins.computeruse.v1.ServingR\arunning\x12@\n" +
-	"\adaemons\x18\x0f \x03(\v2&.icebath.plugins.computeruse.v1.DaemonR\adaemons\x12\x1c\n" +
-	"\tsandboxed\x18\x10 \x01(\bR\tsandboxed\x12\x14\n" +
-	"\x05ready\x18\x11 \x01(\bR\x05ready\x12\x16\n" +
-	"\x06doctor\x18\x12 \x01(\bR\x06doctor\x12S\n" +
-	"\vpermissions\x18\x13 \x01(\v21.icebath.plugins.computeruse.v1.DriverPermissionsR\vpermissions\"h\n" +
-	"\bContract\x12\x10\n" +
-	"\x03met\x18\x01 \x01(\bR\x03met\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\tR\aversion\x12\x18\n" +
-	"\aminimum\x18\x03 \x01(\tR\aminimum\x12\x16\n" +
-	"\x06reason\x18\x04 \x01(\tR\x06reason\"\x9b\x01\n" +
-	"\x06Daemon\x12\x12\n" +
-	"\x04unit\x18\x01 \x01(\tR\x04unit\x12\x12\n" +
-	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
-	"\x04path\x18\x03 \x01(\tR\x04path\x12\x16\n" +
-	"\x06socket\x18\x04 \x01(\tR\x06socket\x12=\n" +
-	"\x05state\x18\x05 \x01(\x0e2'.icebath.plugins.computeruse.v1.ServingR\x05state\"W\n" +
+	"\aversion\x18\f \x01(\tR\aversion\x12A\n" +
+	"\arunning\x18\r \x01(\x0e2'.icebath.plugins.computeruse.v1.ServingR\arunning\x12\x1c\n" +
+	"\tsandboxed\x18\x0e \x01(\bR\tsandboxed\x12\x14\n" +
+	"\x05ready\x18\x0f \x01(\bR\x05ready\x12\x16\n" +
+	"\x06doctor\x18\x10 \x01(\bR\x06doctor\x12:\n" +
+	"\x05facts\x18\x11 \x03(\v2$.icebath.plugins.computeruse.v1.FactR\x05facts\x12S\n" +
+	"\vpermissions\x18\x12 \x01(\v21.icebath.plugins.computeruse.v1.DriverPermissionsR\vpermissions\"W\n" +
 	"\rDoctorRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x18\n" +
 	"\ainclude\x18\x02 \x03(\tR\ainclude\x12\x12\n" +
@@ -1557,65 +1019,28 @@ const file_icebath_plugins_computeruse_v1_computeruse_proto_rawDesc = "" +
 	"\x10version_mismatch\x18\v \x01(\bR\x0fversionMismatch\x12 \n" +
 	"\vsynthesized\x18\f \x01(\bR\vsynthesized\x12-\n" +
 	"\x12synthesized_reason\x18\r \x01(\tR\x11synthesizedReason\x12M\n" +
-	"\venvironment\x18\x0e \x01(\v2+.icebath.plugins.computeruse.v1.EnvironmentR\venvironment\"~\n" +
-	"\vEnvironment\x12'\n" +
-	"\x0fwayland_display\x18\x01 \x01(\tR\x0ewaylandDisplay\x12\x1f\n" +
-	"\vx11_display\x18\x02 \x01(\tR\n" +
-	"x11Display\x12%\n" +
-	"\x0enative_wayland\x18\x03 \x01(\bR\rnativeWayland\"\xa4\x02\n" +
-	"\x05Check\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12C\n" +
-	"\x06status\x18\x02 \x01(\x0e2+.icebath.plugins.computeruse.v1.CheckStatusR\x06status\x12\x1a\n" +
-	"\breported\x18\x03 \x01(\tR\breported\x12\x16\n" +
-	"\x06detail\x18\x04 \x01(\tR\x06detail\x12\x10\n" +
-	"\x03fix\x18\x05 \x01(\tR\x03fix\x12C\n" +
-	"\x04data\x18\x06 \x03(\v2/.icebath.plugins.computeruse.v1.Check.DataEntryR\x04data\x1a7\n" +
-	"\tDataEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\".\n" +
+	"\venvironment\x18\x0e \x01(\v2+.icebath.plugins.computeruse.v1.EnvironmentR\venvironment\".\n" +
 	"\x12PermissionsRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"G\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"g\n" +
 	"\fGrantRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"\xfd\x03\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x1e\n" +
+	"\n" +
+	"permission\x18\x03 \x01(\tR\n" +
+	"permission\"\xe5\x01\n" +
 	"\x11DriverPermissions\x12\x16\n" +
-	"\x06driver\x18\x01 \x01(\tR\x06driver\x12U\n" +
-	"\raccessibility\x18\x02 \x01(\x0e2/.icebath.plugins.computeruse.v1.PermissionStateR\raccessibility\x12Z\n" +
-	"\x10screen_recording\x18\x03 \x01(\x0e2/.icebath.plugins.computeruse.v1.PermissionStateR\x0fscreenRecording\x12I\n" +
-	"\acapture\x18\x04 \x01(\x0e2/.icebath.plugins.computeruse.v1.PermissionStateR\acapture\x12U\n" +
-	"\x06source\x18\x05 \x03(\v2=.icebath.plugins.computeruse.v1.DriverPermissions.SourceEntryR\x06source\x12\x10\n" +
-	"\x03app\x18\x06 \x01(\tR\x03app\x12\x18\n" +
-	"\aproblem\x18\a \x01(\tR\aproblem\x12\x14\n" +
-	"\x05fixes\x18\b \x03(\tR\x05fixes\x1a9\n" +
-	"\vSourceEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*Y\n" +
+	"\x06driver\x18\x01 \x01(\tR\x06driver\x12L\n" +
+	"\vpermissions\x18\x02 \x03(\v2*.icebath.plugins.computeruse.v1.PermissionR\vpermissions\x12:\n" +
+	"\x05facts\x18\x03 \x03(\v2$.icebath.plugins.computeruse.v1.FactR\x05facts\x12\x18\n" +
+	"\aproblem\x18\x04 \x01(\tR\aproblem\x12\x14\n" +
+	"\x05fixes\x18\x05 \x03(\tR\x05fixes*Y\n" +
 	"\aServing\x12\x17\n" +
 	"\x13SERVING_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
 	"SERVING_UP\x10\x01\x12\x10\n" +
 	"\fSERVING_DOWN\x10\x02\x12\x13\n" +
-	"\x0fSERVING_UNKNOWN\x10\x03*u\n" +
-	"\aVerdict\x12\x17\n" +
-	"\x13VERDICT_UNSPECIFIED\x10\x00\x12\x0e\n" +
-	"\n" +
-	"VERDICT_OK\x10\x01\x12\x14\n" +
-	"\x10VERDICT_DEGRADED\x10\x02\x12\x12\n" +
-	"\x0eVERDICT_FAILED\x10\x03\x12\x17\n" +
-	"\x13VERDICT_UNAVAILABLE\x10\x04*\x87\x01\n" +
-	"\vCheckStatus\x12\x1c\n" +
-	"\x18CHECK_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11CHECK_STATUS_PASS\x10\x01\x12\x15\n" +
-	"\x11CHECK_STATUS_WARN\x10\x02\x12\x15\n" +
-	"\x11CHECK_STATUS_FAIL\x10\x03\x12\x15\n" +
-	"\x11CHECK_STATUS_SKIP\x10\x04*\xad\x01\n" +
-	"\x0fPermissionState\x12 \n" +
-	"\x1cPERMISSION_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18PERMISSION_STATE_GRANTED\x10\x01\x12\x1b\n" +
-	"\x17PERMISSION_STATE_DENIED\x10\x02\x12\x1c\n" +
-	"\x18PERMISSION_STATE_UNKNOWN\x10\x03\x12\x1f\n" +
-	"\x1bPERMISSION_STATE_NOT_NEEDED\x10\x042\xdd\x04\n" +
+	"\x0fSERVING_UNKNOWN\x10\x032\xdd\x04\n" +
 	"\x12ComputerUseService\x12n\n" +
 	"\x06Status\x12-.icebath.plugins.computeruse.v1.StatusRequest\x1a,.icebath.plugins.computeruse.v1.DriverStatus\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12p\n" +
 	"\x06Doctor\x12-.icebath.plugins.computeruse.v1.DoctorRequest\x1a..icebath.plugins.computeruse.v1.DoctorResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12}\n" +
@@ -1636,61 +1061,51 @@ func file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescGZIP() []byte 
 	return file_icebath_plugins_computeruse_v1_computeruse_proto_rawDescData
 }
 
-var file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_icebath_plugins_computeruse_v1_computeruse_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_icebath_plugins_computeruse_v1_computeruse_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_icebath_plugins_computeruse_v1_computeruse_proto_goTypes = []any{
 	(Serving)(0),               // 0: icebath.plugins.computeruse.v1.Serving
-	(Verdict)(0),               // 1: icebath.plugins.computeruse.v1.Verdict
-	(CheckStatus)(0),           // 2: icebath.plugins.computeruse.v1.CheckStatus
-	(PermissionState)(0),       // 3: icebath.plugins.computeruse.v1.PermissionState
-	(*DriversRequest)(nil),     // 4: icebath.plugins.computeruse.v1.DriversRequest
-	(*DriversResponse)(nil),    // 5: icebath.plugins.computeruse.v1.DriversResponse
-	(*DriverInfo)(nil),         // 6: icebath.plugins.computeruse.v1.DriverInfo
-	(*StatusRequest)(nil),      // 7: icebath.plugins.computeruse.v1.StatusRequest
-	(*DriverStatus)(nil),       // 8: icebath.plugins.computeruse.v1.DriverStatus
-	(*Contract)(nil),           // 9: icebath.plugins.computeruse.v1.Contract
-	(*Daemon)(nil),             // 10: icebath.plugins.computeruse.v1.Daemon
-	(*DoctorRequest)(nil),      // 11: icebath.plugins.computeruse.v1.DoctorRequest
-	(*DoctorResponse)(nil),     // 12: icebath.plugins.computeruse.v1.DoctorResponse
-	(*Environment)(nil),        // 13: icebath.plugins.computeruse.v1.Environment
-	(*Check)(nil),              // 14: icebath.plugins.computeruse.v1.Check
-	(*PermissionsRequest)(nil), // 15: icebath.plugins.computeruse.v1.PermissionsRequest
-	(*GrantRequest)(nil),       // 16: icebath.plugins.computeruse.v1.GrantRequest
-	(*DriverPermissions)(nil),  // 17: icebath.plugins.computeruse.v1.DriverPermissions
-	nil,                        // 18: icebath.plugins.computeruse.v1.Check.DataEntry
-	nil,                        // 19: icebath.plugins.computeruse.v1.DriverPermissions.SourceEntry
+	(*DriversRequest)(nil),     // 1: icebath.plugins.computeruse.v1.DriversRequest
+	(*DriversResponse)(nil),    // 2: icebath.plugins.computeruse.v1.DriversResponse
+	(*DriverInfo)(nil),         // 3: icebath.plugins.computeruse.v1.DriverInfo
+	(*StatusRequest)(nil),      // 4: icebath.plugins.computeruse.v1.StatusRequest
+	(*DriverStatus)(nil),       // 5: icebath.plugins.computeruse.v1.DriverStatus
+	(*DoctorRequest)(nil),      // 6: icebath.plugins.computeruse.v1.DoctorRequest
+	(*DoctorResponse)(nil),     // 7: icebath.plugins.computeruse.v1.DoctorResponse
+	(*PermissionsRequest)(nil), // 8: icebath.plugins.computeruse.v1.PermissionsRequest
+	(*GrantRequest)(nil),       // 9: icebath.plugins.computeruse.v1.GrantRequest
+	(*DriverPermissions)(nil),  // 10: icebath.plugins.computeruse.v1.DriverPermissions
+	(*Fact)(nil),               // 11: icebath.plugins.computeruse.v1.Fact
+	(Verdict)(0),               // 12: icebath.plugins.computeruse.v1.Verdict
+	(*Check)(nil),              // 13: icebath.plugins.computeruse.v1.Check
+	(*Environment)(nil),        // 14: icebath.plugins.computeruse.v1.Environment
+	(*Permission)(nil),         // 15: icebath.plugins.computeruse.v1.Permission
 }
 var file_icebath_plugins_computeruse_v1_computeruse_proto_depIdxs = []int32{
-	6,  // 0: icebath.plugins.computeruse.v1.DriversResponse.drivers:type_name -> icebath.plugins.computeruse.v1.DriverInfo
-	9,  // 1: icebath.plugins.computeruse.v1.DriverStatus.contract:type_name -> icebath.plugins.computeruse.v1.Contract
-	0,  // 2: icebath.plugins.computeruse.v1.DriverStatus.running:type_name -> icebath.plugins.computeruse.v1.Serving
-	10, // 3: icebath.plugins.computeruse.v1.DriverStatus.daemons:type_name -> icebath.plugins.computeruse.v1.Daemon
-	17, // 4: icebath.plugins.computeruse.v1.DriverStatus.permissions:type_name -> icebath.plugins.computeruse.v1.DriverPermissions
-	0,  // 5: icebath.plugins.computeruse.v1.Daemon.state:type_name -> icebath.plugins.computeruse.v1.Serving
-	1,  // 6: icebath.plugins.computeruse.v1.DoctorResponse.verdict:type_name -> icebath.plugins.computeruse.v1.Verdict
-	14, // 7: icebath.plugins.computeruse.v1.DoctorResponse.checks:type_name -> icebath.plugins.computeruse.v1.Check
-	13, // 8: icebath.plugins.computeruse.v1.DoctorResponse.environment:type_name -> icebath.plugins.computeruse.v1.Environment
-	2,  // 9: icebath.plugins.computeruse.v1.Check.status:type_name -> icebath.plugins.computeruse.v1.CheckStatus
-	18, // 10: icebath.plugins.computeruse.v1.Check.data:type_name -> icebath.plugins.computeruse.v1.Check.DataEntry
-	3,  // 11: icebath.plugins.computeruse.v1.DriverPermissions.accessibility:type_name -> icebath.plugins.computeruse.v1.PermissionState
-	3,  // 12: icebath.plugins.computeruse.v1.DriverPermissions.screen_recording:type_name -> icebath.plugins.computeruse.v1.PermissionState
-	3,  // 13: icebath.plugins.computeruse.v1.DriverPermissions.capture:type_name -> icebath.plugins.computeruse.v1.PermissionState
-	19, // 14: icebath.plugins.computeruse.v1.DriverPermissions.source:type_name -> icebath.plugins.computeruse.v1.DriverPermissions.SourceEntry
-	7,  // 15: icebath.plugins.computeruse.v1.ComputerUseService.Status:input_type -> icebath.plugins.computeruse.v1.StatusRequest
-	11, // 16: icebath.plugins.computeruse.v1.ComputerUseService.Doctor:input_type -> icebath.plugins.computeruse.v1.DoctorRequest
-	15, // 17: icebath.plugins.computeruse.v1.ComputerUseService.Permissions:input_type -> icebath.plugins.computeruse.v1.PermissionsRequest
-	16, // 18: icebath.plugins.computeruse.v1.ComputerUseService.Grant:input_type -> icebath.plugins.computeruse.v1.GrantRequest
-	4,  // 19: icebath.plugins.computeruse.v1.ComputerUseService.Drivers:input_type -> icebath.plugins.computeruse.v1.DriversRequest
-	8,  // 20: icebath.plugins.computeruse.v1.ComputerUseService.Status:output_type -> icebath.plugins.computeruse.v1.DriverStatus
-	12, // 21: icebath.plugins.computeruse.v1.ComputerUseService.Doctor:output_type -> icebath.plugins.computeruse.v1.DoctorResponse
-	17, // 22: icebath.plugins.computeruse.v1.ComputerUseService.Permissions:output_type -> icebath.plugins.computeruse.v1.DriverPermissions
-	17, // 23: icebath.plugins.computeruse.v1.ComputerUseService.Grant:output_type -> icebath.plugins.computeruse.v1.DriverPermissions
-	5,  // 24: icebath.plugins.computeruse.v1.ComputerUseService.Drivers:output_type -> icebath.plugins.computeruse.v1.DriversResponse
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	3,  // 0: icebath.plugins.computeruse.v1.DriversResponse.drivers:type_name -> icebath.plugins.computeruse.v1.DriverInfo
+	0,  // 1: icebath.plugins.computeruse.v1.DriverStatus.running:type_name -> icebath.plugins.computeruse.v1.Serving
+	11, // 2: icebath.plugins.computeruse.v1.DriverStatus.facts:type_name -> icebath.plugins.computeruse.v1.Fact
+	10, // 3: icebath.plugins.computeruse.v1.DriverStatus.permissions:type_name -> icebath.plugins.computeruse.v1.DriverPermissions
+	12, // 4: icebath.plugins.computeruse.v1.DoctorResponse.verdict:type_name -> icebath.plugins.computeruse.v1.Verdict
+	13, // 5: icebath.plugins.computeruse.v1.DoctorResponse.checks:type_name -> icebath.plugins.computeruse.v1.Check
+	14, // 6: icebath.plugins.computeruse.v1.DoctorResponse.environment:type_name -> icebath.plugins.computeruse.v1.Environment
+	15, // 7: icebath.plugins.computeruse.v1.DriverPermissions.permissions:type_name -> icebath.plugins.computeruse.v1.Permission
+	11, // 8: icebath.plugins.computeruse.v1.DriverPermissions.facts:type_name -> icebath.plugins.computeruse.v1.Fact
+	4,  // 9: icebath.plugins.computeruse.v1.ComputerUseService.Status:input_type -> icebath.plugins.computeruse.v1.StatusRequest
+	6,  // 10: icebath.plugins.computeruse.v1.ComputerUseService.Doctor:input_type -> icebath.plugins.computeruse.v1.DoctorRequest
+	8,  // 11: icebath.plugins.computeruse.v1.ComputerUseService.Permissions:input_type -> icebath.plugins.computeruse.v1.PermissionsRequest
+	9,  // 12: icebath.plugins.computeruse.v1.ComputerUseService.Grant:input_type -> icebath.plugins.computeruse.v1.GrantRequest
+	1,  // 13: icebath.plugins.computeruse.v1.ComputerUseService.Drivers:input_type -> icebath.plugins.computeruse.v1.DriversRequest
+	5,  // 14: icebath.plugins.computeruse.v1.ComputerUseService.Status:output_type -> icebath.plugins.computeruse.v1.DriverStatus
+	7,  // 15: icebath.plugins.computeruse.v1.ComputerUseService.Doctor:output_type -> icebath.plugins.computeruse.v1.DoctorResponse
+	10, // 16: icebath.plugins.computeruse.v1.ComputerUseService.Permissions:output_type -> icebath.plugins.computeruse.v1.DriverPermissions
+	10, // 17: icebath.plugins.computeruse.v1.ComputerUseService.Grant:output_type -> icebath.plugins.computeruse.v1.DriverPermissions
+	2,  // 18: icebath.plugins.computeruse.v1.ComputerUseService.Drivers:output_type -> icebath.plugins.computeruse.v1.DriversResponse
+	14, // [14:19] is the sub-list for method output_type
+	9,  // [9:14] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_computeruse_v1_computeruse_proto_init() }
@@ -1698,13 +1113,14 @@ func file_icebath_plugins_computeruse_v1_computeruse_proto_init() {
 	if File_icebath_plugins_computeruse_v1_computeruse_proto != nil {
 		return
 	}
+	file_icebath_plugins_computeruse_v1_driver_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_computeruse_v1_computeruse_proto_rawDesc), len(file_icebath_plugins_computeruse_v1_computeruse_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   16,
+			NumEnums:      1,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

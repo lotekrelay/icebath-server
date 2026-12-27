@@ -18,7 +18,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -31,56 +30,13 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// OAuth timings: refresh ahead of expiry, token request timeout, browser wait, keepalive interval, and refresh lock wait.
+// OAuth timings: refresh ahead of expiry, token request timeout, browser wait, and refresh lock wait.
 const (
-	oauthAhead     = 2 * time.Minute
-	oauthPost      = 10 * time.Second
-	oauthBrowser   = 3 * time.Minute
-	oauthKeepalive = 10 * time.Second
-	oauthLockWait  = 30 * time.Second
+	oauthAhead    = 2 * time.Minute
+	oauthPost     = 10 * time.Second
+	oauthBrowser  = 3 * time.Minute
+	oauthLockWait = 30 * time.Second
 )
-
-// ErrSignInNotFound is returned when a sign-in flow ID does not match an active OAuth flow.
-var ErrSignInNotFound = errors.New("Sign-in flow is no longer active.")
-
-// oauthFlow is one sign-in waiting for its browser callback or for the address a client pastes.
-type oauthFlow struct {
-	profile  string
-	callback *credentials.Callback
-	cancel   context.CancelFunc
-}
-
-// oauthFlows holds the sign-ins under way by flow ID, so a client that is not on this computer can complete or cancel one.
-type oauthFlows struct {
-	mu   sync.Mutex
-	byID map[string]*oauthFlow
-}
-
-func (f *oauthFlows) add(id string, flow *oauthFlow) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.byID == nil {
-		f.byID = map[string]*oauthFlow{}
-	}
-	f.byID[id] = flow
-}
-
-func (f *oauthFlows) remove(id string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	delete(f.byID, id)
-}
-
-// find returns the flow under id when it belongs to profile.
-func (f *oauthFlows) find(profile, id string) (*oauthFlow, bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	flow, ok := f.byID[id]
-	if !ok || flow.profile != profile {
-		return nil, false
-	}
-	return flow, true
-}
 
 // Sign-in states reported for an extension OAuth client.
 const (
@@ -549,42 +505,57 @@ func (h *Extensions) tokenPost(ctx context.Context, cfg *config.Config, e *Exten
 	return out, nil
 }
 
-type oauthWait struct {
-	code string
-	err  error
-}
-
-// SignIn runs the browser sign-in for extension's OAuth client id. It starts a loopback callback listener, registers the flow so
-// remote clients can complete or cancel it by flow ID, calls open with the sign-in details, emits periodic keepalives while waiting
-// when keepalive is non-nil, exchanges the code with PKCE, and stores the grant with the manifest entry fingerprint.
-func (h *Extensions) SignIn(ctx context.Context, cfg *config.Config, extension, id string, remote bool,
-	open func(flowID, address, redirectURI, text string) error, keepalive func() error) (SignInState, error) {
+// signable returns what a sign-in to extension's OAuth client id signs in with, or why it cannot start: the extension or the client is
+// missing, or one of the client's variables is not set.
+func (h *Extensions) signable(cfg *config.Config, extension, id string) (*Extension, OAuthClient, string, error) {
 	e, c, err := h.signInClient(cfg, extension, id)
 	if err != nil {
-		return SignInState{}, err
+		return nil, OAuthClient{}, "", err
 	}
 	clientID, err := h.clientValue(cfg, e, c.ClientIDEnv)
 	if err != nil {
-		return SignInState{}, err
+		return nil, OAuthClient{}, "", err
 	}
 	if c.ClientSecretEnv != "" {
 		if _, err := h.clientValue(cfg, e, c.ClientSecretEnv); err != nil {
-			return SignInState{}, err
+			return nil, OAuthClient{}, "", err
 		}
 	}
-	callback, err := credentials.Listen(c.loopback(), c.RedirectPort, c.path(), e.Title(), "signin_callback_busy")
+	return e, c, clientID, nil
+}
+
+// SignInReady says why a sign-in to extension's OAuth client id cannot start, or nothing.
+func (h *Extensions) SignInReady(cfg *config.Config, extension, id string) error {
+	_, _, _, err := h.signable(cfg, extension, id)
+	return err
+}
+
+// SignIn runs the browser sign-in for extension's OAuth client id through p: it opens the callback p gives it, says what the sign-in
+// sends where, shows the link, exchanges the code with PKCE, and stores the grant with the manifest entry fingerprint.
+func (h *Extensions) SignIn(p *credentials.Prompter, cfg *config.Config, extension, id string) (SignInState, error) {
+	e, c, clientID, err := h.signable(cfg, extension, id)
 	if err != nil {
 		return SignInState{}, err
 	}
+	flowCtx, cancel := context.WithCancel(p.Ctx)
+	defer cancel()
+	if h.ctx != nil {
+		stopHost := context.AfterFunc(h.ctx, cancel)
+		defer stopHost()
+	}
+	callback, err := p.Listen(c.loopback(), c.RedirectPort, c.path(), e.Title(), "signin_callback_busy")
+	if err != nil {
+		return SignInState{}, err
+	}
+	defer callback.Close()
 	redirect, err := url.Parse(callback.Redirect)
 	if err != nil {
-		callback.Close()
 		return SignInState{}, err
 	}
 	redirect.Host = net.JoinHostPort(c.loopback(), redirect.Port())
 	verifier, challenge := credentials.PKCE(64)
 	state := strs.Random(24)
-	// The listener refuses a return or a pasted address with another sign-in's state, or none, from before the link leaves the server.
+	// The callback refuses a return or a pasted address with another sign-in's state, or none, from before the link leaves the server.
 	callback.Expect(state)
 	address, _ := url.Parse(c.AuthorizeURL)
 	query := address.Query()
@@ -603,53 +574,15 @@ func (h *Extensions) SignIn(ctx context.Context, cfg *config.Config, extension, 
 	if c.ClientSecretEnv != "" {
 		secret = " and the client secret"
 	}
-	text := fmt.Sprintf("%s signs in to %s at %s. The sign-in code%s go to %s. The token is sent only to %s.", e.Title(), c.ID,
-		hostOf(c.AuthorizeURL), secret, hostOf(c.TokenURL), strings.Join(c.Hosts, ", "))
-	if remote {
-		text += " Open the link in your browser, then paste the final callback URL from the address bar to finish signing in."
-	}
-	flowCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	if h.ctx != nil {
-		stopHost := context.AfterFunc(h.ctx, cancel)
-		defer stopHost()
-	}
-	flowID := strs.Random(16)
-	h.signIns.add(flowID, &oauthFlow{profile: cfg.Profile(), callback: callback, cancel: cancel})
-	defer h.signIns.remove(flowID)
-	if err := open(flowID, address.String(), redirect.String(), text); err != nil {
-		callback.Close()
+	p.Say("%s signs in to %s at %s. The sign-in code%s go to %s. The token is sent only to %s.", e.Title(), c.ID, hostOf(c.AuthorizeURL),
+		secret, hostOf(c.TokenURL), strings.Join(c.Hosts, ", "))
+	p.Tunnel(redirect.String())
+	p.Instructions(address.String(), "")
+	code, err := callback.Wait(flowCtx, p.Wait(oauthBrowser), state, e.Name+":"+c.ID)
+	if err != nil {
 		return SignInState{}, err
 	}
-	waited := make(chan oauthWait, 1)
-	go func() {
-		code, err := callback.Wait(flowCtx, oauthBrowser, state, e.Name+":"+c.ID)
-		waited <- oauthWait{code: code, err: err}
-	}()
-	var got oauthWait
-	if keepalive == nil {
-		got = <-waited
-	} else {
-		ticker := time.NewTicker(oauthKeepalive)
-		defer ticker.Stop()
-	waiting:
-		for {
-			select {
-			case got = <-waited:
-				break waiting
-			case <-ticker.C:
-				if err := keepalive(); err != nil {
-					cancel()
-					<-waited
-					return SignInState{}, err
-				}
-			}
-		}
-	}
-	if got.err != nil {
-		return SignInState{}, got.err
-	}
-	g, err := h.tokenPost(flowCtx, cfg, e, c, url.Values{"grant_type": {"authorization_code"}, "code": {got.code},
+	g, err := h.tokenPost(flowCtx, cfg, e, c, url.Values{"grant_type": {"authorization_code"}, "code": {code},
 		"redirect_uri": {redirect.String()}, "code_verifier": {verifier}})
 	if err != nil {
 		return SignInState{}, cancelledOr(flowCtx, err)
@@ -675,25 +608,6 @@ func cancelledOr(flow context.Context, err error) error {
 	return err
 }
 
-// CompleteSignIn delivers a pasted callback URL or query string to an active extension OAuth sign-in flow.
-func (h *Extensions) CompleteSignIn(profile, flowID, pasted string) error {
-	flow, ok := h.signIns.find(profile, strings.TrimSpace(flowID))
-	if !ok {
-		return ErrSignInNotFound
-	}
-	return flow.callback.Deliver(pasted)
-}
-
-// CancelSignIn cancels an active extension OAuth sign-in flow and reports whether a matching flow was found.
-func (h *Extensions) CancelSignIn(profile, flowID string) bool {
-	flow, ok := h.signIns.find(profile, strings.TrimSpace(flowID))
-	if !ok {
-		return false
-	}
-	flow.cancel()
-	return true
-}
-
 // RefreshSignIn rotates the stored grant of extension's OAuth client id now.
 func (h *Extensions) RefreshSignIn(ctx context.Context, cfg *config.Config, extension, id string) (SignInState, error) {
 	e, c, err := h.signInClient(cfg, extension, id)
@@ -715,28 +629,24 @@ func (h *Extensions) RefreshSignIn(ctx context.Context, cfg *config.Config, exte
 	return stateOf(e, c, readGrant(cfg, e, c.ID)), nil
 }
 
-// SignOut removes the stored grant of extension's OAuth client id. It needs no valid declaration, so a broken manifest can still be signed
-// out of.
-func (h *Extensions) SignOut(ctx context.Context, cfg *config.Config, extension, id string) (SignInState, error) {
+// SignOut removes the stored grant of extension's OAuth client id, and reports whether there was one. It does not need a valid declaration,
+// so a broken manifest can still be signed out of.
+func (h *Extensions) SignOut(ctx context.Context, cfg *config.Config, extension, id string) (bool, error) {
 	e, ok := h.Extension(cfg, extension)
 	if !ok {
-		return SignInState{}, fmt.Errorf("Extension %s is not installed in this profile.", extension)
+		return false, fmt.Errorf("Extension %s is not installed in this profile.", extension)
 	}
 	// Removing the grant under the refresh lock means a refresh in flight finishes first and cannot write the grant back afterwards.
 	release, err := fsx.Lock(ctx, grantsFile(cfg, e.Name)+".refresh", oauthLockWait)
 	if err != nil {
-		return SignInState{}, err
+		return false, err
 	}
 	defer release()
+	held := readGrant(cfg, e, id) != nil
 	if err := writeGrant(cfg, e.Name, id, nil); err != nil {
-		return SignInState{}, err
+		return false, err
 	}
-	if e.Manifest != nil {
-		if c, ok := e.Manifest.client(id); ok {
-			return stateOf(e, c, nil), nil
-		}
-	}
-	return SignInState{Extension: e.Name, ID: id, State: SignedOut}, nil
+	return held, nil
 }
 
 // refresh spends g's refresh token for a new grant; the caller holds the refresh lock, so a peer waits instead of spending the same token,

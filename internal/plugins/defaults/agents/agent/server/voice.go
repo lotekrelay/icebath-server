@@ -207,7 +207,7 @@ func (a *Agent) speakTurn(ctx context.Context, r *run, settings *config.Config, 
 // voiceFloor returns "none" if the route can turn reasoning off, or its lowest supported effort otherwise.
 func (a *Agent) voiceFloor(ctx context.Context, settings *config.Config, route provider.Route) string {
 	facts := a.facts(ctx, settings, route)
-	fields := provider.ReasoningFieldsOf(route.Mode)
+	fields := a.transports.Described(route.Mode).ReasoningFields()
 	if !facts.TurnsOff(fields) {
 		return weakest(facts, fields)
 	}

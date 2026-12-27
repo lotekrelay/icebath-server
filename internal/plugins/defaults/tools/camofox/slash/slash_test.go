@@ -16,8 +16,8 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 )
 
-// TestCamofoxSetsUpTheServer checks that /camofox saves the address of the Camofox server through what CamofoxService.Setup runs and
-// says whether the server answers there, and answers a verb it does not have with its usage.
+// TestCamofoxSetsUpTheServer checks that /camofox saves the Camofox server address through its setting's guard, says whether the server
+// answers there, and answers a verb it does not have with its usage.
 func TestCamofoxSetsUpTheServer(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))

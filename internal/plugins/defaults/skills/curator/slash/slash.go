@@ -14,7 +14,6 @@ import (
 	coreserver "github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -361,8 +360,8 @@ func (c commands) act(ctx context.Context, cfg *config.Config, verb, name string
 	if verb == "pin" || verb == "unpin" {
 		return c.curator.Pin(ctx, cfg, name, verb == "pin")
 	}
-	// Unlocking a skill removes agent write protection profile-wide, so guarded senders are rejected (tools.GuardOf). Locking is always allowed.
-	if why := tools.GuardOf(ctx); verb == "unlock" && why != "" {
+	// Unlocking a skill removes agent write protection profile-wide, so guarded senders are rejected (slash.Guard). Locking is always allowed.
+	if why := slash.Guard(ctx); verb == "unlock" && why != "" {
 		return "", errors.New(why)
 	}
 	if err := locks(ctx, verb); err != nil {

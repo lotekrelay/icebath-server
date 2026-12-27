@@ -582,6 +582,31 @@ func (s *service) reap() error {
 	return err
 }
 
+// drop shuts down the clients that run the managed program name and forgets where it failed, and returns how many it stopped.
+func (s *service) drop(name string) int {
+	runs := func(id string) bool {
+		srv := s.byID(id)
+		return srv != nil && srv.managed == name
+	}
+	s.mu.Lock()
+	var gone []*client
+	for k, c := range s.clients {
+		if runs(k.server) {
+			gone = append(gone, c)
+			delete(s.clients, k)
+			delete(s.used, k)
+		}
+	}
+	for k := range s.broken {
+		if runs(k.server) {
+			delete(s.broken, k)
+		}
+	}
+	s.mu.Unlock()
+	s.shutdownAll(gone)
+	return len(gone)
+}
+
 // shutdownAll concurrently shuts down all clients in the slice.
 func (s *service) shutdownAll(clients []*client) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(s.ctx), shutdownWait)

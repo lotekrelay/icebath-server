@@ -43,8 +43,9 @@ type prepared struct {
 	// Server supports streaming prompt progress notifications and remains in streaming mode.
 	progress bool
 	// Server supports /apply-template and /tokenize for request token counting.
-	templated    bool
-	nativeGemini bool
+	templated bool
+	// The only format the address serves, or empty when no provider kind declares one.
+	only provider.APIMode
 	// Target server is local to this machine or LAN.
 	local    bool
 	settings config.View
@@ -84,7 +85,7 @@ func (b *Builder) shape(ctx context.Context, route provider.Route, request *prov
 	}
 	local := route.Local || models.Local(route.BaseURL)
 	p := &prepared{request: request, spec: spec, hosted: hosted, settings: settings, known: known, local: local, hops: 1,
-		nativeGemini: provider.ModeAt(route.BaseURL, spec, hosted) == provider.ModeGeminiNative}
+		only: provider.ModeAt(route.BaseURL, spec, hosted)}
 	call := &provider.Call{Context: ctx, Route: route, Model: request.Model, Settings: settings, Config: cfg, SessionID: request.SessionID, Source: request.Source,
 		Scope: transport.Scope(request), Affinity: transport.Affinity(ctx, request), Images: images(request.Messages), UserTurn: request.UserTurn,
 		Kind: b.providers.Spec, Facts: known.Facts, Fresh: request.Fresh, DataUse: request.DataUse}
@@ -191,10 +192,8 @@ func (b *Builder) build(ctx context.Context, route provider.Route, request *prov
 	nested, _ := request.Extra["extra_body"].(map[string]any)
 	maps.Copy(extra, provided)
 	maps.Copy(extra, nested)
-	if p.nativeGemini {
-		maps.DeleteFunc(extra, func(key string, _ any) bool {
-			return key != "thinking_config" && key != "thinkingConfig" && key != "max_output_tokens"
-		})
+	if carried := b.registry.Described(p.only).Carried; carried != nil {
+		maps.DeleteFunc(extra, func(key string, _ any) bool { return !slices.Contains(carried, key) })
 	}
 	// Drop extra_body fields when the model facts forbid extra_body.
 	if !known.Facts.Sends("extra_body") {
@@ -211,7 +210,7 @@ func (b *Builder) build(ctx context.Context, route provider.Route, request *prov
 		}
 	}
 	// Strip refused service tiers, or all tier fields when retrying on the standard tier.
-	if tier := known.Facts.AskedTier(body); usual || tier != "" && known.Facts.TierRefused(provider.ModeChatCompletions, tier) {
+	if tier := known.Facts.AskedTier(body); usual || tier != "" && known.Facts.TierRefused(Traits(), tier) {
 		body = known.Facts.WithoutTier(body)
 		if left, ok := known.Facts.WithoutTier(map[string]any{"extra_headers": headers})["extra_headers"].(map[string]string); ok {
 			headers = left
@@ -380,7 +379,7 @@ func buildHeaders(route provider.Route, p *prepared, cfg *config.Config, setting
 	for name, value := range extra {
 		h.Set(name, value)
 	}
-	if err := transport.Extra(h, cfg, p.spec, route, settings, p.call.Affinity, true); err != nil {
+	if err := transport.Extra(h, cfg, p.spec, route, settings, p.call.Affinity); err != nil {
 		return nil, err
 	}
 	if p.call.Fresh {

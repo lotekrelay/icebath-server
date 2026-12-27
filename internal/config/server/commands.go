@@ -1043,6 +1043,9 @@ func (s *service) Put(ctx context.Context, request *configv1.PutRequest) (*confi
 		return nil, refusal(locked, connect.CodePermissionDenied)
 	}
 	if s.envKey(cfg, key) {
+		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
+			return nil, err
+		}
 		return s.putEnv(cfg, key, text)
 	}
 	// Collect warnings emitted by key owners during the write.
@@ -1055,19 +1058,27 @@ func (s *service) Put(ctx context.Context, request *configv1.PutRequest) (*confi
 		if !isSection {
 			return nil, s.unknown(cfg, key, true)
 		}
-		return g.putSection(noted, &notes, section, key, text)
+		return g.putSection(ctx, noted, &notes, section, key, text)
 	}
-	value, err := typed(w.setting, verbatim, text)
+	writes, err := g.cleared(ctx, func() ([]*write, error) {
+		value, err := typed(w.setting, verbatim, text)
+		if err != nil {
+			return nil, invalid(err)
+		}
+		staged := w
+		if err := g.prepare(&staged, value); err != nil {
+			return nil, err
+		}
+		return []*write{&staged}, nil
+	})
 	if err != nil {
-		return nil, invalid(err)
-	}
-	if err := g.prepare(&w, value); err != nil {
 		return nil, err
 	}
-	held, err := writeAll(noted, []*write{&w})
+	held, err := writeAll(noted, writes)
 	if err != nil {
 		return nil, err
 	}
+	w = *writes[0]
 	saved := cfg.Stored(w.setting.Key)
 	if saved == nil && w.inEnv {
 		saved = cfg.Written(w.setting.Key)
@@ -1086,7 +1097,8 @@ func (s *service) Put(ctx context.Context, request *configv1.PutRequest) (*confi
 
 // putSection parses and applies a YAML/JSON map update to a section and returns the masked section state. cfg is the profile with the
 // notes of the features that own the keys collected.
-func (g *writing) putSection(cfg *config.Config, notes *[]string, section config.Section, key, text string) (*configv1.PutResponse, error) {
+func (g *writing) putSection(ctx context.Context, cfg *config.Config, notes *[]string, section config.Section, key,
+	text string) (*configv1.PutResponse, error) {
 	value, err := typed(config.Setting{Key: section.Key}, false, text)
 	if err != nil {
 		return nil, invalid(err)
@@ -1095,7 +1107,7 @@ func (g *writing) putSection(cfg *config.Config, notes *[]string, section config
 	if !mapping {
 		return nil, sectionRefusal(cfg, section, key)
 	}
-	writes, err := g.sectionWrites(section.Key, sent)
+	writes, err := g.cleared(ctx, func() ([]*write, error) { return g.sectionWrites(section.Key, sent) })
 	if err != nil {
 		return nil, err
 	}
@@ -1252,6 +1264,9 @@ func (s *service) Unset(ctx context.Context, request *configv1.UnsetRequest) (*c
 	if err != nil {
 		return nil, err
 	}
+	if err := s.clearUnset(ctx, cfg, request.GetKey()); err != nil {
+		return nil, err
+	}
 	return s.unset.Once(ctx, requested(cfg.Profile(), request), request.GetRequestId(), func() (*configv1.UnsetResponse, error) {
 		return s.unsetting(cfg, request.GetKey())
 	})
@@ -1322,12 +1337,15 @@ func (s *service) unsetting(cfg *config.Config, key string) (*configv1.UnsetResp
 	if !holds && len(routed) == 0 {
 		return &configv1.UnsetResponse{Destination: destination}, nil
 	}
+	var notes []string
 	if holds {
-		if err := cfg.Change(key, nil); err != nil {
+		// The owning feature's notes about the removal come before the notes about the variables the removal released.
+		noted := cfg.Noting(func(note string) { notes = append(notes, note) })
+		if err := noted.Change(key, nil); err != nil {
 			return nil, refusal(err, connect.CodeFailedPrecondition)
 		}
 	}
-	return &configv1.UnsetResponse{Found: true, Destination: destination, Note: strings.Join(release(cfg, routed), " ")}, nil
+	return &configv1.UnsetResponse{Found: true, Destination: destination, Note: strings.Join(append(notes, release(cfg, routed)...), " ")}, nil
 }
 
 func (s *service) Files(ctx context.Context, request *configv1.FilesRequest) (*configv1.FilesResponse, error) {
@@ -1407,12 +1425,12 @@ func (s *service) Write(ctx context.Context, request *configv1.WriteRequest) (*c
 		return nil, err
 	}
 	return s.written.Once(ctx, requested(cfg.Profile(), request), request.GetRequestId(), func() (*configv1.WriteResponse, error) {
-		return s.writeFile(cfg, request.GetPath(), []byte(request.GetText()))
+		return s.writeFile(ctx, cfg, request.GetPath(), []byte(request.GetText()))
 	})
 }
 
 // writeFile saves text as the whole text of named, a settings file of cfg's profile or its .env file, as Write describes.
-func (s *service) writeFile(cfg *config.Config, named string, text []byte) (*configv1.WriteResponse, error) {
+func (s *service) writeFile(ctx context.Context, cfg *config.Config, named string, text []byte) (*configv1.WriteResponse, error) {
 	if locked := cfg.EditLock(); locked != nil {
 		return nil, refusal(locked, connect.CodePermissionDenied)
 	}
@@ -1425,6 +1443,9 @@ func (s *service) writeFile(cfg *config.Config, named string, text []byte) (*con
 	}
 	if env {
 		return s.writeEnv(cfg, text)
+	}
+	if err := s.reachesText(ctx, cfg, path, text); err != nil {
+		return nil, err
 	}
 	var tree any
 	if yaml.Unmarshal(text, &tree) == nil {

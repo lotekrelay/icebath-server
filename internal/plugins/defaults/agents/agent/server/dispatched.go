@@ -1,18 +1,11 @@
 package server
 
-import (
-	"context"
-	"strings"
-
-	"connectrpc.com/connect/v2"
-
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	agentv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/agent/v1"
-)
+import "github.com/lotekrelay/icebath/v2/internal/slash"
 
 // Outcomes of a slash command run for a client.
 const (
 	commandRan     = "ran"
+	commandMisused = "misused"
 	commandFailed  = "failed"
 	commandBlocked = "blocked"
 	commandUnknown = "unknown"
@@ -21,12 +14,18 @@ const (
 // commandOutcome collects what a slash command came to when its caller wants the answer returned instead of posted to the session.
 type commandOutcome struct {
 	outcome, command, argument, output string
+	// lasting says a command that may stop or restart this server ran, so the answer is kept on disk (slash.Command.Lasting).
+	lasting bool
 }
 
-// ran records that command ran with argument and said note, or failed with note as the explanation.
+// ran records that command ran with argument and said note, that it did nothing because argument broke its usage, which note then shows,
+// or that it failed with note as the explanation.
 func (o *commandOutcome) ran(command, argument, note string, failed bool) {
 	o.outcome, o.command, o.argument, o.output = commandRan, command, argument, note
-	if failed {
+	switch {
+	case slash.Misused(note):
+		o.outcome = commandMisused
+	case failed:
 		o.outcome = commandFailed
 	}
 }
@@ -39,32 +38,4 @@ func (o *commandOutcome) blocked(command, argument, note string) {
 // unknown records that the line named no command, with the suggestion of the nearest ones.
 func (o *commandOutcome) unknown(note string) {
 	o.outcome, o.output = commandUnknown, note
-}
-
-// Command runs line as one slash command of session id and returns what it came to. Nothing of the answer is posted to the session
-// as a notice: the caller shows it. A line that is not a command is refused, so text meant for the model is never swallowed.
-func (a *Agent) Command(ctx context.Context, r *run, line string, known []string, surface string) (*agentv1.CommandResponse, error) {
-	line = strings.TrimSpace(line)
-	if line == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "The command is empty. Send a command such as /status.")
-	}
-	if !strings.HasPrefix(line, "/") {
-		line = "/" + line
-	}
-	if !a.commandLine(r, line) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "That is not a slash command. Send text for the model as a message instead.")
-	}
-	r.mu.Lock()
-	before := r.seq
-	r.mu.Unlock()
-	outcome := &commandOutcome{}
-	err := a.wrote(ctx, r.sessionID(), writing{text: line, known: known, surface: surface, outcome: outcome, byline: byline{author: tools.AuthorOf(ctx)}})
-	if err != nil {
-		return nil, err
-	}
-	r.mu.Lock()
-	queued := r.seq != before
-	r.mu.Unlock()
-	return &agentv1.CommandResponse{Outcome: outcome.outcome, Command: outcome.command, Argument: outcome.argument, Output: outcome.output,
-		Queued: queued, Released: a.here(r.sessionID()) != r, Renewed: r.renewedTo()}, nil
 }

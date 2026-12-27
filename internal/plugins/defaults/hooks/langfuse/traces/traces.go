@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/monitoring"
 	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 )
@@ -119,16 +120,13 @@ type Traces struct {
 	// Monitoring callback and events buffered while holding the mutex.
 	told     func(Happened)
 	happened []Happened
-	// Functions told when a profile's standing may have moved, with their own lock so they can be told while t.mu is held.
-	heard     sync.Mutex
-	listeners map[int]func(profile string)
-	listened  int
+	// Listeners that hear when a profile's standing may have moved. They have their own lock, so they can hear it while t.mu is held.
+	heard monitoring.Listeners
 }
 
 func New(cfg *config.Config, runs *runner.Runner) *Traces {
 	return &Traces{config: cfg, runs: runs, turns: map[string]*turn{}, subagents: map[string]*subagent{}, helpers: map[string]*observation{},
-		waiting: map[string][]*observation{}, batches: map[string][]*batch{}, counts: map[string]*Counts{}, wake: make(chan struct{}, 1),
-		listeners: map[int]func(profile string){}}
+		waiting: map[string][]*observation{}, batches: map[string][]*batch{}, counts: map[string]*Counts{}, wake: make(chan struct{}, 1)}
 }
 
 // Listen calls fn with a profile whenever that profile's standing may have moved: a batch was written, sent, refused, dropped, retried or
@@ -136,33 +134,12 @@ func New(cfg *config.Config, runs *runner.Runner) *Traces {
 // sent. When the export service starts or stops fn hears "" for every profile. It returns the function that stops the calls. fn runs on
 // the goroutine making the change, possibly while the traces are locked, so it must return at once and must not call into Traces.
 func (t *Traces) Listen(fn func(profile string)) (stop func()) {
-	t.heard.Lock()
-	defer t.heard.Unlock()
-	t.listened++
-	id := t.listened
-	t.listeners[id] = fn
-	return func() {
-		t.heard.Lock()
-		defer t.heard.Unlock()
-		delete(t.listeners, id)
-	}
+	return t.heard.Listen(fn)
 }
 
 // moved tells every Listen function that profile's standing may have moved, or every profile's when profile is "".
 func (t *Traces) moved(profile string) {
-	t.heard.Lock()
-	if len(t.listeners) == 0 {
-		t.heard.Unlock()
-		return
-	}
-	listeners := make([]func(profile string), 0, len(t.listeners))
-	for _, fn := range t.listeners {
-		listeners = append(listeners, fn)
-	}
-	t.heard.Unlock()
-	for _, fn := range listeners {
-		fn(profile)
-	}
+	t.heard.Moved(profile)
 }
 
 // Telling registers a callback for monitoring export events.

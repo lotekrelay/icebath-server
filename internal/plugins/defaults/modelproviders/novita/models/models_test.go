@@ -20,6 +20,11 @@ func items(t *testing.T, raw string) []any {
 	return reply.Data
 }
 
+// speaks returns the API mode for each endpoint path in the test listings.
+func speaks(path string) provider.APIMode {
+	return map[string]provider.APIMode{"chat/completions": provider.ModeChatCompletions, "responses": provider.ModeCodexResponses}[path]
+}
+
 // Read parses NovitaAI model types, capabilities, API modes, limits, and tiered pricing.
 func TestReadNovitaListing(t *testing.T) {
 	rows := models.Rows(items(t, `{"data": [
@@ -36,7 +41,7 @@ func TestReadNovitaListing(t *testing.T) {
 		  {"min_tokens": 32000, "max_tokens": 128000, "pricing": {"prompt": {"price_per_m_decimal": "0.2"}, "completion": {"price_per_m_decimal": "2"}}},
 		  {"min_tokens": 128000, "max_tokens": 1000000, "pricing": {"prompt": {"price_per_m_decimal": "0.4"}, "completion": {"price_per_m_decimal": "4"}}}],
 		 "pricing": {"prompt": {"price_per_m_decimal": "1"}, "completion": {"price_per_m_decimal": "1"}}}
-	]}`), Read)
+	]}`), func(item map[string]any, facts *provider.Facts) { Read(item, facts, speaks) })
 	if len(rows) != 2 {
 		t.Fatalf("rows = %+v", rows)
 	}

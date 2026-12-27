@@ -45,12 +45,6 @@ service CheckpointService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes legacy checkpoint archives created before the current store format. A request sent again with the same request_id gets the
-  // first answer and does nothing twice.
-  rpc ClearLegacy(ClearLegacyRequest) returns (ClearLegacyResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
 }
 
 // One checkpoint of a project.
@@ -179,16 +173,6 @@ message Project {
   int32 commits = 6;
 }
 
-// A folder left from the checkpoint format before the current store.
-message Archive {
-  // Folder name.
-  string name = 1;
-  // Disk use in bytes.
-  int64 bytes = 2;
-  // When the folder last changed.
-  google.protobuf.Timestamp modified = 3;
-}
-
 message StatusResponse {
   // Folder of the profile's checkpoint store.
   string base = 1;
@@ -196,18 +180,14 @@ message StatusResponse {
   bool exists = 2;
   // Bytes the current store takes.
   int64 store_bytes = 3;
-  // Bytes the legacy archives take.
-  int64 legacy_bytes = 4;
   // Bytes the whole checkpoint folder takes.
-  int64 total_bytes = 5;
+  int64 total_bytes = 4;
   // Projects with checkpoints.
-  repeated Project projects = 6;
-  // Legacy archives ClearLegacy deletes.
-  repeated Archive archives = 7;
+  repeated Project projects = 5;
   // Cleanup guidance when checkpoints are enabled and store size meets or exceeds its limit, or empty otherwise.
-  string footprint = 8;
+  string footprint = 6;
   // Profile name owning the checkpoint store.
-  string profile = 9;
+  string profile = 7;
 }
 
 message PruneRequest {
@@ -233,13 +213,13 @@ message PruneRequest {
 message PruneResponse {
   // Projects looked at.
   int32 scanned = 1;
-  // Projects deleted, or in a dry run that would be, because their folder is gone and the request confirmed them.
+  // Projects deleted because their folder is gone and the request confirmed them. A dry run counts the projects it would delete.
   int32 orphans = 2;
-  // Projects and legacy archives deleted, or in a dry run that would be, because nothing was saved in them for the retention period.
+  // Projects deleted because nothing was saved in them for the retention period. A dry run counts the projects it would delete.
   int32 stale = 3;
   // Deletions that failed. The server log says why.
   int32 errors = 4;
-  // Bytes freed. In a dry run, the bytes the legacy archives that would go take.
+  // Bytes freed. Zero in a dry run.
   int64 freed = 5;
   // Projects whose folder is gone that were kept because the request did not confirm them. Prune again with their hashes in confirmed
   // to delete them.
@@ -265,21 +245,4 @@ message ClearRequest {
 message ClearResponse {
   // Bytes freed.
   int64 freed = 1;
-}
-
-message ClearLegacyRequest {
-  // Target profile name; defaults to the active profile if empty.
-  string profile = 1;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 2;
-}
-
-message ClearLegacyResponse {
-  // Legacy archives deleted.
-  int32 deleted = 1;
-  // Bytes freed.
-  int64 freed = 2;
-  // Archives that could not be deleted.
-  int32 errors = 3;
 }

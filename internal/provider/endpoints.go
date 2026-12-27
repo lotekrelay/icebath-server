@@ -213,15 +213,6 @@ func (s Spec) signIn(address string) bool {
 	})
 }
 
-// KnownMode reports whether mode is a supported API mode setting value.
-func KnownMode(mode string) bool {
-	switch APIMode(mode) {
-	case ModeChatCompletions, ModeAnthropicMessages, ModeCodexResponses, ModeGeminiNative, ModeBedrockConverse, ModeCodexAppServer:
-		return true
-	}
-	return false
-}
-
 // pyLower lowercases text like Python's str.lower, mapping the dotted capital I to i followed by a combining dot.
 func pyLower(text string) string {
 	return strings.ToLower(strings.ReplaceAll(text, "\u0130", "i\u0307"))

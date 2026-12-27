@@ -168,6 +168,8 @@ type Log struct {
 	// so rotation copies and truncates it in place. Logs written via logs.File, logs.Lines, or
 	// logs.Note reopen by path and leave Held false.
 	Held bool
+	// Always lists the log before its first line is written too, since the feature that writes it runs for the profile.
+	Always bool
 }
 
 type Registry struct {

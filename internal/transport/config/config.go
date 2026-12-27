@@ -19,22 +19,18 @@ const (
 	StreamRetries = Key + ".stream_retries"
 	// Consecutive stalled streams before immediately failing further session requests (0 disables).
 	StaleGiveup = Key + ".stream_stale_giveup"
-	// Extra headers sent with every OpenAI-compatible API request, overriding built-in headers.
+	// Extra headers sent with every model request, overriding built-in headers.
 	DefaultHeaders = Key + ".default_headers"
 	// Grace period in seconds to keep a stream open after receiving the final response.
 	StreamDrainTimeout = Key + ".stream_drain_timeout"
-	// Provider prompt cache duration: 5m, 1h, auto, or off.
-	PromptCacheTTL = Key + ".prompt_cache_ttl"
 	// Echo earlier model reasoning on replayed assistant turns for gateways that require it on tool calls.
 	ReasoningEcho = Key + ".reasoning_echo"
 )
 
-// Supported PromptCacheTTL values.
+// Prompt cache durations a request can ask a provider for.
 const (
 	CacheShort = "5m"
 	CacheLong  = "1h"
-	CacheAuto  = "auto"
-	CacheOff   = "off"
 )
 
 // Environment variable overrides.

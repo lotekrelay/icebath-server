@@ -36,6 +36,8 @@ const (
 	Origin_ORIGIN_SHARED Origin = 3
 	// Added by the owner directly with Add, by platform user ID and without a pairing code.
 	Origin_ORIGIN_ADDED Origin = 4
+	// Linked by a messaging app that keeps its own record of who reaches the agent, which Person.through names.
+	Origin_ORIGIN_LINKED Origin = 5
 )
 
 // Enum value maps for Origin.
@@ -46,6 +48,7 @@ var (
 		2: "ORIGIN_LISTED",
 		3: "ORIGIN_SHARED",
 		4: "ORIGIN_ADDED",
+		5: "ORIGIN_LINKED",
 	}
 	Origin_value = map[string]int32{
 		"ORIGIN_UNSPECIFIED": 0,
@@ -53,6 +56,7 @@ var (
 		"ORIGIN_LISTED":      2,
 		"ORIGIN_SHARED":      3,
 		"ORIGIN_ADDED":       4,
+		"ORIGIN_LINKED":      5,
 	}
 )
 
@@ -260,9 +264,11 @@ type Person struct {
 	User    string   `protobuf:"bytes,2,opt,name=user,proto3" json:"user,omitempty"`
 	Name    string   `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Aliases []string `protobuf:"bytes,4,rep,name=aliases,proto3" json:"aliases,omitempty"`
-	// Approval or block timestamp; unset for config-based allowlist entries.
-	At            *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
-	Origin        Origin                 `protobuf:"varint,6,opt,name=origin,proto3,enum=icebath.gateway.access.v1.Origin" json:"origin,omitempty"`
+	// Approval, link or block timestamp. Unset for config-based allowlist entries, and for a link when its app does not report the time.
+	At     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	Origin Origin                 `protobuf:"varint,6,opt,name=origin,proto3,enum=icebath.gateway.access.v1.Origin" json:"origin,omitempty"`
+	// Name of the messaging app that links the account and carries its messages, for ORIGIN_LINKED. Empty otherwise.
+	Through       string `protobuf:"bytes,7,opt,name=through,proto3" json:"through,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -339,6 +345,13 @@ func (x *Person) GetOrigin() Origin {
 	return Origin_ORIGIN_UNSPECIFIED
 }
 
+func (x *Person) GetThrough() string {
+	if x != nil {
+		return x.Through
+	}
+	return ""
+}
+
 type ListRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile name; defaults to the active profile when empty.
@@ -388,11 +401,14 @@ type ListResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Apps    []*App                 `protobuf:"bytes,1,rep,name=apps,proto3" json:"apps,omitempty"`
 	Pending []*Pairing             `protobuf:"bytes,2,rep,name=pending,proto3" json:"pending,omitempty"`
-	// Approved users: manually approved entries followed by config allowlist entries.
+	// Approved users: manually approved entries, then accounts messaging apps link, then config allowlist entries.
 	Approved []*Person `protobuf:"bytes,3,rep,name=approved,proto3" json:"approved,omitempty"`
 	Blocked  []*Person `protobuf:"bytes,4,rep,name=blocked,proto3" json:"blocked,omitempty"`
 	// Pairing code TTL in seconds.
-	Lifetime      int64 `protobuf:"varint,5,opt,name=lifetime,proto3" json:"lifetime,omitempty"`
+	Lifetime int64 `protobuf:"varint,5,opt,name=lifetime,proto3" json:"lifetime,omitempty"`
+	// Why icebath could not read the accounts that a messaging app links itself, one sentence for each app. The approved list leaves those
+	// accounts out.
+	Problems      []string `protobuf:"bytes,6,rep,name=problems,proto3" json:"problems,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -460,6 +476,13 @@ func (x *ListResponse) GetLifetime() int64 {
 		return x.Lifetime
 	}
 	return 0
+}
+
+func (x *ListResponse) GetProblems() []string {
+	if x != nil {
+		return x.Problems
+	}
+	return nil
 }
 
 type ApproveRequest struct {
@@ -795,7 +818,11 @@ type RevokeResponse struct {
 	// Setting titles from which the user was removed.
 	Settings []string `protobuf:"bytes,2,rep,name=settings,proto3" json:"settings,omitempty"`
 	// Explanation if the user still retains access via another rule, or empty if fully revoked.
-	Still         string `protobuf:"bytes,3,opt,name=still,proto3" json:"still,omitempty"`
+	Still string `protobuf:"bytes,3,opt,name=still,proto3" json:"still,omitempty"`
+	// Names of the messaging apps that had linked the user's account and removed that link.
+	Links []string `protobuf:"bytes,4,rep,name=links,proto3" json:"links,omitempty"`
+	// Why icebath could not ask a messaging app whether it links the user's account, one sentence for each app. A link may remain there.
+	Problems      []string `protobuf:"bytes,5,rep,name=problems,proto3" json:"problems,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -849,6 +876,20 @@ func (x *RevokeResponse) GetStill() string {
 		return x.Still
 	}
 	return ""
+}
+
+func (x *RevokeResponse) GetLinks() []string {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+func (x *RevokeResponse) GetProblems() []string {
+	if x != nil {
+		return x.Problems
+	}
+	return nil
 }
 
 type ClearRequest struct {
@@ -975,22 +1016,24 @@ const file_icebath_gateway_access_v1_access_proto_rawDesc = "" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12\x18\n" +
 	"\aaliases\x18\x05 \x03(\tR\aaliases\x120\n" +
 	"\x05asked\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x05asked\x124\n" +
-	"\aexpires\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\"\xcd\x01\n" +
+	"\aexpires\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\"\xe7\x01\n" +
 	"\x06Person\x12\x1a\n" +
 	"\bplatform\x18\x01 \x01(\tR\bplatform\x12\x12\n" +
 	"\x04user\x18\x02 \x01(\tR\x04user\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aaliases\x18\x04 \x03(\tR\aaliases\x12*\n" +
 	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x129\n" +
-	"\x06origin\x18\x06 \x01(\x0e2!.icebath.gateway.access.v1.OriginR\x06origin\"'\n" +
+	"\x06origin\x18\x06 \x01(\x0e2!.icebath.gateway.access.v1.OriginR\x06origin\x12\x18\n" +
+	"\athrough\x18\a \x01(\tR\athrough\"'\n" +
 	"\vListRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\x98\x02\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xb4\x02\n" +
 	"\fListResponse\x122\n" +
 	"\x04apps\x18\x01 \x03(\v2\x1e.icebath.gateway.access.v1.AppR\x04apps\x12<\n" +
 	"\apending\x18\x02 \x03(\v2\".icebath.gateway.access.v1.PairingR\apending\x12=\n" +
 	"\bapproved\x18\x03 \x03(\v2!.icebath.gateway.access.v1.PersonR\bapproved\x12;\n" +
 	"\ablocked\x18\x04 \x03(\v2!.icebath.gateway.access.v1.PersonR\ablocked\x12\x1a\n" +
-	"\blifetime\x18\x05 \x01(\x03R\blifetime\"\x89\x01\n" +
+	"\blifetime\x18\x05 \x01(\x03R\blifetime\x12\x1a\n" +
+	"\bproblems\x18\x06 \x03(\tR\bproblems\"\x89\x01\n" +
 	"\x0eApproveRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\tR\bplatform\x12\x0e\n" +
@@ -1015,30 +1058,33 @@ const file_icebath_gateway_access_v1_access_proto_rawDesc = "" +
 	"\x04user\x18\x03 \x01(\tR\x04user\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\"}\n" +
+	"request_id\x18\x05 \x01(\tR\trequestId\"\xaf\x01\n" +
 	"\x0eRevokeResponse\x129\n" +
 	"\x06person\x18\x01 \x01(\v2!.icebath.gateway.access.v1.PersonR\x06person\x12\x1a\n" +
 	"\bsettings\x18\x02 \x03(\tR\bsettings\x12\x14\n" +
-	"\x05still\x18\x03 \x01(\tR\x05still\"c\n" +
+	"\x05still\x18\x03 \x01(\tR\x05still\x12\x14\n" +
+	"\x05links\x18\x04 \x03(\tR\x05links\x12\x1a\n" +
+	"\bproblems\x18\x05 \x03(\tR\bproblems\"c\n" +
 	"\fClearRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\tR\bplatform\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x03 \x01(\tR\trequestId\")\n" +
 	"\rClearResponse\x12\x18\n" +
-	"\acleared\x18\x01 \x01(\x05R\acleared*m\n" +
+	"\acleared\x18\x01 \x01(\x05R\acleared*\x80\x01\n" +
 	"\x06Origin\x12\x16\n" +
 	"\x12ORIGIN_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fORIGIN_APPROVED\x10\x01\x12\x11\n" +
 	"\rORIGIN_LISTED\x10\x02\x12\x11\n" +
 	"\rORIGIN_SHARED\x10\x03\x12\x10\n" +
-	"\fORIGIN_ADDED\x10\x042\xaf\x06\n" +
-	"\rAccessService\x12\\\n" +
-	"\x04List\x12&.icebath.gateway.access.v1.ListRequest\x1a'.icebath.gateway.access.v1.ListResponse\"\x03\x90\x02\x01\x12h\n" +
+	"\fORIGIN_ADDED\x10\x04\x12\x11\n" +
+	"\rORIGIN_LINKED\x10\x052\xb7\x06\n" +
+	"\rAccessService\x12`\n" +
+	"\x04List\x12&.icebath.gateway.access.v1.ListRequest\x1a'.icebath.gateway.access.v1.ListResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12h\n" +
 	"\aApprove\x12).icebath.gateway.access.v1.ApproveRequest\x1a).icebath.gateway.access.v1.PersonResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12\\\n" +
 	"\x04Deny\x12&.icebath.gateway.access.v1.DenyRequest\x1a'.icebath.gateway.access.v1.DenyResponse\"\x03\x90\x02\x02\x12c\n" +
-	"\x03Add\x12(.icebath.gateway.access.v1.PersonRequest\x1a).icebath.gateway.access.v1.PersonResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12b\n" +
-	"\x06Revoke\x12(.icebath.gateway.access.v1.PersonRequest\x1a).icebath.gateway.access.v1.RevokeResponse\"\x03\x90\x02\x02\x12a\n" +
+	"\x03Add\x12(.icebath.gateway.access.v1.PersonRequest\x1a).icebath.gateway.access.v1.PersonResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12f\n" +
+	"\x06Revoke\x12(.icebath.gateway.access.v1.PersonRequest\x1a).icebath.gateway.access.v1.RevokeResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12a\n" +
 	"\x05Block\x12(.icebath.gateway.access.v1.PersonRequest\x1a).icebath.gateway.access.v1.PersonResponse\"\x03\x90\x02\x02\x12g\n" +
 	"\aUnblock\x12(.icebath.gateway.access.v1.PersonRequest\x1a).icebath.gateway.access.v1.PersonResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12c\n" +
 	"\x05Clear\x12'.icebath.gateway.access.v1.ClearRequest\x1a(.icebath.gateway.access.v1.ClearResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x80\x02\n" +

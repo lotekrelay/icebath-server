@@ -12,13 +12,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 	"unicode"
 
 	"connectrpc.com/connect/v2"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/appserver"
 	codexappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/config"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
@@ -30,9 +30,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/acp"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 )
-
-// Timeout for waiting on user completion during Codex sign-in.
-const signingWait = 10 * time.Minute
 
 // Standing summarizes the Codex binary, configured providers, directories, and live app servers for a profile.
 type Standing struct {
@@ -142,16 +139,10 @@ func (c *Codex) Reachable(cfg *config.Config, route provider.Route) error {
 }
 
 // Unreachable reports whether mode is incompatible with Codex (which requires the OpenAI Responses API) and returns its display name.
-func Unreachable(mode provider.APIMode) (string, bool) {
+func (c *Codex) Unreachable(mode provider.APIMode) (string, bool) {
 	switch mode {
-	case provider.ModeAnthropicMessages:
-		return "Anthropic messages", true
-	case provider.ModeBedrockConverse:
-		return "Bedrock Converse", true
-	case provider.ModeGeminiNative:
-		return "Gemini generateContent", true
-	case provider.ModeACP:
-		return "the Agent Client Protocol", true
+	case provider.ModeAnthropicMessages, provider.ModeBedrockConverse, provider.ModeGeminiNative, provider.ModeACP:
+		return cmp.Or(c.transports.Described(mode).Title, strings.ReplaceAll(string(mode), "_", " ")), true
 	}
 	return "", false
 }
@@ -421,29 +412,45 @@ func (c *Codex) Account(ctx context.Context, cfg *config.Config) (Account, error
 	return account, nil
 }
 
-// Signing contains the login URL and optional device code for an interactive Codex sign-in flow.
+// loginStopWait bounds how long cancelling a login in Codex may take before its app server is closed.
+const loginStopWait = 5 * time.Second
+
+// Signing is an interactive Codex login in progress: its login URL and optional device code, and the app server that runs it.
 type Signing struct {
 	URL  string
 	Code string
-}
 
-// signings tracks active interactive Codex login flows per profile.
-type signings struct {
-	mu   sync.Mutex
-	held map[string]*signin
-}
-
-// signin stores the app server and login ID for an in-progress sign-in flow.
-type signin struct {
 	prog  *appserver.Program
 	login string
+	ended <-chan appserver.LoginCompleted
 }
 
-// Grace period for canceling an in-progress login before closing its app server.
-const loginStopWait = 5 * time.Second
+// Wait waits until the user finishes the login in the browser, for at most limit, and says why when it did not work. An unfinished login is
+// cancelled in Codex. The app server that ran it is closed either way.
+func (s *Signing) Wait(ctx context.Context, cfg *config.Config, limit time.Duration) error {
+	wait := time.NewTimer(limit)
+	defer wait.Stop()
+	select {
+	case done := <-s.ended:
+		s.prog.Close()
+		if !done.Success {
+			return errors.New(cmp.Or(quoted(cfg, strings.TrimSpace(done.Error)), "Codex did not finish the sign-in. Start it again."))
+		}
+		return nil
+	case <-s.prog.Done():
+		s.prog.Close()
+		return errors.New("Codex stopped before the sign-in finished. Start it again.")
+	case <-wait.C:
+		s.stop()
+		return errors.New("The sign-in to Codex was not finished in time. Start it again.")
+	case <-ctx.Done():
+		s.stop()
+		return errors.Join(credentials.ErrCancelled, ctx.Err())
+	}
+}
 
-// end cancels the pending login flow and terminates its app server.
-func (s *signin) end() {
+// stop cancels the pending login and closes its app server.
+func (s *Signing) stop() {
 	if s.login != "" && s.prog.Alive() {
 		asking, cancel := context.WithTimeout(context.Background(), loginStopWait)
 		s.prog.Call(asking, appserver.MethodAccountLoginStop, appserver.LoginStopParams{LoginID: s.login}, nil)
@@ -452,27 +459,15 @@ func (s *signin) end() {
 	s.prog.Close()
 }
 
-// endSigning cancels any pending sign-in flow for profile.
-func (c *Codex) endSigning(profile string) {
-	c.signing.mu.Lock()
-	running := c.signing.held[profile]
-	delete(c.signing.held, profile)
-	c.signing.mu.Unlock()
-	if running != nil {
-		running.end()
-	}
-}
-
-// SignIn starts a browser or device-code login flow for Codex, replacing any prior pending login for the profile.
-func (c *Codex) SignIn(ctx context.Context, cfg *config.Config, device bool) (Signing, error) {
+// SignIn starts a browser or device-code login to Codex's own account. The caller waits for it with Signing.Wait.
+func (c *Codex) SignIn(ctx context.Context, cfg *config.Config, device bool) (*Signing, error) {
 	command, err := c.program(ctx, cfg)
 	if err != nil {
-		return Signing{}, err
+		return nil, err
 	}
-	c.endSigning(cfg.Profile())
 	prog, e, err := c.errandFrom(ctx, cfg, c.errandHome(cfg), command)
 	if err != nil {
-		return Signing{}, err
+		return nil, err
 	}
 	asking, cancel := context.WithTimeout(ctx, askWait)
 	defer cancel()
@@ -483,83 +478,48 @@ func (c *Codex) SignIn(ctx context.Context, cfg *config.Config, device bool) (Si
 	var started appserver.LoginResponse
 	if err := prog.Call(asking, appserver.MethodAccountLogin, appserver.LoginParams{Type: kind}, &started); err != nil {
 		prog.Close()
-		return Signing{}, errandFailed(cfg, "start sign-in", err)
+		return nil, errandFailed(cfg, "start sign-in", err)
 	}
-	running := &signin{prog: prog, login: strings.TrimSpace(started.LoginID)}
-	signing, err := signingOf(started, device)
-	if err != nil {
-		running.end()
-		return Signing{}, err
+	signing := &Signing{prog: prog, login: strings.TrimSpace(started.LoginID), ended: e.signed}
+	if signing.URL, signing.Code, err = shownLogin(started, device); err != nil {
+		signing.stop()
+		return nil, err
 	}
-	c.signing.mu.Lock()
-	if c.signing.held == nil {
-		c.signing.held = map[string]*signin{}
-	}
-	before := c.signing.held[cfg.Profile()]
-	c.signing.held[cfg.Profile()] = running
-	c.signing.mu.Unlock()
-	if before != nil {
-		go func() {
-			defer transport.Recovered("ending a replaced Codex sign-in")
-			before.end()
-		}()
-	}
-	go func() {
-		defer transport.Recovered("waiting for a Codex sign-in to finish")
-		wait := time.NewTimer(signingWait)
-		defer wait.Stop()
-		finished := false
-		select {
-		case <-e.signed:
-			finished = true
-		case <-wait.C:
-		case <-prog.Done():
-		case <-c.stop:
-		}
-		c.signing.mu.Lock()
-		if c.signing.held[cfg.Profile()] == running {
-			delete(c.signing.held, cfg.Profile())
-		}
-		c.signing.mu.Unlock()
-		if finished {
-			prog.Close()
-			return
-		}
-		running.end()
-	}()
 	return signing, nil
 }
 
-// signingOf validates the login URL and device code returned by Codex.
-func signingOf(started appserver.LoginResponse, device bool) (Signing, error) {
-	signing := Signing{URL: strings.TrimSpace(cmp.Or(started.AuthURL, started.VerificationURL)), Code: strings.TrimSpace(started.UserCode)}
-	address, err := url.Parse(signing.URL)
+// shownLogin returns the login URL and device code Codex answered with, checked.
+func shownLogin(started appserver.LoginResponse, device bool) (link, code string, err error) {
+	link, code = strings.TrimSpace(cmp.Or(started.AuthURL, started.VerificationURL)), strings.TrimSpace(started.UserCode)
+	address, err := url.Parse(link)
 	switch {
-	case err != nil, address.Scheme != "https" && address.Scheme != "http", address.Host == "", strings.ContainsFunc(signing.URL, unicode.IsSpace),
-		strings.ContainsFunc(signing.URL, unicode.IsControl):
-		return Signing{}, errors.New("Codex did not return a valid login URL, so sign-in was canceled. Update Codex with /programs update " +
+	case err != nil, address.Scheme != "https" && address.Scheme != "http", address.Host == "", strings.ContainsFunc(link, unicode.IsSpace),
+		strings.ContainsFunc(link, unicode.IsControl):
+		return "", "", errors.New("Codex did not return a valid login URL, so sign-in was canceled. Update Codex with /programs update " +
 			codexappconfig.Name + " and retry.")
-	case device && signing.Code == "", len(signing.Code) > 64, strings.ContainsFunc(signing.Code, unicode.IsControl):
-		return Signing{}, errors.New("Codex did not return a valid device code, so sign-in was canceled. Update Codex with /programs " +
+	case device && code == "", len(code) > 64, strings.ContainsFunc(code, unicode.IsControl):
+		return "", "", errors.New("Codex did not return a valid device code, so sign-in was canceled. Update Codex with /programs " +
 			"update " + codexappconfig.Name + " and retry.")
 	}
-	return signing, nil
+	return link, code, nil
 }
 
-// SignOut cancels any pending sign-in flow and signs out Codex's own account for the profile.
-func (c *Codex) SignOut(ctx context.Context, cfg *config.Config) error {
-	c.endSigning(cfg.Profile())
+// SignOut signs out Codex's own account for the profile, and reports whether Codex was signed in to one. An account that cannot be read is
+// signed out all the same and counts as one.
+func (c *Codex) SignOut(ctx context.Context, cfg *config.Config) (bool, error) {
 	prog, _, err := c.errand(ctx, cfg)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer prog.Close()
 	asking, cancel := context.WithTimeout(ctx, askWait)
 	defer cancel()
+	var read appserver.AccountResponse
+	held := prog.Call(asking, appserver.MethodAccountRead, map[string]any{}, &read) != nil || read.Account != nil
 	if err := prog.Call(asking, appserver.MethodAccountLogout, nil, nil); err != nil {
-		return errandFailed(cfg, "sign out", err)
+		return false, errandFailed(cfg, "sign out", err)
 	}
-	return nil
+	return held, nil
 }
 
 // Extras lists installed Codex plugins and Codex-managed MCP servers.

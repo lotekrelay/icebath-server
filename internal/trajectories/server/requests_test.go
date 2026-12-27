@@ -18,14 +18,18 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/models"
+	huggingfacemodels "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/huggingface/models"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/tokenizers"
 	"github.com/lotekrelay/icebath/v2/internal/trajectories"
 	trajectoriesaux "github.com/lotekrelay/icebath/v2/internal/trajectories/auxiliary"
+	trajectoriesrunner "github.com/lotekrelay/icebath/v2/internal/trajectories/runner"
 	"github.com/lotekrelay/icebath/v2/internal/transport"
 	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 	trajectoriesv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1"
 )
@@ -208,9 +212,10 @@ func sentOnce[T proto.Message](t *testing.T, what string, send func(id string) (
 	}
 }
 
-// TestJobChangesAnswerARepeatOnce verifies, for Compress, Stop, Continue, Remove and Upload, that a request sent again with the same
-// request ID gets the first answer and does nothing twice, also after what it changed was put back, and that the same request with
-// another request ID, and with none, acts again: a job removed once is then found gone.
+// TestJobChangesAnswerARepeatOnce verifies Compress, Upload, and the RunnerService calls StopJob, ResumeJob and RemoveJob. A repeat with
+// the same request ID gets the first answer and does nothing twice, also after its change was put back. The same request with another
+// request ID, or without an ID, acts again. A job that was removed once is then not found. The jobs that StopJob and ResumeJob answer with
+// carry the compression as their record.
 func TestJobChangesAnswerARepeatOnce(t *testing.T) {
 	far := &hub{}
 	served := httptest.NewServer(far)
@@ -220,6 +225,9 @@ func TestJobChangesAnswerARepeatOnce(t *testing.T) {
 		t.Setenv(name, "")
 	}
 	s, cfg, tj, input, tok := waited(t)
+	places := &sessions.Registry{}
+	huggingfacemodels.RegisterUploads(places)
+	tj.Uploading(places)
 	// The upload goes through the web client, which reaches the hub on this computer only while private addresses are allowed.
 	if err := cfg.Set(webconfig.PrivateURLs, true); err != nil {
 		t.Fatal(err)
@@ -229,7 +237,7 @@ func TestJobChangesAnswerARepeatOnce(t *testing.T) {
 	jobs := func() int { return len(tj.Jobs(cfg)) }
 	counted := 0
 	options := &trajectoriesv1.CompressOptions{Input: input, Tokenizer: tok, Model: "acme:model-a", Target: 15, Summary: 5}
-	sentOnce(t, "Compress", func(id string) (*trajectoriesv1.JobResponse, error) {
+	sentOnce(t, "Compress", func(id string) (*trajectoriesv1.CompressResponse, error) {
 		return s.Compress(ctx, &trajectoriesv1.CompressRequest{Profile: "default", Options: options, RequestId: id})
 	}, func() bool { return jobs() > counted }, func() { counted = jobs() })
 
@@ -248,28 +256,41 @@ func TestJobChangesAnswerARepeatOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	sentOnce(t, "Stop", func(key string) (*trajectoriesv1.ChangeResponse, error) {
-		return s.Stop(ctx, &trajectoriesv1.StopRequest{Profile: "default", Id: id, RequestId: key})
+	services := controlling(t, s.config, tj)
+	sentOnce(t, "StopJob", func(key string) (*runnerv1.StopJobResponse, error) {
+		answer, err := services.StopJob(ctx, &runnerv1.StopJobRequest{Profile: "default", Owner: trajectoriesrunner.Service, Id: id,
+			RequestId: key})
+		if err == nil {
+			typed(t, answer.GetJob())
+		}
+		return answer, err
 	}, stopped, resume)
 
 	halt()
-	sentOnce(t, "Continue", func(key string) (*trajectoriesv1.JobResponse, error) {
-		return s.Continue(ctx, &trajectoriesv1.ContinueRequest{Profile: "default", Id: id, RequestId: key})
+	sentOnce(t, "ResumeJob", func(key string) (*runnerv1.ResumeJobResponse, error) {
+		answer, err := services.ResumeJob(ctx, &runnerv1.ResumeJobRequest{Profile: "default", Owner: trajectoriesrunner.Service, Id: id,
+			RequestId: key})
+		if err == nil {
+			typed(t, answer.GetJob())
+		}
+		return answer, err
 	}, func() bool { return tj.Here(cfg, id) }, halt)
 
-	remove := func(key string) (*trajectoriesv1.ChangeResponse, error) {
-		return s.Remove(ctx, &trajectoriesv1.RemoveRequest{Profile: "default", Id: id, RequestId: key})
+	remove := func(key string) (*runnerv1.RemoveJobResponse, error) {
+		return services.RemoveJob(ctx, &runnerv1.RemoveJobRequest{Profile: "default", Owner: trajectoriesrunner.Service, Id: id, RequestId: key})
 	}
+	// The job runs, so its removal stops it first.
+	resume()
 	first, err := remove("request-a")
 	if err != nil {
-		t.Fatalf("Remove of a stopped job = %v", err)
+		t.Fatalf("RemoveJob of a running job = %v", err)
 	}
 	if again, err := remove("request-a"); err != nil || !proto.Equal(first, again) {
-		t.Errorf("Remove sent again with its request ID = %v, %v, want the first answer %v", again, err, first)
+		t.Errorf("RemoveJob sent again with its request ID = %v, %v, want the first answer %v", again, err, first)
 	}
 	for _, key := range []string{"request-b", ""} {
 		if _, err := remove(key); connect.CodeOf(err) != connect.CodeNotFound || tj.Exists(cfg, id) {
-			t.Errorf("Remove with request ID %q = %v, want it run again and find the job gone", key, err)
+			t.Errorf("RemoveJob with request ID %q = %v, want it run again and find the job gone", key, err)
 		}
 	}
 
@@ -282,6 +303,7 @@ func TestJobChangesAnswerARepeatOnce(t *testing.T) {
 	}
 	commits := 0
 	sentOnce(t, "Upload", func(key string) (*trajectoriesv1.UploadResponse, error) {
-		return s.Upload(ctx, &trajectoriesv1.UploadRequest{Profile: "default", Path: samples, Token: "hf-token", RequestId: key})
+		return s.Upload(ctx, &trajectoriesv1.UploadRequest{Profile: "default", Path: samples, Destination: "huggingface",
+			Values: map[string]string{"token": "hf-token"}, RequestId: key})
 	}, func() bool { return far.committed() > commits }, func() { commits = far.committed() })
 }

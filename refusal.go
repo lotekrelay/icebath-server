@@ -27,6 +27,8 @@ const (
 	DetailConfigProfileGone = rpcerr.ConfigProfileGone
 	// DetailConfigCustom refuses a write to a setting only the service its domain names changes
 	DetailConfigCustom = rpcerr.ConfigCustom
+	// DetailConfigWide refuses a connection held to one profile that changes a setting for the whole server
+	DetailConfigWide = rpcerr.ConfigWide
 	// DetailConfigConsent refuses turning on a toggle that asks for consent when the write did not say the person confirmed it. The
 	// message is the consent text: a program asks the person and saves again with the consent given
 	DetailConfigConsent = rpcerr.ConfigConsent

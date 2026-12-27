@@ -4262,187 +4262,6 @@ func (x *StatusResponse) GetLines() []string {
 	return nil
 }
 
-// Health problem of one job found by the job doctor.
-type Issue struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// ID and display name of the job.
-	Job     string `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
-	JobName string `protobuf:"bytes,2,opt,name=job_name,json=jobName,proto3" json:"job_name,omitempty"`
-	// What is wrong, and what to do about it.
-	Problem string `protobuf:"bytes,3,opt,name=problem,proto3" json:"problem,omitempty"`
-	Fix     string `protobuf:"bytes,4,opt,name=fix,proto3" json:"fix,omitempty"`
-	// True when the problem stops the job from running or delivering, false for a warning.
-	Severe        bool `protobuf:"varint,5,opt,name=severe,proto3" json:"severe,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Issue) Reset() {
-	*x = Issue{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[49]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Issue) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Issue) ProtoMessage() {}
-
-func (x *Issue) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[49]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Issue.ProtoReflect.Descriptor instead.
-func (*Issue) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{49}
-}
-
-func (x *Issue) GetJob() string {
-	if x != nil {
-		return x.Job
-	}
-	return ""
-}
-
-func (x *Issue) GetJobName() string {
-	if x != nil {
-		return x.JobName
-	}
-	return ""
-}
-
-func (x *Issue) GetProblem() string {
-	if x != nil {
-		return x.Problem
-	}
-	return ""
-}
-
-func (x *Issue) GetFix() string {
-	if x != nil {
-		return x.Fix
-	}
-	return ""
-}
-
-func (x *Issue) GetSevere() bool {
-	if x != nil {
-		return x.Severe
-	}
-	return false
-}
-
-// Asks for the job doctor's findings.
-type DoctorRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name, the active profile when empty.
-	Profile       string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DoctorRequest) Reset() {
-	*x = DoctorRequest{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[50]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DoctorRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DoctorRequest) ProtoMessage() {}
-
-func (x *DoctorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[50]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DoctorRequest.ProtoReflect.Descriptor instead.
-func (*DoctorRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{50}
-}
-
-func (x *DoctorRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-// The job doctor's findings.
-type DoctorResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Problems found, by job.
-	Issues []*Issue `protobuf:"bytes,1,rep,name=issues,proto3" json:"issues,omitempty"`
-	// Jobs checked.
-	Checked       int32 `protobuf:"varint,2,opt,name=checked,proto3" json:"checked,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DoctorResponse) Reset() {
-	*x = DoctorResponse{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[51]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DoctorResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DoctorResponse) ProtoMessage() {}
-
-func (x *DoctorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[51]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DoctorResponse.ProtoReflect.Descriptor instead.
-func (*DoctorResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{51}
-}
-
-func (x *DoctorResponse) GetIssues() []*Issue {
-	if x != nil {
-		return x.Issues
-	}
-	return nil
-}
-
-func (x *DoctorResponse) GetChecked() int32 {
-	if x != nil {
-		return x.Checked
-	}
-	return 0
-}
-
 // Adds the catalog starters to the suggestions.
 type CatalogRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -4457,7 +4276,7 @@ type CatalogRequest struct {
 
 func (x *CatalogRequest) Reset() {
 	*x = CatalogRequest{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[52]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4469,7 +4288,7 @@ func (x *CatalogRequest) String() string {
 func (*CatalogRequest) ProtoMessage() {}
 
 func (x *CatalogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[52]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4482,7 +4301,7 @@ func (x *CatalogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CatalogRequest.ProtoReflect.Descriptor instead.
 func (*CatalogRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{52}
+	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *CatalogRequest) GetProfile() string {
@@ -4510,7 +4329,7 @@ type CatalogResponse struct {
 
 func (x *CatalogResponse) Reset() {
 	*x = CatalogResponse{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[53]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4522,7 +4341,7 @@ func (x *CatalogResponse) String() string {
 func (*CatalogResponse) ProtoMessage() {}
 
 func (x *CatalogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[53]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4535,7 +4354,7 @@ func (x *CatalogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CatalogResponse.ProtoReflect.Descriptor instead.
 func (*CatalogResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{53}
+	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *CatalogResponse) GetAdded() []*Suggestion {
@@ -4559,7 +4378,7 @@ type ClearSuggestionsRequest struct {
 
 func (x *ClearSuggestionsRequest) Reset() {
 	*x = ClearSuggestionsRequest{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[54]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4571,7 +4390,7 @@ func (x *ClearSuggestionsRequest) String() string {
 func (*ClearSuggestionsRequest) ProtoMessage() {}
 
 func (x *ClearSuggestionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[54]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4584,7 +4403,7 @@ func (x *ClearSuggestionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearSuggestionsRequest.ProtoReflect.Descriptor instead.
 func (*ClearSuggestionsRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{54}
+	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ClearSuggestionsRequest) GetProfile() string {
@@ -4612,7 +4431,7 @@ type ClearSuggestionsResponse struct {
 
 func (x *ClearSuggestionsResponse) Reset() {
 	*x = ClearSuggestionsResponse{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[55]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4624,7 +4443,7 @@ func (x *ClearSuggestionsResponse) String() string {
 func (*ClearSuggestionsResponse) ProtoMessage() {}
 
 func (x *ClearSuggestionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[55]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4637,7 +4456,7 @@ func (x *ClearSuggestionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearSuggestionsResponse.ProtoReflect.Descriptor instead.
 func (*ClearSuggestionsResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{55}
+	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ClearSuggestionsResponse) GetCleared() int32 {
@@ -4664,7 +4483,7 @@ type PreviewRequest struct {
 
 func (x *PreviewRequest) Reset() {
 	*x = PreviewRequest{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[56]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4676,7 +4495,7 @@ func (x *PreviewRequest) String() string {
 func (*PreviewRequest) ProtoMessage() {}
 
 func (x *PreviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[56]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4689,7 +4508,7 @@ func (x *PreviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewRequest.ProtoReflect.Descriptor instead.
 func (*PreviewRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{56}
+	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *PreviewRequest) GetProfile() string {
@@ -4739,7 +4558,7 @@ type PreviewResponse struct {
 
 func (x *PreviewResponse) Reset() {
 	*x = PreviewResponse{}
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[57]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4751,7 +4570,7 @@ func (x *PreviewResponse) String() string {
 func (*PreviewResponse) ProtoMessage() {}
 
 func (x *PreviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[57]
+	mi := &file_icebath_plugins_cron_v1_cron_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4764,7 +4583,7 @@ func (x *PreviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewResponse.ProtoReflect.Descriptor instead.
 func (*PreviewResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{57}
+	return file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *PreviewResponse) GetDisplay() string {
@@ -5197,18 +5016,7 @@ const file_icebath_plugins_cron_v1_cron_proto_rawDesc = "" +
 	"\aoverdue\x18\b \x01(\x05R\aoverdue\x120\n" +
 	"\x04next\x18\t \x01(\v2\x1c.icebath.plugins.cron.v1.JobR\x04next\x12\x14\n" +
 	"\x05lines\x18\n" +
-	" \x03(\tR\x05lines\"x\n" +
-	"\x05Issue\x12\x10\n" +
-	"\x03job\x18\x01 \x01(\tR\x03job\x12\x19\n" +
-	"\bjob_name\x18\x02 \x01(\tR\ajobName\x12\x18\n" +
-	"\aproblem\x18\x03 \x01(\tR\aproblem\x12\x10\n" +
-	"\x03fix\x18\x04 \x01(\tR\x03fix\x12\x16\n" +
-	"\x06severe\x18\x05 \x01(\bR\x06severe\")\n" +
-	"\rDoctorRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"b\n" +
-	"\x0eDoctorResponse\x126\n" +
-	"\x06issues\x18\x01 \x03(\v2\x1e.icebath.plugins.cron.v1.IssueR\x06issues\x12\x18\n" +
-	"\achecked\x18\x02 \x01(\x05R\achecked\"I\n" +
+	" \x03(\tR\x05lines\"I\n" +
 	"\x0eCatalogRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
 	"\n" +
@@ -5231,7 +5039,7 @@ const file_icebath_plugins_cron_v1_cron_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x03(\v2\x1a.google.protobuf.TimestampR\x04next\x12\x18\n" +
 	"\aproblem\x18\x03 \x01(\tR\aproblem\x12\x18\n" +
 	"\ameaning\x18\x04 \x01(\tR\ameaning\x12\x12\n" +
-	"\x04note\x18\x05 \x01(\tR\x04note2\xaa\x15\n" +
+	"\x04note\x18\x05 \x01(\tR\x04note2\xce\x14\n" +
 	"\vCronService\x12X\n" +
 	"\x04List\x12$.icebath.plugins.cron.v1.ListRequest\x1a%.icebath.plugins.cron.v1.ListResponse\"\x03\x90\x02\x01\x12[\n" +
 	"\x05Watch\x12$.icebath.plugins.cron.v1.ListRequest\x1a%.icebath.plugins.cron.v1.ListResponse\"\x03\x90\x02\x010\x01\x12\\\n" +
@@ -5243,8 +5051,8 @@ const file_icebath_plugins_cron_v1_cron_proto_rawDesc = "" +
 	"\x06Cancel\x12#.icebath.plugins.cron.v1.JobRequest\x1a$.icebath.plugins.cron.v1.JobResponse\"\x03\x90\x02\x02\x12]\n" +
 	"\aOutputs\x12#.icebath.plugins.cron.v1.JobRequest\x1a(.icebath.plugins.cron.v1.OutputsResponse\"\x03\x90\x02\x01\x12^\n" +
 	"\x06Output\x12&.icebath.plugins.cron.v1.OutputRequest\x1a'.icebath.plugins.cron.v1.OutputResponse\"\x03\x90\x02\x01\x12Y\n" +
-	"\x05Notes\x12#.icebath.plugins.cron.v1.JobRequest\x1a&.icebath.plugins.cron.v1.NotesResponse\"\x03\x90\x02\x01\x12Y\n" +
-	"\x04Note\x12$.icebath.plugins.cron.v1.NoteRequest\x1a&.icebath.plugins.cron.v1.NotesResponse\"\x03\x90\x02\x02\x12j\n" +
+	"\x05Notes\x12#.icebath.plugins.cron.v1.JobRequest\x1a&.icebath.plugins.cron.v1.NotesResponse\"\x03\x90\x02\x01\x12]\n" +
+	"\x04Note\x12$.icebath.plugins.cron.v1.NoteRequest\x1a&.icebath.plugins.cron.v1.NotesResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12j\n" +
 	"\n" +
 	"Blueprints\x12*.icebath.plugins.cron.v1.BlueprintsRequest\x1a+.icebath.plugins.cron.v1.BlueprintsResponse\"\x03\x90\x02\x01\x12\\\n" +
 	"\x04Fill\x12$.icebath.plugins.cron.v1.FillRequest\x1a%.icebath.plugins.cron.v1.SaveResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12m\n" +
@@ -5258,8 +5066,7 @@ const file_icebath_plugins_cron_v1_cron_proto_rawDesc = "" +
 	"\x05Inbox\x12%.icebath.plugins.cron.v1.InboxRequest\x1a&.icebath.plugins.cron.v1.InboxResponse\"\x03\x90\x02\x02\x12g\n" +
 	"\tMarkInbox\x12).icebath.plugins.cron.v1.MarkInboxRequest\x1a*.icebath.plugins.cron.v1.MarkInboxResponse\"\x03\x90\x02\x02\x12\\\n" +
 	"\x04Tick\x12$.icebath.plugins.cron.v1.TickRequest\x1a%.icebath.plugins.cron.v1.TickResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12^\n" +
-	"\x06Status\x12&.icebath.plugins.cron.v1.StatusRequest\x1a'.icebath.plugins.cron.v1.StatusResponse\"\x03\x90\x02\x01\x12^\n" +
-	"\x06Doctor\x12&.icebath.plugins.cron.v1.DoctorRequest\x1a'.icebath.plugins.cron.v1.DoctorResponse\"\x03\x90\x02\x01\x12a\n" +
+	"\x06Status\x12&.icebath.plugins.cron.v1.StatusRequest\x1a'.icebath.plugins.cron.v1.StatusResponse\"\x03\x90\x02\x01\x12a\n" +
 	"\aCatalog\x12'.icebath.plugins.cron.v1.CatalogRequest\x1a(.icebath.plugins.cron.v1.CatalogResponse\"\x03\x90\x02\x02\x12|\n" +
 	"\x10ClearSuggestions\x120.icebath.plugins.cron.v1.ClearSuggestionsRequest\x1a1.icebath.plugins.cron.v1.ClearSuggestionsResponse\"\x03\x90\x02\x02B\xf0\x01\n" +
 	"\x1bcom.icebath.plugins.cron.v1B\tCronProtoP\x01ZGgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/cron/v1;cronv1\xa2\x02\x03IPC\xaa\x02\x17Icebath.Plugins.Cron.V1\xca\x02\x17Icebath\\Plugins\\Cron\\V1\xe2\x02#Icebath\\Plugins\\Cron\\V1\\GPBMetadata\xea\x02\x1aIcebath::Plugins::Cron::V1b\x06proto3"
@@ -5276,7 +5083,7 @@ func file_icebath_plugins_cron_v1_cron_proto_rawDescGZIP() []byte {
 	return file_icebath_plugins_cron_v1_cron_proto_rawDescData
 }
 
-var file_icebath_plugins_cron_v1_cron_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
+var file_icebath_plugins_cron_v1_cron_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_icebath_plugins_cron_v1_cron_proto_goTypes = []any{
 	(*Job)(nil),                      // 0: icebath.plugins.cron.v1.Job
 	(*Hold)(nil),                     // 1: icebath.plugins.cron.v1.Hold
@@ -5327,42 +5134,39 @@ var file_icebath_plugins_cron_v1_cron_proto_goTypes = []any{
 	(*Ticker)(nil),                   // 46: icebath.plugins.cron.v1.Ticker
 	(*StatusRequest)(nil),            // 47: icebath.plugins.cron.v1.StatusRequest
 	(*StatusResponse)(nil),           // 48: icebath.plugins.cron.v1.StatusResponse
-	(*Issue)(nil),                    // 49: icebath.plugins.cron.v1.Issue
-	(*DoctorRequest)(nil),            // 50: icebath.plugins.cron.v1.DoctorRequest
-	(*DoctorResponse)(nil),           // 51: icebath.plugins.cron.v1.DoctorResponse
-	(*CatalogRequest)(nil),           // 52: icebath.plugins.cron.v1.CatalogRequest
-	(*CatalogResponse)(nil),          // 53: icebath.plugins.cron.v1.CatalogResponse
-	(*ClearSuggestionsRequest)(nil),  // 54: icebath.plugins.cron.v1.ClearSuggestionsRequest
-	(*ClearSuggestionsResponse)(nil), // 55: icebath.plugins.cron.v1.ClearSuggestionsResponse
-	(*PreviewRequest)(nil),           // 56: icebath.plugins.cron.v1.PreviewRequest
-	(*PreviewResponse)(nil),          // 57: icebath.plugins.cron.v1.PreviewResponse
-	nil,                              // 58: icebath.plugins.cron.v1.NotesResponse.NotesEntry
-	nil,                              // 59: icebath.plugins.cron.v1.NotesResponse.UpdatedEntry
-	nil,                              // 60: icebath.plugins.cron.v1.FillRequest.ValuesEntry
-	(*timestamppb.Timestamp)(nil),    // 61: google.protobuf.Timestamp
+	(*CatalogRequest)(nil),           // 49: icebath.plugins.cron.v1.CatalogRequest
+	(*CatalogResponse)(nil),          // 50: icebath.plugins.cron.v1.CatalogResponse
+	(*ClearSuggestionsRequest)(nil),  // 51: icebath.plugins.cron.v1.ClearSuggestionsRequest
+	(*ClearSuggestionsResponse)(nil), // 52: icebath.plugins.cron.v1.ClearSuggestionsResponse
+	(*PreviewRequest)(nil),           // 53: icebath.plugins.cron.v1.PreviewRequest
+	(*PreviewResponse)(nil),          // 54: icebath.plugins.cron.v1.PreviewResponse
+	nil,                              // 55: icebath.plugins.cron.v1.NotesResponse.NotesEntry
+	nil,                              // 56: icebath.plugins.cron.v1.NotesResponse.UpdatedEntry
+	nil,                              // 57: icebath.plugins.cron.v1.FillRequest.ValuesEntry
+	(*timestamppb.Timestamp)(nil),    // 58: google.protobuf.Timestamp
 }
 var file_icebath_plugins_cron_v1_cron_proto_depIdxs = []int32{
-	61, // 0: icebath.plugins.cron.v1.Job.next_run:type_name -> google.protobuf.Timestamp
-	61, // 1: icebath.plugins.cron.v1.Job.last_run:type_name -> google.protobuf.Timestamp
-	61, // 2: icebath.plugins.cron.v1.Job.created:type_name -> google.protobuf.Timestamp
+	58, // 0: icebath.plugins.cron.v1.Job.next_run:type_name -> google.protobuf.Timestamp
+	58, // 1: icebath.plugins.cron.v1.Job.last_run:type_name -> google.protobuf.Timestamp
+	58, // 2: icebath.plugins.cron.v1.Job.created:type_name -> google.protobuf.Timestamp
 	4,  // 3: icebath.plugins.cron.v1.Job.incident:type_name -> icebath.plugins.cron.v1.Incident
-	61, // 4: icebath.plugins.cron.v1.Job.retry_at:type_name -> google.protobuf.Timestamp
-	61, // 5: icebath.plugins.cron.v1.Job.held_until:type_name -> google.protobuf.Timestamp
-	61, // 6: icebath.plugins.cron.v1.Job.next_runs:type_name -> google.protobuf.Timestamp
-	61, // 7: icebath.plugins.cron.v1.Job.resume_at:type_name -> google.protobuf.Timestamp
-	61, // 8: icebath.plugins.cron.v1.Job.last_fire_error_at:type_name -> google.protobuf.Timestamp
+	58, // 4: icebath.plugins.cron.v1.Job.retry_at:type_name -> google.protobuf.Timestamp
+	58, // 5: icebath.plugins.cron.v1.Job.held_until:type_name -> google.protobuf.Timestamp
+	58, // 6: icebath.plugins.cron.v1.Job.next_runs:type_name -> google.protobuf.Timestamp
+	58, // 7: icebath.plugins.cron.v1.Job.resume_at:type_name -> google.protobuf.Timestamp
+	58, // 8: icebath.plugins.cron.v1.Job.last_fire_error_at:type_name -> google.protobuf.Timestamp
 	37, // 9: icebath.plugins.cron.v1.Job.triage:type_name -> icebath.plugins.cron.v1.Triage
-	61, // 10: icebath.plugins.cron.v1.Job.queued:type_name -> google.protobuf.Timestamp
-	61, // 11: icebath.plugins.cron.v1.Hold.until:type_name -> google.protobuf.Timestamp
-	61, // 12: icebath.plugins.cron.v1.Hold.since:type_name -> google.protobuf.Timestamp
+	58, // 10: icebath.plugins.cron.v1.Job.queued:type_name -> google.protobuf.Timestamp
+	58, // 11: icebath.plugins.cron.v1.Hold.until:type_name -> google.protobuf.Timestamp
+	58, // 12: icebath.plugins.cron.v1.Hold.since:type_name -> google.protobuf.Timestamp
 	1,  // 13: icebath.plugins.cron.v1.LiftResponse.hold:type_name -> icebath.plugins.cron.v1.Hold
-	61, // 14: icebath.plugins.cron.v1.Incident.first:type_name -> google.protobuf.Timestamp
-	61, // 15: icebath.plugins.cron.v1.Incident.last:type_name -> google.protobuf.Timestamp
-	61, // 16: icebath.plugins.cron.v1.Incident.alerted:type_name -> google.protobuf.Timestamp
-	61, // 17: icebath.plugins.cron.v1.Incident.acked:type_name -> google.protobuf.Timestamp
-	61, // 18: icebath.plugins.cron.v1.Incident.closed:type_name -> google.protobuf.Timestamp
+	58, // 14: icebath.plugins.cron.v1.Incident.first:type_name -> google.protobuf.Timestamp
+	58, // 15: icebath.plugins.cron.v1.Incident.last:type_name -> google.protobuf.Timestamp
+	58, // 16: icebath.plugins.cron.v1.Incident.alerted:type_name -> google.protobuf.Timestamp
+	58, // 17: icebath.plugins.cron.v1.Incident.acked:type_name -> google.protobuf.Timestamp
+	58, // 18: icebath.plugins.cron.v1.Incident.closed:type_name -> google.protobuf.Timestamp
 	4,  // 19: icebath.plugins.cron.v1.IncidentsResponse.incidents:type_name -> icebath.plugins.cron.v1.Incident
-	61, // 20: icebath.plugins.cron.v1.IncidentsResponse.last_failed_run:type_name -> google.protobuf.Timestamp
+	58, // 20: icebath.plugins.cron.v1.IncidentsResponse.last_failed_run:type_name -> google.protobuf.Timestamp
 	4,  // 21: icebath.plugins.cron.v1.AckResponse.incident:type_name -> icebath.plugins.cron.v1.Incident
 	0,  // 22: icebath.plugins.cron.v1.ListResponse.jobs:type_name -> icebath.plugins.cron.v1.Job
 	1,  // 23: icebath.plugins.cron.v1.ListResponse.holds:type_name -> icebath.plugins.cron.v1.Hold
@@ -5376,88 +5180,85 @@ var file_icebath_plugins_cron_v1_cron_proto_depIdxs = []int32{
 	13, // 31: icebath.plugins.cron.v1.SaveRequest.changes:type_name -> icebath.plugins.cron.v1.Changes
 	0,  // 32: icebath.plugins.cron.v1.SaveResponse.job:type_name -> icebath.plugins.cron.v1.Job
 	0,  // 33: icebath.plugins.cron.v1.JobResponse.job:type_name -> icebath.plugins.cron.v1.Job
-	61, // 34: icebath.plugins.cron.v1.Output.at:type_name -> google.protobuf.Timestamp
+	58, // 34: icebath.plugins.cron.v1.Output.at:type_name -> google.protobuf.Timestamp
 	21, // 35: icebath.plugins.cron.v1.OutputsResponse.outputs:type_name -> icebath.plugins.cron.v1.Output
-	58, // 36: icebath.plugins.cron.v1.NotesResponse.notes:type_name -> icebath.plugins.cron.v1.NotesResponse.NotesEntry
-	59, // 37: icebath.plugins.cron.v1.NotesResponse.updated:type_name -> icebath.plugins.cron.v1.NotesResponse.UpdatedEntry
+	55, // 36: icebath.plugins.cron.v1.NotesResponse.notes:type_name -> icebath.plugins.cron.v1.NotesResponse.NotesEntry
+	56, // 37: icebath.plugins.cron.v1.NotesResponse.updated:type_name -> icebath.plugins.cron.v1.NotesResponse.UpdatedEntry
 	27, // 38: icebath.plugins.cron.v1.Blueprint.slots:type_name -> icebath.plugins.cron.v1.Slot
 	28, // 39: icebath.plugins.cron.v1.BlueprintsResponse.blueprints:type_name -> icebath.plugins.cron.v1.Blueprint
-	60, // 40: icebath.plugins.cron.v1.FillRequest.values:type_name -> icebath.plugins.cron.v1.FillRequest.ValuesEntry
+	57, // 40: icebath.plugins.cron.v1.FillRequest.values:type_name -> icebath.plugins.cron.v1.FillRequest.ValuesEntry
 	32, // 41: icebath.plugins.cron.v1.SuggestionsResponse.suggestions:type_name -> icebath.plugins.cron.v1.Suggestion
-	61, // 42: icebath.plugins.cron.v1.StoreHealth.since:type_name -> google.protobuf.Timestamp
-	61, // 43: icebath.plugins.cron.v1.InboxItem.delivered:type_name -> google.protobuf.Timestamp
+	58, // 42: icebath.plugins.cron.v1.StoreHealth.since:type_name -> google.protobuf.Timestamp
+	58, // 43: icebath.plugins.cron.v1.InboxItem.delivered:type_name -> google.protobuf.Timestamp
 	39, // 44: icebath.plugins.cron.v1.InboxResponse.items:type_name -> icebath.plugins.cron.v1.InboxItem
 	39, // 45: icebath.plugins.cron.v1.MarkInboxResponse.item:type_name -> icebath.plugins.cron.v1.InboxItem
-	61, // 46: icebath.plugins.cron.v1.Ticker.beat:type_name -> google.protobuf.Timestamp
-	61, // 47: icebath.plugins.cron.v1.Ticker.good:type_name -> google.protobuf.Timestamp
+	58, // 46: icebath.plugins.cron.v1.Ticker.beat:type_name -> google.protobuf.Timestamp
+	58, // 47: icebath.plugins.cron.v1.Ticker.good:type_name -> google.protobuf.Timestamp
 	46, // 48: icebath.plugins.cron.v1.StatusResponse.ticker:type_name -> icebath.plugins.cron.v1.Ticker
 	38, // 49: icebath.plugins.cron.v1.StatusResponse.store:type_name -> icebath.plugins.cron.v1.StoreHealth
 	0,  // 50: icebath.plugins.cron.v1.StatusResponse.next:type_name -> icebath.plugins.cron.v1.Job
-	49, // 51: icebath.plugins.cron.v1.DoctorResponse.issues:type_name -> icebath.plugins.cron.v1.Issue
-	32, // 52: icebath.plugins.cron.v1.CatalogResponse.added:type_name -> icebath.plugins.cron.v1.Suggestion
-	61, // 53: icebath.plugins.cron.v1.PreviewResponse.next:type_name -> google.protobuf.Timestamp
-	61, // 54: icebath.plugins.cron.v1.NotesResponse.UpdatedEntry.value:type_name -> google.protobuf.Timestamp
-	9,  // 55: icebath.plugins.cron.v1.CronService.List:input_type -> icebath.plugins.cron.v1.ListRequest
-	9,  // 56: icebath.plugins.cron.v1.CronService.Watch:input_type -> icebath.plugins.cron.v1.ListRequest
-	14, // 57: icebath.plugins.cron.v1.CronService.Save:input_type -> icebath.plugins.cron.v1.SaveRequest
-	16, // 58: icebath.plugins.cron.v1.CronService.Pause:input_type -> icebath.plugins.cron.v1.JobRequest
-	17, // 59: icebath.plugins.cron.v1.CronService.Resume:input_type -> icebath.plugins.cron.v1.ResumeRequest
-	18, // 60: icebath.plugins.cron.v1.CronService.Remove:input_type -> icebath.plugins.cron.v1.RemoveRequest
-	20, // 61: icebath.plugins.cron.v1.CronService.Run:input_type -> icebath.plugins.cron.v1.RunRequest
-	16, // 62: icebath.plugins.cron.v1.CronService.Cancel:input_type -> icebath.plugins.cron.v1.JobRequest
-	16, // 63: icebath.plugins.cron.v1.CronService.Outputs:input_type -> icebath.plugins.cron.v1.JobRequest
-	23, // 64: icebath.plugins.cron.v1.CronService.Output:input_type -> icebath.plugins.cron.v1.OutputRequest
-	16, // 65: icebath.plugins.cron.v1.CronService.Notes:input_type -> icebath.plugins.cron.v1.JobRequest
-	25, // 66: icebath.plugins.cron.v1.CronService.Note:input_type -> icebath.plugins.cron.v1.NoteRequest
-	29, // 67: icebath.plugins.cron.v1.CronService.Blueprints:input_type -> icebath.plugins.cron.v1.BlueprintsRequest
-	31, // 68: icebath.plugins.cron.v1.CronService.Fill:input_type -> icebath.plugins.cron.v1.FillRequest
-	33, // 69: icebath.plugins.cron.v1.CronService.Suggestions:input_type -> icebath.plugins.cron.v1.SuggestionsRequest
-	35, // 70: icebath.plugins.cron.v1.CronService.Accept:input_type -> icebath.plugins.cron.v1.SuggestionRequest
-	35, // 71: icebath.plugins.cron.v1.CronService.Dismiss:input_type -> icebath.plugins.cron.v1.SuggestionRequest
-	56, // 72: icebath.plugins.cron.v1.CronService.Preview:input_type -> icebath.plugins.cron.v1.PreviewRequest
-	5,  // 73: icebath.plugins.cron.v1.CronService.Incidents:input_type -> icebath.plugins.cron.v1.IncidentsRequest
-	7,  // 74: icebath.plugins.cron.v1.CronService.Ack:input_type -> icebath.plugins.cron.v1.AckRequest
-	2,  // 75: icebath.plugins.cron.v1.CronService.Lift:input_type -> icebath.plugins.cron.v1.LiftRequest
-	40, // 76: icebath.plugins.cron.v1.CronService.Inbox:input_type -> icebath.plugins.cron.v1.InboxRequest
-	42, // 77: icebath.plugins.cron.v1.CronService.MarkInbox:input_type -> icebath.plugins.cron.v1.MarkInboxRequest
-	44, // 78: icebath.plugins.cron.v1.CronService.Tick:input_type -> icebath.plugins.cron.v1.TickRequest
-	47, // 79: icebath.plugins.cron.v1.CronService.Status:input_type -> icebath.plugins.cron.v1.StatusRequest
-	50, // 80: icebath.plugins.cron.v1.CronService.Doctor:input_type -> icebath.plugins.cron.v1.DoctorRequest
-	52, // 81: icebath.plugins.cron.v1.CronService.Catalog:input_type -> icebath.plugins.cron.v1.CatalogRequest
-	54, // 82: icebath.plugins.cron.v1.CronService.ClearSuggestions:input_type -> icebath.plugins.cron.v1.ClearSuggestionsRequest
-	10, // 83: icebath.plugins.cron.v1.CronService.List:output_type -> icebath.plugins.cron.v1.ListResponse
-	10, // 84: icebath.plugins.cron.v1.CronService.Watch:output_type -> icebath.plugins.cron.v1.ListResponse
-	15, // 85: icebath.plugins.cron.v1.CronService.Save:output_type -> icebath.plugins.cron.v1.SaveResponse
-	19, // 86: icebath.plugins.cron.v1.CronService.Pause:output_type -> icebath.plugins.cron.v1.JobResponse
-	19, // 87: icebath.plugins.cron.v1.CronService.Resume:output_type -> icebath.plugins.cron.v1.JobResponse
-	19, // 88: icebath.plugins.cron.v1.CronService.Remove:output_type -> icebath.plugins.cron.v1.JobResponse
-	19, // 89: icebath.plugins.cron.v1.CronService.Run:output_type -> icebath.plugins.cron.v1.JobResponse
-	19, // 90: icebath.plugins.cron.v1.CronService.Cancel:output_type -> icebath.plugins.cron.v1.JobResponse
-	22, // 91: icebath.plugins.cron.v1.CronService.Outputs:output_type -> icebath.plugins.cron.v1.OutputsResponse
-	24, // 92: icebath.plugins.cron.v1.CronService.Output:output_type -> icebath.plugins.cron.v1.OutputResponse
-	26, // 93: icebath.plugins.cron.v1.CronService.Notes:output_type -> icebath.plugins.cron.v1.NotesResponse
-	26, // 94: icebath.plugins.cron.v1.CronService.Note:output_type -> icebath.plugins.cron.v1.NotesResponse
-	30, // 95: icebath.plugins.cron.v1.CronService.Blueprints:output_type -> icebath.plugins.cron.v1.BlueprintsResponse
-	15, // 96: icebath.plugins.cron.v1.CronService.Fill:output_type -> icebath.plugins.cron.v1.SaveResponse
-	34, // 97: icebath.plugins.cron.v1.CronService.Suggestions:output_type -> icebath.plugins.cron.v1.SuggestionsResponse
-	15, // 98: icebath.plugins.cron.v1.CronService.Accept:output_type -> icebath.plugins.cron.v1.SaveResponse
-	36, // 99: icebath.plugins.cron.v1.CronService.Dismiss:output_type -> icebath.plugins.cron.v1.DismissResponse
-	57, // 100: icebath.plugins.cron.v1.CronService.Preview:output_type -> icebath.plugins.cron.v1.PreviewResponse
-	6,  // 101: icebath.plugins.cron.v1.CronService.Incidents:output_type -> icebath.plugins.cron.v1.IncidentsResponse
-	8,  // 102: icebath.plugins.cron.v1.CronService.Ack:output_type -> icebath.plugins.cron.v1.AckResponse
-	3,  // 103: icebath.plugins.cron.v1.CronService.Lift:output_type -> icebath.plugins.cron.v1.LiftResponse
-	41, // 104: icebath.plugins.cron.v1.CronService.Inbox:output_type -> icebath.plugins.cron.v1.InboxResponse
-	43, // 105: icebath.plugins.cron.v1.CronService.MarkInbox:output_type -> icebath.plugins.cron.v1.MarkInboxResponse
-	45, // 106: icebath.plugins.cron.v1.CronService.Tick:output_type -> icebath.plugins.cron.v1.TickResponse
-	48, // 107: icebath.plugins.cron.v1.CronService.Status:output_type -> icebath.plugins.cron.v1.StatusResponse
-	51, // 108: icebath.plugins.cron.v1.CronService.Doctor:output_type -> icebath.plugins.cron.v1.DoctorResponse
-	53, // 109: icebath.plugins.cron.v1.CronService.Catalog:output_type -> icebath.plugins.cron.v1.CatalogResponse
-	55, // 110: icebath.plugins.cron.v1.CronService.ClearSuggestions:output_type -> icebath.plugins.cron.v1.ClearSuggestionsResponse
-	83, // [83:111] is the sub-list for method output_type
-	55, // [55:83] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	32, // 51: icebath.plugins.cron.v1.CatalogResponse.added:type_name -> icebath.plugins.cron.v1.Suggestion
+	58, // 52: icebath.plugins.cron.v1.PreviewResponse.next:type_name -> google.protobuf.Timestamp
+	58, // 53: icebath.plugins.cron.v1.NotesResponse.UpdatedEntry.value:type_name -> google.protobuf.Timestamp
+	9,  // 54: icebath.plugins.cron.v1.CronService.List:input_type -> icebath.plugins.cron.v1.ListRequest
+	9,  // 55: icebath.plugins.cron.v1.CronService.Watch:input_type -> icebath.plugins.cron.v1.ListRequest
+	14, // 56: icebath.plugins.cron.v1.CronService.Save:input_type -> icebath.plugins.cron.v1.SaveRequest
+	16, // 57: icebath.plugins.cron.v1.CronService.Pause:input_type -> icebath.plugins.cron.v1.JobRequest
+	17, // 58: icebath.plugins.cron.v1.CronService.Resume:input_type -> icebath.plugins.cron.v1.ResumeRequest
+	18, // 59: icebath.plugins.cron.v1.CronService.Remove:input_type -> icebath.plugins.cron.v1.RemoveRequest
+	20, // 60: icebath.plugins.cron.v1.CronService.Run:input_type -> icebath.plugins.cron.v1.RunRequest
+	16, // 61: icebath.plugins.cron.v1.CronService.Cancel:input_type -> icebath.plugins.cron.v1.JobRequest
+	16, // 62: icebath.plugins.cron.v1.CronService.Outputs:input_type -> icebath.plugins.cron.v1.JobRequest
+	23, // 63: icebath.plugins.cron.v1.CronService.Output:input_type -> icebath.plugins.cron.v1.OutputRequest
+	16, // 64: icebath.plugins.cron.v1.CronService.Notes:input_type -> icebath.plugins.cron.v1.JobRequest
+	25, // 65: icebath.plugins.cron.v1.CronService.Note:input_type -> icebath.plugins.cron.v1.NoteRequest
+	29, // 66: icebath.plugins.cron.v1.CronService.Blueprints:input_type -> icebath.plugins.cron.v1.BlueprintsRequest
+	31, // 67: icebath.plugins.cron.v1.CronService.Fill:input_type -> icebath.plugins.cron.v1.FillRequest
+	33, // 68: icebath.plugins.cron.v1.CronService.Suggestions:input_type -> icebath.plugins.cron.v1.SuggestionsRequest
+	35, // 69: icebath.plugins.cron.v1.CronService.Accept:input_type -> icebath.plugins.cron.v1.SuggestionRequest
+	35, // 70: icebath.plugins.cron.v1.CronService.Dismiss:input_type -> icebath.plugins.cron.v1.SuggestionRequest
+	53, // 71: icebath.plugins.cron.v1.CronService.Preview:input_type -> icebath.plugins.cron.v1.PreviewRequest
+	5,  // 72: icebath.plugins.cron.v1.CronService.Incidents:input_type -> icebath.plugins.cron.v1.IncidentsRequest
+	7,  // 73: icebath.plugins.cron.v1.CronService.Ack:input_type -> icebath.plugins.cron.v1.AckRequest
+	2,  // 74: icebath.plugins.cron.v1.CronService.Lift:input_type -> icebath.plugins.cron.v1.LiftRequest
+	40, // 75: icebath.plugins.cron.v1.CronService.Inbox:input_type -> icebath.plugins.cron.v1.InboxRequest
+	42, // 76: icebath.plugins.cron.v1.CronService.MarkInbox:input_type -> icebath.plugins.cron.v1.MarkInboxRequest
+	44, // 77: icebath.plugins.cron.v1.CronService.Tick:input_type -> icebath.plugins.cron.v1.TickRequest
+	47, // 78: icebath.plugins.cron.v1.CronService.Status:input_type -> icebath.plugins.cron.v1.StatusRequest
+	49, // 79: icebath.plugins.cron.v1.CronService.Catalog:input_type -> icebath.plugins.cron.v1.CatalogRequest
+	51, // 80: icebath.plugins.cron.v1.CronService.ClearSuggestions:input_type -> icebath.plugins.cron.v1.ClearSuggestionsRequest
+	10, // 81: icebath.plugins.cron.v1.CronService.List:output_type -> icebath.plugins.cron.v1.ListResponse
+	10, // 82: icebath.plugins.cron.v1.CronService.Watch:output_type -> icebath.plugins.cron.v1.ListResponse
+	15, // 83: icebath.plugins.cron.v1.CronService.Save:output_type -> icebath.plugins.cron.v1.SaveResponse
+	19, // 84: icebath.plugins.cron.v1.CronService.Pause:output_type -> icebath.plugins.cron.v1.JobResponse
+	19, // 85: icebath.plugins.cron.v1.CronService.Resume:output_type -> icebath.plugins.cron.v1.JobResponse
+	19, // 86: icebath.plugins.cron.v1.CronService.Remove:output_type -> icebath.plugins.cron.v1.JobResponse
+	19, // 87: icebath.plugins.cron.v1.CronService.Run:output_type -> icebath.plugins.cron.v1.JobResponse
+	19, // 88: icebath.plugins.cron.v1.CronService.Cancel:output_type -> icebath.plugins.cron.v1.JobResponse
+	22, // 89: icebath.plugins.cron.v1.CronService.Outputs:output_type -> icebath.plugins.cron.v1.OutputsResponse
+	24, // 90: icebath.plugins.cron.v1.CronService.Output:output_type -> icebath.plugins.cron.v1.OutputResponse
+	26, // 91: icebath.plugins.cron.v1.CronService.Notes:output_type -> icebath.plugins.cron.v1.NotesResponse
+	26, // 92: icebath.plugins.cron.v1.CronService.Note:output_type -> icebath.plugins.cron.v1.NotesResponse
+	30, // 93: icebath.plugins.cron.v1.CronService.Blueprints:output_type -> icebath.plugins.cron.v1.BlueprintsResponse
+	15, // 94: icebath.plugins.cron.v1.CronService.Fill:output_type -> icebath.plugins.cron.v1.SaveResponse
+	34, // 95: icebath.plugins.cron.v1.CronService.Suggestions:output_type -> icebath.plugins.cron.v1.SuggestionsResponse
+	15, // 96: icebath.plugins.cron.v1.CronService.Accept:output_type -> icebath.plugins.cron.v1.SaveResponse
+	36, // 97: icebath.plugins.cron.v1.CronService.Dismiss:output_type -> icebath.plugins.cron.v1.DismissResponse
+	54, // 98: icebath.plugins.cron.v1.CronService.Preview:output_type -> icebath.plugins.cron.v1.PreviewResponse
+	6,  // 99: icebath.plugins.cron.v1.CronService.Incidents:output_type -> icebath.plugins.cron.v1.IncidentsResponse
+	8,  // 100: icebath.plugins.cron.v1.CronService.Ack:output_type -> icebath.plugins.cron.v1.AckResponse
+	3,  // 101: icebath.plugins.cron.v1.CronService.Lift:output_type -> icebath.plugins.cron.v1.LiftResponse
+	41, // 102: icebath.plugins.cron.v1.CronService.Inbox:output_type -> icebath.plugins.cron.v1.InboxResponse
+	43, // 103: icebath.plugins.cron.v1.CronService.MarkInbox:output_type -> icebath.plugins.cron.v1.MarkInboxResponse
+	45, // 104: icebath.plugins.cron.v1.CronService.Tick:output_type -> icebath.plugins.cron.v1.TickResponse
+	48, // 105: icebath.plugins.cron.v1.CronService.Status:output_type -> icebath.plugins.cron.v1.StatusResponse
+	50, // 106: icebath.plugins.cron.v1.CronService.Catalog:output_type -> icebath.plugins.cron.v1.CatalogResponse
+	52, // 107: icebath.plugins.cron.v1.CronService.ClearSuggestions:output_type -> icebath.plugins.cron.v1.ClearSuggestionsResponse
+	81, // [81:108] is the sub-list for method output_type
+	54, // [54:81] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_cron_v1_cron_proto_init() }
@@ -5472,7 +5273,7 @@ func file_icebath_plugins_cron_v1_cron_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_cron_v1_cron_proto_rawDesc), len(file_icebath_plugins_cron_v1_cron_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   61,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

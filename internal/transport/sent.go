@@ -16,6 +16,7 @@ import (
 type attempts struct {
 	// Client supplying the route recorded on each outgoing attempt.
 	client  provider.Client
+	format  Format
 	request *provider.Request
 	mu      sync.Mutex
 	// Most recent outgoing attempt, or nil if none has been sent.
@@ -46,7 +47,7 @@ func (r *attempts) record(call *http.Request, body []byte, trace []map[string]an
 	}
 	plain = bytes.Clone(plain)
 	sent := provider.Sent{Route: route, Mode: route.Mode, URL: address.String(), Header: header, Body: plain, At: time.Now(),
-		Attempt: Attempted(route.Mode, plain), Trace: append([]map[string]any{}, trace...)}
+		Attempt: Attempted(r.format, plain), Trace: append([]map[string]any{}, trace...)}
 	if r.request != nil {
 		sent.DataUse = slices.Clone(r.request.DataUse)
 	}
@@ -69,6 +70,8 @@ func (r *attempts) sent() *provider.Sent {
 // Transports that do not go through Send (such as local subprocesses) leave response.Sent nil.
 type recorded struct {
 	client provider.Client
+	// API format of the requests, which says how to read their bodies
+	format Format
 }
 
 func (r *recorded) Route() provider.Route {
@@ -76,7 +79,7 @@ func (r *recorded) Route() provider.Route {
 }
 
 func (r *recorded) Stream(ctx context.Context, request *provider.Request, fn provider.StreamFunc) (*provider.Response, error) {
-	tried := &attempts{client: r.client, request: request}
+	tried := &attempts{client: r.client, format: r.format, request: request}
 	response, err := r.client.Stream(context.WithValue(ctx, recordingKey{}, tried), request, fn)
 	if response != nil {
 		if sent := tried.sent(); sent != nil {

@@ -64,12 +64,13 @@ func (h *Extensions) looksAfter(profile string) bool {
 }
 
 // defaults installs any catalog default extensions not yet provisioned for cfg.
-// Returns true if downloads were deferred while waiting for AC power.
+// Returns true if downloads were deferred while waiting for AC power. Reading the catalog does not hold the profile. Only downloading and
+// installing an extension hold it (Inspect, Install).
 func (h *Extensions) defaults(ctx context.Context, cfg *config.Config) (waits bool) {
 	if Safe(cfg) || !h.packages.LazyAllowed(cfg) {
 		return false
 	}
-	defer h.working(cfg.Profile())()
+	since := h.stopped(cfg.Profile())
 	given := readGiven(cfg)
 	entries, _, _ := h.Offered(ctx, cfg, false)
 	changed := false
@@ -107,7 +108,7 @@ func (h *Extensions) defaults(ctx context.Context, cfg *config.Config) (waits bo
 	if !changed || !h.looksAfter(cfg.Profile()) {
 		return waits
 	}
-	if err := writeGiven(cfg, given); err != nil {
+	if _, err := h.keeps(cfg.Profile(), since, func() error { return writeGiven(cfg, given) }); err != nil {
 		log.Warn().Str("profile", cfg.Profile()).Err(err).Msg("Failed to save default extensions record")
 	}
 	return waits

@@ -22,6 +22,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/email/dialect"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
@@ -225,13 +226,6 @@ func headerWord(text string) string {
 	return mime.QEncoding.Encode("utf-8", text)
 }
 
-// mailed returns the HTML Markdown dialect with <small> tags for subtext.
-var mailed = sync.OnceValue(func() markup.Dialect {
-	d := markup.HTML
-	d.Small = func(text string) string { return "<small>" + text + "</small>" }
-	return d
-})
-
 // compose builds an RFC 5322 multipart email with plain text, HTML, optional attachments, and threading headers.
 func compose(from mail.Address, to, subject, markdown, id, answers, references string, files []attached, at time.Time) []byte {
 	var out bytes.Buffer
@@ -250,7 +244,7 @@ func compose(from mail.Address, to, subject, markdown, id, answers, references s
 	header("Auto-Submitted", "auto-replied")
 	header("MIME-Version", "1.0")
 	text := markup.Render(markdown, markup.Plain)
-	page := `<div style="white-space: pre-wrap; font-family: sans-serif">` + markup.Render(markdown, mailed()) + `</div>`
+	page := `<div style="white-space: pre-wrap; font-family: sans-serif">` + markup.Render(markdown, dialect.HTML()) + `</div>`
 	alternatives := func(w *multipart.Writer) {
 		for _, part := range []struct{ kind, body string }{{"text/plain", text}, {"text/html", page}} {
 			head := textproto.MIMEHeader{"Content-Type": {part.kind + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}}

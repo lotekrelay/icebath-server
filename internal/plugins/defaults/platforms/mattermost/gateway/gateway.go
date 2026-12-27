@@ -86,6 +86,7 @@ func Register(registry *gateway.Registry) {
 		Requires: []string{mattermostconfig.URL, mattermostconfig.Token},
 		Connect:  connect,
 	})
+	registry.Register(gateway.Preparation{App: mattermostconfig.Name, Build: material})
 }
 
 // server returns the normalized Mattermost server base URL.

@@ -324,7 +324,7 @@ func (a *Agent) placedTier(parent *run, p *placement, tier string) (map[string]a
 	}
 	route.Model = cmp.Or(p.model, route.Model)
 	facts := a.facts(a.ctx, a.config.In(p.profile), route)
-	return speedFields(tier, facts, route.Mode), facts, route.Model, route.Spec
+	return a.speedFields(tier, facts, route.Mode), facts, route.Model, route.Spec
 }
 
 // parentRoute resolves the provider instance and route from the placement's provider or the parent's configured settings, ignoring

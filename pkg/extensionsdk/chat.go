@@ -38,6 +38,13 @@ type (
 	ChatPost      = protocolv1.ChatPost
 	ChatPosted    = protocolv1.ChatPosted
 	ChatSignIn    = protocolv1.ChatSignIn
+
+	ChatPrepare         = protocolv1.ChatPrepare
+	ChatMaterial        = protocolv1.ChatMaterial
+	ChatMaterialFile    = protocolv1.ChatMaterialFile
+	ChatMaterialLeftOut = protocolv1.ChatMaterialLeftOut
+	ChatMaterialOption  = protocolv1.ChatMaterialOption
+	ChatMaterialChoice  = protocolv1.ChatMaterialChoice
 )
 
 // Button styling hints for chat apps that support colored buttons.
@@ -372,6 +379,9 @@ type ChatApp struct {
 	DirectThreads bool
 	Topic         func(ctx context.Context, chat *ChatPlace, name string) (*ChatPlace, error)
 	Describe      func(ctx context.Context, id string) (*ChatPlace, error)
+	// Mentionee finds who in chat and returns them as a ChatPerson. who is a name, a handle or an ID. It returns a ChatPerson without an ID
+	// when it cannot tell who that is. An app with it sets Mentions and finds the people to mention in ChatOutgoing.Mentions.
+	Mentionee     func(ctx context.Context, chat *ChatPlace, who string) (*ChatPerson, error)
 	Chats         func(ctx context.Context) ([]*ChatPlace, error)
 	History       func(ctx context.Context, chat *ChatPlace, limit int, before string) ([]*ChatMessage, error)
 	Acknowledge   func(ctx context.Context, press *ChatPress, text string) error
@@ -411,7 +421,13 @@ type ChatApp struct {
 	Posted    func(ctx context.Context, post *ChatPost) (*ChatPosted, error)
 	Listen    string
 	SignIn    *ChatSignIn
-	Close     func(ctx context.Context) error
+	// Prepare returns what people need to create the app's bot at its vendor, such as a manifest to paste, the commands it registers, and
+	// the steps in order. It is asked before the app is connected or configured. The name of each file starts with the app's name and a
+	// hyphen, such as pigeon-manifest.json.
+	Prepare func(ctx context.Context, ask *ChatPrepare) (*ChatMaterial, error)
+	// MaterialOptions are the options Prepare takes, in the order a client asks for them.
+	MaterialOptions []*ChatMaterialOption
+	Close           func(ctx context.Context) error
 }
 
 func (a ChatApp) bind() (*binding, error) {
@@ -440,6 +456,12 @@ func (a ChatApp) bind() (*binding, error) {
 	if a.Posted == nil && strings.TrimSpace(a.Listen) != "" {
 		return nil, fmt.Errorf("chat app %s with Listen requires a Posted function", name)
 	}
+	if a.Prepare == nil && len(a.MaterialOptions) > 0 {
+		return nil, fmt.Errorf("chat app %s with MaterialOptions requires a Prepare function", name)
+	}
+	if a.Mentionee != nil && !a.Mentions {
+		return nil, fmt.Errorf("chat app %s with a Mentionee function requires Mentions", name)
+	}
 	if a.SignIn != nil && (strings.TrimSpace(a.SignIn.GetProvider()) == "" || strings.TrimSpace(a.SignIn.GetClientVariable()) == "") {
 		return nil, fmt.Errorf("chat app %s with SignIn requires Provider and ClientVariable", name)
 	}
@@ -447,13 +469,14 @@ func (a ChatApp) bind() (*binding, error) {
 		Buttons: a.Buttons, Hint: a.Hint, Needs: variables(a.Needs), Colons: a.Colons, Groups: a.Groups, Mentions: a.Mentions, Bots: a.Bots,
 		Id: a.ID, Trusted: a.Trusted, Edits: a.Edit != nil, Deletes: a.Delete != nil, Typing: a.Typing != nil, Reacts: a.React != nil,
 		Fetches: a.Fetch != nil, Finishes: a.Finished != nil, Silent: a.Silent, Threads: a.Thread != nil, DirectThreads: a.DirectThreads,
-		Topics: a.Topic != nil, Describes: a.Describe != nil, Lists: a.Chats != nil, History: a.History != nil, Settles: a.Settle != nil,
+		NamesPeople: a.Mentionee != nil, Topics: a.Topic != nil, Describes: a.Describe != nil, Lists: a.Chats != nil, History: a.History != nil, Settles: a.Settle != nil,
 		Commands: a.Command != nil, Talks: a.Talk != nil, Rooms: a.Join != nil, Soundless: a.Soundless, VoiceFormat: a.VoiceFormat,
 		ReactionsOn: a.ReactionsOn, Quotes: a.Quotes, Private: a.Private, Tasks: a.Tasks != nil, Menu: a.Menu != nil,
 		MostButtons: int32(a.MostButtons), ChoiceLists: a.Lists, MostFiles: int32(a.MostFiles), SharedThreads: a.SharedThreads,
 		LimitVariable: strings.TrimSpace(a.LimitVariable), Tier: strings.TrimSpace(a.Tier), Marks: a.Marks, Drafts: a.Draft != nil,
 		StatusLine: a.Status != nil, ChoicesVariable: strings.TrimSpace(a.ChoicesVariable), Words: a.Words, Rich: a.Rich != nil,
-		RichDrafts: a.RichDraft != nil, Webhook: a.Posted != nil, SignIn: a.SignIn, Listen: strings.TrimSpace(a.Listen)}
+		RichDrafts: a.RichDraft != nil, Webhook: a.Posted != nil, SignIn: a.SignIn, Listen: strings.TrimSpace(a.Listen),
+		Prepares: a.Prepare != nil, MaterialOptions: a.MaterialOptions}
 	if a.VoiceLongest > 0 {
 		spec.VoiceLongest = durationpb.New(a.VoiceLongest)
 	}
@@ -697,6 +720,17 @@ func (a ChatApp) bind() (*binding, error) {
 			if a.Describe != nil {
 				return told(a.Describe(ctx, asked.GetId()))
 			}
+		case *protocolv1.ChatMentionee:
+			if a.Mentionee != nil {
+				person, err := a.Mentionee(ctx, asked.GetChat(), asked.GetWho())
+				if err != nil {
+					return nil, err
+				}
+				if person == nil {
+					person = &ChatPerson{}
+				}
+				return person, nil
+			}
 		case *protocolv1.ChatList:
 			if a.Chats != nil {
 				chats, err := a.Chats(ctx)
@@ -787,6 +821,17 @@ func (a ChatApp) bind() (*binding, error) {
 					answer = &ChatPosted{}
 				}
 				return answer, nil
+			}
+		case *protocolv1.ChatPrepare:
+			if a.Prepare != nil {
+				made, err := a.Prepare(ctx, asked)
+				if err != nil {
+					return nil, err
+				}
+				if made == nil {
+					made = &ChatMaterial{}
+				}
+				return made, nil
 			}
 		case *protocolv1.ChatStatus:
 			if a.Status != nil {

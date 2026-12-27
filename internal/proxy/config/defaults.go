@@ -16,22 +16,22 @@ func Register(cfg *config.Config, upstreams func() []config.Option) {
 		Domain: &config.Domain{
 			Domain:  "signin_proxy",
 			Service: proxyv1connect.SignInProxyServiceName,
-			RPCs:    []string{"Status", "Start", "Stop", "Choose"},
+			RPCs:    []string{"Status"},
 			Label:   "Sign-in proxy",
 		},
 		Settings: []config.Setting{
 			{Key: Enabled, Title: "Enabled", About: "Forward requests from apps on this computer with your provider sign-in.",
 				Help:    "Point an app at the address with /v1 and any key. Provider terms govern whether other apps may use your subscription.",
-				Default: false, Slash: Name, Consent: "Turn the sign-in proxy on? " + Notice},
+				Default: false, Slash: Name, Consent: "Turn the sign-in proxy on? " + Notice, Free: config.FreeOff, Wide: true},
 			{Key: Upstream, Title: "Upstream", About: "Provider sign-in added to each forwarded request.",
-				Help: "Automatic picks the first upstream with a ready sign-in.", Default: Automatic, Slash: Name,
+				Help: "Automatic picks the first upstream with a ready sign-in.", Default: Automatic, Slash: Name, Wide: true,
 				Options: func() []config.Option {
 					return append([]config.Option{{Value: Automatic, Title: "Automatic", About: "The first upstream with a ready sign-in"}},
 						upstreams()...)
 				}},
 			{Key: Address, Title: "Address", About: "Local address and port for proxy requests.",
 				Help:    "Addresses starting with 127 are reachable only from this computer. Non-loopback binds require the generated access key.",
-				Default: DefaultAddress, Advanced: true},
+				Default: DefaultAddress, Wide: true, Advanced: true},
 		},
 	}})
 	cfg.Register(config.Credentials{Variables: []config.CredentialVariable{{Name: KeyVariable, Title: "Sign-in proxy"}}})

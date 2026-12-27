@@ -20,7 +20,7 @@ type service struct {
 	daemon *install.Daemon
 	config *config.Config
 	// Answers to the requests that carried a request ID. Remove and Restart may end this server, so the ledger holds theirs on disk too.
-	ledger    ledger
+	ledger    *server.Ledger
 	removed   server.Receipts[*installv1.RemoveResponse]
 	restarted server.Receipts[*installv1.RestartResponse]
 	minted    server.Receipts[*installv1.TicketResponse]
@@ -28,7 +28,8 @@ type service struct {
 
 // Register serves the background service of the daemon's settings folder to clients of host.
 func Register(host *server.Server, d *install.Daemon, cfg *config.Config) {
-	host.Register(&service{host: host, daemon: d, config: cfg, ledger: ledger{path: filepath.Join(d.Dir(), "service", "requests.json")}})
+	host.Register(&service{host: host, daemon: d, config: cfg,
+		ledger: server.NewLedger(filepath.Join(d.Dir(), "service", "requests.json"))})
 }
 
 func (s *service) Mount(services *connect.Server) {
@@ -112,7 +113,7 @@ func (s *service) Remove(ctx context.Context, request *installv1.RemoveRequest) 
 		return nil, connect.NewError(connect.CodePermissionDenied, ErrElsewhere.Error())
 	}
 	id := request.GetRequestId()
-	return once(ctx, &s.ledger, &s.removed, s.asker(ctx), id, func() (*installv1.RemoveResponse, error) {
+	return s.removed.OnceLasting(ctx, s.ledger, s.asker(ctx), id, nil, func() (*installv1.RemoveResponse, error) {
 		// Held inside the work of the request ID, so a request sent again after the removal ran gets its answer without a second /confirm.
 		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
 			return nil, err
@@ -157,7 +158,7 @@ func (s *service) Restart(ctx context.Context, request *installv1.RestartRequest
 		return nil, connect.NewError(connect.CodePermissionDenied, ErrElsewhere.Error())
 	}
 	id := request.GetRequestId()
-	return once(ctx, &s.ledger, &s.restarted, s.asker(ctx), id, func() (*installv1.RestartResponse, error) {
+	return s.restarted.OnceLasting(ctx, s.ledger, s.asker(ctx), id, nil, func() (*installv1.RestartResponse, error) {
 		// Held inside the work of the request ID, so a request sent again after the restart ran gets its answer without a second /confirm.
 		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
 			return nil, err

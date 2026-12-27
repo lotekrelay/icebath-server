@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
 )
@@ -94,12 +94,18 @@ func (h *heard) Print(name string, data []byte) error {
 
 func (h *heard) Preview(*sessionsv1.Filter, []*sessionsv1.Session) {}
 
-// offline is an HTTP RoundTripper that fails the test on any outbound request.
+// offline is an upload destination that fails the test when anything is sent to it.
 type offline struct{ t *testing.T }
 
-func (o offline) RoundTrip(request *http.Request) (*http.Response, error) {
-	o.t.Errorf("unexpected outbound request to %s", request.URL)
-	return nil, errors.New("offline test transport rejects all requests")
+func (offline) Stores() map[string]sessions.Store { return nil }
+
+func (offline) Destination() sessions.Destination {
+	return sessions.Destination{Name: "offline", Title: "Offline", Kinds: []string{sessions.KindTrace}}
+}
+
+func (o offline) Upload(_ context.Context, _ *config.Config, sending sessions.Sending) (sessions.Sent, error) {
+	o.t.Errorf("unexpected upload: %s", sending.Path)
+	return sessions.Sent{}, errors.New("offline")
 }
 
 // under returns sorted slash-separated file paths under root.
@@ -234,15 +240,20 @@ func TestSeveralSessionsSkipIDsOutsideFolder(t *testing.T) {
 	}
 }
 
-// Verify that upload (and dry-run upload) reject path-escaping session IDs before making HTTP requests or writing files.
+// Verify that upload (and dry-run upload) reject path-escaping session IDs before sending or writing anything.
 func TestUploadRefusesIDsOutsideFolder(t *testing.T) {
 	for _, id := range hostileIDs() {
 		for _, dry := range []bool{false, true} {
 			root := t.TempDir()
-			request := Request{Format: FormatTrace, ID: id, Upload: true, Token: "token", Client: &http.Client{Transport: offline{t}},
-				Folder: filepath.Join(root, "exports"), DryRun: dry}
-			err := Run(context.Background(), shelved(id), request, &heard{})
-			want := "Session ID " + id + " would place the file outside the dataset's sessions directory, so nothing was uploaded."
+			places := &sessions.Registry{}
+			places.Register(offline{t})
+			upload, err := UploadTo(nil, places, "offline", FormatTrace, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			request := Request{Format: FormatTrace, ID: id, Upload: upload, Folder: filepath.Join(root, "exports"), DryRun: dry}
+			err = Run(context.Background(), shelved(id), request, &heard{})
+			want := "Session ID " + id + " would place the file outside the destination's sessions folder, so nothing was uploaded."
 			if err == nil || err.Error() != want {
 				t.Errorf("uploading %q: err = %v, want %q", id, err, want)
 			}
@@ -291,5 +302,101 @@ func TestDashReturnsEveryFormatToTheClient(t *testing.T) {
 	}
 	if !slices.Equal(service.deleted, []string{ids[0]}) || len(out.named) != 1 {
 		t.Errorf("md to the client with delete deleted %v after returning %v", service.deleted, out.named)
+	}
+}
+
+// shelfPlace is an upload destination that asks for a secret, which the profile can keep, and for whether what it makes is public. It
+// keeps what was sent to it and what was made private.
+type shelfPlace struct {
+	sent   []sessions.Sending
+	hidden []string
+}
+
+func (*shelfPlace) Stores() map[string]sessions.Store { return nil }
+
+func (*shelfPlace) Destination() sessions.Destination {
+	return sessions.Destination{Name: "archive", Title: "Archive", Kinds: []string{sessions.KindTrace, sessions.KindTrajectory},
+		Fields: []sessions.UploadField{{Key: "key", Title: "Access key", About: "Ask the archive for one.", Secret: true, Need: true,
+			Variables: []string{"ARCHIVE_KEY", "OLD_ARCHIVE_KEY"}}, {Key: "public", Title: "Public", Toggle: true}}}
+}
+
+func (p *shelfPlace) Upload(_ context.Context, _ *config.Config, sending sessions.Sending) (sessions.Sent, error) {
+	p.sent = append(p.sent, sending)
+	return sessions.Sent{Place: "user-a/box", Public: sending.On("public"), Said: "Stored " + sending.Path + "."}, nil
+}
+
+func (p *shelfPlace) Hide(_ context.Context, _ *config.Config, sent sessions.Sent) error {
+	p.hidden = append(p.hidden, sent.Place)
+	return nil
+}
+
+// TestUploadsGoWhereTheDestinationAsks verifies that an upload goes to a chosen destination, and that its values are checked against the
+// destination's declared fields. A needed value comes from the request, or from the profile when the request does not give it. A kept value
+// is saved for the next upload. Every upload is recorded and can be made private.
+func TestUploadsGoWhereTheDestinationAsks(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	t.Cleanup(func() { cfg.Close() })
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(cfg.ProfileDir("default"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	place, places := &shelfPlace{}, &sessions.Registry{}
+	places.Register(place)
+	for _, wrong := range []struct {
+		name, kind string
+		values     map[string]string
+		says       string
+	}{
+		{"attic", FormatTrace, nil, "no upload destination named attic"},
+		{"archive", FormatMD, nil, "takes only trace or trajectory"},
+		{"archive", FormatTrace, map[string]string{"color": "red"}, "does not take color"},
+		{"archive", FormatTrace, map[string]string{"public": "maybe"}, "is yes or no"},
+	} {
+		if _, err := UploadTo(cfg, places, wrong.name, wrong.kind, wrong.values); err == nil || !strings.Contains(err.Error(), wrong.says) {
+			t.Errorf("UploadTo(%s, %s, %v) = %v, want a refusal saying %q", wrong.name, wrong.kind, wrong.values, err, wrong.says)
+		}
+	}
+	sending := sessions.Sending{Kind: FormatTrace, Path: "sessions/s.jsonl", Data: []byte("{}\n")}
+	upload := func(values map[string]string, keep bool) (string, error) {
+		t.Helper()
+		to, err := UploadTo(cfg, places, "", FormatTrace, values)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if keep {
+			if err := to.Keep(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		said, _, err := to.Send(t.Context(), sending)
+		return said, err
+	}
+	if _, err := upload(nil, false); err == nil || !strings.Contains(err.Error(), "ARCHIVE_KEY") || len(place.sent) != 0 {
+		t.Fatalf("an upload without the needed key = %v, want a refusal that says where to save the key", err)
+	}
+	if said, err := upload(map[string]string{"key": "key-1", "public": "yes"}, true); err != nil || said != "Stored sessions/s.jsonl." {
+		t.Fatalf("an upload with its key = %q, %v", said, err)
+	}
+	if _, err := upload(map[string]string{"public": "yes"}, false); err != nil || place.sent[1].Values["key"] != "key-1" {
+		t.Fatalf("an upload after the key was kept = %v with %v, want the kept key used", err, place.sent)
+	}
+	held := Uploads(Exports(cfg.ProfileDir("default")))
+	if len(held) != 1 || held[0].Destination != "archive" || held[0].Place != "user-a/box" || !held[0].Public {
+		t.Fatalf("recorded uploads = %+v, want the one file in the public box", held)
+	}
+	if err := Hidden(t.Context(), cfg, places, held[0]); err != nil || !slices.Equal(place.hidden, []string{"user-a/box"}) {
+		t.Fatalf("making the box private = %v after %v", err, place.hidden)
+	}
+	if held = Uploads(Exports(cfg.ProfileDir("default"))); len(held) != 1 || held[0].Public {
+		t.Errorf("recorded uploads after that = %+v, want one private upload", held)
 	}
 }

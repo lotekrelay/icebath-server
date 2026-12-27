@@ -167,7 +167,8 @@ func (m *Monitoring) target(signal string, headers map[string]string) Target {
 	return target
 }
 
-// dialed extracts the gRPC host:port (defaulting to 4317) and plaintext flag from an address.
+// dialed extracts the gRPC host:port (defaulting to 4317) and plaintext flag from an address. Credentials written before an @ are no
+// part of where to dial, with a scheme or without one, so they reach neither the connection's target nor an error that quotes it.
 func dialed(address string, insecure bool) (string, bool) {
 	plain := insecure
 	switch {
@@ -176,8 +177,16 @@ func dialed(address string, insecure bool) (string, bool) {
 	case strings.HasPrefix(address, "https://"):
 		plain = false
 	}
-	if parsed, err := url.Parse(address); err == nil && parsed.Host != "" {
+	// An address without a scheme is read as Shown reads it: as the host and port of a URL.
+	candidate := address
+	if !strings.Contains(candidate, "://") {
+		candidate = "dns://" + candidate
+	}
+	if parsed, err := url.Parse(candidate); err == nil && parsed.Host != "" {
 		address = parsed.Host
+	} else if at := strings.LastIndexByte(address, '@'); at >= 0 {
+		// Credentials a URL cannot hold as written, such as a password with a slash, still end at the last @.
+		address = address[at+1:]
 	}
 	address = strings.TrimRight(address, "/")
 	if _, _, err := net.SplitHostPort(address); err != nil {

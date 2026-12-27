@@ -11,7 +11,7 @@ import (
 // Register wires up the projects plugin service, slash commands, tools, prompt section, and extension hooks.
 func Register(registries *plugins.Registries) {
 	host := registries.Projects.Host()
-	verbs := server.Register(registries.Server, registries.Config, host, registries.Sessions)
+	verbs := server.Register(registries.Server, registries.Config, host, registries.Sessions, registries.Worktrees.Host())
 	registerSlash(registries.Slash, verbs)
 	tools.Register(registries.Tools, host, registries.Runner, registries.Prompt)
 	prompt.Register(registries.Prompt, host)

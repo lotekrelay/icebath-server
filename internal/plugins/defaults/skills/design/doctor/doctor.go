@@ -6,6 +6,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/doctor"
+	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
 	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packs"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/payload"
@@ -68,12 +69,12 @@ func (c checks) node(_ context.Context, cfg *config.Config) ([]doctor.Finding, e
 	}
 	return []doctor.Finding{{Status: status, Text: "Node is missing, and Hallmark scripts and lint require it",
 		Fix: "Run /hallmark-install, which installs Node, or install Node with your icebath client.", Key: "missing",
-		Repair: func(ctx context.Context) (string, error) {
+		Repair: packagesserver.Held(func(ctx context.Context) (string, error) {
 			if _, err := c.packs.Hallmark(ctx, cfg, true, "theme"); err != nil {
 				return "", err
 			}
 			return "Node is installed for Hallmark scripts.", nil
-		}}}, nil
+		}, "Installing Node")}}, nil
 }
 
 // engine checks whether the Impeccable engine is available when Impeccable is enabled.
@@ -99,11 +100,11 @@ func (c checks) engine(ctx context.Context, cfg *config.Config) ([]doctor.Findin
 	return append(out, doctor.Finding{Status: status, Text: "Impeccable engine " + resolver.Pinned() + " is not installed, so edit checks " +
 		"are skipped until it is", Detail: err.Error(), Fix: "Run /design engine install, or set " + designconfig.ImpeccableEngine +
 		" to an Impeccable executable.", Key: "missing",
-		Repair: func(ctx context.Context) (string, error) {
+		Repair: packagesserver.Held(func(ctx context.Context) (string, error) {
 			_, found, _, err := c.packs.Engine(ctx, cfg, true)
 			if err != nil {
 				return "", err
 			}
 			return "Impeccable engine: " + found.Program + ".", nil
-		}}), nil
+		}, "Installing the Impeccable engine")}), nil
 }

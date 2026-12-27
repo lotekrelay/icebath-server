@@ -49,7 +49,7 @@ func (r report) Sections(ctx context.Context, ask status.Ask) []status.Section {
 				engine.Notes = []string{strs.Full(err.Error())}
 			case err != nil:
 				engine.Value, engine.Mark = "Engine "+resolver.Pinned()+" not installed", status.Warn
-				engine.Notes = []string{"Edit checks are skipped until installed. Run /design engine install to download it."}
+				engine.Notes = []string{"Edit checks are skipped until installed. Run /design engine install to install it."}
 			default:
 				engine.Value = found.Program
 			}

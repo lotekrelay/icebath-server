@@ -1,13 +1,16 @@
 package tools
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/messaging/send"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
@@ -25,7 +28,7 @@ const description = "Send a message to a connected messaging platform, list avai
 type host interface {
 	Targets(cfg *config.Config) []runner.Target
 	Places(ctx context.Context, profile string) []gateway.Place
-	Post(ctx context.Context, profile, session, aim, markdown string) (gateway.Posted, error)
+	Post(ctx context.Context, profile, session, aim, markdown string, mentions ...string) (gateway.Posted, error)
 	Mark(ctx context.Context, profile, aim, message, emoji string, off bool) (gateway.Place, string, error)
 }
 
@@ -53,6 +56,22 @@ func failed(format string, args ...any) string {
 func text(call *tools.Call, name string) string {
 	value, _ := call.Args[name].(string)
 	return strings.TrimSpace(value)
+}
+
+// named returns the people in a mentions argument, given as a list or as one name.
+func named(given any) []string {
+	var out []string
+	switch given := given.(type) {
+	case string:
+		out = append(out, given)
+	case []any:
+		for _, each := range given {
+			if name, ok := each.(string); ok {
+				out = append(out, name)
+			}
+		}
+	}
+	return slices.DeleteFunc(out, func(name string) bool { return strings.TrimSpace(name) == "" })
 }
 
 // shown formats a gateway place as a target map for the model.
@@ -117,10 +136,14 @@ func (r registrant) run(ctx context.Context, call *tools.Call) string {
 		if aim == "" || strings.TrimSpace(message) == "" {
 			return failed("Both 'target' and 'message' are required when action='send'")
 		}
-		posted, err := host.Post(ctx, profile, call.SessionID, aim, message)
+		posted, err := send.Through(ctx, call.Env.Config, host, send.Ask{Target: aim, Message: message, Session: call.SessionID,
+			Mentions: named(call.Args["mentions"])})
 		if err != nil {
 			if ctx.Err() != nil {
 				return failed("Interrupted")
+			}
+			if refusal, ok := errors.AsType[*send.Refusal](err); ok {
+				return failed("Send failed: %s", cmp.Or(refusal.Cause, refusal.Text))
 			}
 			return failed("Send failed: %s", strs.Full(err.Error()))
 		}
@@ -169,6 +192,9 @@ func (r registrant) Tools() []tools.Def {
 				"'signal:+15551234567', 'matrix:!roomid:server.org'."),
 			"message": tools.Property("string", "The message text to send, in Markdown. To send a file, put MEDIA:/absolute/path on its own "+
 				"line."),
+			"mentions": map[string]any{"type": "array", "items": map[string]any{"type": "string"},
+				"description": "People to mention with action='send', so the app notifies them: each a name, handle or user ID in that " +
+					"app. A person the message does not name with an @ is mentioned on a line above it. Fails on an app without mentions."},
 			"emoji": tools.Property("string", "The emoji to react with, for action='react' and 'unreact'. Slack and Mattermost take the "+
 				"name of an emoji, such as thumbsup."),
 			"message_id": tools.Property("string", "Target message ID for action='react' and 'unreact'. Defaults to the latest user message in that chat."),

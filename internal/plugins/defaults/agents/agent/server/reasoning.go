@@ -30,7 +30,7 @@ func (a *Agent) reasoningOf(ctx context.Context, settings *config.Config, route 
 		return effort
 	}
 	facts := a.facts(ctx, settings, route)
-	fields := provider.ReasoningFieldsOf(route.Mode)
+	fields := a.transports.Described(route.Mode).ReasoningFields()
 	switch {
 	case effort == "none" && !facts.TurnsOff(fields):
 		return weakest(facts, fields)
@@ -79,7 +79,7 @@ func (a *Agent) refuseReasoning(r *run, settings *config.Config, route provider.
 	}
 	addKey(&r.recovery.reasoned, key)
 	facts := a.facts(a.ctx, settings, route)
-	fields := provider.ReasoningFieldsOf(route.Mode)
+	fields := a.transports.Described(route.Mode).ReasoningFields()
 	sent := a.reasoningOf(a.ctx, settings, route, a.effort(r))
 	known := facts.EffortsFor(fields.Effort)
 	levels := levelsOf(err, known)

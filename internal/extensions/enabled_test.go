@@ -6,10 +6,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
@@ -21,6 +24,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	"github.com/lotekrelay/icebath/v2/internal/terminal"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
+	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
 	"github.com/lotekrelay/icebath/v2/pkg/extensionsdk/wire"
 	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
 )
@@ -180,5 +184,237 @@ func TestEnablingThroughSettingsActsLikeTurn(t *testing.T) {
 	case profile := <-heard:
 		t.Errorf("a pass that found nothing changed told listeners of %s", profile)
 	default:
+	}
+}
+
+// TestACatalogCheckHoldsNoProfile verifies that reading the catalog over the network does not hold the profile against a rename or delete,
+// and that a catalog fetched for a profile that was stopped meanwhile is not written into the profile's folder, where it would bring a
+// deleted folder back.
+func TestACatalogCheckHoldsNoProfile(t *testing.T) {
+	asked, release := make(chan struct{}, 4), make(chan struct{})
+	catalog := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked <- struct{}{}
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"entries":[]}`)
+	}))
+	t.Cleanup(catalog.Close)
+	dir := t.TempDir()
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg := config.New(dir)
+	cfg.Register(config.Sections{{Key: webconfig.Key, Title: "Web", Settings: []config.Setting{
+		{Key: webconfig.PrivateURLs, Title: "Private addresses", Default: true},
+		{Key: webconfig.FakeIPRanges, Title: "Fake IP ranges", Default: []string{}},
+	}}})
+	tm := terminal.New(cfg, hooks.New(cfg))
+	h := New(cfg, &tools.Registry{}, &skills.Registry{}, tm, packages.New(cfg), &sessions.Registry{})
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		h.Close()
+		tm.Close()
+		cfg.Close()
+	})
+	if err := cfg.Set(extensionsconfig.CatalogURL, catalog.URL+"/catalog.json"); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256([]byte(cfg.GetString(extensionsconfig.CatalogURL)))
+	kept := filepath.Join(cacheFolder(cfg, "catalogs"), hex.EncodeToString(sum[:8])+".json")
+	// read asks for the catalog in the background and returns once the request reached the catalog's server.
+	read := func() chan error {
+		done := make(chan error, 1)
+		go func() {
+			_, _, err := h.Offered(t.Context(), cfg, true)
+			done <- err
+		}()
+		select {
+		case <-asked:
+		case err := <-done:
+			t.Fatalf("Offered ended before it asked the catalog: %v", err)
+		case <-time.After(10 * time.Second):
+			t.Fatal("Offered never asked the catalog")
+		}
+		return done
+	}
+	answered := func(done chan error) {
+		t.Helper()
+		release <- struct{}{}
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("Offered = %v", err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("Offered never returned")
+		}
+	}
+
+	// The profile is stopped while the request still runs. A rename or a delete also stops it first.
+	done := read()
+	if why := h.Holds("default"); why != "" {
+		t.Errorf("Holds() while the catalog is read = %q, want nothing held", why)
+	}
+	if err := h.Stop("default"); err != nil {
+		t.Fatalf("Stop() = %v", err)
+	}
+	answered(done)
+	if _, err := os.Stat(kept); !os.IsNotExist(err) {
+		t.Errorf("the catalog fetched before the stop is in the profile's folder (%v), want it left out", err)
+	}
+
+	// A catalog read with no stop in between is kept.
+	answered(read())
+	if _, err := os.Stat(kept); err != nil {
+		t.Errorf("the catalog was not kept in the profile's folder: %v", err)
+	}
+}
+
+// Commits in the sample extension: the installed commit, and the newer commit the catalog lists.
+const (
+	installedCommit = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	listedCommit    = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+)
+
+// listing returns a host, its profile's settings, and under. The profile has the sample extension installed from a catalog that lists a
+// newer commit as a default extension. under runs work in the background, returns once work waits for the catalog's answer, and gives a
+// function that lets work finish.
+func listing(t *testing.T) (h *Extensions, cfg *config.Config, under func(work func()) (finish func())) {
+	t.Helper()
+	asked, release := make(chan struct{}, 4), make(chan struct{})
+	catalog := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked <- struct{}{}
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"entries":[{"name":"sample","title":"Sample","tier":"official","default":true,"repo":"https://example.test/sample",`+
+			`"commit":"`+listedCommit+`"}]}`)
+	}))
+	t.Cleanup(catalog.Close)
+	dir := t.TempDir()
+	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
+	t.Setenv(config.ManagedSystemEnv, "")
+	cfg = config.New(dir)
+	cfg.Register(config.Sections{{Key: webconfig.Key, Title: "Web", Settings: []config.Setting{
+		{Key: webconfig.PrivateURLs, Title: "Private addresses", Default: true},
+		{Key: webconfig.FakeIPRanges, Title: "Fake IP ranges", Default: []string{}},
+	}}})
+	tm := terminal.New(cfg, hooks.New(cfg))
+	h = New(cfg, &tools.Registry{}, &skills.Registry{}, tm, packages.New(cfg), &sessions.Registry{})
+	if err := cfg.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Use("default"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		h.Close()
+		tm.Close()
+		cfg.Close()
+	})
+	if err := cfg.Set(extensionsconfig.CatalogURL, catalog.URL+"/catalog.json"); err != nil {
+		t.Fatal(err)
+	}
+	installAt(t, cfg, "sample", "name: sample\ntitle: Sample\n")
+	record, err := json.Marshal(Record{Source: FromCatalog, Entry: "sample", Tier: "official", Commit: installedCommit, Installed: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(Folder(cfg), "sample", recordFile), record, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return h, cfg, func(work func()) func() {
+		t.Helper()
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			work()
+		}()
+		select {
+		case <-asked:
+		case <-done:
+			t.Fatal("the work ended before it asked the catalog")
+		case <-time.After(10 * time.Second):
+			t.Fatal("the work never asked the catalog")
+		}
+		return func() {
+			t.Helper()
+			release <- struct{}{}
+			select {
+			case <-done:
+			case <-time.After(10 * time.Second):
+				t.Fatal("the work never ended after the catalog answered")
+			}
+		}
+	}
+}
+
+// TestAnUpdateCheckKeepsNothingForAStoppedProfile verifies that an update check answers without an update and stores nothing under the
+// profile's name when the profile is stopped during the check. A rename or a delete stops it first. A check with no stop in between finds
+// and stores the newer commit the catalog lists.
+func TestAnUpdateCheckKeepsNothingForAStoppedProfile(t *testing.T) {
+	h, cfg, under := listing(t)
+	var found map[string]Available
+	var err error
+	check := func() { found, err = h.CheckUpdates(t.Context(), cfg) }
+	finish := under(check)
+	if err := h.Stop("default"); err != nil {
+		t.Fatalf("Stop() = %v", err)
+	}
+	finish()
+	if err != nil || len(found) > 0 || len(h.Updates(cfg)) > 0 {
+		t.Errorf("CheckUpdates across a stop = %+v, %v with %+v stored, want nothing found or stored", found, err, h.Updates(cfg))
+	}
+	under(check)()
+	stored := h.Updates(cfg)["sample"]
+	if err != nil || len(found) != 1 || stored.From != installedCommit || stored.To != listedCommit || stored.Checked.IsZero() {
+		t.Errorf("CheckUpdates = %+v, %v with %+v stored, want the listed commit", found, err, stored)
+	}
+	// A later check that is stopped leaves what an earlier one stored.
+	finish = under(check)
+	if err := h.Stop("default"); err != nil {
+		t.Fatalf("Stop() = %v", err)
+	}
+	finish()
+	if again := h.Updates(cfg)["sample"]; again.To != stored.To || !again.Checked.Equal(stored.Checked) {
+		t.Errorf("update after a check across a stop = %+v, want %+v as it was", again, stored)
+	}
+}
+
+// TestTheRecordOfDefaultsIsNotWrittenAfterAStop verifies that the list of default extensions a profile was given is not written when the
+// profile was stopped while the catalog was read, even when the profile is used again by then, and that it is written otherwise.
+func TestTheRecordOfDefaultsIsNotWrittenAfterAStop(t *testing.T) {
+	h, cfg, under := listing(t)
+	attend := func() {
+		h.mu.Lock()
+		h.attended["default"] = true
+		h.mu.Unlock()
+	}
+	give := func() { h.defaults(t.Context(), cfg) }
+	record := filepath.Join(Folder(cfg), givenFile)
+	attend()
+	finish := under(give)
+	if err := h.Stop("default"); err != nil {
+		t.Fatalf("Stop() = %v", err)
+	}
+	attend()
+	finish()
+	if _, err := os.Stat(record); !os.IsNotExist(err) {
+		t.Errorf("the record of default extensions was written after a stop (%v), want it left out", err)
+	}
+	under(give)()
+	if given := readGiven(cfg); len(given) != 1 || given[0] != "sample" {
+		t.Errorf("default extensions recorded = %q, want sample", given)
 	}
 }

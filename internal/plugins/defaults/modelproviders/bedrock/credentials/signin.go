@@ -138,6 +138,15 @@ func verifyAndSign(p *credentials.Prompter, chain *aws.Chain, lookup func(string
 	return credentials.Signed{Identity: identity, Fields: fields}, nil
 }
 
+// awsProfiles returns the AWS profile names as choices for a question.
+func awsProfiles(names []string) []credentials.Choice {
+	choices := make([]credentials.Choice, len(names))
+	for i, name := range names {
+		choices[i] = credentials.Choice{Value: name, Title: name}
+	}
+	return choices
+}
+
 func scanAWS(p *credentials.Prompter) (credentials.Signed, error) {
 	lookup := envLookup(p.Env)
 	env := aws.Getenv(lookup)
@@ -147,9 +156,8 @@ func scanAWS(p *credentials.Prompter) (credentials.Signed, error) {
 		hasEnv := strings.TrimSpace(env("AWS_ACCESS_KEY_ID")) != ""
 		switch {
 		case len(profiles) > 1:
-			p.Say("Found AWS profiles: %s", strings.Join(profiles, ", "))
 			fallback := cmp.Or(strings.TrimSpace(env("AWS_PROFILE")), profiles[0])
-			typed, ok := p.Ask(fmt.Sprintf("AWS profile to use (leave empty for %s): ", fallback), false)
+			typed, ok := p.Pick("AWS profile to use, "+fallback+" when left empty", awsProfiles(profiles), true)
 			if !ok {
 				return credentials.Signed{}, credentials.ErrCancelled
 			}
@@ -224,8 +232,7 @@ func fromFile(p *credentials.Prompter, keyPath string) (credentials.Signed, erro
 			if slices.Contains(profiles, "default") {
 				fallback = "default"
 			}
-			p.Say("Profiles in %s: %s", keyPath, strings.Join(profiles, ", "))
-			typed, ok := p.Ask(fmt.Sprintf("AWS profile (leave empty for %s): ", fallback), false)
+			typed, ok := p.Pick("AWS profile in the file, "+fallback+" when left empty", awsProfiles(profiles), true)
 			if !ok {
 				return credentials.Signed{}, credentials.ErrCancelled
 			}

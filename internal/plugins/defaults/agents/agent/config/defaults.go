@@ -105,7 +105,7 @@ func (s sections) agent(values *config.Config) config.Section {
 			{Key: Fallbacks, Title: "Fallback models", About: "Models to try in order when the main model fails.", Default: []string{}, Empty: true,
 				Picks: providerconfig.PickModel, Ordered: true, Entry: &config.Entry{Noun: "model"}, Apply: config.NewSessions},
 			{Key: ServiceTier, Title: "Speed", About: "Request faster replies at a higher price, when supported.",
-				Help: "Uses OpenAI Priority Processing or Anthropic fast mode. Automatic enables it for the Fast window after each message. Change it with /fast.", Default: provider.SpeedNormal, Options: provider.SpeedChoices, Apply: config.NewSessions, Advanced: true},
+				Help: "Models without a faster tier reply at normal speed. Automatic asks for it during the Fast window after each message. Change it with /fast.", Default: provider.SpeedNormal, Options: provider.SpeedChoices, Apply: config.NewSessions, Advanced: true},
 			{Key: FastWindow, Title: "Fast window", About: "Duration of fast mode after each message when speed is Automatic.",
 				Help:    "First reply only limits fast mode to the session's first reply. Steering or answering the agent resets the window.",
 				Default: provider.FastLength, Empty: true, Min: config.Bound(time.Second), Apply: config.NextMessage, Advanced: true},
@@ -210,8 +210,8 @@ func (s sections) agent(values *config.Config) config.Section {
 				Help: "Also resume replies that end with an announced action or an incomplete fragment.", Default: true,
 				Apply: config.NextMessage, Advanced: true},
 			{Key: IntentAck, Title: "Continue after intent", About: "Continue when a reply only announces an action.",
-				Help: "Automatic enables this for the Codex request format. Set a list of model ids to enable it for those models only.", Default: GuidanceAuto, Apply: config.NextMessage, Advanced: true, Options: config.Options(
-					config.Option{Value: GuidanceAuto, Title: "Automatic", About: "Enabled for the Codex request format"},
+				Help: "Automatic decides by the model's request format. Set a list of model ids to enable it for those models only.", Default: GuidanceAuto, Apply: config.NextMessage, Advanced: true, Options: config.Options(
+					config.Option{Value: GuidanceAuto, Title: "Automatic", About: "On for formats whose replies often stop at an announcement"},
 					config.Option{Value: GuidanceAlways, Title: "Always", About: "Enabled for all models"},
 					config.Option{Value: GuidanceNever, Title: "Never", About: "Disabled for all models"},
 				)},

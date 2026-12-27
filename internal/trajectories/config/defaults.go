@@ -30,7 +30,7 @@ func Register(cfg *config.Config) {
 			{Key: Summary, Title: "Summary size", About: "Target token count for the summary replacing the middle of a trajectory.", Default: 750,
 				Counts: "tokens", Least: config.Num(1)},
 			{Key: Tokenizer, Title: "Tokenizer", About: "Tokenizer to use for token counts.",
-				Help: "Enter the Hugging Face repository or local tokenizer folder for the model you train.", Default: "", Empty: true},
+				Help: "Enter a repository on the model hub or a local tokenizer folder for the model you train.", Default: "", Empty: true},
 			{Key: Last, Title: "Recent messages", About: "Recent messages to preserve in full.", Default: 4, Counts: "messages",
 				Least: config.Num(0)},
 			{Key: FirstSystem, Title: "Keep first system", About: "Preserve the first system message in full.", Default: true,

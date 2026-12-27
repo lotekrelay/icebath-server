@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package icebath.runner.v1;
 
+import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
@@ -37,14 +38,16 @@ service RunnerService {
   rpc Services(ServicesRequest) returns (ServicesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Streams the Services answer: the services at once, then the whole answer again each time it differs from the last one sent, when a
-  // service of this or a peer instance starts, stops, becomes ready or unready, fails, or a peer instance starts or exits. Every message
-  // is the whole answer, so a client that lost the stream opens it again with no cursor and holds the services as they are.
+  // Streams the Services answer: the services at once, then the whole answer again each time it differs from the last one sent. It changes
+  // when a service in this or a peer instance starts, stops, becomes ready or unready, or fails, when a process that a service runs
+  // (Service.units) changes state, or when a peer instance starts or exits. Every message is the whole answer, so a client that lost the
+  // stream opens it again without a cursor and gets the current services.
   rpc WatchServices(ServicesRequest) returns (stream ServicesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Controls a background service (start, stop, run once, or restart). A request sent again with the same request_id gets the first
-  // answer and does nothing twice.
+  // Controls a background service (start, stop, run once, or restart), or with a unit one process the service runs for a profile. A verb
+  // on a unit runs to its end when the caller leaves. A request sent again with the same request_id gets the first answer and does
+  // nothing twice.
   rpc Control(ControlRequest) returns (ControlResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
@@ -53,6 +56,45 @@ service RunnerService {
   rpc Wait(WaitRequest) returns (WaitResponse) {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists a profile's background jobs from every service, such as downloads and compressions, newest first: the active jobs, and the jobs
+  // that a service still keeps. A process that the agent started gets jobs only from the services that let it read them. When it asks for
+  // another service, here or in WatchJobs or FollowJob, the request is refused with PermissionDenied.
+  rpc Jobs(JobsRequest) returns (JobsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Streams the Jobs answer: the jobs at once, then the whole answer again each time it differs from the last one sent, when a job
+  // starts, moves, stops, ends or is removed. Every message is the whole answer, so a client that lost the stream opens it again without a
+  // cursor and gets the current jobs.
+  rpc WatchJobs(JobsRequest) returns (stream JobsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Streams one job at once and again each time it changes, until it no longer runs, and then ends. A job that its service never had, or
+  // no longer keeps, answers NotFound.
+  rpc FollowJob(JobRequest) returns (stream Job) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Stops a running job. A job with Job.pauses set keeps what it did so far, and ResumeJob continues it. Job.stoppable says which jobs it
+  // takes, and any other is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and
+  // does nothing twice.
+  rpc StopJob(StopJobRequest) returns (StopJobResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Runs a job that stopped, failed or was cut off again under the same ID, and answers with it. Job.resumable says which jobs it takes,
+  // and any other is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does
+  // nothing twice.
+  rpc ResumeJob(ResumeJobRequest) returns (ResumeJobResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes a job's record, stopping the job first when it runs. Everything the job made stays, apart from the items in Job.deletes.
+  // Job.removable says which jobs it takes, and any other, such as a job that another icebath instance runs, is refused with
+  // FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice. A removal with a
+  // request_id continues when its caller goes away.
+  rpc RemoveJob(RemoveJobRequest) returns (RemoveJobResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
   }
   // Queries the execution ledger for run attempts and delivery tries (newest first), with optional filters.
   rpc Attempts(AttemptsRequest) returns (AttemptsResponse) {
@@ -142,6 +184,33 @@ message Service {
   // not, and "once" unless it already runs once. A service of another instance (elsewhere) takes them with ControlRequest.pid set to its
   // pid.
   repeated string verbs = 28;
+  // The service's own processes, by profile. A profile-scoped connection gets the processes for its profile and the processes that every
+  // profile shares.
+  repeated Unit units = 29;
+}
+
+// One process that belongs to a service and runs for one profile or for every profile, such as a profile's plugin runtime or a local
+// model server. Control starts, stops and restarts it apart from its service.
+message Unit {
+  // The unit's name within its service, which ControlRequest.unit takes, and its display title.
+  string name = 1;
+  string title = 2;
+  // Profile that uses the unit. Empty when every profile shares it.
+  string profile = 3;
+  // Unit state: "stopped", "starting", "running", "waiting" (it ended and starts again automatically) or "failed" (it cannot start until
+  // something changes).
+  string state = 4;
+  // When the unit entered its state, unset when that is not known.
+  google.protobuf.Timestamp since = 5;
+  // Process ID, 0 while no process runs.
+  int32 pid = 6;
+  // State of the unit for a person, such as "Running on port 9090".
+  string said = 7;
+  // Why the unit does not work as wanted, empty when nothing is wrong.
+  string unwell = 8;
+  // Control verbs (ControlRequest.verb) that the unit takes in its current state. When the unit's service runs in another instance, set
+  // ControlRequest.pid to that service's pid, unless this instance lists the unit too.
+  repeated string verbs = 9;
 }
 
 // Termination summary for a service run.
@@ -157,7 +226,7 @@ message End {
 }
 
 // Asks for the background services (Services, WatchServices). A profile-scoped connection sees only the services that work on its
-// profile.
+// profile and those with a unit it reaches.
 message ServicesRequest {}
 
 // Background services of this instance and its peers.
@@ -166,21 +235,189 @@ message ServicesResponse {
   repeated Service services = 1;
 }
 
-// Asks a background service to change state.
+// Asks a background service, or one of its units, to change state. The whole service takes a connection that reaches every profile and
+// may lower a protection. A unit takes any connection that reaches its profile, and one that may lower a protection for the verbs its
+// service says lower one.
 message ControlRequest {
   // Service identifier (Service.name).
   string name = 1;
   // Action verb: "up", "down", "once", or "restart".
   string verb = 2;
-  // Target icebath PID (0 targets the responding instance; "up" and "down" apply across all local instances).
+  // Target icebath PID. 0 targets the responding instance. "up" and "down" for a whole service apply across all local instances.
   int32 pid = 3;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 4;
+  // Profile with the unit to act on. Defaults to the active profile when empty. It counts only with a unit.
+  string profile = 5;
+  // The service's unit to act on (Unit.name). Empty acts on the whole service.
+  string unit = 6;
+}
+
+// Result of a Control call.
+message ControlResponse {
+  // One-sentence action summary, empty when refusal says why nothing was done.
+  string done = 1;
+  // The unit after the verb. Unset for a whole service and for a unit in another instance.
+  Unit unit = 2;
+  // Why the service's checks did not let the unit start, and what to do about it. When done is set as well, it describes the work before
+  // the refusal, such as the stop in a restart.
+  string refusal = 3;
+  string hint = 4;
+  // Notes for a person about how the unit started, such as where it read its keys.
+  repeated string notes = 5;
+  // Background job that does the work, unset when the work was done by the time of the answer. FollowJob follows it.
+  Job job = 6;
+}
+
+// One background job in a service, such as a download, an installation, a compression or a run over a dataset.
+message Job {
+  // Job ID, unique within its owner.
+  string id = 1;
+  // The job's service (Service.name), and its display title.
+  string owner = 2;
+  string owner_title = 3;
+  // Kind of work, in the owner's own words, such as "download" or "compress".
+  string kind = 4;
+  // Title for a person: the thing the job works on.
+  string title = 5;
+  // Job state: "running", "paused" (stopped, and its work so far is kept), "stopped", "done", "failed" or "cut" (the icebath process that ran
+  // it exited).
+  string state = 6;
+  // The job's current step, and more about it, or the outcome once the job ended.
+  string phase = 7;
+  string detail = 8;
+  // Why the job failed. Empty when it did not fail.
+  string error = 9;
+  // Progress: the amount done, the total (0 when unknown), and the unit for both: "bytes", "percent", or a plural noun such as
+  // "trajectories". The unit is empty when the job does not count anything.
+  int64 done = 10;
+  int64 total = 11;
+  string unit = 12;
+  // Units done a second and the estimated time left, 0 and unset when unknown.
+  double rate = 13;
+  google.protobuf.Duration left = 14;
+  // When the job started, and when it ended (unset while it runs).
+  google.protobuf.Timestamp started = 15;
+  google.protobuf.Timestamp ended = 16;
+  // StopJob takes the job. False for a job another icebath instance runs, which is stopped there.
+  bool stoppable = 17;
+  // Stopping the job pauses it: it keeps what it did, and ResumeJob continues from there.
+  bool pauses = 18;
+  // ResumeJob takes the job.
+  bool resumable = 19;
+  // RemoveJob takes the job, stopping it first when it runs. False for a job another icebath instance runs.
+  bool removable = 20;
+  // What only this kind of job has, such as the model a download fetches or the tokens a compression saved. A client that does not know
+  // the message in record still shows the whole job from its facts.
+  repeated Fact facts = 21;
+  // Things that RemoveJob deletes besides the job's record, in words for a person, such as "its output files". Empty when everything the
+  // job made stays. A client asks before it removes a job that has it set.
+  string deletes = 22;
+  // The owner's own typed message for the job, with the same numbers as the facts. Its type depends on the owner:
+  //   "trajectories": icebath.trajectories.v1.Job
+  //   "batches": icebath.plugins.batch.v1.Batch
+  //   "local-models" and "lmstudio": icebath.provider.v1.ModelJob
+  google.protobuf.Any record = 23;
+}
+
+// One labelled fact about a job.
+message Fact {
+  // Key that a program uses to find the fact, such as "model" or "metrics.tokens_saved".
+  string key = 1;
+  // Label for a person.
+  string title = 2;
+  // The value: a text, a path, a number without separators, or "true".
+  string value = 3;
+  // The value as a number, such as a count, a ratio or a cost. Absent when the value is not a number. A whole number above 2^53 is rounded
+  // here, and value has all its digits.
+  optional double number = 4;
+  // Unit for number: "bytes", "percent", "seconds", "USD", or a plural noun such as "tokens". Empty for a number without a unit, such as a
+  // ratio.
+  string unit = 5;
+}
+
+// Asks for the background jobs (Jobs, WatchJobs).
+message JobsRequest {
+  // Target profile name. Defaults to the active profile when empty.
+  string profile = 1;
+  // Lists only this service's jobs (Job.owner). Empty lists jobs from every service.
+  string owner = 2;
+}
+
+// Background jobs a profile sees.
+message JobsResponse {
+  // Jobs, newest first.
+  repeated Job jobs = 1;
+}
+
+// Identifies one background job.
+message JobRequest {
+  // Target profile name. Defaults to the active profile when empty.
+  string profile = 1;
+  // The job's service (Job.owner). Empty looks through every service.
+  string owner = 2;
+  // Job ID (Job.id).
+  string id = 3;
+}
+
+// Asks to stop a job.
+message StopJobRequest {
+  // Target profile name. Defaults to the active profile when empty.
+  string profile = 1;
+  // The job's service (Job.owner). Empty looks through every service.
+  string owner = 2;
+  // Job ID (Job.id).
+  string id = 3;
   // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
   // first one and does nothing twice. Empty sends every request as a new one.
   string request_id = 4;
 }
 
-// Outcome of a Control call.
-message ControlResponse {
+// Result of a StopJob call.
+message StopJobResponse {
+  // One-sentence action summary.
+  string done = 1;
+  // The job after the call. It can still run while it winds down, and WatchJobs and FollowJob report its end.
+  Job job = 2;
+}
+
+// Asks to run a job again.
+message ResumeJobRequest {
+  // Target profile name. Defaults to the active profile when empty.
+  string profile = 1;
+  // The job's service (Job.owner). Empty looks through every service.
+  string owner = 2;
+  // Job ID (Job.id).
+  string id = 3;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 4;
+}
+
+// Result of a ResumeJob call.
+message ResumeJobResponse {
+  // One-sentence action summary.
+  string done = 1;
+  // The job, running again.
+  Job job = 2;
+}
+
+// Asks to remove a job's record, stopping the job first when it runs.
+message RemoveJobRequest {
+  // Target profile name. Defaults to the active profile when empty.
+  string profile = 1;
+  // The job's service (Job.owner). Empty looks through every service.
+  string owner = 2;
+  // Job ID (Job.id).
+  string id = 3;
+  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
+  // first one and does nothing twice. Empty sends every request as a new one.
+  string request_id = 4;
+}
+
+// Result of a RemoveJob call.
+message RemoveJobResponse {
   // One-sentence action summary.
   string done = 1;
 }
@@ -322,7 +559,7 @@ message Attempt {
 
 // Asks the run ledger for attempts.
 message AttemptsRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Exact-match filters for run, source, origin, and kind; empty matches all.
   string run = 2;
@@ -352,7 +589,7 @@ message AttemptsResponse {
 
 // Asks which run made a session.
 message RunOfRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Session ID to resolve (works even if the session was later deleted).
   string session = 2;
@@ -368,7 +605,7 @@ message RunOfResponse {
 
 // Asks for the runs of a source and origin.
 message RunsRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Filters for source and origin (e.g. scheduler source and job ID); empty matches all.
   string source = 2;
@@ -428,7 +665,7 @@ message Queued {
 
 // Asks for a profile's queued deliveries.
 message DeliveriesRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Optional run ID filter; empty matches all runs.
   string run = 2;
@@ -447,7 +684,7 @@ message DeliveriesResponse {
 
 // Asks to send a delivery again.
 message ResendRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Delivery ID (Sending.id or Queued.id).
   string id = 2;
@@ -464,7 +701,7 @@ message ResendResponse {
 
 // Asks to discard a delivery that waits for a try.
 message DropRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Delivery ID (Sending.id or Queued.id).
   string id = 2;
@@ -481,7 +718,7 @@ message DropResponse {
 
 // Asks for a profile's runs (List, Watch).
 message ListRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
 }
 
@@ -495,7 +732,7 @@ message ListResponse {
 
 // Asks to stop a run.
 message CancelRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Run ID (Run.id).
   string id = 2;
@@ -534,7 +771,7 @@ message DeadTarget {
 
 // Asks for the delivery destinations marked gone.
 message DeadTargetsRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
 }
 
@@ -546,7 +783,7 @@ message DeadTargetsResponse {
 
 // Asks to clear the gone mark of a delivery destination.
 message ReviveRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Registry key, or a delivery address that resolves to it.
   string target = 2;
@@ -574,7 +811,7 @@ message Target {
 
 // Asks for the delivery target kinds.
 message TargetsRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
 }
 
@@ -586,7 +823,7 @@ message TargetsResponse {
 
 // Asks to check delivery addresses.
 message CheckRequest {
-  // Target profile name; defaults to the active profile when empty.
+  // Target profile name. Defaults to the active profile when empty.
   string profile = 1;
   // Comma-separated delivery addresses, such as the value a delivery setting holds.
   string addresses = 2;

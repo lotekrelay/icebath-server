@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -51,8 +52,9 @@ func sentOnce[T proto.Message](t *testing.T, what string, send func(id string) (
 	}
 }
 
-// TestLinkRequestsSentAgainReachTheConnectorOnce verifies that RequestLink, Unlink and Command sent again with the request ID of an
-// earlier request answer as that request did without asking the connector again, and ask it again under another request ID or none.
+// TestLinkRequestsSentAgainReachTheConnectorOnce verifies that RequestLink sent again with an earlier request ID gives the same answer
+// without asking the connector again, and that another request ID or a missing one asks it again. It also verifies that /connector link
+// asks the connector for a code each time, and that /connector unlink asks it to remove an account each time.
 func TestLinkRequestsSentAgainReachTheConnectorOnce(t *testing.T) {
 	var links, unlinks atomic.Int32
 	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -79,7 +81,7 @@ func TestLinkRequestsSentAgainReachTheConnectorOnce(t *testing.T) {
 			t.Fatalf("set %s: %v", set.key, err)
 		}
 	}
-	apps := connectorgateway.Register(&gateway.Registry{})
+	apps := connectorgateway.Register(&gateway.Registry{}, nil)
 	svc := &service{config: cfg, verbs: &Verbs{config: cfg, apps: apps}}
 	ctx := context.Background()
 	linked := func() int { return int(links.Load()) }
@@ -87,12 +89,19 @@ func TestLinkRequestsSentAgainReachTheConnectorOnce(t *testing.T) {
 	sentOnce(t, "RequestLink", func(id string) (*connectorv1.RequestLinkResponse, error) {
 		return svc.RequestLink(ctx, &connectorv1.RequestLinkRequest{Platform: "telegram", RequestId: id})
 	}, linked)
-	sentOnce(t, "Unlink", func(id string) (*connectorv1.UnlinkResponse, error) {
-		return svc.Unlink(ctx, &connectorv1.UnlinkRequest{Platform: "telegram", UserId: "user-1", RequestId: id})
-	}, func() int { return int(unlinks.Load()) })
-	sentOnce(t, "Command", func(id string) (*connectorv1.CommandResponse, error) {
-		return svc.Command(ctx, &connectorv1.CommandRequest{Line: "link telegram", RequestId: id})
-	}, linked)
+	// /connector link asks the connector for a new code each time it runs.
+	for range 2 {
+		before := linked()
+		if said, err := svc.verbs.Run(ctx, cfg, "link telegram"); err != nil || linked() != before+1 ||
+			!strings.Contains(said, fmt.Sprintf("code-%d", before+1)) {
+			t.Errorf("/connector link = %q, %v after %d codes, want the code the connector made", said, err, linked()-before)
+		}
+		removed := unlinks.Load()
+		if said, err := svc.verbs.Run(ctx, cfg, "unlink telegram user-1"); err != nil || unlinks.Load() != removed+1 ||
+			said != "Unlinked telegram account user-1 from this agent." {
+			t.Errorf("/connector unlink = %q, %v after %d removals, want the connector asked once", said, err, unlinks.Load()-removed)
+		}
+	}
 }
 
 // TestALinkCodeExpiresAtATime verifies that the expiry the connector reports for a link code, as an RFC 3339 string or as Unix
@@ -121,7 +130,7 @@ func TestALinkCodeExpiresAtATime(t *testing.T) {
 			t.Fatalf("set %s: %v", set.key, err)
 		}
 	}
-	svc := &service{config: cfg, verbs: &Verbs{config: cfg, apps: connectorgateway.Register(&gateway.Registry{})}}
+	svc := &service{config: cfg, verbs: &Verbs{config: cfg, apps: connectorgateway.Register(&gateway.Registry{}, nil)}}
 	for _, expires := range []time.Time{want, want, {}} {
 		code, err := svc.RequestLink(context.Background(), &connectorv1.RequestLinkRequest{Platform: "telegram"})
 		switch {

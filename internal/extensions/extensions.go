@@ -198,8 +198,14 @@ type Extensions struct {
 	enabled map[string]map[string]bool
 	// Serializes turning an extension on or off with acting on an edit of the settings file that does.
 	toggling sync.Mutex
-	// Active fetch/install counts per profile to prevent concurrent rename or delete.
+	// Active download and install counts per profile, which hold the profile against a rename or delete.
 	busy map[string]int
+	// Serializes the host's own small writes into a profile's folder, such as the fetched catalog and the list of given defaults, with
+	// Stop, and guards stops. Checking a catalog or checking for updates takes as long as the network does and does not hold the profile
+	// meanwhile.
+	writing sync.Mutex
+	// Times each profile's work was stopped for its folder to be moved, deleted or overwritten.
+	stops map[string]uint64
 	// Reference count of configs currently used inside an extension load request.
 	askers map[*config.Config]int
 	// File-backed caches for extension folders and catalog documents.
@@ -215,8 +221,6 @@ type Extensions struct {
 	cards      cardBook
 	posts      postBook
 	broadcasts broadcasts
-	// signIns holds the OAuth sign-ins waiting for their browser callback.
-	signIns oauthFlows
 	// Idle task runs this process started.
 	idle idleRuns
 	// Manifests read at catalog pins for presence checks.
@@ -232,7 +236,7 @@ func New(cfg *config.Config, toolset *tools.Registry, sk *skills.Registry, tm *t
 	ctx, cancel := context.WithCancel(context.Background())
 	h := &Extensions{config: cfg, tools: toolset, skills: sk, sessions: stores, terminal: tm, packages: pk, guests: map[guestKey]*Guest{},
 		caches: map[string]*Cache{}, reviews: map[string]*review{}, updates: map[guestKey]Available{}, attended: map[string]bool{},
-		enabled: map[string]map[string]bool{}, busy: map[string]int{}, askers: map[*config.Config]int{},
+		enabled: map[string]map[string]bool{}, busy: map[string]int{}, stops: map[string]uint64{}, askers: map[*config.Config]int{},
 		listeners: map[int]func(profile string){}, ctx: ctx, cancel: cancel, roused: make(chan struct{}, 1)}
 	h.Registry.host = h
 	h.Registry.Register(Parts{Take: own, Serve: h.hosted()})
@@ -331,6 +335,11 @@ func (h *Extensions) Close() error {
 
 // Stop stops all extensions for profile, clears pending reviews, and closes its module cache before moving or deleting the profile.
 func (h *Extensions) Stop(profile string) error {
+	// When the host is writing one of its own files, that write ends first. Work that began before this stop does not write anything after
+	// it.
+	h.writing.Lock()
+	h.stops[profile]++
+	h.writing.Unlock()
 	h.mu.Lock()
 	var guests []*Guest
 	for key, guest := range h.guests {
@@ -359,7 +368,27 @@ func (h *Extensions) Stop(profile string) error {
 	return errors.Join(errs...)
 }
 
-// working marks a fetch, update check, or install in progress for profile until the returned callback runs.
+// stopped returns how many times profile's work was stopped so far. Work that outlasts a network request takes the count before it
+// begins and passes it to keeps together with its write.
+func (h *Extensions) stopped(profile string) uint64 {
+	h.writing.Lock()
+	defer h.writing.Unlock()
+	return h.stops[profile]
+}
+
+// keeps runs write, which keeps something the host fetched or decided for profile in the profile's folder or in the host's memory,
+// unless the profile's work was stopped after since was taken: the folder may have moved, gone or been overwritten by then, and a file
+// written there would bring a deleted folder back. It reports whether write ran, and write's error.
+func (h *Extensions) keeps(profile string, since uint64, write func() error) (bool, error) {
+	h.writing.Lock()
+	defer h.writing.Unlock()
+	if h.stops[profile] != since {
+		return false, nil
+	}
+	return true, write()
+}
+
+// working marks a download or an install in progress for profile until the returned callback runs.
 func (h *Extensions) working(profile string) func() {
 	h.mu.Lock()
 	h.busy[profile]++

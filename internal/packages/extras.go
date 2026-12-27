@@ -421,9 +421,9 @@ func pinInputs(pins []byte, buildDeps []Locked) map[string]any {
 	return inputs
 }
 
-// pinnedGeneration creates or reuses a venv generation matching pins and buildDeps.
+// pinnedGeneration creates or reuses a venv generation matching pins and buildDeps, and creates a new one when fresh is set.
 func (h *Packages) pinnedGeneration(ctx context.Context, cfg *config.Config, env map[string]string, name, root string, pins []byte, buildDeps []Locked,
-	record map[string]any, tools, anchors []string, r Reporter) (string, error) {
+	record map[string]any, tools, anchors []string, fresh bool, r Reporter) (string, error) {
 	inputs := pinInputs(pins, buildDeps)
 	selection := maps.Clone(inputs)
 	maps.Copy(inputs, record)
@@ -449,7 +449,7 @@ func (h *Packages) pinnedGeneration(ctx context.Context, cfg *config.Config, env
 		}
 		return e.executable(), nil
 	}
-	return h.generation(ctx, cfg, name, root, inputs, selection, build, true, "", r)
+	return h.generation(ctx, cfg, name, root, inputs, selection, build, true, "", fresh, r)
 }
 
 // buildTools ensures managed build tools are installed and returns an environment with them on PATH.
@@ -532,6 +532,27 @@ func (h *Packages) extrasRoot() string {
 
 // ProvisionExtra creates or reuses the isolated Python environment for extra name and returns its interpreter path.
 func (h *Packages) ProvisionExtra(ctx context.Context, cfg *config.Config, name string, r Reporter) (string, error) {
+	return h.provision(ctx, cfg, name, false, r)
+}
+
+// provisionAgain installs the Python set e for a user-requested run. When again is set, it rebuilds the environment even when it matches
+// its pins. It stops whatever runs the set while it replaces the environment, and starts it again afterward.
+func (h *Packages) provisionAgain(ctx context.Context, cfg *config.Config, e *Extra, again bool, r Reporter) error {
+	standing, err := h.extraStanding(e, CurrentTarget())
+	if err != nil {
+		return err
+	}
+	again = again || standing == Broken
+	if standing.installed() && (again || standing != Current) {
+		defer h.pause(ctx, e.Name)()
+	}
+	_, err = h.provision(ctx, cfg, e.Name, again, r)
+	return err
+}
+
+// provision creates or reuses the isolated Python environment for extra name, or builds a new one when fresh is set, and returns its
+// interpreter path. The environment in use stays selected until the new one is complete.
+func (h *Packages) provision(ctx context.Context, cfg *config.Config, name string, fresh bool, r Reporter) (string, error) {
 	e, ok := h.extra(name)
 	if !ok {
 		return "", h.unknownExtra(name)
@@ -571,7 +592,7 @@ func (h *Packages) ProvisionExtra(ctx context.Context, cfg *config.Config, name 
 		return "", err
 	}
 	python, err := h.pinnedGeneration(ctx, cfg, env, e.Title, filepath.Join(h.extrasRoot(), e.Name), pins, buildDeps, map[string]any{"extra": e.Name},
-		e.Tools, e.Anchors, r)
+		e.Tools, e.Anchors, fresh, r)
 	if err != nil {
 		if ie, ok := errors.AsType[*InstallError](err); ok {
 			return "", provisioningFailure(e, ie)
@@ -591,7 +612,7 @@ func provisioningFailure(e *Extra, ie *InstallError) *InstallError {
 	case usualRemedy:
 		remedy = "Reinstall " + e.Title + " with /programs install " + e.Name + ", or diagnose it with /programs check " + e.Name + "."
 	}
-	return &InstallError{Package: e.Title, Cause: ie.Cause, Remedy: remedy, Err: ie.Err, Log: ie.Log}
+	return &InstallError{Package: e.Title, Cause: ie.Cause, Remedy: remedy, Err: ie.Err, Log: ie.Log, Lack: ie.Lack}
 }
 
 // ExtraPython returns the interpreter path for a provisioned extra, or false if not provisioned.

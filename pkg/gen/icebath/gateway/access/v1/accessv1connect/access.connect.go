@@ -111,7 +111,8 @@ var (
 
 // AccessServiceClient is a client for the icebath.gateway.access.v1.AccessService service.
 type AccessServiceClient interface {
-	// Lists configured messaging apps with access policies, pending pairing codes, approved users, and blocked users.
+	// Lists configured messaging apps with access policies, pending pairing codes, approved users, accounts a messaging app links itself,
+	// and blocked users.
 	List(context.Context, *v1.ListRequest) (*v1.ListResponse, error)
 	// Approves a pending pairing request by ID on a platform or by verification code across platforms. A request sent again with the same
 	// request_id gets the first answer and does nothing twice.
@@ -122,8 +123,8 @@ type AccessServiceClient interface {
 	// Grants direct platform access to a user by platform user ID without a pairing code. A request sent again with the same request_id
 	// gets the first answer and does nothing twice.
 	Add(context.Context, *v1.PersonRequest) (*v1.PersonResponse, error)
-	// Revokes a user's platform access from approved lists and platform-specific configuration lists. A request sent again with the same
-	// request_id gets the first answer and does nothing twice.
+	// Revokes a user's platform access from approved lists and platform-specific configuration lists, and removes the user's account from
+	// every messaging app that links it itself. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Revoke(context.Context, *v1.PersonRequest) (*v1.RevokeResponse, error)
 	// Permanently blocks a user on a platform, overriding any allowlist entries. A request sent again with the same request_id gets the
 	// first answer and does nothing twice.
@@ -144,7 +145,8 @@ func NewAccessServiceClient(client *connect.Client) AccessServiceClient {
 
 // AccessServiceHandler is an implementation of the icebath.gateway.access.v1.AccessService service.
 type AccessServiceHandler interface {
-	// Lists configured messaging apps with access policies, pending pairing codes, approved users, and blocked users.
+	// Lists configured messaging apps with access policies, pending pairing codes, approved users, accounts a messaging app links itself,
+	// and blocked users.
 	List(context.Context, *v1.ListRequest) (*v1.ListResponse, error)
 	// Approves a pending pairing request by ID on a platform or by verification code across platforms. A request sent again with the same
 	// request_id gets the first answer and does nothing twice.
@@ -155,8 +157,8 @@ type AccessServiceHandler interface {
 	// Grants direct platform access to a user by platform user ID without a pairing code. A request sent again with the same request_id
 	// gets the first answer and does nothing twice.
 	Add(context.Context, *v1.PersonRequest) (*v1.PersonResponse, error)
-	// Revokes a user's platform access from approved lists and platform-specific configuration lists. A request sent again with the same
-	// request_id gets the first answer and does nothing twice.
+	// Revokes a user's platform access from approved lists and platform-specific configuration lists, and removes the user's account from
+	// every messaging app that links it itself. A request sent again with the same request_id gets the first answer and does nothing twice.
 	Revoke(context.Context, *v1.PersonRequest) (*v1.RevokeResponse, error)
 	// Permanently blocks a user on a platform, overriding any allowlist entries. A request sent again with the same request_id gets the
 	// first answer and does nothing twice.

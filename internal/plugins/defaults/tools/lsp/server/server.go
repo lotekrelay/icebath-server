@@ -4,14 +4,15 @@ package server
 import (
 	"context"
 	"errors"
+	"strconv"
 	"sync"
 
 	"connectrpc.com/connect/v2"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
+	lsppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/packages"
 	lsptools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/tools"
 	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
 	lspv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/lsp/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/lsp/v1/lspv1connect"
 )
@@ -20,10 +21,11 @@ type service struct {
 	config  *config.Config
 	manager *lsptools.Servers
 	// Answers of the requests that carried a request ID, one Receipts for each call that takes one
-	stopped server.Receipts[*lspv1.StopResponse]
-	added   server.Receipts[*lspv1.AddResponse]
-	removed server.Receipts[*lspv1.RemoveResponse]
-	trusted server.Receipts[*lspv1.TrustResponse]
+	installed server.Receipts[*lspv1.Outcome]
+	stopped   server.Receipts[*lspv1.StopResponse]
+	added     server.Receipts[*lspv1.AddResponse]
+	removed   server.Receipts[*lspv1.RemoveResponse]
+	trusted   server.Receipts[*lspv1.TrustResponse]
 }
 
 func Register(registry *server.Registry, cfg *config.Config, manager *lsptools.Servers) {
@@ -63,10 +65,7 @@ func (s *service) Status(ctx context.Context, request *lspv1.StatusRequest) (*ls
 	if err != nil {
 		return nil, err
 	}
-	report, err := s.manager.Report(cfg)
-	if err != nil {
-		return nil, err
-	}
+	report := s.manager.Report(cfg)
 	response := &lspv1.StatusResponse{Checking: report.Checking, InstallWhenNeeded: report.Auto, WaitMode: report.WaitMode, WaitTimeout: report.WaitTimeout,
 		WarmupTimeout: report.WarmupTimeout, BrokenRetrySeconds: report.RetrySeconds, Skipped: report.Skipped, ExcludeRoots: report.Excludes,
 		ExcludeRootsInvalid: report.ExcludesInvalid, TrustedWorkspaces: report.Trusted, Broken: pairs(report.Broken),
@@ -76,40 +75,29 @@ func (s *service) Status(ctx context.Context, request *lspv1.StatusRequest) (*ls
 	}
 	for _, srv := range report.Servers {
 		response.Servers = append(response.Servers, &lspv1.Server{Id: srv.ID, Description: srv.Description, Extensions: srv.Extensions, State: srv.State,
-			Path: srv.Path, Install: srv.Install, Installable: srv.Installable, Added: srv.Added, Command: srv.Command, UntrustedSafe: srv.UntrustedSafe,
+			Path: srv.Path, Program: srv.Program, Install: srv.Install, Installable: srv.Installable, Added: srv.Added, Command: srv.Command, UntrustedSafe: srv.UntrustedSafe,
 			Running: srv.Running, Failed: srv.Failed, Skipped: srv.Skipped, Retry: srv.Retry, StandsInFor: srv.StandsInFor, Declined: srv.Declined})
 	}
 	return response, nil
 }
 
-// Managing refuses a caller that may not install, stop, add, turn, remove or trust the language servers of cfg's profile: only a client
-// on the server's computer manages them, and a hosted profile has none on that computer. LspService and /lsp both hold their callers
-// to it.
-func Managing(ctx context.Context, cfg *config.Config) error {
-	if !server.Local(ctx) {
-		return connect.NewError(connect.CodePermissionDenied, "Language servers on the server's computer can only be managed from a client on that computer.")
-	}
-	if tools.HostedProfile(cfg) {
-		return connect.NewError(connect.CodePermissionDenied, "Language servers on the server's computer are not available for a hosted profile.")
-	}
-	return nil
-}
-
 // localProfile resolves the target profile after verifying the caller is local and the profile is not hosted.
 func (s *service) localProfile(ctx context.Context, name string) (*config.Config, error) {
 	if !server.Local(ctx) {
-		return nil, Managing(ctx, nil)
+		return nil, lsppackages.Managing(ctx, nil)
 	}
 	cfg, err := server.Profile(ctx, s.config, name)
 	if err != nil {
 		return nil, err
 	}
-	if err := Managing(ctx, cfg); err != nil {
+	if err := lsppackages.Managing(ctx, cfg); err != nil {
 		return nil, err
 	}
 	return cfg, nil
 }
 
+// Install installs language servers through the packages host. A request sent again with the request ID of an earlier one that asked for the
+// same waits for that one and gets its outcome and exit code alone. An install with a request ID ends even when its client went away.
 func (s *service) Install(ctx context.Context, request *lspv1.InstallRequest, out lspv1connect.LspServiceInstallServerStream) error {
 	cfg, err := s.localProfile(ctx, request.GetProfile())
 	if err != nil {
@@ -126,14 +114,46 @@ func (s *service) Install(ctx context.Context, request *lspv1.InstallRequest, ou
 		}
 	}
 	stdout := func(text string) { send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_Out{Out: text}}) }
-	var outcome lsptools.Outcome
-	if request.GetAll() {
-		outcome = s.manager.InstallAll(ctx, cfg, stdout)
-	} else if outcome, err = s.manager.Install(ctx, cfg, request.GetServer(), stdout); err != nil {
-		send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_Err{Err: err.Error()}})
+	id := request.GetRequestId()
+	running := ctx
+	if id != "" {
+		running = context.WithoutCancel(ctx)
+	}
+	scope := cfg.Profile() + "\x00" + strconv.FormatBool(request.GetAll())
+	if !request.GetAll() {
+		scope += "\x00" + request.GetServer()
+	}
+	var unknown error
+	told, err := s.installed.Once(ctx, scope, id, func() (*lspv1.Outcome, error) {
+		if request.GetAll() {
+			return outcomeOf(s.manager.InstallAll(running, cfg, stdout)), nil
+		}
+		outcome, err := s.manager.Install(running, cfg, request.GetServer(), stdout)
+		if err != nil {
+			unknown = err
+			return nil, err
+		}
+		return outcomeOf(outcome), nil
+	})
+	if unknown != nil {
+		send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_Err{Err: unknown.Error()}})
 		send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_ExitCode{ExitCode: 2}})
 		return sendErr
 	}
+	if err != nil {
+		return err
+	}
+	send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_Outcome{Outcome: told}})
+	code := 0
+	if len(told.GetNeeds()) > 0 {
+		code = 1
+	}
+	send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_ExitCode{ExitCode: int32(code)}})
+	return sendErr
+}
+
+// outcomeOf converts the outcome of an install to its protobuf message.
+func outcomeOf(outcome lsptools.Outcome) *lspv1.Outcome {
 	told := &lspv1.Outcome{Done: outcome.Done}
 	for _, done := range outcome.Installed {
 		told.Installed = append(told.Installed, &lspv1.Installed{Server: done.Server, Path: done.Path, Already: done.Already})
@@ -142,15 +162,10 @@ func (s *service) Install(ctx context.Context, request *lspv1.InstallRequest, ou
 		told.Needs = append(told.Needs, &lspv1.Need{Servers: need.Servers, Text: need.Text, Setting: need.Setting, Value: need.Value,
 			ByHand: need.ByHand})
 	}
-	send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_Outcome{Outcome: told}})
-	code := 0
-	if len(outcome.Needs) > 0 {
-		code = 1
-	}
-	send(&lspv1.InstallEvent{Kind: &lspv1.InstallEvent_ExitCode{ExitCode: int32(code)}})
-	return sendErr
+	return told
 }
 
+// Which returns where a language server is found: the command set for it, a copy on PATH, or the program the packages host installed.
 func (s *service) Which(ctx context.Context, request *lspv1.WhichRequest) (*lspv1.WhichResponse, error) {
 	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
 	if err != nil {

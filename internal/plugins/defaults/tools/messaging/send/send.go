@@ -1,12 +1,12 @@
-// Package send holds the verbs that send to connected chat apps from outside a chat, shared by the messaging service and /send.
+// Package send holds the verbs that send to connected chat apps from outside a chat, shared by the messaging service, /send
+// and the send_message tool.
 package send
 
 import (
 	"context"
-	"regexp"
+	"errors"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
@@ -34,6 +34,8 @@ const (
 type Refusal struct {
 	Why  Why
 	Text string
+	// Cause is what the chat app or the gateway said, without what happened to the message. It is empty when Text says it all.
+	Cause string
 }
 
 func (r *Refusal) Error() string { return r.Text }
@@ -57,38 +59,28 @@ type Ask struct {
 	Message string
 	// Subject is an optional first line put above the message.
 	Subject string
-	// Mentions are WhatsApp participants to mention natively, as phone numbers or participant IDs.
+	// Mentions are the people to mention, each by a name, a handle or an ID in the chat app.
 	Mentions []string
 	// Session is the session the message is sent from, or "" outside a session.
 	Session string
 }
 
-// barePhone matches a phone number written with an optional plus and any spaces, parentheses, dots or dashes, compiled on first use.
-var barePhone = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^\+?[0-9\s().-]+$`) })
-
-// Mention returns the WhatsApp participant ID for a phone number or participant ID, or "" when value names no participant.
-func Mention(value string) string {
-	jid := strings.TrimSpace(value)
-	if user, domain, ok := strings.Cut(jid, "@"); ok {
-		user, _, _ = strings.Cut(user, ":")
-		jid = user + "@" + domain
-	} else if barePhone().MatchString(jid) {
-		jid = strings.Map(func(r rune) rune {
-			if r >= '0' && r <= '9' {
-				return r
-			}
-			return -1
-		}, jid) + "@s.whatsapp.net"
-	}
-	user, domain, ok := strings.Cut(jid, "@")
-	if !ok || user == "" || strings.Trim(user, "0123456789") != "" || domain != "s.whatsapp.net" && domain != "lid" {
-		return ""
-	}
-	return jid
+// Poster posts to a profile's chat apps (gateway.Gateway).
+type Poster interface {
+	Post(ctx context.Context, profile, session, aim, markdown string, mentions ...string) (gateway.Posted, error)
 }
 
-// Message sends ask as cfg's profile through host.
+// Message sends ask as cfg's profile through host, which is nil while the gateway is not running.
 func Message(ctx context.Context, cfg *config.Config, host *gateway.Gateway, ask Ask) (gateway.Posted, error) {
+	if host == nil {
+		return Through(ctx, cfg, nil, ask)
+	}
+	return Through(ctx, cfg, host, ask)
+}
+
+// Through sends ask as cfg's profile through host, or refuses it without one. The messaging service, /send and the send_message tool all
+// send with it.
+func Through(ctx context.Context, cfg *config.Config, host Poster, ask Ask) (gateway.Posted, error) {
 	aim := strings.TrimSpace(ask.Target)
 	if aim == "" {
 		return gateway.Posted{}, &Refusal{Why: Unset, Text: "Give a target such as telegram, discord:#ops or slack:C0123ABCD. List them with Targets."}
@@ -100,37 +92,24 @@ func Message(ctx context.Context, cfg *config.Config, host *gateway.Gateway, ask
 	if subject := strings.TrimSpace(ask.Subject); subject != "" {
 		text = subject + "\n\n" + strings.TrimLeft(text, " \t\r\n")
 	}
-	platform, _, _ := strings.Cut(aim, ":")
-	var mentions []string
-	if len(ask.Mentions) > 0 {
-		if !strings.EqualFold(strings.TrimSpace(platform), "whatsapp") {
-			return gateway.Posted{}, &Refusal{Why: Unset, Text: "Mentions only work for WhatsApp targets."}
-		}
-		var bad []string
-		for _, value := range ask.Mentions {
-			if jid := Mention(value); jid != "" {
-				mentions = append(mentions, jid)
-			} else {
-				bad = append(bad, value)
-			}
-		}
-		if len(bad) > 0 {
-			return gateway.Posted{}, &Refusal{Why: Unset, Text: "These mentions name no WhatsApp participant: " + strings.Join(bad, ", ") +
-				". Use a phone number or a participant ID."}
-		}
-	}
 	if host == nil {
 		return gateway.Posted{}, Stopped()
 	}
 	if why := AwayText(cfg); why != "" {
 		return gateway.Posted{}, &Refusal{Why: Away, Text: why}
 	}
-	posted, err := host.PostMentioning(ctx, cfg.Profile(), ask.Session, aim, text, mentions)
+	posted, err := host.Post(ctx, cfg.Profile(), ask.Session, aim, text, ask.Mentions...)
 	if err != nil {
 		if ctx.Err() != nil {
 			return posted, ctx.Err()
 		}
-		return posted, &Refusal{Why: Failed, Text: "The message was not sent. " + strs.Full(err.Error())}
+		why, cause := Failed, strs.Full(err.Error())
+		if errors.Is(err, gateway.ErrNoMentions) {
+			why, cause = Unset, posted.Place.AppTitle+" has no mentions. Leave them out, or write the names in the message."
+		} else if _, unknown := errors.AsType[*gateway.Strangers](err); unknown {
+			why = Unset
+		}
+		return posted, &Refusal{Why: why, Text: "The message was not sent. " + cause, Cause: cause}
 	}
 	return posted, nil
 }

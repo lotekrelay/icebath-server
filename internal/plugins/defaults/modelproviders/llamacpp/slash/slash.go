@@ -14,14 +14,15 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
 	llamacpppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
 	llamacppserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
+	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
 const usage = "[status|models|catalog|servers|jobs|search <words>|files <repository>|license <repository>|use <model>|choose <model>|" +
-	"download <repository> [<path>...]|load <model>|unload <model>|delete <model>|check <model>|install|start|stop|pause <job>|" +
-	"resume <job>|retry <engine>|refresh|engine [auto|<engine>]|add <port>]"
+	"download <repository> [<path>...]|load <model>|unload <model>|delete <model>|check <model>|install|start|stop|restart|pause <job>|" +
+	"resume <job>|remove <job>|retry <engine>|refresh|engine [auto|<engine>]|add <port>]"
 
 // catalogWait is the timeout for the initial Hugging Face catalog fetch.
 const catalogWait = 90 * time.Second
@@ -31,19 +32,21 @@ const catalogWait = 90 * time.Second
 var reading = []string{"status", "models", "catalog", "servers", "jobs", "search", "files", "license"}
 
 // guarded lists the verbs that make a model the default for new sessions or add a model provider, which a sender who may not lower a
-// protection is refused (tools.GuardOf), as LocalModelsService and ProviderService hold them. A resumed job may be a use job.
+// protection is refused (tools.GuardOf), as LocalModelsService, RunnerService and ProviderService hold them. A resumed job may be a use job.
 var guarded = []string{"use", "choose", "resume", "add"}
 
 // bare lists the verbs that take nothing after them.
-var bare = []string{"status", "models", "catalog", "servers", "jobs", "install", "start", "stop", "refresh"}
+var bare = []string{"status", "models", "catalog", "servers", "jobs", "install", "start", "stop", "restart", "refresh"}
 
 type commands struct {
 	engine *engine.Engine
 	verbs  *llamacppserver.Verbs
+	// services starts, stops and restarts the server the same way RunnerService.Control does
+	services *runner.Registry
 }
 
-func Register(registry *slash.Registry, e *engine.Engine, verbs *llamacppserver.Verbs) {
-	registry.Register(commands{engine: e, verbs: verbs})
+func Register(registry *slash.Registry, e *engine.Engine, verbs *llamacppserver.Verbs, services *runner.Registry) {
+	registry.Register(commands{engine: e, verbs: verbs, services: services})
 }
 
 // Commands returns /llamacpp, which owns the local models view: the bare command and every verb that only reads ask for it, narrowed
@@ -159,10 +162,13 @@ func (c commands) run(ctx context.Context, cfg *config.Config, verb string, give
 		return started(c.verbs.Check(model))
 	case "install":
 		return started(c.verbs.Install(cfg), nil)
-	case "start":
-		return started(c.verbs.Start(cfg), nil)
-	case "stop":
-		return c.verbs.Stop(cfg), nil
+	case "start", "stop", "restart":
+		control := map[string]string{"start": runner.VerbUp, "stop": runner.VerbDown, "restart": runner.VerbRestart}[verb]
+		acted, err := c.services.Host().ControlUnit(ctx, cfg, llamacppconfig.Service, llamacppconfig.Unit, control, 0)
+		if err != nil {
+			return "", err
+		}
+		return acted.Said()
 	case "pause":
 		id, err := one(given, "pause <job>", "Specify a job ID from /llamacpp jobs.")
 		if err != nil {
@@ -175,6 +181,12 @@ func (c commands) run(ctx context.Context, cfg *config.Config, verb string, give
 			return "", err
 		}
 		return started(c.verbs.Resume(cfg, id))
+	case "remove":
+		id, err := one(given, "remove <job>", "Specify a job ID from /llamacpp jobs.")
+		if err != nil {
+			return "", err
+		}
+		return c.services.Host().RemoveTask(ctx, cfg, llamacppconfig.Service, id)
 	case "retry":
 		backend, err := one(given, "retry <engine>", "Specify an engine whose start failed, from /llamacpp engine.")
 		if err != nil {
@@ -488,6 +500,7 @@ const guide = `/llamacpp manages llama.cpp on the server's computer.
 /llamacpp jobs: show download and installation progress.
 /llamacpp pause <job>: pause a download without losing progress.
 /llamacpp resume <job>: continue a paused job, or try a failed one again.
+/llamacpp remove <job>: take a job off the list, stopping it first when it runs.
 /llamacpp engine [auto|<engine>]: show the engines for this computer, or choose the one new servers start on.
 /llamacpp retry <engine>: clear an engine's startup failure so it is tried again.
-/llamacpp install, start, stop: install the engine, start or stop the server.`
+/llamacpp install, start, stop, restart: install the engine, start, stop or restart the server.`

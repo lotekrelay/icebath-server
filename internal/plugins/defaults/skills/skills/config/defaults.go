@@ -17,10 +17,10 @@ func Register(cfg *config.Config, registry *skills.Registry) {
 		Key:    Hub,
 		Parent: skillsconfig.Key,
 		Title:  "Skills hub",
-		About:  "GitHub authentication for the skills hub",
+		About:  "Sign-ins for the skill registries",
 		Order:  30,
 		Settings: []config.Setting{
-			{Key: GitHubToken, Title: "Token", About: "GitHub personal access token for the skills hub.",
+			{Key: GitHubToken, Title: "GitHub token", About: "GitHub personal access token for the skills hub.",
 				Help: "Raises the GitHub rate limit from 60 to 5,000 requests per hour. Uses gh credentials or anonymous access if omitted.", Default: "", Env: []string{"GITHUB_TOKEN", "GH_TOKEN"},
 				Secret: true},
 			{Key: GitHubAppID, Title: "App", About: "GitHub App ID for hub authentication.",
@@ -31,6 +31,9 @@ func Register(cfg *config.Config, registry *skills.Registry) {
 				Path: &config.Path{Kind: config.PathFile, Exists: true}},
 			{Key: GitHubAppInstallation, Title: "Installation", About: "GitHub App installation ID.",
 				Default: "", Env: []string{"GITHUB_APP_INSTALLATION_ID"}, Private: true, Advanced: true},
+			{Key: ClawHubToken, Title: "ClawHub token", About: "ClawHub API token for publishing skills.",
+				Help: "Create one under API tokens in your ClawHub settings. Finding and installing skills works without it.", Default: "", Env: []string{"CLAWHUB_TOKEN"},
+				Secret: true},
 		},
 	}})
 }

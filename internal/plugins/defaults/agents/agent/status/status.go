@@ -150,7 +150,7 @@ func (r report) intent(cfg *config.Config) status.Row {
 	setting := cfg.Get(agentconfig.IntentAck)
 	route, err := r.agent.MainRoute(cfg)
 	row := status.Row{Label: "Continue after intent", Value: "Off", Mark: status.Off}
-	switch promise.ModeOf(setting, route.Model, err == nil && route.Mode == provider.ModeCodexResponses) {
+	switch promise.ModeOf(setting, route.Model, err == nil && r.agent.Announces(route)) {
 	case promise.All:
 		row.Value, row.Mark = "On", status.Good
 	case promise.Workspace:
@@ -161,7 +161,7 @@ func (r report) intent(cfg *config.Config) status.Row {
 		row.Value += ", for models: " + strs.And(cast.ToStringSlice(value))
 	case string:
 		if strings.EqualFold(strings.TrimSpace(value), agentconfig.GuidanceAuto) {
-			row.Value += ", automatic for Codex-format models"
+			row.Value += ", chosen automatically from the request format"
 		}
 	}
 	if cfg.GetBool(agentconfig.StallGuards) {

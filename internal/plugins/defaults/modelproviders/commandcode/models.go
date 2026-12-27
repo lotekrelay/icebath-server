@@ -14,23 +14,25 @@ import (
 
 // registerModels registers model listings for CommandCode's Chat Completions and Anthropic provider kinds.
 func registerModels(registry *models.Registry, providers *provider.Registry) {
-	registry.Register(models.Listing{Provider: commandcodeconfig.ChatName, Public: true, Read: endpoints})
+	registry.Register(models.Listing{Provider: commandcodeconfig.ChatName, Public: true, Read: endpoints(providers)})
 	registry.Register(anthropicListing{providers: providers})
 }
 
-// endpoints extracts supported API modes from a CommandCode model's supported_endpoints field.
-func endpoints(item map[string]any, facts *provider.Facts) {
-	switch stated := item["supported_endpoints"].(type) {
-	case []any:
-		for _, raw := range stated {
-			path, _ := raw.(string)
-			if api := provider.APIOfEndpoint(path); api != "" && !slices.Contains(facts.APIs, api) {
-				facts.APIs = append(facts.APIs, api)
+// endpoints returns a reader that extracts supported API modes from a CommandCode model's supported_endpoints field.
+func endpoints(providers *provider.Registry) func(item map[string]any, facts *provider.Facts) {
+	return func(item map[string]any, facts *provider.Facts) {
+		switch stated := item["supported_endpoints"].(type) {
+		case []any:
+			for _, raw := range stated {
+				path, _ := raw.(string)
+				if api := providers.APIOfEndpoint(path); api != "" && !slices.Contains(facts.APIs, api) {
+					facts.APIs = append(facts.APIs, api)
+				}
 			}
+		case nil:
+		default:
+			log.Debug().Str("model", facts.ID).Msg("Ignoring non-array supported_endpoints field in CommandCode model entry")
 		}
-	case nil:
-	default:
-		log.Debug().Str("model", facts.ID).Msg("Ignoring non-array supported_endpoints field in CommandCode model entry")
 	}
 }
 
@@ -45,7 +47,7 @@ func (anthropicListing) Kinds() []string {
 
 // List fetches CommandCode models and filters to chat-capable models served via Anthropic Messages when endpoint or vendor metadata is present.
 func (l anthropicListing) List(ctx context.Context, env *models.Env) ([]provider.Facts, bool) {
-	rows, ok := models.Listing{Provider: commandcodeconfig.AnthropicName, Public: true, Read: endpoints}.List(ctx, env)
+	rows, ok := models.Listing{Provider: commandcodeconfig.AnthropicName, Public: true, Read: endpoints(l.providers)}.List(ctx, env)
 	if !ok {
 		return nil, false
 	}

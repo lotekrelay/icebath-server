@@ -18,12 +18,15 @@ const (
 	ExtraTags     = "tags"
 )
 
-func Register(registry *models.Registry) {
-	registry.Register(models.Listing{Provider: novitaconfig.Name, Read: Read})
+func Register(registry *models.Registry, providers *provider.Registry) {
+	registry.Register(models.Listing{Provider: novitaconfig.Name, Read: func(item map[string]any, facts *provider.Facts) {
+		Read(item, facts, providers.APIOfEndpoint)
+	}})
 }
 
-// Read extracts model kind, capabilities, API modes, tags, and tiered pricing from a NovitaAI model entry.
-func Read(item map[string]any, facts *provider.Facts) {
+// Read extracts model kind, capabilities, API modes, tags, and tiered pricing from a NovitaAI model entry. The speaks
+// function returns the API mode served at an endpoint path.
+func Read(item map[string]any, facts *provider.Facts, speaks func(path string) provider.APIMode) {
 	extra := map[string]any{}
 	switch kind := strings.ToLower(text(item["model_type"])); kind {
 	case "chat", "llm":
@@ -47,7 +50,7 @@ func Read(item map[string]any, facts *provider.Facts) {
 		extra[ExtraEndpoints] = named
 		// Exclude Anthropic endpoints since they use a separate base URL rather than this OpenAI-compatible route.
 		for _, endpoint := range named {
-			if api := provider.APIOfEndpoint(endpoint); api != "" && api != provider.ModeAnthropicMessages && !slices.Contains(facts.APIs, api) {
+			if api := speaks(endpoint); api != "" && api != provider.ModeAnthropicMessages && !slices.Contains(facts.APIs, api) {
 				facts.APIs = append(facts.APIs, api)
 			}
 		}

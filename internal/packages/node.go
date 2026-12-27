@@ -4,18 +4,14 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	"github.com/lotekrelay/icebath/v2/pkg/proc"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
@@ -158,46 +154,4 @@ func packageManagers() []string {
 		return []string{"apk"}
 	}
 	return []string{"dnf", "yum", "apt-get", "zypper", "pacman", "apk"}
-}
-
-// treesPath returns the path to node-trees.json for the active profile.
-func (h *Packages) treesPath(cfg *config.Config) string {
-	return filepath.Join(h.own(cfg.Profile()), "node-trees.json")
-}
-
-// trees returns tracked Node project directories for the active profile.
-func (h *Packages) trees(cfg *config.Config) []string {
-	data, err := os.ReadFile(h.treesPath(cfg))
-	if err != nil {
-		return nil
-	}
-	var doc struct {
-		Trees []string `json:"trees"`
-	}
-	if json.Unmarshal(data, &doc) != nil {
-		return nil
-	}
-	return doc.Trees
-}
-
-// RecordTree adds dir to the active profile's tracked Node project directories under a file lock.
-func (h *Packages) RecordTree(cfg *config.Config, dir string) error {
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		return err
-	}
-	path := h.treesPath(cfg)
-	// Every holder of this lock keeps it only while it reads and writes the file, so the wait is short.
-	release, err := lockDocument(context.Background(), path)
-	if err != nil {
-		return err
-	}
-	defer release()
-	trees := map[string]bool{abs: true}
-	for _, tree := range h.trees(cfg) {
-		if fsx.IsFile(filepath.Join(tree, "package.json")) {
-			trees[tree] = true
-		}
-	}
-	return writeJSON(path, map[string]any{"trees": slices.Sorted(maps.Keys(trees))})
 }

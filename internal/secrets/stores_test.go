@@ -3,9 +3,11 @@ package secrets
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,8 +38,8 @@ var keeperSection = config.Section{Key: secretsconfig.Section("keeper"), Parent:
 			Entry: &config.Entry{Noun: "variable", Fields: []config.Setting{{Title: "Reference", Default: ""}}}},
 	}}
 
-// stores creates a test Secrets host and config populated with text.
-func stores(t *testing.T, text string) (*Secrets, *config.Config, string) {
+// stores creates a test Secrets host with keeper and the stores in more, and config populated with text.
+func stores(t *testing.T, text string, more ...Source) (*Secrets, *config.Config, string) {
 	t.Helper()
 	dir := t.TempDir()
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
@@ -46,6 +48,10 @@ func stores(t *testing.T, text string) (*Secrets, *config.Config, string) {
 	h := New(cfg)
 	cfg.Register(config.Sections{keeperSection})
 	h.Register(Sources{keeper{}})
+	if len(more) > 0 {
+		cfg.Register(config.Sections{chestSection})
+		h.Register(Sources(more))
+	}
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}
@@ -391,5 +397,230 @@ func TestAsWrittenSaysReferencesAsWritten(t *testing.T) {
 	}
 	if got := AsWritten(cfg, "secrets.keeper.missing", "Off"); got != "Off" {
 		t.Fatalf("AsWritten(missing) = %q, want the value as shown", got)
+	}
+}
+
+// chest is a test bulk store set up with a token, the variable it is read from, a folder and a pin. It answers settled when it checks a
+// setup, and records the values it checked and the folders it was told to clear.
+type chest struct {
+	settled Settled
+	given   map[string]string
+	cleared []string
+}
+
+func (*chest) Spec() Spec {
+	return Spec{Name: "chest", Label: "Chest", Short: "Chest", Shape: Bulk, TokenSetting: "token_env", TokenEnv: "CHEST_TOKEN",
+		TokenHelp: "The token is written inside the lid."}
+}
+
+func (*chest) Fetch(context.Context, Fetch) Result {
+	return Result{Secrets: map[string]string{"CHEST_LOADED_VALUE": "a"}, Warnings: []string{"A load warning."}}
+}
+
+func (*chest) Asks() []Ask {
+	return []Ask{{Key: TokenField, Title: "Chest token", Need: true}, {Key: chestTokenEnv},
+		{Key: chestFolder, Title: "Lid", About: "Where the lid opens."}, {Key: chestPin}}
+}
+
+func (*chest) Offer(_ context.Context, f Fetch, values map[string]string) (map[string]Offer, error) {
+	if Chosen(f.Config, values, chestFolder) == "nowhere" {
+		return nil, &Unusable{Text: "There is no such folder."}
+	}
+	return map[string]Offer{chestFolder: {Choices: []Choice{{Value: "/srv/chest", Title: "The chest"}}, Note: "Listed."}}, nil
+}
+
+func (c *chest) Settle(_ context.Context, _ Fetch, values map[string]string) (Settled, error) {
+	c.given = values
+	return c.settled, nil
+}
+
+func (*chest) Pickers() []config.Picker { return []config.Picker{{Kind: "chest-folder"}} }
+
+func (c *chest) Clear(dir string) { c.cleared = append(c.cleared, dir) }
+
+// Keys for the settings in chest's setup.
+var (
+	chestTokenEnv = secretsconfig.Of("chest", "token_env")
+	chestFolder   = secretsconfig.Of("chest", "folder")
+	chestPin      = secretsconfig.Of("chest", "pin")
+)
+
+// chestSection defines config settings for the test chest store.
+var chestSection = config.Section{Key: secretsconfig.Section("chest"), Parent: secretsconfig.Key, Title: "Chest",
+	Settings: []config.Setting{
+		{Key: secretsconfig.Of("chest", secretsconfig.Enabled), Title: "Load", Default: false},
+		{Key: chestTokenEnv, Title: "Token variable", About: "Variable the token is read from.", Default: "CHEST_TOKEN", Advanced: true},
+		{Key: chestFolder, Title: "Folder", About: "Folder for the chest.", Default: ""},
+		{Key: chestPin, Title: "Pin", Default: "", Secret: true},
+	}}
+
+// TestFormSaysWhatAStoreIsSetUpWith verifies that a form has every field in the store's order. Each field comes with its own words or
+// otherwise its setting's words, with the given value or otherwise the saved value as written, with a mark that says it has a value, and
+// with the store's offer for it. A token and a secret setting never show their value.
+func TestFormSaysWhatAStoreIsSetUpWith(t *testing.T) {
+	t.Setenv("CHEST_TOKEN", "")
+	t.Setenv("CHEST_ELSEWHERE", "a-token-never-shown")
+	t.Setenv("CHEST_FOLDER", "/srv/old")
+	h, cfg, path := stores(t, "secrets:\n  chest:\n    folder: ${CHEST_FOLDER}\n    pin: a-pin-never-shown\n", &chest{})
+	before := file(t, path)
+	form := func(values map[string]string) []Field {
+		t.Helper()
+		fields, err := h.Form(t.Context(), cfg, "chest", values)
+		if err != nil || len(fields) != 4 {
+			t.Fatalf("Form(%v) = %+v, %v, want the store's four fields", values, fields, err)
+		}
+		return fields
+	}
+	saved := form(nil)
+	if token := saved[0]; token.Key != TokenField || token.Title != "Chest token" || token.About != "The token is written inside the lid." ||
+		!token.Need || !token.Secret || token.Set || token.Value != "" {
+		t.Errorf("token field = %+v, want a needed secret without a value, with the store's words", token)
+	}
+	if variable := saved[1]; variable.Key != chestTokenEnv || variable.Title != "Token variable" ||
+		variable.About != "Variable the token is read from." || !variable.Advanced || variable.Need {
+		t.Errorf("variable field = %+v, want its setting's words", variable)
+	}
+	if folder := saved[2]; folder.Title != "Lid" || folder.About != "Where the lid opens." || folder.Value != "${CHEST_FOLDER}" ||
+		!folder.Set || folder.Note != "Listed." || len(folder.Choices) != 1 || folder.Choices[0].Value != "/srv/chest" {
+		t.Errorf("folder field = %+v, want the saved value as written and what the store offers", folder)
+	}
+	if pin := saved[3]; !pin.Secret || !pin.Set || pin.Value != "" {
+		t.Errorf("pin field = %+v, want it set and never shown", pin)
+	}
+	given := form(map[string]string{TokenField: "a-new-token", chestFolder: " /srv/new ", chestPin: ""})
+	if !given[0].Set || given[0].Value != "" || given[2].Value != "/srv/new" || given[3].Set {
+		t.Errorf("Form with values = %+v, want the new token set but not shown, the folder given and the pin cleared", given)
+	}
+	if elsewhere := form(map[string]string{chestTokenEnv: "CHEST_ELSEWHERE"}); !elsewhere[0].Set {
+		t.Error("the token is not found in the variable the form names")
+	}
+	if got := file(t, path); got != before {
+		t.Errorf("the form changed config.yaml:\n%s", got)
+	}
+}
+
+// TestFormRefusesAValueAStoreCannotUse verifies that Form returns *Unusable for a value that no field takes, for a value that its setting
+// refuses and for a value that the store refuses, and that it accepts a saved value that is sent back unchanged. A store that only needs
+// turning on has no fields and refuses every value. An unknown store is refused with the names of the known stores.
+func TestFormRefusesAValueAStoreCannotUse(t *testing.T) {
+	h, cfg, _ := stores(t, "secrets:\n  chest:\n    token_env: ${CHEST_UNSET_NAME}\n", &chest{})
+	for _, c := range []struct {
+		store, key, value, want string
+	}{
+		{"chest", "colour", "red", "Chest is not set up with colour. It takes " + TokenField + ", " + chestTokenEnv + ","},
+		{"chest", chestTokenEnv, "not a name", "is not a valid variable name"},
+		{"chest", chestFolder, "nowhere", "There is no such folder."},
+		{"keeper", "colour", "red", "Keeper is not set up with colour. It takes nothing."},
+	} {
+		fields, err := h.Form(t.Context(), cfg, c.store, map[string]string{c.key: c.value})
+		if unusable, ok := errors.AsType[*Unusable](err); !ok || !strings.Contains(unusable.Text, c.want) || fields != nil {
+			t.Errorf("Form(%s) with %s=%s = %+v, %v, want it refused with %q", c.store, c.key, c.value, fields, err, c.want)
+		}
+	}
+	if _, err := h.Form(t.Context(), cfg, "chest", map[string]string{chestTokenEnv: "${CHEST_UNSET_NAME}"}); err != nil {
+		t.Errorf("Form with a value sent back as it is written = %v, want it taken", err)
+	}
+	if fields, err := h.Form(t.Context(), cfg, "keeper", nil); err != nil || len(fields) != 0 {
+		t.Errorf("Form(keeper) = %+v, %v, want an empty form", fields, err)
+	}
+	if source, err := h.Known(cfg, "chest"); err != nil || source.Spec().Name != "chest" {
+		t.Errorf("Known(chest) = %v, %v", source, err)
+	}
+	for _, ask := range []func() error{
+		func() error { _, err := h.Known(cfg, "drawer"); return err },
+		func() error { _, err := h.Form(t.Context(), cfg, "drawer", nil); return err },
+		func() error { _, err := h.SetUp(t.Context(), cfg, "drawer", nil); return err },
+	} {
+		if err := ask(); err == nil || !strings.Contains(err.Error(), "named drawer") || !strings.Contains(err.Error(), "keeper") ||
+			!strings.Contains(err.Error(), "chest") {
+			t.Errorf("an unknown store = %v, want it refused with the names of the stores", err)
+		}
+	}
+}
+
+// TestSetUpSavesNothingItHasToRefuse verifies that a setup saves neither the token nor a setting and leaves the store off when the store
+// refuses it, or when a setting does not take the value the store settled on. A store that does not need setup says how to turn it on.
+func TestSetUpSavesNothingItHasToRefuse(t *testing.T) {
+	c := &chest{}
+	h, cfg, path := stores(t, "", c)
+	before := file(t, path)
+	untouched := func(when string) {
+		t.Helper()
+		if got := file(t, path); got != before || cfg.Dotenv()["CHEST_TOKEN"] != "" || h.Enabled(cfg, "chest") || len(c.cleared) != 0 {
+			t.Errorf("%s saved something:\n%s\n%v", when, got, cfg.Dotenv())
+		}
+	}
+	values := map[string]string{TokenField: "a-chest-token"}
+	c.settled = Settled{Refusal: &Refusal{Text: "The lid is stuck.", Kind: AuthFailed}, Token: "a-chest-token"}
+	if done, err := h.SetUp(t.Context(), cfg, "chest", values); err != nil || done.Refusal != c.settled.Refusal || done.SavedToken {
+		t.Errorf("SetUp with a store that refuses = %+v, %v, want the refusal", done, err)
+	}
+	if c.given[TokenField] != "a-chest-token" {
+		t.Errorf("the store checked %v, want the values given", c.given)
+	}
+	untouched("a setup the store refused")
+	c.settled = Settled{Token: "a-chest-token", Settings: []Saved{{Key: chestFolder, Value: "/srv/chest"}, {Key: chestTokenEnv, Value: "not a name"}}}
+	if done, err := h.SetUp(t.Context(), cfg, "chest", values); err == nil || done.SavedToken {
+		t.Errorf("SetUp with a setting that refuses its value = %+v, %v, want it refused", done, err)
+	}
+	untouched("a setup with a refused setting")
+	c.given = nil
+	if _, err := h.SetUp(t.Context(), cfg, "chest", map[string]string{"colour": "red"}); err == nil || c.given != nil {
+		t.Errorf("SetUp with an unknown field = %v after checking %v, want it refused before the store checks it", err, c.given)
+	}
+	if _, err := h.SetUp(t.Context(), cfg, "keeper", nil); err == nil || !strings.Contains(err.Error(), "/secrets on keeper") {
+		t.Errorf("SetUp on a store that does not need it = %v, want how to turn it on", err)
+	}
+}
+
+// TestSetUpSavesWhatTheStoreSettledOn verifies that a setup saves the token as the variable the store names, each setting as written, turns
+// the store on, drops what the store kept for the old token and says what the load gives each variable. A later setup that keeps the
+// saved token does not save another token.
+func TestSetUpSavesWhatTheStoreSettledOn(t *testing.T) {
+	t.Setenv("CHEST_TOKEN_NAME", "CHEST_NAMED_TOKEN")
+	t.Setenv("CHEST_LOADED_VALUE", "")
+	c := &chest{settled: Settled{Token: "a-chest-token", TokenEnv: "${CHEST_TOKEN_NAME}", Identity: "a chest", Warnings: []string{"A doubt."},
+		Settings: []Saved{{Key: chestTokenEnv, Value: "${CHEST_TOKEN_NAME}"}, {Key: chestFolder, Value: "/srv/chest"}}}}
+	h, cfg, path := stores(t, "", c)
+	// The stores load once the host serves, and a setup says what that load does.
+	h.Serve(nil)
+	done, err := h.SetUp(t.Context(), cfg, "chest", map[string]string{TokenField: "a-chest-token"})
+	if err != nil || done.Refusal != nil || !done.SavedToken || done.EnvToken || done.Identity != "a chest" {
+		t.Fatalf("SetUp = %+v, %v, want it done with the token saved", done, err)
+	}
+	if !slices.Equal(done.Outcomes, []Outcome{{Name: "CHEST_LOADED_VALUE", Action: "export"}}) ||
+		!slices.Equal(done.Warnings, []string{"A doubt.", "A load warning."}) {
+		t.Errorf("SetUp = %+v, want what the load does and both warnings", done)
+	}
+	if got := file(t, path); !h.Enabled(cfg, "chest") || !strings.Contains(got, "${CHEST_TOKEN_NAME}") || !strings.Contains(got, "/srv/chest") {
+		t.Errorf("config.yaml after the setup =\n%s\nwant the store on and its settings as written", got)
+	}
+	if dotenv := cfg.Dotenv(); dotenv["CHEST_NAMED_TOKEN"] != "a-chest-token" || dotenv["CHEST_TOKEN"] != "" {
+		t.Errorf("keys file after the setup = %v, want the token in the variable the store names", dotenv)
+	}
+	if !slices.Equal(c.cleared, []string{cfg.ProfileDir("default")}) {
+		t.Errorf("the store cleared %v, want the profile folder once", c.cleared)
+	}
+	c.settled = Settled{EnvToken: true, Settings: []Saved{{Key: chestFolder}}, Loaded: map[string]string{"1BAD": "b"}}
+	done, err = h.SetUp(t.Context(), cfg, "chest", map[string]string{chestFolder: ""})
+	if err != nil || done.SavedToken || !done.EnvToken || !slices.Equal(done.Outcomes, []Outcome{{Name: "1BAD", Action: "skip_invalid"}}) {
+		t.Errorf("SetUp with the saved token = %+v, %v, want what the check loaded and no new token", done, err)
+	}
+	if len(c.cleared) != 1 || cfg.Stored(chestFolder) != nil || cfg.Dotenv()["CHEST_NAMED_TOKEN"] != "a-chest-token" {
+		t.Errorf("after it the store cleared %v, the folder is %v and the keys file holds %v, want only the folder cleared", c.cleared,
+			cfg.Stored(chestFolder), cfg.Dotenv())
+	}
+}
+
+// TestPickersComeFromTheStoresThatOwnSome verifies that the pickers from every store that owns some are listed and that the other stores
+// add nothing.
+func TestPickersComeFromTheStoresThatOwnSome(t *testing.T) {
+	h, _, _ := stores(t, "", &chest{})
+	if pickers := h.Pickers(); len(pickers) != 1 || pickers[0].Kind != "chest-folder" {
+		t.Errorf("Pickers = %+v, want only the chest's picker", pickers)
+	}
+	h, _, _ = stores(t, "")
+	if pickers := h.Pickers(); len(pickers) != 0 {
+		t.Errorf("Pickers without a store that owns some = %+v, want an empty list", pickers)
 	}
 }

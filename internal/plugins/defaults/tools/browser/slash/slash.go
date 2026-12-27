@@ -200,6 +200,12 @@ func (c commands) one(ctx context.Context, cfg *config.Config, call *slash.Call,
 		if cost := strings.TrimSpace(s.GetCost()); cost != "" {
 			lines = append(lines, cost)
 		}
+		if address := s.GetAddress(); address != "" {
+			lines = append(lines, "Its server is at "+address+".")
+		}
+		if identity := s.GetIdentity(); identity != "" {
+			lines = append(lines, "Browser user: "+identity+".")
+		}
 		if watch := s.GetWatch(); watch != "" {
 			lines = append(lines, "Watch it at "+watch+".")
 		}

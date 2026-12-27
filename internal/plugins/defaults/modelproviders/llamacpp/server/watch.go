@@ -6,66 +6,9 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
 	llamacppv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1/llamacppv1connect"
 )
-
-// Follow streams the job each time it changes, starting with how it is now, and ends once it is done, failed or paused.
-func (s *service) Follow(ctx context.Context, request *llamacppv1.JobRequest,
-	stream llamacppv1connect.LocalModelsServiceFollowServerStream) error {
-	if _, err := s.profile(ctx, request.GetProfile()); err != nil {
-		return err
-	}
-	var last *llamacppv1.Job
-	for {
-		// The signal is taken before the job is read, so a change between the read and the wait wakes the wait.
-		changed := s.engine.JobsChanged()
-		j, ok := s.engine.Job(request.GetId())
-		if !ok {
-			return gone()
-		}
-		message := Job(j)
-		if last == nil || !proto.Equal(message, last) {
-			if err := stream.Send(message); err != nil {
-				return err
-			}
-			last = message
-		}
-		if j.State != engine.Running {
-			return nil
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-changed:
-		}
-	}
-}
-
-// WatchJobs streams the jobs at once and again each time a job starts, moves, pauses or ends.
-func (s *service) WatchJobs(ctx context.Context, request *llamacppv1.JobsRequest,
-	stream llamacppv1connect.LocalModelsServiceWatchJobsServerStream) error {
-	if _, err := s.profile(ctx, request.GetProfile()); err != nil {
-		return err
-	}
-	var last *llamacppv1.JobsResponse
-	for {
-		changed := s.engine.JobsChanged()
-		message := Jobs(s.verbs.Jobs())
-		if last == nil || !proto.Equal(message, last) {
-			if err := stream.Send(message); err != nil {
-				return err
-			}
-			last = message
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-changed:
-		}
-	}
-}
 
 // WatchOverview streams the overview at once and again each time it changes. A change of jobs alone puts the jobs as they are into the
 // overview last sent, and any other change reads the whole overview again.
@@ -86,7 +29,7 @@ func (s *service) WatchOverview(ctx context.Context, request *llamacppv1.Overvie
 			message = Overview(s.verbs.Overview(ctx, cfg), s.engine)
 		} else {
 			message = proto.CloneOf(last)
-			message.Jobs = Jobs(s.verbs.Jobs()).GetJobs()
+			message.Jobs = Jobs(s.verbs.Jobs())
 		}
 		if ctx.Err() != nil {
 			return nil

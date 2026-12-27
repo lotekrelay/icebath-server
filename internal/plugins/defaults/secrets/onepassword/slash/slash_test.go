@@ -10,9 +10,8 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	onepasswordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/config"
 	onepasswordsecrets "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/secrets"
-	onepasswordserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/server"
 	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	"github.com/lotekrelay/icebath/v2/internal/server"
+	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
@@ -34,7 +33,7 @@ func compose(t *testing.T) (*config.Config, slash.Command) {
 	store := onepasswordsecrets.Register(registry)
 	host.Register(registry)
 	var commands slash.Registry
-	Register(&commands, onepasswordserver.Register(&server.Registry{}, cfg, store))
+	Register(&commands, secretsserver.New(cfg, store.Host()))
 	if err := cfg.Load(); err != nil {
 		t.Fatal(err)
 	}

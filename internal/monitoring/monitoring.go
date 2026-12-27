@@ -239,6 +239,14 @@ type Monitoring struct {
 	taking     atomic.Bool
 	diagnosing atomic.Bool
 	most       atomic.Int64
+	// Closed when the export loop that runs now ends, nil while none runs. Held under m.mu.
+	ended chan struct{}
+	// Requests to send the queued events now, each answered on the channel it carries.
+	flushes chan chan Flushed
+	// Told when the delivery, the queue or the export loop changes.
+	heard Listeners
+	// Server that serves /metrics, nil until Behind sets it.
+	server Addressed
 }
 
 // tables indexes declared events and derived metrics for a given registrant count.
@@ -251,7 +259,8 @@ type tables struct {
 func New(cfg *config.Config) *Monitoring {
 	monitoringconfig.Register(cfg, labelOptions)
 	m := &Monitoring{config: cfg, started: time.Now(), keyPath: filepath.Join(cfg.Dir(), "monitoring", "key"), tallies: map[string]*tally{},
-		signals: map[string]*Send{}, cleaned: map[string]bool{}, wake: make(chan struct{}, 1)}
+		signals: map[string]*Send{}, cleaned: map[string]bool{}, wake: make(chan struct{}, 1),
+		flushes: make(chan chan Flushed)}
 	m.Registry.host = m
 	m.purpose.Store(install.Embedded)
 	m.most.Store(monitoringconfig.QueueDefault)

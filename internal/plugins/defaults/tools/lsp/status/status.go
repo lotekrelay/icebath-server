@@ -21,11 +21,7 @@ func (r report) Sections(_ context.Context, ask status.Ask) []status.Section {
 	if ask.Depth == status.Brief {
 		return nil
 	}
-	read, err := r.manager.Report(ask.Config)
-	if err != nil {
-		return []status.Section{{Name: status.Tools, Rows: []status.Row{{Label: "Code checks", Value: "Unavailable", Mark: status.Bad,
-			Notes: []string{strs.Full(err.Error())}}}}}
-	}
+	read := r.manager.Report(ask.Config)
 	row := status.Row{Label: "Code checks", Value: "Off", Mark: status.Off}
 	if read.Checking {
 		installed := 0

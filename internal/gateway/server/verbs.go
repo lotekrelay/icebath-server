@@ -261,7 +261,7 @@ func (v *Verbs) Run(ctx context.Context, cfg *config.Config, from From, verb str
 		return "", "", fmt.Errorf("/chatapps has no verb %s that acts on a chat app.", strs.Typed(verb))
 	}
 	if len(words) != 1 {
-		return "", "", fmt.Errorf("Name one chat app after /chatapps %s, such as /chatapps %s telegram. /chatapps lists them.", verb, verb)
+		return "", "", fmt.Errorf("Give one chat app after /chatapps %s. /chatapps lists them.", verb)
 	}
 	name := words[0]
 	switch verb {

@@ -1,11 +1,14 @@
 package cua
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,12 +19,20 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
 )
 
-// Permission states by their short names.
+// Permission and fact states by their short names.
 const (
-	stateGranted   = computerusev1.PermissionState_PERMISSION_STATE_GRANTED
-	stateDenied    = computerusev1.PermissionState_PERMISSION_STATE_DENIED
-	stateUnknown   = computerusev1.PermissionState_PERMISSION_STATE_UNKNOWN
-	stateNotNeeded = computerusev1.PermissionState_PERMISSION_STATE_NOT_NEEDED
+	stateGranted = computerusev1.PermissionState_PERMISSION_STATE_GRANTED
+	stateDenied  = computerusev1.PermissionState_PERMISSION_STATE_DENIED
+	stateUnknown = computerusev1.PermissionState_PERMISSION_STATE_UNKNOWN
+	factGood     = computerusev1.FactState_FACT_STATE_GOOD
+	factBad      = computerusev1.FactState_FACT_STATE_BAD
+	factUnknown  = computerusev1.FactState_FACT_STATE_UNKNOWN
+)
+
+// Names of the macOS privacy permissions cua-driver needs, spelled the way its permission status spells them.
+const (
+	accessibility   = "accessibility"
+	screenRecording = "screen_recording"
 )
 
 // System returns the product name for the operating system GOOS names, such as "macOS" for "darwin".
@@ -59,7 +70,7 @@ func firstLine(text string) string {
 }
 
 // tcc maps permission fields to their macOS TCC service names.
-var tcc = []struct{ field, service string }{{"accessibility", "Accessibility"}, {"screen_recording", "ScreenCapture"}}
+var tcc = []struct{ field, service string }{{accessibility, "Accessibility"}, {screenRecording, "ScreenCapture"}}
 
 // staleGrantHint returns reset instructions when System Settings grants belong to an older driver signature.
 func staleGrantHint(missing ...string) string {
@@ -93,7 +104,8 @@ func versionOf(text string) string {
 }
 
 // Status reports the built-in driver on the server's computer: whether the operating system supports it, where its program is, the
-// version and runtime contract the program reports, whether its servers answer, its macOS privacy permissions, and whether it is ready.
+// version the program reports, whether its servers answer, its macOS privacy permissions, and whether it is ready. Its facts are whether
+// the program meets icebath's runtime contract, the server on the default socket and the background services.
 func (d *Driver) Status(ctx context.Context, cfg *config.Config) (*computerusev1.DriverStatus, error) {
 	st := &computerusev1.DriverStatus{Name: cuconfig.Cua, Title: "cua-driver", Builtin: true, Platform: runtime.GOOS,
 		Supported: Supported(), Doctor: true, Sandboxed: d.Desktop.InSandbox(cfg)}
@@ -119,7 +131,7 @@ func (d *Driver) program(ctx context.Context, cfg *config.Config, binary string,
 	if err != nil {
 		return err
 	}
-	st.Contract = &computerusev1.Contract{Met: c.Ready, Version: c.Version, Minimum: minimum(), Reason: c.Reason}
+	st.Facts = append(st.Facts, contractFact(c.Ready, c.Reason, st.Custom))
 	if st.Version = c.Version; st.Version == "" {
 		st.Version = d.version(ctx, cfg, binary)
 	}
@@ -134,8 +146,8 @@ func (d *Driver) program(ctx context.Context, cfg *config.Config, binary string,
 		return state
 	}
 	st.Running, st.Permissions = answer(""), d.permissions(ctx, cfg, binary)
-	granted := st.GetPermissions().GetAccessibility() == stateGranted && st.GetPermissions().GetScreenRecording() == stateGranted
-	st.Ready = c.Ready && (!darwin || granted)
+	st.Facts = append(st.Facts, serverFact(st.Running))
+	st.Ready = c.Ready && st.GetPermissions().GetProblem() == "" && granted(st.GetPermissions())
 	if !linux {
 		return nil
 	}
@@ -144,10 +156,56 @@ func (d *Driver) program(ctx context.Context, cfg *config.Config, binary string,
 			continue
 		}
 		state := answer(u.socket)
-		st.Daemons = append(st.Daemons, &computerusev1.Daemon{Unit: u.unit, Kind: u.kind, Path: u.path, Socket: u.socket, State: state})
+		st.Facts = append(st.Facts, serviceFact(u, state))
 		st.Ready = st.Ready && state != computerusev1.Serving_SERVING_DOWN
 	}
 	return nil
+}
+
+// contractFact says whether the program meets icebath's runtime contract: a version icebath supports and every command option icebath uses.
+// custom is true when the settings choose the program.
+func contractFact(met bool, reason string, custom bool) *computerusev1.Fact {
+	fact := &computerusev1.Fact{Name: "contract", Title: "Runtime contract", Value: "Met. It needs cua-driver " + minimum() + " or newer.",
+		State: factGood}
+	if met {
+		return fact
+	}
+	fact.Value, fact.State = "Not met. "+strs.Full(cmp.Or(reason, "missing required capabilities")), factBad
+	if fact.Fix = "Run /programs update cua-driver, or /programs check cua-driver to reinstall it."; custom {
+		fact.Fix = "Update the program " + cuconfig.DriverCommand + " chooses, or clear that setting and install cua-driver with " +
+			"/programs install cua-driver."
+	}
+	return fact
+}
+
+// serverFact says whether a cua-driver server runs on the driver's default socket.
+func serverFact(state computerusev1.Serving) *computerusev1.Fact {
+	fact := &computerusev1.Fact{Name: "server", Title: "Server on the default socket", Value: "Not running"}
+	switch state {
+	case computerusev1.Serving_SERVING_UP:
+		fact.Value, fact.State = "Running", factGood
+	case computerusev1.Serving_SERVING_UNKNOWN:
+		fact.Value, fact.State = "Unknown", factUnknown
+	}
+	return fact
+}
+
+// serviceFact says whether the cua-driver server that background service u runs answers, and how to check one that does not.
+func serviceFact(u unit, state computerusev1.Serving) *computerusev1.Fact {
+	where := cmp.Or(u.socket, "the default socket")
+	fact := &computerusev1.Fact{Name: "service " + u.unit, Title: "Background service " + u.unit}
+	switch state {
+	case computerusev1.Serving_SERVING_UP:
+		fact.Value, fact.State = "Answers on "+where, factGood
+	case computerusev1.Serving_SERVING_DOWN:
+		fact.Value, fact.State = "Does not answer on "+where, factBad
+		if fact.Fix = "It starts when you sign in, from " + u.path + "."; strings.HasSuffix(u.unit, ".service") {
+			fact.Fix = "Check it with systemctl --user status " + u.unit + ". Reinstalling the driver does not start this service."
+		}
+	default:
+		fact.Value, fact.State = "Unknown whether it answers on "+where, factUnknown
+	}
+	return fact
 }
 
 // serving reports whether a cua-driver server answers on socket, or on the driver's default socket when socket is empty, by asking the
@@ -192,10 +250,9 @@ func (d *Driver) Permissions(ctx context.Context, cfg *config.Config) (*computer
 func (d *Driver) permissions(ctx context.Context, cfg *config.Config, binary string) *computerusev1.DriverPermissions {
 	p := &computerusev1.DriverPermissions{Driver: cuconfig.Cua}
 	if !darwin {
-		p.Accessibility, p.ScreenRecording, p.Capture = stateNotNeeded, stateNotNeeded, stateNotNeeded
 		return p
 	}
-	p.App, p.Accessibility, p.ScreenRecording, p.Capture = bundleID, stateUnknown, stateUnknown, stateUnknown
+	readGrants(p, nil)
 	if binary == "" {
 		p.Problem, p.Fixes = "cua-driver is not installed.", []string{"Install it with /programs install cua-driver."}
 		return p
@@ -221,20 +278,43 @@ func (d *Driver) permissions(ctx context.Context, cfg *config.Config, binary str
 	return p
 }
 
-// readGrants takes the permission states and their source from the driver's permission status, and the steps that get each missing
-// permission.
+// readGrants takes the permission states from the driver's permission status, with how to get each one that is missing, and as facts
+// whether macOS lets the driver capture windows, the app the grants belong to and where the driver read them. A nil status leaves every
+// state unknown.
 func readGrants(p *computerusev1.DriverPermissions, status map[string]any) {
-	p.Accessibility, p.ScreenRecording = stateOf(status["accessibility"]), stateOf(status["screen_recording"])
-	p.Capture, p.Source = stateOf(status["screen_recording_capturable"]), nil
-	if source, ok := status["source"].(map[string]any); ok {
-		p.Source = map[string]string{}
-		for key, value := range source {
-			if value != nil {
-				p.Source[key] = word(value)
-			}
+	p.Permissions = []*computerusev1.Permission{
+		{Name: accessibility, Title: "Accessibility", About: "Lets the driver read and operate the controls in other apps."},
+		{Name: screenRecording, Title: "Screen Recording", About: "Lets the driver capture windows."},
+	}
+	for _, one := range p.Permissions {
+		one.State, one.Grantable = stateOf(status[one.Name]), true
+		if one.State == stateDenied {
+			one.How = strings.TrimSpace("Ask macOS for it with /computer grant " + one.Name + ". " + staleGrantHint(one.Name))
 		}
 	}
-	p.Fixes = grantFixes(p)
+	p.Facts = []*computerusev1.Fact{{Name: "app", Title: "App the grants belong to", Value: bundleID}}
+	// macOS can refuse captures while the grant shows as given, until the driver restarts.
+	if p.Permissions[1].State == stateGranted {
+		switch stateOf(status["screen_recording_capturable"]) {
+		case stateGranted:
+			p.Facts = append(p.Facts, &computerusev1.Fact{Name: "capture", Title: "Window capture", Value: "Allowed by macOS", State: factGood})
+		case stateDenied:
+			p.Facts = append(p.Facts, &computerusev1.Fact{Name: "capture", Title: "Window capture",
+				Value: "Refused by macOS even though Screen Recording is granted", State: factBad,
+				Fix: "Restart CuaDriver, or grant Screen Recording again in System Settings."})
+		}
+	}
+	source, _ := status["source"].(map[string]any)
+	for _, key := range slices.Sorted(maps.Keys(source)) {
+		if source[key] != nil {
+			p.Facts = append(p.Facts, &computerusev1.Fact{Name: "source " + key, Title: "Source " + key, Value: word(source[key])})
+		}
+	}
+}
+
+// granted reports whether the driver has every permission p lists.
+func granted(p *computerusev1.DriverPermissions) bool {
+	return !slices.ContainsFunc(p.GetPermissions(), func(one *computerusev1.Permission) bool { return one.GetState() != stateGranted })
 }
 
 // stateOf returns the state of a permission the driver reported as true or false, or unknown when it reported nothing.
@@ -249,32 +329,10 @@ func stateOf(v any) computerusev1.PermissionState {
 	return stateDenied
 }
 
-// grantFixes returns the steps that get the driver each permission p lacks.
-func grantFixes(p *computerusev1.DriverPermissions) []string {
-	var missing []string
-	if p.GetAccessibility() == stateDenied {
-		missing = append(missing, "accessibility")
-	}
-	if p.GetScreenRecording() == stateDenied {
-		missing = append(missing, "screen_recording")
-	}
-	var fixes []string
-	if len(missing) > 0 {
-		fixes = append(fixes, "Ask macOS for the missing permissions with /computer grant.")
-		if hint := staleGrantHint(missing...); hint != "" {
-			fixes = append(fixes, hint)
-		}
-	}
-	if p.GetScreenRecording() == stateGranted && p.GetCapture() == stateDenied {
-		fixes = append(fixes, "Restart CuaDriver, or grant Screen Recording again in System Settings.")
-	}
-	return fixes
-}
-
 // Grant asks macOS for each Accessibility and Screen Recording permission CuaDriver lacks, through the driver's own grant command, which
-// makes macOS show its prompt on the server's computer. It then reports the permissions the driver has once the command ends. Linux
-// and Windows have neither permission, so nothing is asked there.
-func (d *Driver) Grant(ctx context.Context, cfg *config.Config) (*computerusev1.DriverPermissions, error) {
+// makes macOS show its prompt on the server's computer. The command asks for every missing permission, whichever one was named. It then
+// reports the permissions the driver has once the command ends. Linux and Windows have neither permission, so nothing is asked there.
+func (d *Driver) Grant(ctx context.Context, cfg *config.Config, _ string) (*computerusev1.DriverPermissions, error) {
 	binary, err := d.Command(cfg, "")
 	if err != nil {
 		return nil, err
@@ -296,7 +354,7 @@ func (d *Driver) Grant(ctx context.Context, cfg *config.Config) (*computerusev1.
 	switch {
 	case !exited:
 		p.Problem = "Could not run cua-driver to ask for the permissions. " + strs.Full(ran.Error())
-	case p.GetAccessibility() != stateGranted || p.GetScreenRecording() != stateGranted:
+	case !granted(p):
 		p.Problem = fmt.Sprintf("cua-driver ended the request with exit code %d.", proc.ExitCode(exit.ProcessState))
 		if lines := said.last(3); len(lines) > 0 {
 			p.Problem += " It said: " + strs.Full(strings.Join(lines, " / "))

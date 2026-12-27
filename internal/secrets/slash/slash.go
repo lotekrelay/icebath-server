@@ -1,6 +1,7 @@
 package slash
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"strings"
@@ -29,8 +30,7 @@ const guide = "**/secrets**: the secret stores that load API keys and other vari
 	"  `reload`                                 Load every store again\n" +
 	"  `on <store>`, `off <store>`              Turn a store on, or off while keeping its settings and its token\n" +
 	"  `order [store...]`                       The order stores are asked in, or put the stores named first\n" +
-	"  `set <store> <VARIABLE> <reference>`     Fill a variable from a mapped store, such as /secrets set onepassword OPENAI_API_KEY " +
-	"op://Private/OpenAI/credential\n" +
+	"  `set <store> <VARIABLE> <reference>`     Fill a variable from a mapped store with the value at a reference\n" +
 	"  `rename <store> <VARIABLE> <NEW_NAME>`   Rename a variable a mapped store fills\n" +
 	"  `remove <store> <VARIABLE>`              Stop filling a variable from a mapped store\n" +
 	"  `sync <store> [apply]`                   Load one store now and say what it does with each variable, and with apply set them now\n" +
@@ -93,6 +93,9 @@ func (c commands) run(ctx context.Context, call *slash.Call) (string, error) {
 	}
 	verb := strings.ToLower(words[0].Text)
 	if slash.Helping(verb) || slash.Asked(words[1:], 0) {
+		if spec, ok := c.verbs.First(cfg, secrets.Mapped); ok {
+			return guide + " Map a variable to " + spec.Label + c.sample(cfg, "set", secrets.Mapped, " SERVICE_API_KEY {example}"), nil
+		}
 		return guide, nil
 	}
 	given, err := slash.Parse("secrets", verb, usage, slash.Options{}, rest, words[1:])
@@ -125,7 +128,7 @@ func (c commands) verb(ctx context.Context, call *slash.Call, cfg *config.Config
 		}
 		return "Loaded every store again.\n\n" + said, nil
 	case "on", "off":
-		name, err := given.One("Name the store to turn " + verb + ", such as /secrets " + verb + " onepassword.")
+		name, err := given.One("Give the store to turn " + verb + c.sample(cfg, verb, "", ""))
 		if err != nil {
 			return "", err
 		}
@@ -142,28 +145,29 @@ func (c commands) verb(ctx context.Context, call *slash.Call, cfg *config.Config
 		return c.verbs.Reorder(cfg, names)
 	case "set":
 		if len(given.Words) != 3 {
-			return "", given.Wrong("Give the store, the variable and the reference, such as /secrets set onepassword OPENAI_API_KEY " +
-				"op://Private/OpenAI/credential.")
+			return "", given.Wrong("Give the store, the variable and the reference" +
+				c.sample(cfg, "set", secrets.Mapped, " SERVICE_API_KEY {example}"))
 		}
 		return c.verbs.Bind(cfg, c.verbs.Named(cfg, given.Words[0]), given.Words[1], given.Words[2], false)
 	case "rename":
 		if len(given.Words) != 3 {
-			return "", given.Wrong("Give the store, the variable and its new name, such as /secrets rename onepassword API_KEY OPENAI_API_KEY.")
+			return "", given.Wrong("Give the store, the variable and its new name" +
+				c.sample(cfg, "rename", secrets.Mapped, " API_KEY SERVICE_API_KEY"))
 		}
 		return c.verbs.Rename(cfg, c.verbs.Named(cfg, given.Words[0]), given.Words[1], given.Words[2])
 	case "remove":
 		if len(given.Words) != 2 {
-			return "", given.Wrong("Give the store and the variable, such as /secrets remove onepassword OPENAI_API_KEY.")
+			return "", given.Wrong("Give the store and the variable" + c.sample(cfg, "remove", secrets.Mapped, " SERVICE_API_KEY"))
 		}
 		return c.verbs.Unbind(cfg, c.verbs.Named(cfg, given.Words[0]), given.Words[1])
 	case "sync":
 		apply := len(given.Words) == 2 && strings.EqualFold(given.Words[1], "apply")
 		if len(given.Words) == 0 || len(given.Words) > 2 || len(given.Words) == 2 && !apply {
-			return "", given.Wrong("Name the store, and add apply to set its variables now, such as /secrets sync bitwarden apply.")
+			return "", given.Wrong("Give the store, and add apply to set its variables now" + c.sample(cfg, "sync", "", " apply"))
 		}
 		return c.sync(ctx, cfg, c.verbs.Named(cfg, given.Words[0]), apply)
 	case "forget":
-		name, err := given.One("Name the store whose token to remove, such as /secrets forget bitwarden.")
+		name, err := given.One("Give the store whose token to remove" + c.sample(cfg, "forget", "", ""))
 		if err != nil {
 			return "", err
 		}
@@ -174,6 +178,17 @@ func (c commands) verb(ctx context.Context, call *slash.Call, cfg *config.Config
 		return stores(c.verbs.Sources(ctx, cfg, false), name)
 	}
 	return views.Told(nothing, c.told)(ctx, cfg, call, rest)
+}
+
+// sample ends a sentence with an example of verb for the first store of cfg's profile that loads as shape says, or for any store when
+// shape is empty: the store's name and after, in which {example} is the store's own sample reference. Without such a store it ends the
+// sentence alone.
+func (c commands) sample(cfg *config.Config, verb, shape, after string) string {
+	spec, ok := c.verbs.First(cfg, shape)
+	if !ok {
+		return "."
+	}
+	return ", such as /secrets " + verb + " " + spec.Name + strings.ReplaceAll(after, "{example}", cmp.Or(spec.Example, "<reference>")) + "."
 }
 
 // stores says every store of listed, or the store named store, with its state, what it says about itself and what its last load did,

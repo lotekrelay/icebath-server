@@ -31,8 +31,8 @@ func curating(t *testing.T) (c commands, cfg *config.Config, scope *skills.Scope
 	t.Setenv(config.ManagedDirEnv, filepath.Join(dir, "managed"))
 	t.Setenv(config.ManagedSystemEnv, "")
 	cfg = config.New(filepath.Join(dir, "icebath"))
-	curatorconfig.Register(cfg)
 	skillsconfig.Register(cfg, func(*config.Config) []config.Option { return nil }, func() []config.Option { return nil })
+	curatorconfig.Register(cfg)
 	ticket := servertest.Ticketed(t, cfg)
 	if err := os.MkdirAll(cfg.ProfileDir("default"), 0o700); err != nil {
 		t.Fatal(err)

@@ -105,7 +105,7 @@ func listRegistry(ctx context.Context, source string, at *reach, gh *github) ([]
 	switch source {
 	case "clawhub":
 		metas, whole := clawhubCatalog(ctx, at, clawhubBase, 0)
-		// The listing API omits owners, and a skill's page address needs one.
+		// A listing may leave out an owner, but a skill's page address needs the owner.
 		enriched := enrichClawhubOwners(ctx, at, clawhubBase, metas, clawhubOwnerBudget)
 		log.Info().Msgf("Enriched %d of %d ClawHub skills with owner handles", enriched, len(metas))
 		return metas, whole
@@ -139,18 +139,34 @@ func lastIndex(ctx context.Context, at *reach) (*index, string) {
 // merged combines fresh entries with prior entries (when !whole) while preserving resolved GitHub IDs.
 func merged(fresh []Meta, whole bool, before []indexEntry) ([]indexEntry, int) {
 	prior := map[string]indexEntry{}
+	// ClawHub skills by slug, to find an entry without an owner.
+	slugs := map[string][]indexEntry{}
 	for _, e := range before {
+		e = owned(e)
 		prior[string(e.Identifier)] = e
+		if slug := slugOf(e); slug != "" {
+			slugs[slug] = append(slugs[slug], e)
+		}
 	}
 	out := map[string]indexEntry{}
+	listed := map[string]bool{}
 	for _, m := range dedupe(fresh) {
-		e := entryOf(m)
+		e := owned(entryOf(m))
+		slug := slugOf(e)
+		// Keep an owner handle the prior index found when this rebuild's enrichment did not reach the entry.
+		if held := slugs[slug]; slug != "" && e.Extra["owner"] == nil && len(held) > 0 && held[0].Extra["owner"] != nil {
+			if len(held) > 1 && !whole {
+				// It is one of the prior entries with this slug, which stay below with their owners.
+				continue
+			}
+			if len(held) == 1 {
+				e.Extra["owner"] = held[0].Extra["owner"]
+				e = owned(e)
+			}
+		}
+		listed[slug] = true
 		if p, ok := prior[string(e.Identifier)]; ok {
 			e.Resolved = p.Resolved
-			// Keep an owner handle the prior index found when this rebuild's enrichment did not reach the entry.
-			if owner, had := p.Extra["owner"]; had && e.Extra["owner"] == nil {
-				e.Extra["owner"] = owner
-			}
 		}
 		if usable(e) {
 			out[string(e.Identifier)] = e
@@ -159,10 +175,13 @@ func merged(fresh []Meta, whole bool, before []indexEntry) ([]indexEntry, int) {
 	kept := 0
 	if !whole {
 		for id, e := range prior {
-			if _, listed := out[id]; !listed && usable(e) {
-				out[id] = filled(e)
-				kept++
+			// An entry without an owner may be any of the listed skills with its slug.
+			slug := slugOf(e)
+			if _, has := out[id]; has || !usable(e) || slug != "" && e.Extra["owner"] == nil && listed[slug] {
+				continue
 			}
+			out[id] = filled(e)
+			kept++
 		}
 	}
 	entries := make([]indexEntry, 0, len(out))
@@ -170,6 +189,37 @@ func merged(fresh []Meta, whole bool, before []indexEntry) ([]indexEntry, int) {
 		entries = append(entries, out[id])
 	}
 	return entries, kept
+}
+
+// slugOf returns a ClawHub entry's slug, or "" when the entry is from another registry.
+func slugOf(e indexEntry) string {
+	if e.Source != "clawhub" {
+		return ""
+	}
+	slug, _, _ := parseClawhub(string(e.Identifier))
+	return strings.ToLower(slug)
+}
+
+// owned returns e with an identifier that includes its owner. Two ClawHub owners may use one slug, so an index entry identified only by its
+// slug moves to the name the listing uses. The other registries give a skill the same name in every listing.
+func owned(e indexEntry) indexEntry {
+	if e.Source != "clawhub" {
+		return e
+	}
+	slug, owner, ok := parseClawhub(string(e.Identifier))
+	if !ok {
+		return e
+	}
+	if held, is := e.Extra["owner"].(string); owner == "" && is {
+		owner = strings.TrimSpace(held)
+	}
+	if owner != "" && e.Extra["owner"] == nil {
+		e = filled(e)
+		e.Extra = maps.Clone(e.Extra)
+		e.Extra["owner"] = owner
+	}
+	e.Identifier = web.Text(clawhubName(owner, slug))
+	return e
 }
 
 // entryOf converts Meta into an indexEntry.

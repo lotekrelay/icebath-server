@@ -28,16 +28,8 @@ const (
 	EgressServiceStatusProcedure = "/icebath.plugins.egress.v1.EgressService/Status"
 	// EgressServiceTurnProcedure is the procedure name of the EgressService's Turn RPC.
 	EgressServiceTurnProcedure = "/icebath.plugins.egress.v1.EgressService/Turn"
-	// EgressServiceStartProcedure is the procedure name of the EgressService's Start RPC.
-	EgressServiceStartProcedure = "/icebath.plugins.egress.v1.EgressService/Start"
-	// EgressServiceStopProcedure is the procedure name of the EgressService's Stop RPC.
-	EgressServiceStopProcedure = "/icebath.plugins.egress.v1.EgressService/Stop"
-	// EgressServiceRestartProcedure is the procedure name of the EgressService's Restart RPC.
-	EgressServiceRestartProcedure = "/icebath.plugins.egress.v1.EgressService/Restart"
 	// EgressServiceReloadProcedure is the procedure name of the EgressService's Reload RPC.
 	EgressServiceReloadProcedure = "/icebath.plugins.egress.v1.EgressService/Reload"
-	// EgressServiceTextProcedure is the procedure name of the EgressService's Text RPC.
-	EgressServiceTextProcedure = "/icebath.plugins.egress.v1.EgressService/Text"
 )
 
 var (
@@ -56,44 +48,12 @@ var (
 			Procedure:  EgressServiceTurnProcedure,
 		}
 	})
-	egressServiceStartSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_egress_v1_egress_proto.Services().ByName("EgressService").Methods().ByName("Start"),
-			Procedure:        EgressServiceStartProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	egressServiceStopSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_egress_v1_egress_proto.Services().ByName("EgressService").Methods().ByName("Stop"),
-			Procedure:        EgressServiceStopProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	egressServiceRestartSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_egress_v1_egress_proto.Services().ByName("EgressService").Methods().ByName("Restart"),
-			Procedure:        EgressServiceRestartProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
 	egressServiceReloadSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
 			Schema:           v1.File_icebath_plugins_egress_v1_egress_proto.Services().ByName("EgressService").Methods().ByName("Reload"),
 			Procedure:        EgressServiceReloadProcedure,
 			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	egressServiceTextSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_plugins_egress_v1_egress_proto.Services().ByName("EgressService").Methods().ByName("Text"),
-			Procedure:        EgressServiceTextProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
 )
@@ -105,18 +65,9 @@ type EgressServiceClient interface {
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
 	// Enables or disables egress key hiding (bootstrapping and starting or stopping the proxy), streaming progress lines and the final state.
 	Turn(context.Context, *v1.TurnRequest) (EgressServiceTurnClientStream, error)
-	// Starts the egress proxy with its saved configuration once the start checks pass: Hide is on and the credential source can provide
-	// the keys. It may download the iron-proxy program first when proxy.auto_install is on.
-	Start(context.Context, *v1.StartRequest) (*v1.StartResponse, error)
-	// Stops the running egress proxy. A request sent again with the same request_id gets the first answer and does nothing twice.
-	Stop(context.Context, *v1.StopRequest) (*v1.StopResponse, error)
-	// Stops the running proxy and starts it again with its saved configuration, so it reads changed API keys. The checks Start runs
-	// apply too. A request sent again with the same request_id gets the first answer and does nothing twice.
-	Restart(context.Context, *v1.RestartRequest) (*v1.RestartResponse, error)
-	// Reloads proxy rules from proxy.yaml without dropping active connections. New or changed API keys need Restart instead.
+	// Reloads proxy rules from proxy.yaml without dropping active connections. New or changed API keys need a proxy restart
+	// instead.
 	Reload(context.Context, *v1.ReloadRequest) (*v1.ReloadResponse, error)
-	// Returns the plain-text status report /egress shows.
-	Text(context.Context, *v1.TextRequest) (*v1.TextResponse, error)
 }
 
 // NewEgressServiceClient constructs a client for the icebath.plugins.egress.v1.EgressService
@@ -152,18 +103,9 @@ type EgressServiceHandler interface {
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
 	// Enables or disables egress key hiding (bootstrapping and starting or stopping the proxy), streaming progress lines and the final state.
 	Turn(context.Context, *v1.TurnRequest, EgressServiceTurnServerStream) error
-	// Starts the egress proxy with its saved configuration once the start checks pass: Hide is on and the credential source can provide
-	// the keys. It may download the iron-proxy program first when proxy.auto_install is on.
-	Start(context.Context, *v1.StartRequest) (*v1.StartResponse, error)
-	// Stops the running egress proxy. A request sent again with the same request_id gets the first answer and does nothing twice.
-	Stop(context.Context, *v1.StopRequest) (*v1.StopResponse, error)
-	// Stops the running proxy and starts it again with its saved configuration, so it reads changed API keys. The checks Start runs
-	// apply too. A request sent again with the same request_id gets the first answer and does nothing twice.
-	Restart(context.Context, *v1.RestartRequest) (*v1.RestartResponse, error)
-	// Reloads proxy rules from proxy.yaml without dropping active connections. New or changed API keys need Restart instead.
+	// Reloads proxy rules from proxy.yaml without dropping active connections. New or changed API keys need a proxy restart
+	// instead.
 	Reload(context.Context, *v1.ReloadRequest) (*v1.ReloadResponse, error)
-	// Returns the plain-text status report /egress shows.
-	Text(context.Context, *v1.TextRequest) (*v1.TextResponse, error)
 }
 
 // RegisterEgressServiceHandler registers svc as the icebath.plugins.egress.v1.EgressService
@@ -173,11 +115,7 @@ func RegisterEgressServiceHandler(server *connect.Server, svc EgressServiceHandl
 	server.Register(
 		connect.Method{Spec: egressServiceStatusSpec(), Handler: adapter.status},
 		connect.Method{Spec: egressServiceTurnSpec(), Handler: adapter.turn},
-		connect.Method{Spec: egressServiceStartSpec(), Handler: adapter.start},
-		connect.Method{Spec: egressServiceStopSpec(), Handler: adapter.stop},
-		connect.Method{Spec: egressServiceRestartSpec(), Handler: adapter.restart},
 		connect.Method{Spec: egressServiceReloadSpec(), Handler: adapter.reload},
-		connect.Method{Spec: egressServiceTextSpec(), Handler: adapter.text},
 	)
 }
 
@@ -207,24 +145,8 @@ func (UnimplementedEgressServiceHandler) Turn(context.Context, *v1.TurnRequest, 
 	return connect.NewError(connect.CodeUnimplemented, "icebath.plugins.egress.v1.EgressService.Turn is not implemented")
 }
 
-func (UnimplementedEgressServiceHandler) Start(context.Context, *v1.StartRequest) (*v1.StartResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.egress.v1.EgressService.Start is not implemented")
-}
-
-func (UnimplementedEgressServiceHandler) Stop(context.Context, *v1.StopRequest) (*v1.StopResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.egress.v1.EgressService.Stop is not implemented")
-}
-
-func (UnimplementedEgressServiceHandler) Restart(context.Context, *v1.RestartRequest) (*v1.RestartResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.egress.v1.EgressService.Restart is not implemented")
-}
-
 func (UnimplementedEgressServiceHandler) Reload(context.Context, *v1.ReloadRequest) (*v1.ReloadResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.egress.v1.EgressService.Reload is not implemented")
-}
-
-func (UnimplementedEgressServiceHandler) Text(context.Context, *v1.TextRequest) (*v1.TextResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.plugins.egress.v1.EgressService.Text is not implemented")
 }
 
 type egressServiceClient struct {
@@ -247,41 +169,9 @@ func (c *egressServiceClient) Turn(ctx context.Context, req *v1.TurnRequest) (Eg
 	return EgressServiceTurnClientStream{stream: stream}, nil
 }
 
-func (c *egressServiceClient) Start(ctx context.Context, req *v1.StartRequest) (*v1.StartResponse, error) {
-	var res v1.StartResponse
-	if err := c.client.CallUnary(ctx, egressServiceStartSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *egressServiceClient) Stop(ctx context.Context, req *v1.StopRequest) (*v1.StopResponse, error) {
-	var res v1.StopResponse
-	if err := c.client.CallUnary(ctx, egressServiceStopSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *egressServiceClient) Restart(ctx context.Context, req *v1.RestartRequest) (*v1.RestartResponse, error) {
-	var res v1.RestartResponse
-	if err := c.client.CallUnary(ctx, egressServiceRestartSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
 func (c *egressServiceClient) Reload(ctx context.Context, req *v1.ReloadRequest) (*v1.ReloadResponse, error) {
 	var res v1.ReloadResponse
 	if err := c.client.CallUnary(ctx, egressServiceReloadSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *egressServiceClient) Text(ctx context.Context, req *v1.TextRequest) (*v1.TextResponse, error) {
-	var res v1.TextResponse
-	if err := c.client.CallUnary(ctx, egressServiceTextSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -309,60 +199,12 @@ func (h egressServiceHandler) turn(ctx context.Context, _ connect.Spec, stream c
 	return h.svc.Turn(ctx, &req, EgressServiceTurnServerStream{stream: stream})
 }
 
-func (h egressServiceHandler) start(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.StartRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Start(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h egressServiceHandler) stop(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.StopRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Stop(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h egressServiceHandler) restart(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.RestartRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Restart(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
 func (h egressServiceHandler) reload(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.ReloadRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}
 	res, err := h.svc.Reload(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h egressServiceHandler) text(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.TextRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.Text(ctx, &req)
 	if err != nil {
 		return err
 	}

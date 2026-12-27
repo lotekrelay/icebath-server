@@ -1,6 +1,7 @@
 package monitoring
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"sync"
@@ -33,6 +34,12 @@ func (m *Monitoring) Run(ctx context.Context) error {
 		}
 	})
 	defer stop()
+	ended := make(chan struct{})
+	m.runs(ended)
+	defer func() {
+		m.runs(nil)
+		close(ended)
+	}()
 	plan := m.Plan()
 	m.taken(plan.On && (plan.Events || plan.Spans), plan.On && plan.Logs, plan.Queue)
 	m.opening()
@@ -42,14 +49,21 @@ func (m *Monitoring) Run(ctx context.Context) error {
 	t := m.transport()
 	var totals sentTotals
 	due := time.Now()
+	// The flush request the next pass answers, nil when nobody asked for one.
+	var asked chan Flushed
 running:
 	for {
 		if plan.On && plan.Metrics && !time.Now().Before(due) {
 			m.sendMetrics(ctx, t, plan, &totals)
 			due = time.Now().Add(plan.Interval)
 		}
+		sent, failed := 0, error(nil)
 		if plan.On {
-			m.sendEvents(ctx, t, plan)
+			sent, failed = m.sendEvents(ctx, t, plan)
+		}
+		if asked != nil {
+			asked <- emptied(plan, sent, failed)
+			asked = nil
 		}
 		// Only schedule a periodic timer when metric export is active.
 		var timer *time.Timer
@@ -67,7 +81,9 @@ running:
 			case <-ctx.Done():
 				break running
 			case <-time.After(gather):
+			case asked = <-m.flushes:
 			}
+		case asked = <-m.flushes:
 		case <-replanned:
 		case <-fire:
 		}
@@ -92,6 +108,14 @@ running:
 	m.taken(false, false, plan.Queue)
 	t.close()
 	return nil
+}
+
+// runs records that an export loop runs until ended closes, or that none runs when ended is nil.
+func (m *Monitoring) runs(ended chan struct{}) {
+	m.mu.Lock()
+	m.ended = ended
+	m.mu.Unlock()
+	m.heard.Moved("")
 }
 
 // watching manages registered watcher goroutines based on active telemetry demand.
@@ -149,12 +173,15 @@ func (m *Monitoring) sendMetrics(ctx context.Context, t *transport, plan Plan, t
 	}
 }
 
-// sendEvents drains queued events in batches as OTLP log records and trace spans.
-func (m *Monitoring) sendEvents(ctx context.Context, t *transport, plan Plan) {
+// sendEvents drains queued events in batches as OTLP log records and trace spans. It returns how many events the collector took, and the
+// last failure.
+func (m *Monitoring) sendEvents(ctx context.Context, t *transport, plan Plan) (int, error) {
+	took := 0
+	var last error
 	for ctx.Err() == nil {
 		batch := m.take(batchSize)
 		if len(batch) == 0 {
-			return
+			break
 		}
 		var records, spans []Told
 		for _, told := range batch {
@@ -172,20 +199,28 @@ func (m *Monitoring) sendEvents(ctx context.Context, t *transport, plan Plan) {
 			}
 		}
 		now := time.Now()
+		var failed error
 		if len(records) > 0 {
-			m.sent(ctx, t, plan, SignalLogs, len(records), m.logsRequest(records, now))
+			failed = m.sent(ctx, t, plan, SignalLogs, len(records), m.logsRequest(records, now))
 		}
 		if len(spans) > 0 {
-			m.sent(ctx, t, plan, SignalTraces, len(spans), m.tracesRequest(spans))
+			failed = cmp.Or(m.sent(ctx, t, plan, SignalTraces, len(spans), m.tracesRequest(spans)), failed)
 		}
+		if failed != nil {
+			last = failed
+			continue
+		}
+		took += len(batch)
 	}
+	return took, last
 }
 
-// sent exports one signal batch and records the delivery outcome.
-func (m *Monitoring) sent(ctx context.Context, t *transport, plan Plan, signal string, items int, request proto.Message) {
+// sent exports one signal batch, records the delivery outcome, and returns why the collector did not take the batch.
+func (m *Monitoring) sent(ctx context.Context, t *transport, plan Plan, signal string, items int, request proto.Message) error {
 	target := plan.Targets[signal]
 	refused, err := t.send(ctx, plan, target, request)
 	m.noted(target, items, refused, err)
+	return err
 }
 
 // Reach probes collector connectivity for each enabled signal with an empty request.
@@ -226,6 +261,8 @@ func (m *Monitoring) Reach(ctx context.Context) []Tried {
 
 // Tried records the result of probing or testing one export signal.
 type Tried struct {
+	// Name of the export the test went through, set by Try.
+	Export string
 	Signal string
 	// Redacted collector endpoint and transport protocol.
 	Where, Protocol string

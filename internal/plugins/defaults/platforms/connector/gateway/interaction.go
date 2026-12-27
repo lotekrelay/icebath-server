@@ -176,7 +176,7 @@ func (c *conn) interaction(forward wire.Forward) (gateway.Message, wire.Source, 
 	seen := c.state.memory.labeled(payload.Guild + "/" + payload.Channel)
 	chat.Title, src.ChatName, src.ChatTopic = seen.Name, seen.Name, seen.Topic
 	message := gateway.Message{ID: payload.ID, Chat: chat, Text: text, Mentioned: true,
-		From: gateway.Person{ID: user.ID, Name: src.UserName, Aliases: aliases(user.Username)}}
+		From: gateway.Person{ID: user.ID, Name: src.UserName, App: src.Platform, Aliases: aliases(user.Username)}}
 	if c.routable(forward.Profile) {
 		message.Profile = forward.Profile
 	}

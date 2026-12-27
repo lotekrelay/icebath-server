@@ -103,7 +103,12 @@ service SkillsService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Publishes a local skill to ClawHub or as a GitHub pull request.
+  // Lists the registries that accept local skills, with the values each one asks for and anything the profile still lacks for it.
+  rpc PublishTargets(PublishTargetsRequest) returns (PublishTargetsResponse) {
+    option (icebath.options.v1.call) = CALL_CLASS_LONG;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Scans a local skill and publishes it to a registry from PublishTargets, unless the scan rates it dangerous.
   rpc Publish(PublishRequest) returns (stream PublishResponse);
   // Exports installed hub skills and taps for portable reinstallation.
   rpc Export(ExportRequest) returns (ExportResponse) {
@@ -556,16 +561,54 @@ message UninstallResponse {
   string message = 2;
 }
 
+// Asks for the registries that accept local skills.
+message PublishTargetsRequest {
+  // Profile and working directory to act in.
+  Scope scope = 1;
+}
+
+// One value a registry asks for before it takes a skill.
+message PublishAsk {
+  // The value's key in PublishRequest.values.
+  string name = 1;
+  // Name for a person, such as "Repository".
+  string title = 2;
+  // What to enter, in a sentence.
+  string about = 3;
+  // True if the registry does not take a skill without this value.
+  bool need = 4;
+}
+
+// A registry that accepts local skills.
+message PublishTarget {
+  // Name that PublishRequest.to takes. The registry's skills are listed with the same name as their source.
+  string name = 1;
+  // Name of the registry for a person.
+  string title = 2;
+  // What publishing there does, in a sentence.
+  string about = 3;
+  // Values it asks for, in the order to ask.
+  repeated PublishAsk asks = 4;
+  // Anything the profile still needs before the registry takes a skill from it, in a sentence, or empty when nothing is missing.
+  string lacks = 5;
+}
+
+// The registries that accept local skills.
+message PublishTargetsResponse {
+  // Targets in the order the hub looks registries up.
+  repeated PublishTarget targets = 1;
+}
+
 // Publishes a local skill.
 message PublishRequest {
   // Profile and working directory to act in.
   Scope scope = 1;
   // Skill directory path (relative to the skills directory or absolute).
   string path = 2;
-  // Publish target: github or clawhub.
+  // Name of the target, one of PublishTargetsResponse. Empty means the first one listed.
   string to = 3;
-  // Target GitHub repository for pull requests.
-  string repo = 4;
+  // Values for the target's asks, by PublishAsk.name, such as the repository for a pull request.
+  map<string, string> values = 4;
 }
 
 // One message of a Publish stream.

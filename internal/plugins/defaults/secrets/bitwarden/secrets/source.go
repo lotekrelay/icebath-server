@@ -16,7 +16,7 @@ import (
 const authRemedy = "Create a new access token in the Bitwarden web app under Secrets Manager › Machine accounts › Access tokens, then replace " +
 	"the Bitwarden token from your icebath client. If your account is in another region, set up Bitwarden again and choose that region."
 
-// Store provides Bitwarden secret fetching to the secrets source and the BitwardenService.
+// Store is the Bitwarden secret store: it loads the secrets, says what it needs, and checks and sets itself up.
 type Store struct {
 	Bws
 	registry *secrets.Registry
@@ -35,7 +35,8 @@ func (s *Store) Host() *secrets.Secrets {
 
 func (s *Store) Spec() secrets.Spec {
 	return secrets.Spec{Name: bitwardenconfig.Name, Label: "Bitwarden", Short: "Bitwarden", Shape: secrets.Bulk, Scheme: "bws",
-		TokenSetting: bitwardenconfig.TokenSetting, TokenEnv: bitwardenconfig.DefaultTokenEnv,
+		TokenSetting: bitwardenconfig.TokenSetting, TokenEnv: bitwardenconfig.DefaultTokenEnv, TokenHelp: bitwardenconfig.TokenHelp,
+		Docs:  bitwardenconfig.Docs,
 		Hints: map[secrets.Failure]string{secrets.AuthFailed: authRemedy, secrets.AuthExpired: authRemedy}}
 }
 
@@ -84,19 +85,11 @@ func (s *Store) Describe(ctx context.Context, f secrets.Fetch) []secrets.Fact {
 		{Label: "Server", Value: shown},
 		{Label: "Region", Value: TitleOf(RegionOf(server))},
 		{Label: "Program", Value: program},
-		{Label: "Override existing", Value: secrets.AsWritten(cfg, bitwardenconfig.Override, onOff(cfg.GetBool(bitwardenconfig.Override)))},
+		{Label: "Override existing", Value: secrets.AsWritten(cfg, bitwardenconfig.Override, strs.OnOff(cfg.GetBool(bitwardenconfig.Override)))},
 		{Label: "Cache", Value: secrets.AsWritten(cfg, bitwardenconfig.CacheTTL, strs.Span(cfg.GetDuration(bitwardenconfig.CacheTTL)))},
-		{Label: "Offline copy", Value: secrets.AsWritten(cfg, bitwardenconfig.EncryptedOn, onOff(cfg.GetBool(bitwardenconfig.EncryptedOn)))},
-		{Label: "Autoinstall", Value: secrets.AsWritten(cfg, bitwardenconfig.AutoInstall, onOff(cfg.GetBool(bitwardenconfig.AutoInstall)))},
+		{Label: "Offline copy", Value: secrets.AsWritten(cfg, bitwardenconfig.EncryptedOn, strs.OnOff(cfg.GetBool(bitwardenconfig.EncryptedOn)))},
+		{Label: "Autoinstall", Value: secrets.AsWritten(cfg, bitwardenconfig.AutoInstall, strs.OnOff(cfg.GetBool(bitwardenconfig.AutoInstall)))},
 	}
-}
-
-// onOff says a switch setting.
-func onOff(on bool) string {
-	if on {
-		return "On"
-	}
-	return "Off"
 }
 
 // TokenEnv returns the resolved environment variable name holding the Bitwarden access token.

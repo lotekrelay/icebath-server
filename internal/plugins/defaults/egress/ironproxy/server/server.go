@@ -26,9 +26,6 @@ type service struct {
 	// One lock for each profile, a channel with room for one, that starting, stopping and restarting its proxy take, so a request sent
 	// again while the first still runs waits for it and finds the proxy as the first left it
 	proxies sync.Map
-	// Answers of the Stop and Restart requests that carried a request ID
-	stopped   server.Receipts[*egressv1.StopResponse]
-	restarted server.Receipts[*egressv1.RestartResponse]
 }
 
 // Register mounts EgressService, guards every write to the key proxy switch, and returns the verbs /egress runs.
@@ -43,14 +40,13 @@ func (s *service) Mount(services *connect.Server) {
 	egressv1connect.RegisterEgressServiceHandler(services, s)
 }
 
-// Guards keeps turning the key proxy on and off, stopping it and restarting it to the user, as writing its switch through
-// ConfigService.Set is: with the proxy off, or stopped while it is not required, a sandbox starts without it and its traffic no longer
-// passes the proxy's rules. An agent process never calls them, and a program nothing shows to be the user's waits for the user's word.
+// Guards keeps turning the key proxy on and off to the user, as writing its switch through ConfigService.Set is: with the proxy off, a
+// sandbox starts without it and its traffic no longer passes the proxy's rules. An agent process never calls it, and a program nothing
+// shows to be the user's waits for the user's word. Stopping and restarting the proxy through RunnerService.Control is held the same way
+// (Holds).
 func (s *service) Guards() map[string]string {
 	return map[string]string{
-		egressv1connect.EgressServiceTurnProcedure:    server.CanLower,
-		egressv1connect.EgressServiceStopProcedure:    server.CanLower,
-		egressv1connect.EgressServiceRestartProcedure: server.CanLower,
+		egressv1connect.EgressServiceTurnProcedure: server.CanLower,
 	}
 }
 
@@ -103,14 +99,6 @@ func (s *service) status(ctx context.Context, cfg *config.Config) *egressv1.Stat
 	return response
 }
 
-func (s *service) Start(ctx context.Context, request *egressv1.StartRequest) (*egressv1.StartResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.start(ctx, cfg)
-}
-
 // hold waits until no other start, stop or restart of the proxy of cfg's profile runs, takes the proxy for the caller and returns its
 // release. It fails when ctx ends first.
 func (s *service) hold(ctx context.Context, cfg *config.Config) (func(), error) {
@@ -125,49 +113,31 @@ func (s *service) hold(ctx context.Context, cfg *config.Config) (func(), error) 
 	}
 }
 
-// start starts the profile's proxy once the start checks pass (Hide is on and the Bitwarden settings are complete), and answers their
+// start starts the profile's proxy once the start checks pass (Hide is on and the credential source can give the keys), and answers their
 // refusal otherwise.
-func (s *service) start(ctx context.Context, cfg *config.Config) (*egressv1.StartResponse, error) {
+func (s *service) start(ctx context.Context, cfg *config.Config) (Started, error) {
 	release, err := s.hold(ctx, cfg)
 	if err != nil {
-		return nil, err
+		return Started{}, err
 	}
 	defer release()
 	return s.launch(ctx, cfg)
 }
 
 // launch is start for a caller that holds the proxy of cfg's profile.
-func (s *service) launch(ctx context.Context, cfg *config.Config) (*egressv1.StartResponse, error) {
-	response := &egressv1.StartResponse{}
-	start, refusal, hint, notes := ironterminal.PlanStart(cfg, s.secrets)
+func (s *service) launch(ctx context.Context, cfg *config.Config) (Started, error) {
+	start, refusal, hint, notes := ironterminal.PlanStart(ctx, cfg, s.secrets)
 	if refusal != "" {
-		response.Refusal, response.Hint = refusal, hint
-		return response, nil
+		return Started{Refusal: refusal, Hint: hint}, nil
 	}
-	response.Notes = append(response.Notes, notes...)
 	status, err := s.egress.Start(ctx, cfg, start)
 	if err != nil {
-		return nil, refuse(err)
+		return Started{}, refuse(err)
 	}
 	if status.PID == 0 {
-		return nil, refuse(errors.New("iron-proxy failed to start. Check iron-proxy.log in the key proxy folder."))
+		return Started{}, refuse(errors.New("iron-proxy failed to start. Check iron-proxy.log in the key proxy folder."))
 	}
-	response.Pid, response.Port, response.Listening = int32(status.PID), int32(status.Port), status.Listening
-	return response, nil
-}
-
-func (s *service) Stop(ctx context.Context, request *egressv1.StopRequest) (*egressv1.StopResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.stopped.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*egressv1.StopResponse, error) {
-		stopped, err := s.stop(ctx, cfg)
-		if err != nil {
-			return nil, err
-		}
-		return &egressv1.StopResponse{Stopped: stopped}, nil
-	})
+	return Started{PID: status.PID, Port: status.Port, Listening: status.Listening, Notes: notes}, nil
 }
 
 // stop stops the proxy of cfg's profile once no other start, stop or restart of it runs, and reports whether one was running.
@@ -180,33 +150,20 @@ func (s *service) stop(ctx context.Context, cfg *config.Config) (bool, error) {
 	return s.egress.Stop(cfg)
 }
 
-func (s *service) Restart(ctx context.Context, request *egressv1.RestartRequest) (*egressv1.RestartResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return s.restarted.Once(ctx, cfg.Profile(), request.GetRequestId(), func() (*egressv1.RestartResponse, error) {
-		// A restart once begun runs to its end, so a request sent again after a lost connection reads its answer.
-		return s.restart(context.WithoutCancel(ctx), cfg)
-	})
-}
-
-// restart stops the profile's proxy and starts it again, so it reads the real keys again: it reads them only when it starts.
-func (s *service) restart(ctx context.Context, cfg *config.Config) (*egressv1.RestartResponse, error) {
+// restart stops the profile's proxy and starts it again, so it reads the real keys again: it reads them only when it starts. It reports
+// whether a running proxy was stopped and how the start went.
+func (s *service) restart(ctx context.Context, cfg *config.Config) (bool, Started, error) {
 	release, err := s.hold(ctx, cfg)
 	if err != nil {
-		return nil, err
+		return false, Started{}, err
 	}
 	defer release()
 	stopped, err := s.egress.Stop(cfg)
 	if err != nil {
-		return nil, refuse(errors.New("Failed to stop the key proxy. " + strs.Full(err.Error())))
+		return false, Started{}, refuse(errors.New("Failed to stop the key proxy. " + strs.Full(err.Error())))
 	}
 	started, err := s.launch(ctx, cfg)
-	if err != nil {
-		return nil, err
-	}
-	return &egressv1.RestartResponse{Stopped: stopped, Started: started}, nil
+	return stopped, started, err
 }
 
 func (s *service) Reload(ctx context.Context, request *egressv1.ReloadRequest) (*egressv1.ReloadResponse, error) {
@@ -218,12 +175,4 @@ func (s *service) Reload(ctx context.Context, request *egressv1.ReloadRequest) (
 		return nil, refuse(err)
 	}
 	return &egressv1.ReloadResponse{}, nil
-}
-
-func (s *service) Text(ctx context.Context, request *egressv1.TextRequest) (*egressv1.TextResponse, error) {
-	cfg, err := server.Profile(ctx, s.config, request.GetProfile())
-	if err != nil {
-		return nil, err
-	}
-	return &egressv1.TextResponse{Text: s.egress.Text(ctx, cfg, request.GetShowTokens())}, nil
 }

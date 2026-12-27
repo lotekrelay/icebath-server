@@ -7,6 +7,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
 	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/dialect"
 )
 
 // Access control shape for Matrix rooms, threads, mentions, bots, and Matrix IDs.
@@ -29,7 +30,8 @@ func Register(cfg *config.Config) {
 		{Key: DeviceID, Title: "Device", About: "Device ID used to sign in and store room encryption keys.",
 			Help: "For access tokens, required only if the homeserver omits the device ID. Password login uses this device.", Default: "", Empty: true, Env: []string{"MATRIX_DEVICE_ID"}, Advanced: true},
 	}
-	has := gatewayconfig.Has{Reactions: true, ReactionsOn: true, Silent: true, Threads: true, Quotes: true, Tier: gatewayconfig.TierMedium}
+	has := gatewayconfig.Has{Reactions: true, ReactionsOn: true, Silent: true, Threads: true, Quotes: true, Tier: gatewayconfig.TierMedium,
+		Small: dialect.HTML().Small != nil}
 	settings = append(settings, gatewayconfig.Common(Name, "Matrix", has)...)
 	settings = append(settings,
 		config.Setting{Key: DirectThreads, Title: "Direct message threads",

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,11 +56,24 @@ func (p Profiles) Move(old, renamed string) ([]string, error) {
 		repos[repo] = append(repos[repo], treePath)
 		count++
 	}
+	purposed, err := p.Worktrees.repurposed(oldDir, newDir)
+	if err != nil {
+		return nil, &profile.StoreError{Store: p.Worktrees.purposesPath(), Err: err}
+	}
+	if count > 0 {
+		if err := writeRecord(cfg, trees); err != nil {
+			return nil, &profile.StoreError{Store: path, Err: err}
+		}
+	}
+	// Trees from a feature belong to their repository in the same way as recorded trees.
+	for _, tree := range purposed {
+		if fsx.IsDir(tree.Path) && !slices.Contains(repos[tree.Repo], tree.Path) {
+			repos[tree.Repo] = append(repos[tree.Repo], tree.Path)
+			count++
+		}
+	}
 	if count == 0 {
 		return nil, nil
-	}
-	if err := writeRecord(cfg, trees); err != nil {
-		return nil, &profile.StoreError{Store: path, Err: err}
 	}
 	var errs []error
 	for repo, paths := range repos {

@@ -10,7 +10,7 @@ func Register(cfg *config.Config) {
 	cfg.Register(config.Sections{{
 		Key:   Key,
 		Title: "Secret stores",
-		About: "Load API keys from Bitwarden, 1Password or a command",
+		About: "Load API keys from a password manager or a command",
 		Group: config.GroupSecrets,
 		Order: 10,
 		Settings: []config.Setting{

@@ -16,8 +16,8 @@ import (
 )
 
 // route selects the Bedrock API mode and endpoint URL for a request.
-func route(r provider.Route, settings config.View) provider.Route {
-	if configured := settings.GetString(providerconfig.APIMode); provider.KnownMode(configured) {
+func (s specs) route(r provider.Route, settings config.View) provider.Route {
+	if configured := settings.GetString(providerconfig.APIMode); s.registry.KnownMode(configured) {
 		if r.Mode = provider.APIMode(configured); r.Mode == provider.ModeCodexResponses {
 			r = responses(r, settings)
 		}

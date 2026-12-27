@@ -2298,104 +2298,6 @@ func (x *SettleResponse) GetSaid() []string {
 	return nil
 }
 
-type CommandRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Line  string                 `protobuf:"bytes,1,opt,name=line,proto3" json:"line,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandRequest) Reset() {
-	*x = CommandRequest{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[29]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandRequest) ProtoMessage() {}
-
-func (x *CommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[29]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandRequest.ProtoReflect.Descriptor instead.
-func (*CommandRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{29}
-}
-
-func (x *CommandRequest) GetLine() string {
-	if x != nil {
-		return x.Line
-	}
-	return ""
-}
-
-func (x *CommandRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type CommandResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Said          string                 `protobuf:"bytes,1,opt,name=said,proto3" json:"said,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CommandResponse) Reset() {
-	*x = CommandResponse{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CommandResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CommandResponse) ProtoMessage() {}
-
-func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
-func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *CommandResponse) GetSaid() string {
-	if x != nil {
-		return x.Said
-	}
-	return ""
-}
-
 // Live icebath process and the build it runs.
 type Member struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2419,7 +2321,7 @@ type Member struct {
 
 func (x *Member) Reset() {
 	*x = Member{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[31]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2431,7 +2333,7 @@ func (x *Member) String() string {
 func (*Member) ProtoMessage() {}
 
 func (x *Member) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[31]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2444,7 +2346,7 @@ func (x *Member) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Member.ProtoReflect.Descriptor instead.
 func (*Member) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{31}
+	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Member) GetPid() int32 {
@@ -2518,7 +2420,7 @@ type FleetRequest struct {
 
 func (x *FleetRequest) Reset() {
 	*x = FleetRequest{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[32]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2530,7 +2432,7 @@ func (x *FleetRequest) String() string {
 func (*FleetRequest) ProtoMessage() {}
 
 func (x *FleetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[32]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2543,7 +2445,7 @@ func (x *FleetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetRequest.ProtoReflect.Descriptor instead.
 func (*FleetRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{32}
+	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{30}
 }
 
 type FleetResponse struct {
@@ -2557,7 +2459,7 @@ type FleetResponse struct {
 
 func (x *FleetResponse) Reset() {
 	*x = FleetResponse{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[33]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2569,7 +2471,7 @@ func (x *FleetResponse) String() string {
 func (*FleetResponse) ProtoMessage() {}
 
 func (x *FleetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[33]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2582,7 +2484,7 @@ func (x *FleetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetResponse.ProtoReflect.Descriptor instead.
 func (*FleetResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{33}
+	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *FleetResponse) GetInstalled() *Build {
@@ -2610,7 +2512,7 @@ type RestartRequest struct {
 
 func (x *RestartRequest) Reset() {
 	*x = RestartRequest{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[34]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2622,7 +2524,7 @@ func (x *RestartRequest) String() string {
 func (*RestartRequest) ProtoMessage() {}
 
 func (x *RestartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[34]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2635,7 +2537,7 @@ func (x *RestartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartRequest.ProtoReflect.Descriptor instead.
 func (*RestartRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{34}
+	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *RestartRequest) GetRequestId() string {
@@ -2655,7 +2557,7 @@ type RestartResponse struct {
 
 func (x *RestartResponse) Reset() {
 	*x = RestartResponse{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[35]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2667,7 +2569,7 @@ func (x *RestartResponse) String() string {
 func (*RestartResponse) ProtoMessage() {}
 
 func (x *RestartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[35]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2680,7 +2582,7 @@ func (x *RestartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartResponse.ProtoReflect.Descriptor instead.
 func (*RestartResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{35}
+	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RestartResponse) GetSaid() []string {
@@ -2702,7 +2604,7 @@ type RestartServerRequest struct {
 
 func (x *RestartServerRequest) Reset() {
 	*x = RestartServerRequest{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[36]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2714,7 +2616,7 @@ func (x *RestartServerRequest) String() string {
 func (*RestartServerRequest) ProtoMessage() {}
 
 func (x *RestartServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[36]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2727,7 +2629,7 @@ func (x *RestartServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartServerRequest.ProtoReflect.Descriptor instead.
 func (*RestartServerRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{36}
+	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RestartServerRequest) GetHow() ServerRestart {
@@ -2758,7 +2660,7 @@ type RestartServerResponse struct {
 
 func (x *RestartServerResponse) Reset() {
 	*x = RestartServerResponse{}
-	mi := &file_icebath_update_v1_update_proto_msgTypes[37]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2770,7 +2672,7 @@ func (x *RestartServerResponse) String() string {
 func (*RestartServerResponse) ProtoMessage() {}
 
 func (x *RestartServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_update_v1_update_proto_msgTypes[37]
+	mi := &file_icebath_update_v1_update_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2783,7 +2685,7 @@ func (x *RestartServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartServerResponse.ProtoReflect.Descriptor instead.
 func (*RestartServerResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{37}
+	return file_icebath_update_v1_update_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *RestartServerResponse) GetSaid() string {
@@ -2987,13 +2889,7 @@ const file_icebath_update_v1_update_proto_rawDesc = "" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\"$\n" +
 	"\x0eSettleResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x03(\tR\x04said\"C\n" +
-	"\x0eCommandRequest\x12\x12\n" +
-	"\x04line\x18\x01 \x01(\tR\x04line\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"%\n" +
-	"\x0fCommandResponse\x12\x12\n" +
-	"\x04said\x18\x01 \x01(\tR\x04said\"\x94\x02\n" +
+	"\x04said\x18\x01 \x03(\tR\x04said\"\x94\x02\n" +
 	"\x06Member\x12\x10\n" +
 	"\x03pid\x18\x01 \x01(\x05R\x03pid\x12\x18\n" +
 	"\apurpose\x18\x02 \x01(\tR\apurpose\x12\x18\n" +
@@ -3026,7 +2922,7 @@ const file_icebath_update_v1_update_proto_rawDesc = "" +
 	"\rServerRestart\x12\x1c\n" +
 	"\x18SERVER_RESTART_WHEN_IDLE\x10\x00\x12\x16\n" +
 	"\x12SERVER_RESTART_NOW\x10\x01\x12\x19\n" +
-	"\x15SERVER_RESTART_CANCEL\x10\x022\xeb\t\n" +
+	"\x15SERVER_RESTART_CANCEL\x10\x022\x90\t\n" +
 	"\rUpdateService\x12V\n" +
 	"\x06Status\x12 .icebath.update.v1.StatusRequest\x1a!.icebath.update.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12S\n" +
 	"\x05Check\x12\x1f.icebath.update.v1.CheckRequest\x1a .icebath.update.v1.CheckResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12P\n" +
@@ -3037,8 +2933,7 @@ const file_icebath_update_v1_update_proto_rawDesc = "" +
 	"\aHistory\x12!.icebath.update.v1.HistoryRequest\x1a\".icebath.update.v1.HistoryResponse\"\x03\x90\x02\x01\x12U\n" +
 	"\aReceipt\x12!.icebath.update.v1.ReceiptRequest\x1a\".icebath.update.v1.ReceiptResponse\"\x03\x90\x02\x01\x12Q\n" +
 	"\x05Watch\x12\x1f.icebath.update.v1.WatchRequest\x1a .icebath.update.v1.WatchResponse\"\x03\x90\x02\x010\x01\x12V\n" +
-	"\x06Settle\x12 .icebath.update.v1.SettleRequest\x1a!.icebath.update.v1.SettleResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Y\n" +
-	"\aCommand\x12!.icebath.update.v1.CommandRequest\x1a\".icebath.update.v1.CommandResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12S\n" +
+	"\x06Settle\x12 .icebath.update.v1.SettleRequest\x1a!.icebath.update.v1.SettleResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12S\n" +
 	"\x05Fleet\x12\x1f.icebath.update.v1.FleetRequest\x1a .icebath.update.v1.FleetResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12Y\n" +
 	"\aRestart\x12!.icebath.update.v1.RestartRequest\x1a\".icebath.update.v1.RestartResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12k\n" +
 	"\rRestartServer\x12'.icebath.update.v1.RestartServerRequest\x1a(.icebath.update.v1.RestartServerResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xcf\x01\n" +
@@ -3057,7 +2952,7 @@ func file_icebath_update_v1_update_proto_rawDescGZIP() []byte {
 }
 
 var file_icebath_update_v1_update_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_icebath_update_v1_update_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_icebath_update_v1_update_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_icebath_update_v1_update_proto_goTypes = []any{
 	(ServerRestart)(0),            // 0: icebath.update.v1.ServerRestart
 	(*Build)(nil),                 // 1: icebath.update.v1.Build
@@ -3089,27 +2984,25 @@ var file_icebath_update_v1_update_proto_goTypes = []any{
 	(*WatchResponse)(nil),         // 27: icebath.update.v1.WatchResponse
 	(*SettleRequest)(nil),         // 28: icebath.update.v1.SettleRequest
 	(*SettleResponse)(nil),        // 29: icebath.update.v1.SettleResponse
-	(*CommandRequest)(nil),        // 30: icebath.update.v1.CommandRequest
-	(*CommandResponse)(nil),       // 31: icebath.update.v1.CommandResponse
-	(*Member)(nil),                // 32: icebath.update.v1.Member
-	(*FleetRequest)(nil),          // 33: icebath.update.v1.FleetRequest
-	(*FleetResponse)(nil),         // 34: icebath.update.v1.FleetResponse
-	(*RestartRequest)(nil),        // 35: icebath.update.v1.RestartRequest
-	(*RestartResponse)(nil),       // 36: icebath.update.v1.RestartResponse
-	(*RestartServerRequest)(nil),  // 37: icebath.update.v1.RestartServerRequest
-	(*RestartServerResponse)(nil), // 38: icebath.update.v1.RestartServerResponse
-	nil,                           // 39: icebath.update.v1.StatusResponse.FailuresEntry
-	(*timestamppb.Timestamp)(nil), // 40: google.protobuf.Timestamp
+	(*Member)(nil),                // 30: icebath.update.v1.Member
+	(*FleetRequest)(nil),          // 31: icebath.update.v1.FleetRequest
+	(*FleetResponse)(nil),         // 32: icebath.update.v1.FleetResponse
+	(*RestartRequest)(nil),        // 33: icebath.update.v1.RestartRequest
+	(*RestartResponse)(nil),       // 34: icebath.update.v1.RestartResponse
+	(*RestartServerRequest)(nil),  // 35: icebath.update.v1.RestartServerRequest
+	(*RestartServerResponse)(nil), // 36: icebath.update.v1.RestartServerResponse
+	nil,                           // 37: icebath.update.v1.StatusResponse.FailuresEntry
+	(*timestamppb.Timestamp)(nil), // 38: google.protobuf.Timestamp
 }
 var file_icebath_update_v1_update_proto_depIdxs = []int32{
-	40, // 0: icebath.update.v1.Build.time:type_name -> google.protobuf.Timestamp
-	40, // 1: icebath.update.v1.Offer.checked:type_name -> google.protobuf.Timestamp
-	40, // 2: icebath.update.v1.Offer.published:type_name -> google.protobuf.Timestamp
-	40, // 3: icebath.update.v1.Step.at:type_name -> google.protobuf.Timestamp
-	40, // 4: icebath.update.v1.Followup.at:type_name -> google.protobuf.Timestamp
-	40, // 5: icebath.update.v1.Receipt.started:type_name -> google.protobuf.Timestamp
-	40, // 6: icebath.update.v1.Receipt.finished:type_name -> google.protobuf.Timestamp
-	40, // 7: icebath.update.v1.Receipt.completed:type_name -> google.protobuf.Timestamp
+	38, // 0: icebath.update.v1.Build.time:type_name -> google.protobuf.Timestamp
+	38, // 1: icebath.update.v1.Offer.checked:type_name -> google.protobuf.Timestamp
+	38, // 2: icebath.update.v1.Offer.published:type_name -> google.protobuf.Timestamp
+	38, // 3: icebath.update.v1.Step.at:type_name -> google.protobuf.Timestamp
+	38, // 4: icebath.update.v1.Followup.at:type_name -> google.protobuf.Timestamp
+	38, // 5: icebath.update.v1.Receipt.started:type_name -> google.protobuf.Timestamp
+	38, // 6: icebath.update.v1.Receipt.finished:type_name -> google.protobuf.Timestamp
+	38, // 7: icebath.update.v1.Receipt.completed:type_name -> google.protobuf.Timestamp
 	1,  // 8: icebath.update.v1.Receipt.from:type_name -> icebath.update.v1.Build
 	1,  // 9: icebath.update.v1.Receipt.to:type_name -> icebath.update.v1.Build
 	4,  // 10: icebath.update.v1.Receipt.steps:type_name -> icebath.update.v1.Step
@@ -3120,7 +3013,7 @@ var file_icebath_update_v1_update_proto_depIdxs = []int32{
 	2,  // 15: icebath.update.v1.StatusResponse.install:type_name -> icebath.update.v1.Install
 	3,  // 16: icebath.update.v1.StatusResponse.offer:type_name -> icebath.update.v1.Offer
 	7,  // 17: icebath.update.v1.StatusResponse.last:type_name -> icebath.update.v1.Receipt
-	39, // 18: icebath.update.v1.StatusResponse.failures:type_name -> icebath.update.v1.StatusResponse.FailuresEntry
+	37, // 18: icebath.update.v1.StatusResponse.failures:type_name -> icebath.update.v1.StatusResponse.FailuresEntry
 	3,  // 19: icebath.update.v1.CheckResponse.offer:type_name -> icebath.update.v1.Offer
 	12, // 20: icebath.update.v1.PlanRequest.options:type_name -> icebath.update.v1.Options
 	12, // 21: icebath.update.v1.ApplyRequest.options:type_name -> icebath.update.v1.Options
@@ -3128,12 +3021,12 @@ var file_icebath_update_v1_update_proto_depIdxs = []int32{
 	20, // 23: icebath.update.v1.ChannelsResponse.channels:type_name -> icebath.update.v1.Channel
 	7,  // 24: icebath.update.v1.HistoryResponse.receipts:type_name -> icebath.update.v1.Receipt
 	7,  // 25: icebath.update.v1.ReceiptResponse.receipt:type_name -> icebath.update.v1.Receipt
-	40, // 26: icebath.update.v1.WatchResponse.until:type_name -> google.protobuf.Timestamp
-	40, // 27: icebath.update.v1.WatchResponse.at:type_name -> google.protobuf.Timestamp
+	38, // 26: icebath.update.v1.WatchResponse.until:type_name -> google.protobuf.Timestamp
+	38, // 27: icebath.update.v1.WatchResponse.at:type_name -> google.protobuf.Timestamp
 	1,  // 28: icebath.update.v1.Member.build:type_name -> icebath.update.v1.Build
-	40, // 29: icebath.update.v1.Member.since:type_name -> google.protobuf.Timestamp
+	38, // 29: icebath.update.v1.Member.since:type_name -> google.protobuf.Timestamp
 	1,  // 30: icebath.update.v1.FleetResponse.installed:type_name -> icebath.update.v1.Build
-	32, // 31: icebath.update.v1.FleetResponse.members:type_name -> icebath.update.v1.Member
+	30, // 31: icebath.update.v1.FleetResponse.members:type_name -> icebath.update.v1.Member
 	0,  // 32: icebath.update.v1.RestartServerRequest.how:type_name -> icebath.update.v1.ServerRestart
 	8,  // 33: icebath.update.v1.UpdateService.Status:input_type -> icebath.update.v1.StatusRequest
 	10, // 34: icebath.update.v1.UpdateService.Check:input_type -> icebath.update.v1.CheckRequest
@@ -3145,26 +3038,24 @@ var file_icebath_update_v1_update_proto_depIdxs = []int32{
 	24, // 40: icebath.update.v1.UpdateService.Receipt:input_type -> icebath.update.v1.ReceiptRequest
 	26, // 41: icebath.update.v1.UpdateService.Watch:input_type -> icebath.update.v1.WatchRequest
 	28, // 42: icebath.update.v1.UpdateService.Settle:input_type -> icebath.update.v1.SettleRequest
-	30, // 43: icebath.update.v1.UpdateService.Command:input_type -> icebath.update.v1.CommandRequest
-	33, // 44: icebath.update.v1.UpdateService.Fleet:input_type -> icebath.update.v1.FleetRequest
-	35, // 45: icebath.update.v1.UpdateService.Restart:input_type -> icebath.update.v1.RestartRequest
-	37, // 46: icebath.update.v1.UpdateService.RestartServer:input_type -> icebath.update.v1.RestartServerRequest
-	9,  // 47: icebath.update.v1.UpdateService.Status:output_type -> icebath.update.v1.StatusResponse
-	11, // 48: icebath.update.v1.UpdateService.Check:output_type -> icebath.update.v1.CheckResponse
-	14, // 49: icebath.update.v1.UpdateService.Plan:output_type -> icebath.update.v1.PlanResponse
-	16, // 50: icebath.update.v1.UpdateService.Apply:output_type -> icebath.update.v1.ApplyResponse
-	18, // 51: icebath.update.v1.UpdateService.Channel:output_type -> icebath.update.v1.ChannelResponse
-	21, // 52: icebath.update.v1.UpdateService.Channels:output_type -> icebath.update.v1.ChannelsResponse
-	23, // 53: icebath.update.v1.UpdateService.History:output_type -> icebath.update.v1.HistoryResponse
-	25, // 54: icebath.update.v1.UpdateService.Receipt:output_type -> icebath.update.v1.ReceiptResponse
-	27, // 55: icebath.update.v1.UpdateService.Watch:output_type -> icebath.update.v1.WatchResponse
-	29, // 56: icebath.update.v1.UpdateService.Settle:output_type -> icebath.update.v1.SettleResponse
-	31, // 57: icebath.update.v1.UpdateService.Command:output_type -> icebath.update.v1.CommandResponse
-	34, // 58: icebath.update.v1.UpdateService.Fleet:output_type -> icebath.update.v1.FleetResponse
-	36, // 59: icebath.update.v1.UpdateService.Restart:output_type -> icebath.update.v1.RestartResponse
-	38, // 60: icebath.update.v1.UpdateService.RestartServer:output_type -> icebath.update.v1.RestartServerResponse
-	47, // [47:61] is the sub-list for method output_type
-	33, // [33:47] is the sub-list for method input_type
+	31, // 43: icebath.update.v1.UpdateService.Fleet:input_type -> icebath.update.v1.FleetRequest
+	33, // 44: icebath.update.v1.UpdateService.Restart:input_type -> icebath.update.v1.RestartRequest
+	35, // 45: icebath.update.v1.UpdateService.RestartServer:input_type -> icebath.update.v1.RestartServerRequest
+	9,  // 46: icebath.update.v1.UpdateService.Status:output_type -> icebath.update.v1.StatusResponse
+	11, // 47: icebath.update.v1.UpdateService.Check:output_type -> icebath.update.v1.CheckResponse
+	14, // 48: icebath.update.v1.UpdateService.Plan:output_type -> icebath.update.v1.PlanResponse
+	16, // 49: icebath.update.v1.UpdateService.Apply:output_type -> icebath.update.v1.ApplyResponse
+	18, // 50: icebath.update.v1.UpdateService.Channel:output_type -> icebath.update.v1.ChannelResponse
+	21, // 51: icebath.update.v1.UpdateService.Channels:output_type -> icebath.update.v1.ChannelsResponse
+	23, // 52: icebath.update.v1.UpdateService.History:output_type -> icebath.update.v1.HistoryResponse
+	25, // 53: icebath.update.v1.UpdateService.Receipt:output_type -> icebath.update.v1.ReceiptResponse
+	27, // 54: icebath.update.v1.UpdateService.Watch:output_type -> icebath.update.v1.WatchResponse
+	29, // 55: icebath.update.v1.UpdateService.Settle:output_type -> icebath.update.v1.SettleResponse
+	32, // 56: icebath.update.v1.UpdateService.Fleet:output_type -> icebath.update.v1.FleetResponse
+	34, // 57: icebath.update.v1.UpdateService.Restart:output_type -> icebath.update.v1.RestartResponse
+	36, // 58: icebath.update.v1.UpdateService.RestartServer:output_type -> icebath.update.v1.RestartServerResponse
+	46, // [46:59] is the sub-list for method output_type
+	33, // [33:46] is the sub-list for method input_type
 	33, // [33:33] is the sub-list for extension type_name
 	33, // [33:33] is the sub-list for extension extendee
 	0,  // [0:33] is the sub-list for field type_name
@@ -3187,7 +3078,7 @@ func file_icebath_update_v1_update_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_update_v1_update_proto_rawDesc), len(file_icebath_update_v1_update_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   39,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

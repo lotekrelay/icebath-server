@@ -2,8 +2,11 @@ package config
 
 import gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
 
-// Name is the Photon platform identifier.
-const Name = "photon"
+// Name is the Photon platform identifier, and Program the managed program that connects it to iMessage.
+const (
+	Name    = "photon"
+	Program = "photon-sidecar"
+)
 
 // Photon configuration keys.
 const (

@@ -219,9 +219,12 @@ func (r *Runner) pageOf(pid int) (page, string, bool) {
 
 // wish represents a cross-process service control request.
 type wish struct {
-	Name string    `json:"name"`
-	Verb string    `json:"verb"`
-	At   time.Time `json:"at"`
+	Name string `json:"name"`
+	Verb string `json:"verb"`
+	// Unit is the target unit and Profile is the unit's profile. Both are empty when the verb is for the whole service.
+	Unit    string    `json:"unit,omitempty"`
+	Profile string    `json:"profile,omitempty"`
+	At      time.Time `json:"at"`
 }
 
 // askOf sends a service control request (verb) for service name to the icebath instance running as pid.
@@ -276,6 +279,10 @@ func (r *Runner) answer() {
 		os.Remove(path)
 		var asked wish
 		if err != nil || json.Unmarshal(data, &asked) != nil {
+			continue
+		}
+		if asked.Unit != "" {
+			r.answerUnit(asked)
 			continue
 		}
 		done, err := r.Control(asked.Name, asked.Verb, 0)

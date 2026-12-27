@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waAdv"
 	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store"
@@ -485,6 +486,59 @@ func TestNumbersBansAndQuotes(t *testing.T) {
 	} {
 		if got := quotedText(m); got != want {
 			t.Errorf("quotedText = %q, want %q", got, want)
+		}
+	}
+}
+
+// TestWhatsAppMentionee verifies that a phone number in any notation and a participant ID find people in or out of the chat, that a hidden
+// ID finds the phone number WhatsApp paired it with, that a participant is found by every name in the account's contacts unless two
+// participants share it, and that a name cannot be looked up while the device is offline or in an invalid chat.
+func TestWhatsAppMentionee(t *testing.T) {
+	d, _ := linked(t, map[string]any{})
+	ctx := t.Context()
+	keys := d.client.Store
+	keys.Account = &waAdv.ADVSignedDeviceIdentity{Details: []byte{1}, AccountSignature: make([]byte, 64), AccountSignatureKey: make([]byte, 32),
+		DeviceSignature: make([]byte, 64)}
+	if err := keys.Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	ada, bob := types.NewJID("15552223333", types.DefaultUserServer), types.NewJID("15557654321", types.DefaultUserServer)
+	hidden := types.NewJID("900100", types.HiddenUserServer)
+	if err := keys.LIDs.PutLIDMapping(ctx, hidden, bob); err != nil {
+		t.Fatal(err)
+	}
+	group := gateway.Chat{ID: "120363000000000000@g.us", Kind: gateway.Group}
+	for who, want := range map[string]string{"+1 (555) 222-3333": ada.User, "@15552223333": ada.User, " 1.555.222.3333 ": ada.User, ada.String(): ada.User,
+		"15552223333:3@s.whatsapp.net": ada.User, hidden.String(): bob.User, "900200@lid": "900200"} {
+		if person, err := d.Mentionee(ctx, group, who); err != nil || person.ID != want {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q", who, person, err, want)
+		}
+	}
+	for _, who := range []string{"Ada", group.ID, "+", "ada@s.whatsapp.net"} {
+		if person, err := d.Mentionee(ctx, group, who); !errors.Is(err, gateway.ErrOffline) || person.ID != "" {
+			t.Errorf("Mentionee(%q) while offline = %+v, %v, want ErrOffline", who, person, err)
+		}
+	}
+	person, err := d.Mentionee(ctx, gateway.Chat{ID: "nobody"}, "Ada")
+	if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" {
+		t.Errorf("Mentionee in an invalid chat = %+v, %v, want the refusal", person, err)
+	}
+
+	sam, sammy, unknown := types.NewJID("15550000001", types.DefaultUserServer), types.NewJID("15550000002", types.DefaultUserServer),
+		types.NewJID("15550000003", types.DefaultUserServer)
+	for jid, names := range map[types.JID][2]string{ada: {"Ada", "Ada Lovelace"}, sam: {"Sam", "Sam One"}, sammy: {"Sam", "Sam Two"}} {
+		if err := keys.Contacts.PutContactName(ctx, jid, names[0], names[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := keys.Contacts.PutPushName(ctx, bob, "Bobby"); err != nil {
+		t.Fatal(err)
+	}
+	people := d.named(ctx, []types.GroupParticipant{{JID: ada}, {JID: hidden, PhoneNumber: bob, LID: hidden}, {JID: sam}, {JID: sammy}, {JID: unknown}})
+	for who, want := range map[string][2]string{"ada lovelace": {ada.User, "Ada Lovelace"}, "Ada": {ada.User, "Ada Lovelace"}, "@bobby": {bob.User, "Bobby"},
+		"Sam": {}, "Sam Two": {sammy.User, "Sam Two"}, unknown.User: {unknown.User, unknown.User}, "Cy": {}} {
+		if person := gateway.Matching(people, who); person.ID != want[0] || person.Name != want[1] {
+			t.Errorf("the participant called %q = %+v, want %q called %q", who, person, want[0], want[1])
 		}
 	}
 }

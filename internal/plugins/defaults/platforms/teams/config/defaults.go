@@ -16,13 +16,13 @@ func Register(cfg *config.Config) {
 		{Key: ClientID, Title: "App ID", About: "Microsoft application ID for this bot.",
 			Help: "Find it on the app registration's Overview page in Azure.", Default: "", Env: []string{"TEAMS_CLIENT_ID"}},
 		{Key: ClientSecret, Title: "Client secret", About: "Client secret for the app registration.",
-			Help: "Create a secret under Certificates and secrets. Copy the secret value, not its ID.", Default: "", Secret: true,
+			Help: "Create a secret under Certificates & secrets. Copy the secret value, not its ID.", Default: "", Secret: true,
 			Env: []string{"TEAMS_CLIENT_SECRET"}},
 		{Key: TenantID, Title: "Tenant ID", About: "Tenant ID for the organization that owns the bot.",
 			Help: "Leave empty for a bot registered for all organizations.", Default: "", Empty: true,
 			Env: []string{"TEAMS_TENANT_ID"}},
 	}
-	settings = append(settings, gatewayconfig.Common(Name, "Teams", gatewayconfig.Has{})...)
+	settings = append(settings, gatewayconfig.Common(Name, "Teams", gatewayconfig.Has{Private: true})...)
 	settings = append(settings,
 		config.Setting{Key: WebhookListen, Title: "Webhook listener", About: "Local address and port for Teams webhook requests.",
 			Help:    "Forward the bot's public Messaging endpoint here through a tunnel or proxy. Leave empty to use /api/platforms/teams/events on the built-in API.",

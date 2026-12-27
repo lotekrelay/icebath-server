@@ -91,6 +91,7 @@ import (
 	extensionspause "github.com/lotekrelay/icebath/v2/internal/extensions/pause"
 	extensionssecurity "github.com/lotekrelay/icebath/v2/internal/extensions/security"
 	extensionsserver "github.com/lotekrelay/icebath/v2/internal/extensions/server"
+	extensionssignin "github.com/lotekrelay/icebath/v2/internal/extensions/signin"
 	extensionsslash "github.com/lotekrelay/icebath/v2/internal/extensions/slash"
 	extensionsstatus "github.com/lotekrelay/icebath/v2/internal/extensions/status"
 	"github.com/lotekrelay/icebath/v2/internal/gateway"
@@ -325,6 +326,8 @@ import (
 	shellpathserver "github.com/lotekrelay/icebath/v2/internal/shellpath/server"
 	shellpathslash "github.com/lotekrelay/icebath/v2/internal/shellpath/slash"
 	shellpathstatus "github.com/lotekrelay/icebath/v2/internal/shellpath/status"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
 	"github.com/lotekrelay/icebath/v2/internal/skills"
 	skillsbackup "github.com/lotekrelay/icebath/v2/internal/skills/backup"
 	skillsmonitoring "github.com/lotekrelay/icebath/v2/internal/skills/monitoring"
@@ -505,6 +508,10 @@ func (p *Program) initCoreHosts() {
 	cfg.Launching(p.p.Registry.LaunchEnv)
 	p.t = transport.New(cfg)
 	p.t.Describe(&p.p.Registry)
+	// A provider's Request format setting offers the API formats that the registered transports have.
+	p.p.Offer(p.t.Choices)
+	// The providers, credentials and models hosts act on the facts each registered transport states about its API format.
+	p.p.Describe(p.t.Traits)
 	p.cr = credentials.New()
 	p.cr.Keep(cfg)
 	// A key command a profile a plugin runs elsewhere names is never run on this host.
@@ -681,14 +688,19 @@ func (p *Program) wireRuntimeAndExtensions() {
 	p.pr.Register(gateway.Profiles{Gateway: p.gw})
 	p.rn.Screening(p.gw.Unsendable)
 	p.ga.Listing(p.gw.Access)
+	// Let accounts a chat app links itself be listed and revoked beside approved people.
+	p.ga.Linking(p.gw.Linkers)
 	p.ga.Telling(p.Server.Notices.Tell)
 	p.ga.Answering(p.gw.Tell)
 	// Let chat command permissions know commands by their aliases and a command's forms by their own names.
 	p.ga.Slashing(&p.sl.Registry)
 	// Offer chat apps' private code cards to the browser vault for one-time codes during each chat turn.
 	p.gw.Coding(p.br.Codes())
-	// Hand /login in chats the provider accounts it fills and the sign-in flows provider plugins offer.
-	p.gw.SigningIn(&p.p.Registry, p.cr.SignIns)
+	// The sign-in host runs every sign-in, and ends a profile's sign-ins before the profile is moved or deleted.
+	p.si = signin.New(cfg)
+	p.pr.Register(p.si)
+	// Hand /login in chats the provider accounts it fills, the sign-in flows provider plugins offer, and the host that runs them.
+	p.gw.SigningIn(p.si, &p.p.Registry, p.cr.SignIns)
 	// Keep the model catalogs a model list reads current while chat apps run, so a list opened from a chat is never an aged one.
 	p.gw.Refreshing(p.m)
 
@@ -807,6 +819,8 @@ func (p *Program) wireDiagnosticsAndLifecycle() {
 	tokenizersbackup.Register(p.bk)
 
 	p.tj = trajectories.New(cfg, p.ax, &p.p.Registry, &p.t.Registry, &p.cr.Registry, p.tk)
+	// Let trajectory files go to the same upload destinations as sessions.
+	p.tj.Uploading(&p.s.Registry)
 	trajectoriesrunner.Register(p.rn, p.tj)
 	// Register trajectories with the profile registry so active compression jobs hold profile moves, deletes, and idle exits.
 	p.pr.Register(trajectoriesProfileAdapter{trajectories: p.tj})
@@ -834,7 +848,7 @@ func (p *Program) buildRegistries() *plugins.Registries {
 		p.Config, p.Server, p.pr, p.p, p.t, p.cr, p.m, p.tl, p.s, p.sl, p.pm, p.w,
 		p.ax, p.tm, p.sk, p.mc, p.ap, p.pk, p.cx, p.wt, p.pj, p.sc, p.va, p.br,
 		p.bd, p.dl, p.gn, p.hk, p.sp, p.rn, p.ex, p.mh, p.gw, p.ah, p.eh, p.pe, p.dr, p.su,
-		p.au, p.bk, p.un, p.dg, p.lh, p.mo, p.mg, p.tj, p.tk, p.rf, p.ps, p.gr, p.rd, p.fr, p.px,
+		p.au, p.bk, p.un, p.dg, p.lh, p.mo, p.mg, p.tj, p.tk, p.rf, p.ps, p.gr, p.rd, p.fr, p.px, p.si,
 	)
 }
 
@@ -899,7 +913,7 @@ func (p *Program) wireFacets() {
 	trajectoriesslash.Register(sl, trajectoriesserver.Register(srv, cfg, tj))
 	trajectoriesdoctor.Register(dr, tj)
 	trajectoriesstatus.Register(su, tj)
-	trajectoriessecurity.Register(au)
+	trajectoriessecurity.Register(au, &s.Registry)
 	trajectoriesbackup.Register(bk)
 	trajectoriesuninstall.Register(un)
 	trajectoriesmonitoring.Register(mo, tj)
@@ -916,7 +930,9 @@ func (p *Program) wireFacets() {
 	redactdoctor.Register(dr, rd)
 	redactstatus.Register(su, rd)
 
-	monitoringslash.Register(sl, mo, srv)
+	// Gives monitoring the address that serves /metrics, and tells it when that address changes.
+	mo.Behind(srv)
+	monitoringslash.Register(sl, mo)
 	monitoringserver.Register(srv, cfg, mo)
 	monitoringdoctor.Register(dr, mo)
 	monitoringstatus.Register(su, mo)
@@ -1160,7 +1176,7 @@ func (p *Program) wireFacets() {
 	mh.Tooling(&tl.Registry)
 	runnerserver.Register(srv, cfg, rn)
 	runnerslash.Register(sl, cfg, rn, srv, ga, &s.Registry)
-	// SignInProxyService and /signin-proxy turn the sign-in proxy on and off, and start its service again when /services stopped it.
+	// The sign-in proxy's settings and /signin-proxy turn it on and off, and start its service again when /services stopped it.
 	proxyslash.Register(sl, proxyserver.Register(srv, cfg, p.px, rn), p.px)
 	proxystatus.Register(su, p.px)
 	proxydoctor.Register(dr, p.px)
@@ -1215,9 +1231,12 @@ func (p *Program) wireFacets() {
 
 	providers := providerserver.Register(srv, cfg, pt, t, cr, m)
 	ah.Listing(providers)
+	// The sign-in host signs in to model providers through the provider service, which keeps the accounts.
+	providerserver.RegisterSignIns(&p.si.Registry, providers)
+	signinserver.Register(&srv.Registry, cfg, p.si)
 	// /providers answers with the providers and accounts this feature reports, and makes its changes through the provider verbs.
 	providerslash.Register(&sl.Registry, providerstatus.Register(su, providers, pt, cr, m), providerserver.NewVerbs(providers))
-	providerdoctor.Register(dr, providers, pt, cr, m)
+	providerdoctor.Register(dr, providers, pt, cr, m, t)
 	// Backups keep the key files sign-ins keep for provider accounts.
 	providerbackup.Register(bk)
 	modelsdoctor.Register(dr, m)
@@ -1253,7 +1272,11 @@ func (p *Program) wireFacets() {
 	speechserver.RegisterVoice(srv, cfg, vo)
 	// The gateway answers /voice sent from a chat app, where it manages voice replies and voice rooms.
 	speechslash.Register(&sl.Registry, sp, gw, vo)
-	extensionsslash.Register(sl, extensionsserver.Register(srv, cfg, ex, dr, dv))
+	extensionverbs := extensionsserver.Register(srv, cfg, ex, dr, dv)
+	// The sign-in host signs in to the OAuth clients extensions declare, and /extensions signs in, out and renews through it.
+	extensionssignin.Register(&p.si.Registry, ex)
+	extensionverbs.SigningIn(p.si)
+	extensionsslash.Register(sl, extensionverbs)
 }
 
 type trajectoriesProfileAdapter struct {

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"slices"
 	"sort"
 	"strings"
@@ -558,8 +559,10 @@ type signing struct {
 	// Connect with saved tokens that still work, with no browser step. Connection prompts set it, and an RPC caller waits for a link
 	// instead.
 	reuse bool
-	// Loopback redirect the client receives the browser callback on, already validated.
-	redirect string
+	// A client on the user's computer catches the browser's return and passes it on, so nothing listens for it here.
+	relayed bool
+	// How long the sign-in waits for the user. Zero means the server's own setting.
+	wait time.Duration
 	// An install's setup values, which fill the configuration's ${NAME} references for this attempt only, before anything is saved.
 	values map[string]string
 	// Extension that brings the server, whose own token folder the sign-in writes, or empty for a server of the profile.
@@ -622,10 +625,20 @@ func (s *Signin) Prepared(ctx context.Context) (link, code string, err error) {
 	return "", "", late
 }
 
-// Login starts a new sign-in flow for a configured server and reconnects it on completion. Redirect, when set, is a loopback URL the
-// client receives the browser callback on. A remote server with no sign-in method set up signs in with OAuth and keeps that setting once
-// the sign-in succeeds.
-func (m *Servers) Login(cfg *config.Config, name, flow, redirect string) (*Signin, error) {
+// Browsing says how a sign-in reaches the user's browser.
+type Browsing struct {
+	// Flow is "browser" or "device". When it is empty, the server's settings choose the flow.
+	Flow string
+	// Relayed is true when a client on the user's computer catches the browser's return there and passes it on (mcp.Login.Returned), so
+	// nothing listens for it here.
+	Relayed bool
+	// Wait is how long the sign-in waits for the user. Zero means the server's own setting.
+	Wait time.Duration
+}
+
+// Login starts a new sign-in flow for a configured server and reconnects it on completion. A remote server with no sign-in method set up
+// signs in with OAuth and keeps that setting once the sign-in succeeds.
+func (m *Servers) Login(cfg *config.Config, name string, how Browsing) (*Signin, error) {
 	s, ok := m.pool(cfg).spec(name)
 	if !ok {
 		return nil, fmt.Errorf("No MCP server named %q exists. Send /mcp to list this profile's servers.", name)
@@ -634,14 +647,7 @@ func (m *Servers) Login(cfg *config.Config, name, flow, redirect string) (*Signi
 	if err != nil {
 		return nil, err
 	}
-	if redirect != "" {
-		valid, err := mcp.ClientRedirect(redirect)
-		if err != nil {
-			return nil, err
-		}
-		redirect = valid
-	}
-	return m.loginWith(cfg, name, raw, signing{flow: flow, redirect: redirect, commit: commit, owner: s.Extension})
+	return m.loginWith(cfg, name, raw, signing{flow: how.Flow, relayed: how.Relayed, wait: how.Wait, commit: commit, owner: s.Extension})
 }
 
 // adopted returns the settings a sign-in to the configured server s runs with, and what keeps them once it succeeds. A remote server
@@ -672,47 +678,78 @@ func (m *Servers) adopted(cfg *config.Config, s *spec) (map[string]any, func() e
 
 // LoginWith starts a sign-in flow using the provided raw settings instead of stored configuration. A server an extension brings stays
 // that extension's: its sign-in keeps to the server's own site and lands in the extension's token folder.
-func (m *Servers) LoginWith(cfg *config.Config, name string, raw map[string]any, flow, redirect string) (*Signin, error) {
-	if redirect != "" {
-		valid, err := mcp.ClientRedirect(redirect)
-		if err != nil {
-			return nil, err
-		}
-		redirect = valid
+func (m *Servers) LoginWith(cfg *config.Config, name string, raw map[string]any, how Browsing) (*Signin, error) {
+	return m.loginWith(cfg, name, raw, signing{flow: how.Flow, relayed: how.Relayed, wait: how.Wait, owner: m.pool(cfg).bundler(name)})
+}
+
+// longestWait limits how long a sign-in waits for the user, even when it is asked to wait longer.
+const longestWait = 24 * time.Hour
+
+// signable returns what a sign-in to the server name with the settings raw runs with, and its flow, or why it cannot start.
+func (m *Servers) signable(cfg *config.Config, name string, raw map[string]any, opts signing) (*spec, string, error) {
+	// A profile marked as running elsewhere clears no token and contacts no server.
+	if refused := profile.RunsElsewhere(cfg); refused != "" {
+		return nil, "", errors.New(refused)
 	}
-	return m.loginWith(cfg, name, raw, signing{flow: flow, redirect: redirect, owner: m.pool(cfg).bundler(name)})
+	p := m.pool(cfg)
+	s := parseSpec(p.cfg, name, raw, p.workspaceDir())
+	s.Extension = opts.owner
+	if !s.remote() {
+		return nil, "", fmt.Errorf("MCP server %s runs locally without a URL, so it does not support sign-in.", name)
+	}
+	if s.Auth != "oauth" {
+		return nil, "", fmt.Errorf("MCP server %s does not use OAuth. Have it sign in with OAuth with /mcp connect %s signin <url> first.",
+			name, name)
+	}
+	flow := cmp.Or(opts.flow, s.OAuth.Flow)
+	if flow != "browser" && flow != "device" {
+		return nil, "", errors.New("The server's sign-in flow setting (oauth.flow) must be browser or device.")
+	}
+	return s, flow, nil
+}
+
+// Signable says why a sign-in to the server name cannot start, or nothing: with the settings raw, or with the ones it has when raw is
+// nil. It returns the flow the sign-in takes.
+func (m *Servers) Signable(cfg *config.Config, name string, raw map[string]any, flow string) (string, error) {
+	opts := signing{flow: flow}
+	if raw == nil {
+		s, ok := m.pool(cfg).spec(name)
+		if !ok {
+			return "", fmt.Errorf("No MCP server named %q exists. Send /mcp to list this profile's servers.", name)
+		}
+		adopted, _, err := m.adopted(cfg, s)
+		if err != nil {
+			return "", err
+		}
+		raw, opts.owner = adopted, s.Extension
+	}
+	_, taken, err := m.signable(cfg, name, raw, opts)
+	return taken, err
 }
 
 // loginWith runs a sign-in flow and invokes the commit once tokens are obtained, restoring the previous tokens on failure. A newer
 // sign-in for the same server cancels an older one still waiting on the browser and inherits its backup, so a rollback returns to the
 // state from before either of them.
 func (m *Servers) loginWith(cfg *config.Config, name string, raw map[string]any, opts signing) (*Signin, error) {
-	// A profile marked as running elsewhere clears no token and contacts no server.
-	if refused := profile.RunsElsewhere(cfg); refused != "" {
-		return nil, errors.New(refused)
+	if opts.wait > 0 {
+		raw = signingIn(raw, "timeout", min(opts.wait, longestWait).Seconds())
+	}
+	if opts.relayed {
+		// The client listens at the redirect on the user's computer. A server keeps the redirect its settings pin. Any other server gets a
+		// port that is free here now, and that port is as likely as any other to be free on the user's computer.
+		redirect, err := spareRedirect()
+		if err != nil {
+			return nil, err
+		}
+		raw, _ = redirected(raw, redirect)
+	}
+	s, flow, err := m.signable(cfg, name, raw, opts)
+	if err != nil {
+		return nil, err
 	}
 	p := m.pool(cfg)
-	// The client receives the browser callback only when its redirect replaced the server's: an OAuth client that pins its redirect port
-	// keeps that redirect, and the listener here receives it.
-	byClient := false
-	if opts.redirect != "" {
-		raw, byClient = redirected(raw, opts.redirect)
-	}
-	s := parseSpec(p.cfg, name, raw, p.workspaceDir())
-	s.Extension = opts.owner
-	if !s.remote() {
-		return nil, fmt.Errorf("MCP server %s runs locally without a URL, so it does not support sign-in.", name)
-	}
-	if s.Auth != "oauth" {
-		return nil, fmt.Errorf("MCP server %s does not use OAuth. Have it sign in with OAuth with /mcp connect %s signin <url> first.", name,
-			name)
-	}
-	flow := cmp.Or(opts.flow, s.OAuth.Flow)
-	if flow != "browser" && flow != "device" {
-		return nil, errors.New("The server's sign-in flow setting (oauth.flow) must be browser or device.")
-	}
 	signin := &Signin{ID: strs.Random(8), Server: name, Profile: p.cfg.Profile(), Login: mcp.NewLogin(), Done: make(chan struct{}), spec: s}
-	if byClient && flow == "browser" {
+	if opts.relayed && flow == "browser" {
 		signin.Login.ByClient()
 	}
 	key := [2]string{signin.Profile, name}
@@ -758,21 +795,38 @@ func (m *Servers) loginWith(cfg *config.Config, name string, raw map[string]any,
 	return signin, nil
 }
 
-// redirected returns a copy of raw whose OAuth redirect is the client's and true, or raw unchanged and false when the server's OAuth
-// client pins a redirect port.
+// redirected returns true and a copy of raw with redirect as its OAuth redirect. It returns false and raw unchanged when the server's
+// settings choose a redirect themselves or its OAuth client pins a redirect port.
 func redirected(raw map[string]any, redirect string) (map[string]any, bool) {
 	oauth, _ := raw["oauth"].(map[string]any)
-	if oauth["client_id"] != nil && oauth["redirect_port"] != nil {
+	if oauth["redirect_uri"] != nil || oauth["client_id"] != nil && oauth["redirect_port"] != nil {
 		return raw, false
 	}
+	return signingIn(raw, "redirect_uri", redirect), true
+}
+
+// signingIn returns a copy of raw with the sign-in setting key set to value.
+func signingIn(raw map[string]any, key string, value any) map[string]any {
 	out := maps.Clone(raw)
+	oauth, _ := raw["oauth"].(map[string]any)
 	settings := maps.Clone(oauth)
 	if settings == nil {
 		settings = map[string]any{}
 	}
-	settings["redirect_uri"] = redirect
+	settings[key] = value
 	out["oauth"] = settings
-	return out, true
+	return out
+}
+
+// spareRedirect returns a loopback address for the browser's return, on a port that is free on this computer now. It does not reserve the
+// port.
+func spareRedirect() (string, error) {
+	free, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", fmt.Errorf("Could not find a free port for the browser's return: %w", err)
+	}
+	defer free.Close()
+	return "http://" + free.Addr().String() + "/callback", nil
 }
 
 // active reports whether signin is still the newest sign-in for its server, which alone may write the token files.
@@ -895,6 +949,14 @@ func (m *Servers) Signin(profile, id string) (*Signin, bool) {
 	default:
 	}
 	return signin, true
+}
+
+// Signing returns the running sign-in to the server name in profile.
+func (m *Servers) Signing(profile, name string) (*Signin, bool) {
+	m.signingMu.Lock()
+	defer m.signingMu.Unlock()
+	signin := m.signing[[2]string{profile, name}]
+	return signin, signin != nil
 }
 
 // Offered describes a server tool exposed to the model and extensions.

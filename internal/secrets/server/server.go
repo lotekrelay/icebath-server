@@ -22,6 +22,8 @@ type service struct {
 	unbound server.Receipts[*secretsv1.ChangeResponse]
 	renamed server.Receipts[*secretsv1.ChangeResponse]
 	forgot  server.Receipts[*secretsv1.ChangeResponse]
+	saved   server.Receipts[*secretsv1.SaveTokenResponse]
+	set     server.Receipts[*secretsv1.SetupResponse]
 }
 
 // requested is the scope a request ID is kept under: the profile the request acts for and everything the request says, so the same ID
@@ -35,7 +37,7 @@ func requested(profile string, request proto.Message) string {
 
 // Register adds SecretService to srv and returns its verbs, which /secrets runs too.
 func Register(srv *server.Server, cfg *config.Config, host *secrets.Secrets) *Verbs {
-	verbs := &Verbs{config: cfg, secrets: host}
+	verbs := New(cfg, host)
 	srv.Register(&service{verbs: verbs})
 	return verbs
 }
@@ -44,19 +46,32 @@ func (s *service) Mount(services *connect.Server) {
 	secretsv1connect.RegisterSecretServiceHandler(services, s)
 }
 
-// Guards keeps to the user what writing the secrets settings through ConfigService.Set keeps to the user, and what loads a store's
-// secrets past them: turning a store on or off, mapping or renaming a variable of a store, changing which store wins, and a preview,
-// which loads from any store, enabled or not, running a command store's command, and can apply what it loaded. An agent process never
-// calls them, and a program nothing shows to be the user's waits for the user's word. Unmapping a variable and forgetting a token only
-// take away.
+// Pickers lists the choices for the picker kinds that the stores own.
+func (s *service) Pickers() []config.Picker {
+	return s.verbs.secrets.Pickers()
+}
+
+// Guards keeps calls to the user when they do what ConfigService.Set keeps to the user for the secrets settings and the keys file, or when
+// they load a store's secrets without those writes. Setup is one of them, because it turns a store on and chooses the server that gets its
+// token and the program it runs. The others save a store's token, turn a store on or off, map or rename a store's variable, change which
+// store wins, or run a preview. A preview loads from any store, enabled or not, runs a command store's command, and can apply what it
+// loaded. An agent process can never make these calls, and a program that nothing shows to be the user's own program waits for the user's
+// word. Unmapping a variable and forgetting a token only take away. SetupForm itself holds the requests that carry values.
 func (s *service) Guards() map[string]string {
 	return map[string]string{
-		secretsv1connect.SecretServiceSwitchProcedure:  server.CanLower,
-		secretsv1connect.SecretServiceBindProcedure:    server.CanLower,
-		secretsv1connect.SecretServiceRenameProcedure:  server.CanLower,
-		secretsv1connect.SecretServiceReorderProcedure: server.CanLower,
-		secretsv1connect.SecretServicePreviewProcedure: server.CanLower,
+		secretsv1connect.SecretServiceSwitchProcedure:    server.CanLower,
+		secretsv1connect.SecretServiceBindProcedure:      server.CanLower,
+		secretsv1connect.SecretServiceRenameProcedure:    server.CanLower,
+		secretsv1connect.SecretServiceReorderProcedure:   server.CanLower,
+		secretsv1connect.SecretServicePreviewProcedure:   server.CanLower,
+		secretsv1connect.SecretServiceSaveTokenProcedure: server.CanLower,
+		secretsv1connect.SecretServiceSetupProcedure:     server.CanLower,
 	}
+}
+
+// Demands lists SetupForm. Its handler holds a request that carries values to the same capability as Setup.
+func (s *service) Demands() map[string]string {
+	return map[string]string{secretsv1connect.SecretServiceSetupFormProcedure: server.CanLower}
 }
 
 func (s *service) Sources(ctx context.Context, request *secretsv1.SourcesRequest) (*secretsv1.SourcesResponse, error) {
@@ -130,6 +145,60 @@ func (s *service) Forget(ctx context.Context, request *secretsv1.ForgetRequest) 
 	return s.forgot.Once(ctx, requested(cfg.Profile(), request), request.GetRequestId(), func() (*secretsv1.ChangeResponse, error) {
 		return changed(s.verbs.Forget(cfg, request.GetName()))
 	})
+}
+
+func (s *service) Check(ctx context.Context, request *secretsv1.CheckRequest) (*secretsv1.CheckResponse, error) {
+	cfg, err := s.verbs.Profile(ctx, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	return s.verbs.Check(ctx, cfg, request.GetName())
+}
+
+func (s *service) SaveToken(ctx context.Context, request *secretsv1.SaveTokenRequest) (*secretsv1.SaveTokenResponse, error) {
+	cfg, err := s.verbs.Profile(ctx, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	key := request.GetRequestId()
+	return s.saved.Once(ctx, requested(cfg.Profile(), request), key, func() (*secretsv1.SaveTokenResponse, error) {
+		return s.verbs.SaveToken(finishing(ctx, key), cfg, request.GetName(), request.GetToken(), request.GetVerify())
+	})
+}
+
+// SetupForm holds a request with values to the same capability as Setup, because a value can choose the server that gets the saved token or
+// the program that lists the choices.
+func (s *service) SetupForm(ctx context.Context, request *secretsv1.SetupFormRequest) (*secretsv1.SetupFormResponse, error) {
+	cfg, err := s.verbs.Profile(ctx, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	if len(request.GetValues()) > 0 {
+		if err := server.Demand(ctx, server.CanLower, ""); err != nil {
+			return nil, err
+		}
+	}
+	return s.verbs.SetupForm(ctx, cfg, request.GetName(), request.GetValues())
+}
+
+func (s *service) Setup(ctx context.Context, request *secretsv1.SetupRequest) (*secretsv1.SetupResponse, error) {
+	cfg, err := s.verbs.Profile(ctx, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	key := request.GetRequestId()
+	return s.set.Once(ctx, requested(cfg.Profile(), request), key, func() (*secretsv1.SetupResponse, error) {
+		return s.verbs.Setup(finishing(ctx, key), cfg, request.GetName(), request.GetValues())
+	})
+}
+
+// finishing returns the context for a request's work. A request with a request ID finishes even when its caller leaves, so the request sent
+// again gets its answer.
+func finishing(ctx context.Context, id string) context.Context {
+	if id == "" {
+		return ctx
+	}
+	return context.WithoutCancel(ctx)
 }
 
 func (s *service) Preview(ctx context.Context, request *secretsv1.PreviewRequest) (*secretsv1.PreviewResponse, error) {

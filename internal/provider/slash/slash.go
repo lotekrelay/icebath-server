@@ -2,9 +2,11 @@ package slash
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 
+	"github.com/lotekrelay/icebath/v2/internal/config"
 	providerserver "github.com/lotekrelay/icebath/v2/internal/provider/server"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
@@ -17,6 +19,7 @@ import (
 const usage = "[@profile] [words to search] | [@profile] add <kind> [address] | [@profile] connect <provider or kind> key <key> | " +
 	"[@profile] connect <provider or kind> env <variable> | [@profile] address <provider> <address> [<key>] | " +
 	"[@profile] enable <provider> | [@profile] disable <provider> | " +
+	"[@profile] load <provider> <model> | [@profile] unload <provider> <model> | " +
 	"[@profile] timeouts <provider> <model> <seconds> [<idle seconds>] | [@profile] timeouts <provider> <model> off | " +
 	"[@profile] limits <provider> [<model>] <field=value>... | [@profile] limits <provider> [<model>] off"
 
@@ -27,11 +30,13 @@ func Register(registry *slash.Registry, told status.Registrant, verbs *providers
 		"This profile has no model provider yet. /setup walks through adding one.", told)
 	command := view
 	command.Aliases = []string{"connect", "logins"}
-	// A change of the providers holds the caller as ProviderService holds the same change.
+	// A change of the providers holds the caller as ProviderService holds the same change. Loading and unloading a model change none,
+	// so a chat sender may run them too, for the chat's own profile and only as a command admin (loads).
 	command.Who = []slash.Who{{Verbs: []string{"add", "connect", "address", "enable", "disable", "timeouts", "limits"}, Callers: slash.Clients,
 		Grant: server.CanLower, Because: "changes the providers of the profile"}}
 	// A change answers with what it did and asks for no view. Every other call only searches the providers the view shows.
-	command.ShowsNot = []string{"add ...", "connect ...", "address ...", "enable ...", "disable ...", "timeouts ...", "limits ..."}
+	command.ShowsNot = []string{"add ...", "connect ...", "address ...", "enable ...", "disable ...", "load ...", "unload ...",
+		"timeouts ...", "limits ..."}
 	command.Run = func(ctx context.Context, call *slash.Call) (string, error) {
 		said, changed, err := change(ctx, call, verbs)
 		if changed {
@@ -102,16 +107,42 @@ func change(ctx context.Context, call *slash.Call, verbs *providerserver.Verbs) 
 		}
 		said, err := verbs.Enable(ctx, profile, args[0], verb == "enable")
 		return said, true, err
+	case "load", "unload":
+		if err := loads(ctx, call, cfg, verb); err != nil {
+			return "", true, err
+		}
+		if len(args) != 2 {
+			return "", true, given.Wrong("/providers " + verb + " takes a provider and the model to " + verb + ".")
+		}
+		if verb == "load" {
+			said, err := verbs.Load(ctx, profile, args[0], args[1])
+			return said, true, err
+		}
+		said, err := verbs.Unload(ctx, profile, args[0], args[1])
+		return said, true, err
 	case "timeouts":
 		return timeouts(ctx, given, verbs, profile, args)
 	}
 	return limits(ctx, given, verbs, profile, args)
 }
 
+// loads says why the caller may not load or unload a model of cfg's profile, which takes or frees memory on the provider's computer. A
+// sender limited to some commands is not a command admin, and a sender in a chat app acts only on the chat's profile. Only an icebath
+// client may choose a profile with @, because its connection says which profiles it reaches.
+func loads(ctx context.Context, call *slash.Call, cfg *config.Config, verb string) error {
+	if call.Commands != nil {
+		return fmt.Errorf("Only command admins can run /providers %s here, because it changes the models a provider keeps in memory.", verb)
+	}
+	if call.From(ctx).Kind()&slash.Clients == 0 && cfg.Profile() != call.Config.Profile() {
+		return fmt.Errorf("From a chat app, /providers %s acts only on the profile of this chat. Leave out the @profile.", verb)
+	}
+	return nil
+}
+
 // isChange reports whether word asks /providers to change something rather than open the view.
 func isChange(word string) bool {
 	switch strings.ToLower(word) {
-	case "add", "connect", "address", "enable", "disable", "timeouts", "limits":
+	case "add", "connect", "address", "enable", "disable", "load", "unload", "timeouts", "limits":
 		return true
 	}
 	return false

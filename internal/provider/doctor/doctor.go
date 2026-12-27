@@ -3,10 +3,9 @@ package doctor
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -16,6 +15,8 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/doctor"
 	"github.com/lotekrelay/icebath/v2/internal/models"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath/v2/internal/transport"
+	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
 	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
 	"github.com/lotekrelay/icebath/v2/pkg/httpx"
@@ -25,18 +26,22 @@ import (
 // Warn when an OAuth sign-in expires within this window.
 const ending = 3 * 24 * time.Hour
 
+// everyRequest is the setting for headers that go out with every model request.
+const everyRequest = "the Extra headers setting"
+
 type checks struct {
 	// Provider service the status messages come from, the same every client reads.
 	service     providerv1connect.ProviderServiceHandler
 	providers   *provider.Provider
 	credentials *credentials.Credentials
 	models      *models.Models
+	transports  *transport.Transport
 }
 
 // Register adds provider status, header, pricing, and connectivity checks to doctor.
 func Register(host *doctor.Doctor, service providerv1connect.ProviderServiceHandler, p *provider.Provider, c *credentials.Credentials,
-	m *models.Models) {
-	host.Register(checks{service: service, providers: p, credentials: c, models: m})
+	m *models.Models, t *transport.Transport) {
+	host.Register(checks{service: service, providers: p, credentials: c, models: m, transports: t})
 }
 
 // Checks returns provider status, header, speed-tier pricing, and per-provider connectivity checks.
@@ -60,6 +65,19 @@ func (c checks) Checks(cfg *config.Config) []doctor.Check {
 // headers checks custom headers and query parameters for invalid, ignored, or host-mismatched entries.
 func (c checks) headers(_ context.Context, cfg *config.Config) ([]doctor.Finding, error) {
 	var out []doctor.Finding
+	shared := cfg.Get(transportconfig.DefaultHeaders)
+	if _, err := provider.HeadersIn(shared, everyRequest, false); err != nil {
+		out = append(out, doctor.Finding{Status: doctor.Fail, Text: "Model requests cannot be sent due to an invalid header in Extra headers",
+			Detail: doctor.Said(err), Key: "shared:unsendable", Fix: "Fix the header shown in detail with /settings extra headers."})
+	}
+	if named, ok := shared.(map[string]any); ok {
+		for _, name := range slices.Sorted(maps.Keys(named)) {
+			if provider.Controlled(name, false) {
+				out = append(out, doctor.Finding{Status: doctor.Warn, Text: name + " in Extra headers is never sent because icebath sets it",
+					Key: "shared:" + name, Fix: "Remove it with /settings extra headers."})
+			}
+		}
+	}
 	for _, instance := range c.providers.Instances(cfg) {
 		viewed, err := c.credentials.View(instance, "", "", nil)
 		route := viewed.Route
@@ -107,7 +125,7 @@ func (c checks) speeds(ctx context.Context, cfg *config.Config) ([]doctor.Findin
 	var out []doctor.Finding
 	var priced []string
 	for _, tier := range facts.Tiers() {
-		if facts.TierRefused(spec.Mode, tier) {
+		if facts.TierRefused(c.providers.Traits(spec.Mode), tier) {
 			continue
 		}
 		word := provider.TierWord(tier)
@@ -206,9 +224,9 @@ func (c checks) account(cfg *config.Config, message *providerv1.Provider, accoun
 	return out
 }
 
-// answers verifies connectivity by requesting the provider's model list when supported, or, for a Messages-protocol route at an address
-// other than its kind's own host, by sending the smallest Messages request. A key failure whose provider has a working signed-in account is
-// a note, since requests fall back to that account.
+// answers verifies connectivity by requesting the provider's model list when supported. For a gateway with a Prober for its API
+// format, it sends that format's smallest request instead. A key failure is a note when the provider has a working signed-in account, since
+// requests fall back to that account.
 func (c checks) answers(ctx context.Context, cfg *config.Config, id string) ([]doctor.Finding, error) {
 	instance, ok := c.providers.Instance(cfg, id)
 	if !ok || instance.Disabled {
@@ -219,8 +237,8 @@ func (c checks) answers(ctx context.Context, cfg *config.Config, id string) ([]d
 		return nil, nil
 	}
 	route, name := viewed.Route, instance.Label()
-	if c.gateway(instance, route) {
-		return c.fallen(ctx, cfg, instance, viewed, c.messages(ctx, cfg, instance, route)), nil
+	if prober := c.transports.Prober(route.Mode); prober != nil && c.gateway(instance, route) {
+		return c.fallen(ctx, cfg, instance, viewed, c.probe(ctx, cfg, prober, instance, route)), nil
 	}
 	// Skip model listing when the provider's listing endpoint rejects valid keys.
 	if listingRefuses(instance, route) {
@@ -292,10 +310,10 @@ func (c checks) signedInWorks(ctx context.Context, cfg *config.Config, instance 
 	return false
 }
 
-// gateway reports whether route speaks the Messages protocol at an address other than its kind's own host (a proxy or a cloud route),
-// where a model list is often missing even though requests work and the kind's own host would refuse the gateway's key.
+// gateway reports whether route sends its key to a host other than its kind's own (a proxy or a cloud route), where a model list is often
+// missing even though requests work and the kind's own host would refuse the gateway's key.
 func (c checks) gateway(instance provider.Instance, route provider.Route) bool {
-	if route.Mode != provider.ModeAnthropicMessages || route.Sign != nil {
+	if route.Sign != nil {
 		return false
 	}
 	registered, ok := c.providers.Spec(instance.Spec.Name)
@@ -307,24 +325,12 @@ func (c checks) gateway(instance provider.Instance, route provider.Route) bool {
 	return host != "" && host != own
 }
 
-// messagesProbe is the smallest Messages request: one user message and a single output token.
-type messagesProbe struct {
-	Model     string           `json:"model"`
-	MaxTokens int              `json:"max_tokens"`
-	Messages  []messagesPrompt `json:"messages"`
-}
-
-type messagesPrompt struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
-}
-
-// messages posts the smallest Messages request to route's address with the route's own key header, extra headers and api-version query,
-// and judges whether the route and its key work. It needs the configured model: no model name is ever assumed.
-func (c checks) messages(ctx context.Context, cfg *config.Config, instance provider.Instance, route provider.Route) []doctor.Finding {
+// probe posts prober's smallest request to route with the route's own key header and extra headers, and judges whether the route and its
+// key work. It needs the configured model: no model name is ever assumed.
+func (c checks) probe(ctx context.Context, cfg *config.Config, prober transport.Prober, instance provider.Instance,
+	route provider.Route) []doctor.Finding {
 	name, host := instance.Label(), httpx.BaseHost(route.BaseURL)
-	model := strings.TrimSpace(route.Model)
-	if model == "" {
+	if strings.TrimSpace(route.Model) == "" {
 		return []doctor.Finding{{Status: doctor.Note, Text: name + " at " + host + " was not checked because no model is set for it",
 			Key: "gateway-model", Fix: "Pick a model for " + name + " with /model so the route can be checked."}}
 	}
@@ -334,44 +340,35 @@ func (c checks) messages(ctx context.Context, cfg *config.Config, instance provi
 			Key: "gateway-key", Fix: "Set a key for " + name + " with /providers connect " + instance.ID + " key <key>."}}
 	}
 	header := http.Header{}
+	shared, err := provider.HeadersIn(cfg.Get(transportconfig.DefaultHeaders), everyRequest, true)
+	if err != nil {
+		return []doctor.Finding{{Status: doctor.Fail, Text: name + " cannot be checked due to an invalid header in Extra headers",
+			Detail: doctor.Said(err), Key: "gateway-headers", Fix: "Fix the header shown in detail with /settings extra headers."}}
+	}
 	for field, value := range route.KeyForm().Headers(key) {
 		header.Set(field, value)
 	}
 	for field, value := range route.Headers {
 		header.Set(field, value)
 	}
+	for _, added := range shared {
+		header.Set(added.Name, added.Value)
+	}
 	header.Set("Content-Type", "application/json")
-	if header.Get("anthropic-version") == "" {
-		header.Set("anthropic-version", provider.AnthropicVersion)
-	}
-	address := strings.TrimSuffix(strings.TrimRight(route.BaseURL, "/"), "/v1") + "/v1/messages"
-	if version := instance.Spec.MessagesAPIVersion; version != "" && !strings.Contains(route.BaseURL, "api-version") {
-		address += "?api-version=" + url.QueryEscape(version)
-	}
-	body, _ := json.Marshal(messagesProbe{Model: model, MaxTokens: 1, Messages: []messagesPrompt{{Role: "user", Content: "ping"}}})
+	address, body := prober.Probe(route, instance.Spec, header)
 	status, answer, err := doctor.Probe(ctx, cfg, http.MethodPost, address, header, body)
 	switch {
 	case err != nil:
 		return []doctor.Finding{{Status: doctor.Warn, Text: "Could not verify " + host + " for " + name, Detail: doctor.Said(err), Key: "gateway",
 			Fix: "Check network connectivity and the " + name + " address: " + route.Shown() + "."}}
-	case status == http.StatusOK || status == http.StatusBadRequest && protocolRefusal(answer):
-		return []doctor.Finding{{Status: doctor.Good, Text: name + " accepts its key at " + host, Detail: fmt.Sprintf("HTTP %d from a Messages request", status)}}
+	case prober.Accepted(status, answer):
+		return []doctor.Finding{{Status: doctor.Good, Text: name + " accepts its key at " + host, Detail: fmt.Sprintf("HTTP %d from a test request", status)}}
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		return []doctor.Finding{{Status: doctor.Fail, Text: host + " rejected the key for " + name, Detail: fmt.Sprintf("HTTP %d", status),
 			Key: "gateway-refused", Fix: "Set a valid key for " + name + " with /providers connect " + instance.ID + " key <key>."}}
 	}
 	return []doctor.Finding{{Status: doctor.Warn, Text: "Could not verify " + host + " for " + name, Detail: fmt.Sprintf("HTTP %d", status),
 		Key: "gateway"}}
-}
-
-// protocolRefusal reports whether body is the Messages protocol's own error object ({"type": "error", "error": {...}}), which proves the
-// request reached the API with a working key; a proxy's HTML error page is not.
-func protocolRefusal(body []byte) bool {
-	var answer struct {
-		Type  string         `json:"type"`
-		Error map[string]any `json:"error"`
-	}
-	return json.Unmarshal(body, &answer) == nil && answer.Type == "error" && answer.Error != nil
 }
 
 // listingRefuses reports whether the route has a credential for a kind with a model listing endpoint that rejects valid keys.

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 
 	"connectrpc.com/connect/v2"
@@ -234,6 +235,27 @@ func (s *service) Uninstall(ctx context.Context, request *skillsv1.UninstallRequ
 	})
 }
 
+// PublishTargets lists the registries a skill can be published to and what each asks for.
+func (s *service) PublishTargets(ctx context.Context, request *skillsv1.PublishTargetsRequest) (*skillsv1.PublishTargetsResponse, error) {
+	scope, err := s.scope(ctx, request.GetScope())
+	if err != nil {
+		return nil, err
+	}
+	targets, err := s.hub.Targets(ctx, scope)
+	if err != nil {
+		return nil, err
+	}
+	out := &skillsv1.PublishTargetsResponse{}
+	for _, target := range targets {
+		shown := &skillsv1.PublishTarget{Name: target.Name, Title: target.Title, About: target.About, Lacks: target.Lacks}
+		for _, ask := range target.Asks {
+			shown.Asks = append(shown.Asks, &skillsv1.PublishAsk{Name: ask.Name, Title: ask.Title, About: ask.About, Need: ask.Need})
+		}
+		out.Targets = append(out.Targets, shown)
+	}
+	return out, nil
+}
+
 func (s *service) Publish(ctx context.Context, request *skillsv1.PublishRequest, stream skillsv1connect.SkillsServicePublishServerStream) error {
 	scope, err := s.scope(ctx, request.GetScope())
 	if err != nil {
@@ -241,7 +263,10 @@ func (s *service) Publish(ctx context.Context, request *skillsv1.PublishRequest,
 	}
 	var sent error
 	say := lines(stream, func(l *skillsv1.Line) *skillsv1.PublishResponse { return &skillsv1.PublishResponse{Line: l} }, &sent)
-	ok, err := s.hub.Publish(ctx, scope, request.GetPath(), cmp.Or(request.GetTo(), "github"), request.GetRepo(), say)
+	ok, err := s.hub.Publish(ctx, scope, request.GetPath(), request.GetTo(), request.GetValues(), say)
+	if misasked, wrong := errors.AsType[*hub.Misasked](err); wrong {
+		return connect.NewError(connect.CodeInvalidArgument, misasked.Text)
+	}
 	if err != nil {
 		return err
 	}

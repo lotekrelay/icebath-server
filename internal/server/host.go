@@ -212,6 +212,7 @@ func (s *Server) Host(ctx context.Context) (*Hosted, error) {
 		hosted  *Hosted
 		sharing *Hosted
 	}{s.tickets.Swap(tickets), s.tenure.Swap(h.tenure), s.hosted.Swap(h), s.sharing.Swap(h)}
+	s.readdress()
 	// A publication starts over from starting, whatever an earlier one that handed the folder over left.
 	s.control.set(StateStarting)
 	stopControl, err := s.startControl(life)
@@ -220,6 +221,7 @@ func (s *Server) Host(ctx context.Context) (*Hosted, error) {
 		s.tenure.CompareAndSwap(h.tenure, before.tenure)
 		s.hosted.CompareAndSwap(h, before.hosted)
 		s.sharing.CompareAndSwap(h, before.sharing)
+		s.readdress()
 		listener.Close()
 		cancel()
 		return nil, err
@@ -392,6 +394,7 @@ func (h *Hosted) Drain() {
 		stop()
 		// Clear the advertised address before shutting down the listener so later dials do not pass vouched.
 		h.drained.Store(true)
+		h.s.readdress()
 		h.cancel()
 		shut, done := context.WithTimeout(context.Background(), hostGrace)
 		if err := h.http.Shutdown(shut); err != nil {
@@ -401,6 +404,7 @@ func (h *Hosted) Drain() {
 		<-h.served
 		h.s.tenure.CompareAndSwap(h.tenure, nil)
 		h.s.sharing.CompareAndSwap(h, nil)
+		h.s.readdress()
 		log.Info().Str("address", h.address).Msg("This embedded server stopped hosting its settings folder")
 	})
 }

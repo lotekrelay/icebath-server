@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"io"
 	"math/big"
 	"net/http"
@@ -42,6 +43,8 @@ type fake struct {
 	deleted  []string
 	uploaded string
 	revoked  []string
+	// Member pages for spaces/AAA by page token.
+	members map[string]string
 }
 
 func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -120,6 +123,16 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.deleted = append(f.deleted, path)
 	case strings.HasPrefix(path, "/v1/media/"):
 		io.WriteString(w, "pdf bytes")
+	case path == "/v1/spaces/AAA/members" && f.members[r.URL.Query().Get("pageToken")] != "":
+		io.WriteString(w, f.members[r.URL.Query().Get("pageToken")])
+	case path == "/v1/spaces/AAA/members/ada@example.com":
+		io.WriteString(w, `{"name":"spaces/AAA/members/111","member":{"name":"users/111","type":"HUMAN"}}`)
+	case path == "/v1/spaces/AAA/members/odd@example.com":
+		w.WriteHeader(http.StatusBadRequest)
+		io.WriteString(w, `{"error":{"message":"Invalid member name."}}`)
+	case path == "/v1/spaces/AAA/members/locked@example.com", path == "/v1/spaces/SHUT/members":
+		w.WriteHeader(http.StatusForbidden)
+		io.WriteString(w, `{"error":{"message":"The caller does not have permission"}}`)
 	case path == "/v1/spaces":
 		io.WriteString(w, `{"spaces":[{"name":"spaces/AAA","spaceType":"SPACE","displayName":"Lab"},{"name":"spaces/DM","spaceType":"DIRECT_MESSAGE"}]}`)
 	default:
@@ -293,12 +306,13 @@ func TestGoogleChatSubscription(t *testing.T) {
 	first := api.created[0]
 	buttons := first["cardsV2"].([]any)[0].(map[string]any)["card"].(map[string]any)["sections"].([]any)[0].(map[string]any)["widgets"].([]any)[0].(map[string]any)["buttonList"].(map[string]any)["buttons"].([]any)
 	action := buttons[0].(map[string]any)["onClick"].(map[string]any)["action"].(map[string]any)
-	if first["text"] != "*Pick* one" || first["thread"].(map[string]any)["name"] != "spaces/AAA/threads/T1" || action["function"] != "icebath" ||
+	if first["text"] != "*Pick* one" || first["markupSyntax"] != "MARKUP_SYNTAX_CHAT" || first["thread"].(map[string]any)["name"] != "spaces/AAA/threads/T1" || action["function"] != "icebath" ||
 		action["parameters"].([]any)[0].(map[string]any)["value"] != "ap:1:once" ||
 		api.paths[0] != "/v1/spaces/AAA/messages?messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD" || api.bearers[0] != "APP" {
 		t.Errorf("unexpected created message at %s: %v", api.paths[0], first)
 	}
-	if len(api.patched) != 1 || api.patched[0]["text"] != "Picked." || len(api.patched[0]["cardsV2"].([]any)) != 0 {
+	if len(api.patched) != 1 || api.patched[0]["text"] != "Picked." || api.patched[0]["markupSyntax"] != "MARKUP_SYNTAX_CHAT" ||
+		len(api.patched[0]["cardsV2"].([]any)) != 0 {
 		t.Errorf("unexpected patch requests: %v", api.patched)
 	}
 	if len(api.deleted) != 1 {
@@ -394,5 +408,61 @@ func TestGoogleChatDialect(t *testing.T) {
 	}
 	if got := d.Bold("x") + d.Italic("y") + d.Strike("z"); got != "*x*_y_~z~" {
 		t.Errorf("Bold, Italic and Strike = %q", got)
+	}
+}
+
+// TestGoogleChatMaterial verifies the Google Chat app's setup material for both ways events reach it: Pub/Sub by default, HTTP for a
+// profile that takes HTTP events or when it is chosen, with the address its console takes. Keys and client secrets never appear in it.
+func TestGoogleChatMaterial(t *testing.T) {
+	setup := gatewaytest.Material(t, Register, chatconfig.Register, map[string]any{chatconfig.ServiceAccount: "{\"private_key\":\"hidden-key\"}",
+		chatconfig.ClientSecret: "hidden-secret", chatconfig.EventsListen: "127.0.0.1:8649"})
+	made := setup.Made("google_chat", nil)
+	if len(made.Files) > 0 || made.Values[optionEvents] != eventsPubSub || !gatewaytest.Said(made, "Create a Pub/Sub topic") ||
+		gatewaytest.Said(made, "HTTP endpoint URL") {
+		t.Errorf("material = %+v, want the steps for Pub/Sub", made)
+	}
+	chosen := setup.Made("google_chat", map[string]string{optionEvents: "HTTP", gateway.PublicAddress: "https://bot.example.com"})
+	if chosen.Values[optionEvents] != eventsHTTP || gatewaytest.Said(chosen, "Pub/Sub topic") ||
+		!gatewaytest.Said(chosen, "select HTTP endpoint URL and enter https://bot.example.com/googlechat/events.") ||
+		!gatewaytest.Said(chosen, "to http://127.0.0.1:8649/googlechat/events through your tunnel or proxy") {
+		t.Errorf("material for HTTP events = %+v, want the address Google Chat calls", chosen)
+	}
+	setup.Set(chatconfig.EventsAudience, "https://bot.example.com/googlechat/events")
+	if made := setup.Made("google_chat", nil); made.Values[optionEvents] != eventsHTTP {
+		t.Errorf("events for a profile that takes HTTP events = %q, want http", made.Values[optionEvents])
+	}
+	for _, made := range []gateway.Prepared{made, chosen} {
+		gatewaytest.Secretless(t, made, "hidden-key", "hidden-secret")
+	}
+}
+
+// TestGoogleChatMentionee verifies that a member of the space is found by user ID, by a mention in Google Chat's notation, by name on any
+// member page and by email address, that an address nobody has and a name two members share find nobody, and that a space Google Chat does
+// not let the app read is refused.
+func TestGoogleChatMentionee(t *testing.T) {
+	api, _, a, _ := connected(t, map[string]any{chatconfig.Subscription: "s"})
+	api.mu.Lock()
+	api.members = map[string]string{"": `{"memberships":[{"member":{"name":"users/111","displayName":"Ada","type":"HUMAN"}},` +
+		`{"member":{"name":"users/301","displayName":"Sam","type":"HUMAN"}}],"nextPageToken":"p 2"}`,
+		"p 2": `{"memberships":[{"member":{"name":"users/222","displayName":"Bob Stone","type":"HUMAN"}},` +
+			`{"member":{"name":"users/302","displayName":"Sam","type":"HUMAN"}}]}`}
+	api.mu.Unlock()
+	space := gateway.Chat{ID: "spaces/AAA", Kind: gateway.Group, Thread: "spaces/AAA/threads/T1"}
+	for who, want := range map[string]string{"users/111": "users/111", "<users/222>": "users/222", "111": "users/111", "@ada": "users/111",
+		" Bob Stone ": "users/222", "ada@example.com": "users/111", "users/ada@example.com": "users/111", "nobody@example.com": "",
+		"odd@example.com": "", "Sam": "", "users/302": "users/302", "users/999": ""} {
+		if person, err := a.Mentionee(t.Context(), space, who); err != nil || person.ID != want {
+			t.Errorf("Mentionee(%q) = %+v, %v, want %q", who, person, err, want)
+		}
+	}
+	for id, who := range map[string]string{"spaces/AAA": "locked@example.com", "spaces/SHUT": "Ada"} {
+		person, err := a.Mentionee(t.Context(), gateway.Chat{ID: id}, who)
+		if _, refused := errors.AsType[*gateway.Refusal](err); !refused || person.ID != "" || !strings.Contains(err.Error(), "does not have permission") {
+			t.Errorf("Mentionee(%q) in %s = %+v, %v, want Google's refusal", who, id, person, err)
+		}
+	}
+	calls := []gateway.Mention{{Person: gateway.Person{ID: "users/111"}, Text: "@Ada"}, {Person: gateway.Person{ID: "bob"}, Text: "@Bob"}}
+	if got := mentioned("@Ada and @Bob", calls); got != "<users/111> and @Bob" {
+		t.Errorf("mentioned = %q, want a mention only for the user with a Google Chat ID", got)
 	}
 }

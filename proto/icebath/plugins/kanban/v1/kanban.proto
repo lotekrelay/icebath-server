@@ -6,7 +6,7 @@ import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 
 // KanbanService runs the shared task board: boards, tasks and their moves, worker attempts, subscriptions, dispatch and upkeep. Every
-// /kanban verb has a typed RPC here, and Command runs /kanban words for clients that pass slash text through.
+// /kanban verb has a typed RPC here.
 service KanbanService {
   // Lists the boards, marking the active board and including per-column task counts.
   rpc Boards(BoardsRequest) returns (BoardsResponse) {
@@ -303,12 +303,6 @@ service KanbanService {
   // Lists every event kind the board records, in display order, with its title and meaning.
   rpc EventKinds(EventKindsRequest) returns (EventKindsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Runs /kanban words (the text after the slash and the command name) and returns their output. A request sent again with the same
-  // request_id gets the first answer and does nothing twice.
-  rpc Command(CommandRequest) returns (CommandResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -2174,29 +2168,6 @@ message EventKind {
 message EventKindsResponse {
   // Kinds in display order.
   repeated EventKind kinds = 1;
-}
-
-// Runs /kanban words.
-message CommandRequest {
-  // Target profile. Defaults to the active profile when empty.
-  string profile = 1;
-  // Target board slug. Empty uses the board a --board option in words names, else the active board.
-  string board = 2;
-  // Words following /kanban.
-  string words = 3;
-  // Originating session ID.
-  string session = 4;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 5;
-}
-
-// The output of /kanban words.
-message CommandResponse {
-  // True if the command succeeded.
-  bool ok = 1;
-  // Command output or error message.
-  string output = 2;
 }
 
 // Writable directory list.

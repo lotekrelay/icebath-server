@@ -25,8 +25,13 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/credentials"
 	"github.com/lotekrelay/icebath/v2/internal/provider"
 	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
 	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
+	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // flows is a credential source that resolves nothing and carries sign-in flows.
@@ -39,13 +44,13 @@ func (flows) Credential(credentials.Account) (credentials.Credential, bool) {
 func (f flows) SignIns() []credentials.SignIn { return f() }
 
 // savedKey returns the key the server saved for the account the last step of a sign-in names.
-func savedKey(t *testing.T, s *service, cfg *config.Config, last *providerv1.SignInStep) string {
+func savedKey(t *testing.T, s *service, cfg *config.Config, last *signinv1.Step) string {
 	t.Helper()
-	instance, ok := s.providers.Instance(cfg.In("default"), last.GetProvider().GetName())
-	if !ok || last.GetAccount().GetName() == "" {
+	instance, ok := s.providers.Instance(cfg.In("default"), last.GetSignIn().GetSubject().GetName())
+	if !ok || last.GetSignIn().GetSubject().GetAccount() == "" {
 		t.Fatalf("last step names no saved provider and account: %v", last)
 	}
-	return instance.AccountFields(last.GetAccount().GetName()).GetString(providerconfig.APIKeyField)
+	return instance.AccountFields(last.GetSignIn().GetSubject().GetAccount()).GetString(providerconfig.APIKeyField)
 }
 
 // listing serves a model list on loopback and returns the base URL for a provider there. The server checks the key a sign-in returned
@@ -60,45 +65,77 @@ func listing(t *testing.T) string {
 	return served.URL + "/v1"
 }
 
-// signInClient mounts a ProviderService with optional sign-in flows on an in-process Connect server.
-func signInClient(t *testing.T, ways func() []credentials.SignIn) (providerv1connect.ProviderServiceClient, *service, *config.Config) {
+// clients has a SignInService client, a ProviderService client and the host that runs the sign-ins.
+type clients struct {
+	signinv1connect.SignInServiceClient
+	providers providerv1connect.ProviderServiceClient
+	host      *signin.SignIns
+}
+
+// kindOf returns the sign-in subject for the provider kind spec.
+func kindOf(spec string) *signinv1.Subject {
+	return &signinv1.Subject{Kind: signin.ProviderKind, Name: spec}
+}
+
+// methods lists the ways to sign in to subject.
+func (c clients) methods(ctx context.Context, subject *signinv1.Subject) ([]*signinv1.Method, error) {
+	listed, err := c.List(ctx, &signinv1.ListRequest{Profile: "default", Subject: subject})
+	if err != nil {
+		return nil, err
+	}
+	return listed.GetSignIns()[0].GetMethods(), nil
+}
+
+// signInClient mounts a ProviderService with optional sign-in flows, and the SignInService that runs them, on an in-process Connect
+// server.
+func signInClient(t *testing.T, ways func() []credentials.SignIn) (clients, *service, *config.Config) {
 	t.Helper()
 	s, cfg, _ := serving(t)
 	if ways != nil {
 		s.credentials.Register(flows(ways))
 	}
+	host := signin.New(cfg)
+	RegisterSignIns(&host.Registry, s)
+	registry := &server.Registry{}
+	registry.Register(s)
+	signinserver.Register(registry, cfg, host)
+	t.Cleanup(func() { _ = host.Close() })
 	services := connect.NewServer()
-	s.Mount(services)
-	return providerv1connect.NewProviderServiceClient(connect.NewClient(connectinprocess.New(services))), s, cfg
+	registry.Mount(services)
+	client := connect.NewClient(connectinprocess.New(services))
+	return clients{SignInServiceClient: signinv1connect.NewSignInServiceClient(client),
+		providers: providerv1connect.NewProviderServiceClient(client), host: host}, s, cfg
 }
 
 func TestSignInMethodsNilSafeAndFiltering(t *testing.T) {
 	ctx := context.Background()
 	// A server whose credential sources carry no sign-in flow lists only the key ways of the kind that takes keys, and refuses an OAuth
-	// StartSignIn with NotFound.
+	// Start with NotFound.
 	client, _, _ := signInClient(t, nil)
-	listed, err := client.SignInMethods(ctx, &providerv1.SignInMethodsRequest{Profile: "default"})
+	listed, err := client.List(ctx, &signinv1.ListRequest{Profile: "default"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var names []string
-	for _, method := range listed.GetMethods() {
-		names = append(names, method.GetSpec()+"/"+method.GetName())
+	for _, signIn := range listed.GetSignIns() {
+		for _, method := range signIn.GetMethods() {
+			names = append(names, signIn.GetSubject().GetName()+"/"+method.GetName())
+		}
 	}
 	if !slices.Equal(names, []string{"acme/" + credentials.APIKey, "acme/" + credentials.KeyEnv}) {
 		t.Fatalf("a server with no sign-in flows listed %v, want the two key ways of acme", names)
 	}
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth})
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth})
 	if err == nil {
 		_, err = stream.Receive()
 		stream.Close()
 	}
 	if connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("StartSignIn on a server with no sign-in flows err = %v, want NotFound", err)
+		t.Fatalf("Start on a server with no sign-in flows err = %v, want NotFound", err)
 	}
 
 	// Registered sign-ins filter by spec, list a kind reached through another kind's flow, and list an outside sign-in with its
-	// instructions, which StartSignIn refuses with them.
+	// instructions, which Start refuses with them.
 	ways := func() []credentials.SignIn {
 		return []credentials.SignIn{
 			{Spec: "acme", Title: "Acme Account", About: "Sign in via browser", Type: credentials.OAuth,
@@ -110,36 +147,39 @@ func TestSignInMethodsNilSafeAndFiltering(t *testing.T) {
 		}
 	}
 	client, _, _ = signInClient(t, ways)
-	all, err := client.SignInMethods(ctx, &providerv1.SignInMethodsRequest{Profile: "default"})
+	all, err := client.List(ctx, &signinv1.ListRequest{Profile: "default"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The four registered ways, then the two key ways of acme, and the way only instructions stand for comes last.
-	if len(all.GetMethods()) != 6 {
-		t.Fatalf("SignInMethods(all) = %v, want 6 methods", all.GetMethods())
+	if kinds := all.GetSignIns(); len(kinds) != 2 || kinds[0].GetSubject().GetName() != "acme" || kinds[1].GetSubject().GetName() != "acme-cn" {
+		t.Fatalf("List(all) = %v, want acme and the kind reached through it", kinds)
 	}
-	outside := all.GetMethods()[5]
+	// The registered ways of acme, then its two key ways, and the way only instructions stand for comes last.
+	own := all.GetSignIns()[0].GetMethods()
+	if len(own) != 5 {
+		t.Fatalf("methods of acme = %v, want 5", own)
+	}
+	outside := own[4]
 	if outside.GetName() != "external" || outside.GetElsewhere() != "Run CLI" || !outside.GetOutside() {
 		t.Fatalf("outside method = %v, want external with its instructions, last", outside)
 	}
-	if keyed := all.GetMethods()[3]; keyed.GetName() != credentials.APIKey || keyed.GetKind() != providerv1.SignInKind_SIGN_IN_KIND_API_KEY {
+	if keyed := own[2]; keyed.GetName() != credentials.APIKey || keyed.GetKind() != signinv1.MethodKind_METHOD_KIND_API_KEY {
 		t.Fatalf("method after the sign-ins = %v, want the API key way", keyed)
 	}
-	refused, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: "external"})
+	refused, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: "external"})
 	if err == nil {
 		_, err = refused.Receive()
 		refused.Close()
 	}
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("StartSignIn of an outside method err = %v, want FailedPrecondition", err)
+		t.Fatalf("Start of an outside method err = %v, want FailedPrecondition", err)
 	}
-	filtered, err := client.SignInMethods(ctx, &providerv1.SignInMethodsRequest{Profile: "default", Spec: "acme-cn"})
+	filtered, err := client.methods(ctx, kindOf("acme-cn"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(filtered.GetMethods()) != 1 || filtered.GetMethods()[0].GetSpec() != "acme-cn" || filtered.GetMethods()[0].GetName() != credentials.OAuth ||
-		filtered.GetMethods()[0].GetThrough() != "acme" {
-		t.Fatalf("SignInMethods(acme-cn) = %v", filtered.GetMethods())
+	if len(filtered) != 1 || filtered[0].GetName() != credentials.OAuth || filtered[0].GetThrough().GetName() != "acme" {
+		t.Fatalf("methods of acme-cn = %v", filtered)
 	}
 }
 
@@ -174,9 +214,9 @@ func TestSignInFlowLifecycleAndProfileEnv(t *testing.T) {
 	if err := cfg.SaveEnv("ICEBATH_TEST_SIGNIN_ENV", "from-profile-env"); err != nil {
 		t.Fatal(err)
 	}
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{
+	stream, err := client.Start(ctx, &signinv1.StartRequest{
 		Profile:  "default",
-		Spec:     "acme",
+		Subject:  kindOf("acme"),
 		Method:   credentials.OAuth,
 		Remote:   true,
 		Settings: map[string]string{providerconfig.BaseURL: listing(t)},
@@ -188,7 +228,7 @@ func TestSignInFlowLifecycleAndProfileEnv(t *testing.T) {
 
 	var flowID, link, code, redirect string
 	var said []string
-	var final *providerv1.SignInStep
+	var final *signinv1.Step
 	for {
 		step, err := stream.Receive()
 		if errors.Is(err, io.EOF) {
@@ -215,34 +255,34 @@ func TestSignInFlowLifecycleAndProfileEnv(t *testing.T) {
 			if step.GetAsk() != "Verification code" || !step.GetSecret() {
 				t.Fatalf("prompt 1 = (%q, secret=%v)", step.GetAsk(), step.GetSecret())
 			}
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{
 				Profile:  "default",
 				Id:       flowID,
 				Text:     "typed-secret",
 				Question: step.GetQuestion(),
 			}); err != nil {
-				t.Fatalf("AnswerSignIn(1) error: %v", err)
+				t.Fatalf("Answer(1) error: %v", err)
 			}
 		case 2:
 			if step.GetAsk() != "Region" || step.GetSecret() {
 				t.Fatalf("prompt 2 = (%q, secret=%v)", step.GetAsk(), step.GetSecret())
 			}
 			// Stale answer for question 1 must be ignored without corrupting prompt 2.
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{
 				Profile:  "default",
 				Id:       flowID,
 				Text:     "stale-value",
 				Question: 1,
 			}); err != nil {
-				t.Fatalf("stale AnswerSignIn error: %v", err)
+				t.Fatalf("stale Answer error: %v", err)
 			}
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{
 				Profile:  "default",
 				Id:       flowID,
 				Text:     "us-west",
 				Question: step.GetQuestion(),
 			}); err != nil {
-				t.Fatalf("AnswerSignIn(2) error: %v", err)
+				t.Fatalf("Answer(2) error: %v", err)
 			}
 		}
 		if step.GetDone() {
@@ -264,8 +304,8 @@ func TestSignInFlowLifecycleAndProfileEnv(t *testing.T) {
 	// The server added the provider and saved the account, and the last step names both and carries no credential.
 	// The account is titled with the identity the flow returned. Its own identity field comes from the saved credential, which this
 	// test's credential source does not read.
-	if !final.GetAdded() || final.GetAgain() || final.GetProvider().GetSpec() != "acme" || final.GetAccount().GetName() == "" ||
-		final.GetAccount().GetTitle() != "alice@acme.test" {
+	if !final.GetAdded() || final.GetAgain() || final.GetSignIn().GetSubject().GetName() != "acme" || final.GetSignIn().GetSubject().GetAccount() == "" ||
+		final.GetSignIn().GetTitle() != "alice@acme.test" {
 		t.Fatalf("final step = %v, want a new acme provider with the signed-in account", final)
 	}
 	if got := savedKey(t, s, cfg, final); got != "sk-typed-secret-us-west-from-profile-env" {
@@ -293,14 +333,14 @@ func TestSignInCancelEndsStream(t *testing.T) {
 		}}
 	}
 	client, _, _ := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth})
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
 
 	var flowID string
-	var final *providerv1.SignInStep
+	var final *signinv1.Step
 	for {
 		step, err := stream.Receive()
 		if errors.Is(err, io.EOF) {
@@ -313,20 +353,20 @@ func TestSignInCancelEndsStream(t *testing.T) {
 			flowID = step.GetId()
 		}
 		if step.GetAsk() != "" {
-			if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: flowID}); err != nil {
-				t.Fatalf("CancelSignIn error: %v", err)
+			if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: flowID}); err != nil {
+				t.Fatalf("Cancel error: %v", err)
 			}
 		}
 		if step.GetDone() {
 			final = step
 		}
 	}
-	if final == nil || final.GetError() != credentials.ErrCancelled.Error() || final.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_CANCELLED ||
-		len(final.GetAdvice()) == 0 || final.GetAccount() != nil {
+	if final == nil || final.GetError() != credentials.ErrCancelled.Error() || final.GetFailure() != signinv1.Failure_FAILURE_CANCELLED ||
+		len(final.GetAdvice()) == 0 || final.GetSignIn() != nil {
 		t.Fatalf("final step after cancel = %v, want cancelled error", final)
 	}
-	if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flowID, Text: "late"}); connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("AnswerSignIn after cancel err = %v, want NotFound", err)
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flowID, Text: "late"}); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("Answer after cancel err = %v, want NotFound", err)
 	}
 }
 
@@ -357,9 +397,9 @@ func TestSignInRemotePastedLoopbackCallback(t *testing.T) {
 		}}
 	}
 	client, s, cfg := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{
+	stream, err := client.Start(ctx, &signinv1.StartRequest{
 		Profile:  "default",
-		Spec:     "acme",
+		Subject:  kindOf("acme"),
 		Method:   credentials.OAuth,
 		Remote:   true,
 		Settings: map[string]string{providerconfig.BaseURL: listing(t)},
@@ -370,7 +410,7 @@ func TestSignInRemotePastedLoopbackCallback(t *testing.T) {
 	defer stream.Close()
 
 	var flowID string
-	var final *providerv1.SignInStep
+	var final *signinv1.Step
 	for {
 		step, err := stream.Receive()
 		if errors.Is(err, io.EOF) {
@@ -384,20 +424,20 @@ func TestSignInRemotePastedLoopbackCallback(t *testing.T) {
 		}
 		if redirect := step.GetRedirect(); redirect != "" {
 			// Invalid pasted URL returns InvalidArgument without ending the flow.
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{
 				Profile: "default",
 				Id:      flowID,
 				Pasted:  "http://localhost/callback",
 			}); connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("AnswerSignIn(bad pasted) err = %v, want InvalidArgument", err)
+				t.Fatalf("Answer(bad pasted) err = %v, want InvalidArgument", err)
 			}
 			// Valid pasted redirect URL delivers the code to the active server callback listener.
-			if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{
+			if _, err := client.Answer(ctx, &signinv1.AnswerRequest{
 				Profile: "default",
 				Id:      flowID,
 				Pasted:  redirect + "?code=auth-code-99&state=state-xyz",
 			}); err != nil {
-				t.Fatalf("AnswerSignIn(valid pasted) error: %v", err)
+				t.Fatalf("Answer(valid pasted) error: %v", err)
 			}
 		}
 		if step.GetDone() {
@@ -458,17 +498,17 @@ func TestAPastedAddressAtEachMomentOfASignIn(t *testing.T) {
 		}}
 	}
 	client, s, cfg := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 		Remote: true, Settings: map[string]string{providerconfig.BaseURL: listing(t)}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
 	paste := func(id, pasted string) error {
-		_, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id, Pasted: pasted})
+		_, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id, Pasted: pasted})
 		return err
 	}
-	next := func(want func(*providerv1.SignInStep) bool) *providerv1.SignInStep {
+	next := func(want func(*signinv1.Step) bool) *signinv1.Step {
 		t.Helper()
 		for {
 			step, err := stream.Receive()
@@ -480,7 +520,7 @@ func TestAPastedAddressAtEachMomentOfASignIn(t *testing.T) {
 			}
 		}
 	}
-	asked := next(func(step *providerv1.SignInStep) bool { return step.GetAsk() != "" })
+	asked := next(func(step *signinv1.Step) bool { return step.GetAsk() != "" })
 	id := asked.GetId()
 	// While the flow asks a question, the pasted address is its answer.
 	const typed = "http://127.0.0.1:1/elsewhere?code=typed&state=q"
@@ -495,7 +535,7 @@ func TestAPastedAddressAtEachMomentOfASignIn(t *testing.T) {
 		t.Fatalf("a paste before the flow listens = %v, want FailedPrecondition", err)
 	}
 	gate <- struct{}{}
-	linked := next(func(step *providerv1.SignInStep) bool { return step.GetRedirect() != "" })
+	linked := next(func(step *signinv1.Step) bool { return step.GetRedirect() != "" })
 	// While the flow waits for the browser, the pasted address reaches its listener.
 	if err := paste(id, linked.GetRedirect()+"?code=pasted-code-1&state=s1"); err != nil {
 		t.Fatalf("a paste while the flow waits for the browser was refused: %v", err)
@@ -512,8 +552,8 @@ func TestAPastedAddressAtEachMomentOfASignIn(t *testing.T) {
 		t.Fatalf("a paste after the browser came back was told %q, want it told the flow has its answer and not to start over", said)
 	}
 	gate <- struct{}{}
-	final := next(func(step *providerv1.SignInStep) bool { return step.GetDone() })
-	if final.GetAccount() == nil {
+	final := next(func(step *signinv1.Step) bool { return step.GetDone() })
+	if final.GetSignIn() == nil {
 		t.Fatalf("final step = %v, want a saved account", final)
 	}
 	if got := savedKey(t, s, cfg, final); got != "pasted-code-1" {
@@ -563,13 +603,13 @@ func TestAPastedAddressAnswersAQuestionAskedWhileTheFlowListens(t *testing.T) {
 		}}
 	}
 	client, s, cfg := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 		Remote: true, Settings: map[string]string{providerconfig.BaseURL: listing(t)}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
-	var asked *providerv1.SignInStep
+	var asked *signinv1.Step
 	for asked == nil {
 		step, err := stream.Receive()
 		if err != nil {
@@ -580,7 +620,7 @@ func TestAPastedAddressAnswersAQuestionAskedWhileTheFlowListens(t *testing.T) {
 		}
 	}
 	pasted := "http://127.0.0.1:1/callback?code=pasted&state=s1"
-	if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: asked.GetId(), Pasted: pasted}); err != nil {
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: asked.GetId(), Pasted: pasted}); err != nil {
 		t.Fatalf("a paste while the flow asks a question and listens was refused: %v", err)
 	}
 	select {
@@ -648,17 +688,17 @@ func TestAPastedAddressFollowsTheFlowToItsNextListener(t *testing.T) {
 		}}
 	}
 	client, _, _ := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 		Remote: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
 	paste := func(id, pasted string) error {
-		_, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: id, Pasted: pasted})
+		_, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id, Pasted: pasted})
 		return err
 	}
-	linked := func() *providerv1.SignInStep {
+	linked := func() *signinv1.Step {
 		t.Helper()
 		for {
 			step, err := stream.Receive()
@@ -693,7 +733,7 @@ func TestAPastedAddressFollowsTheFlowToItsNextListener(t *testing.T) {
 	if code := <-waited; code != "two" {
 		t.Fatalf("the second listener took %q, want the pasted code", code)
 	}
-	if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: first.GetId()}); err != nil {
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: first.GetId()}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -702,14 +742,44 @@ func TestAPastedAddressFollowsTheFlowToItsNextListener(t *testing.T) {
 // when another program listens at the same port on the IPv6 loopback, which the name localhost in the address resolves to first. That
 // program receives nothing, so it never sees the pasted code, and a listener that closed takes nothing either.
 func TestPastedAddressReachesOnlyTheFlowsListener(t *testing.T) {
-	callback, err := credentials.Listen("127.0.0.1", 0, "/callback", "Acme", "acme_busy")
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	waited := make(chan string, 1)
+	ways := func() []credentials.SignIn {
+		return []credentials.SignIn{{Spec: "acme", Title: "Acme Browser", Type: credentials.OAuth,
+			Run: func(p *credentials.Prompter) (credentials.Signed, error) {
+				callback, err := p.Listen("127.0.0.1", 0, "/callback", "Acme", "acme_busy")
+				if err != nil {
+					return credentials.Signed{}, err
+				}
+				defer callback.Close()
+				p.Show("https://auth.acme.test/authorize?redirect_uri="+url.QueryEscape(callback.Redirect)+"&state=s9", "")
+				code, err := callback.Wait(p.Ctx, 20*time.Second, "s9", "acme")
+				if err != nil {
+					return credentials.Signed{}, err
+				}
+				waited <- code
+				<-p.Ctx.Done()
+				return credentials.Signed{}, credentials.ErrCancelled
+			}}}
+	}
+	client, _, _ := signInClient(t, ways)
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Remote: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer callback.Close()
-	at, err := url.Parse(callback.Redirect)
+	defer stream.Close()
+	var id, redirect string
+	for redirect == "" {
+		step, err := stream.Receive()
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, redirect = step.GetId(), step.GetRedirect()
+	}
+	at, err := url.Parse(redirect)
 	if err != nil || at.Hostname() != "localhost" {
-		t.Fatalf("callback address = %q, want one naming localhost", callback.Redirect)
+		t.Fatalf("callback address = %q, want one naming localhost", redirect)
 	}
 	reached := make(chan struct{}, 1)
 	if squat, err := net.Listen("tcp6", "[::1]:"+at.Port()); err == nil {
@@ -731,39 +801,27 @@ func TestPastedAddressReachesOnlyTheFlowsListener(t *testing.T) {
 	} else {
 		t.Logf("the IPv6 loopback is unavailable here (%v), so only delivery to the flow's listener is checked", err)
 	}
-	// The flow is told of the listener it opened, and shows the link back to it.
-	f := &signInFlow{}
-	f.opened(callback)
-	if redirect := f.linked("https://auth.acme.test/authorize?redirect_uri=" + url.QueryEscape(callback.Redirect)); redirect != callback.Redirect ||
-		f.back != callback {
-		t.Fatalf("showing the link found redirect %q and listener %p, want %q and %p", redirect, f.back, callback.Redirect, callback)
+	paste := func(query string) error {
+		_, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: id, Pasted: redirect + query})
+		return err
 	}
 	began := time.Now()
-	if err := deliverLoopback(f.back, callback.Redirect+"?code=c9&state=s9"); err != nil {
-		t.Fatalf("deliverLoopback: %v", err)
+	if err := paste("?code=c9&state=s9"); err != nil {
+		t.Fatalf("a paste while the flow waits for the browser: %v", err)
 	}
 	if took := time.Since(began); took > time.Second {
 		t.Fatalf("handing over the pasted address took %v", took)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if code, err := callback.Wait(ctx, 5*time.Second, "s9", "acme"); err != nil || code != "c9" {
-		t.Fatalf("the flow's listener got code %q (%v), want c9", code, err)
+	if code := <-waited; code != "c9" {
+		t.Fatalf("the flow's listener got code %q, want c9", code)
 	}
 	select {
 	case <-reached:
 		t.Fatal("the program on the IPv6 loopback received the pasted address")
 	default:
 	}
-	if err := deliverLoopback(f.back, callback.Redirect+"?code=c10&state=s9"); err == nil {
+	if err := paste("?code=c10&state=s9"); err == nil {
 		t.Fatal("a pasted address was taken after the flow's listener closed")
-	}
-	// A flow that opened no listener is still under way (one that ended is not found at all), so the refusal does not send the user
-	// to start over.
-	if err := deliverLoopback(nil, callback.Redirect+"?code=c11&state=s9"); err == nil {
-		t.Fatal("a pasted address was taken by a flow that opened no listener")
-	} else if said := err.Error(); strings.Contains(said, "ended") || strings.Contains(said, "again") {
-		t.Fatalf("the refusal for a flow that opened no listener says %q, which sends the user to start over", said)
 	}
 }
 
@@ -794,7 +852,7 @@ func TestPastedAddressNeverReachesAnotherListener(t *testing.T) {
 		}}
 	}
 	client, _, _ := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 		Remote: true})
 	if err != nil {
 		t.Fatal(err)
@@ -822,16 +880,16 @@ func TestPastedAddressNeverReachesAnotherListener(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer other.Close()
-	if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flowID,
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flowID,
 		Pasted: redirect + "?code=pasted-code&state=mine"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("AnswerSignIn after the flow's listener closed err = %v, want InvalidArgument", err)
+		t.Fatalf("Answer after the flow's listener closed err = %v, want InvalidArgument", err)
 	}
 	waited, stop := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer stop()
 	if code, err := other.Wait(waited, time.Second, "mine", "other"); err == nil {
 		t.Fatalf("another listener at the flow's port received the pasted code %q", code)
 	}
-	if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: flowID}); err != nil {
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: flowID}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -860,7 +918,7 @@ func TestPastedAddressSkipsAListenerTheFlowDidNotOpen(t *testing.T) {
 		}}
 	}
 	client, _, _ := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 		Remote: true})
 	if err != nil {
 		t.Fatal(err)
@@ -874,21 +932,26 @@ func TestPastedAddressSkipsAListenerTheFlowDidNotOpen(t *testing.T) {
 		}
 		flowID, redirect = cmp.Or(step.GetId(), flowID), step.GetRedirect()
 	}
-	if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flowID,
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flowID,
 		Pasted: redirect + "?code=pasted-code&state=mine"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("AnswerSignIn to a flow with no listener of its own err = %v, want InvalidArgument", err)
+		t.Fatalf("Answer to a flow without its own listener err = %v, want InvalidArgument", err)
+	}
+	// The flow is still running (one that ended is not found at all), so the refusal does not send the user to start over.
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flowID,
+		Pasted: redirect + "?code=pasted-code&state=mine"}); strings.Contains(err.Error(), "ended") || strings.Contains(err.Error(), "again") {
+		t.Fatalf("the refusal for a flow without its own listener says %q, which sends the user to start over", err)
 	}
 	// An address that carries neither a code nor an error is refused as malformed, whether or not the flow listens.
-	_, err = client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flowID, Pasted: redirect + "?state=mine"})
+	_, err = client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flowID, Pasted: redirect + "?state=mine"})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "does not contain a code or error") {
-		t.Fatalf("AnswerSignIn of an address with neither a code nor an error = %v, want it refused as malformed", err)
+		t.Fatalf("Answer with an address that has neither a code nor an error = %v, want it refused as malformed", err)
 	}
 	waited, stop := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer stop()
 	if code, err := other.Wait(waited, time.Second, "mine", "other"); err == nil {
 		t.Fatalf("the listener another sign-in waits at received the pasted code %q", code)
 	}
-	if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: flowID}); err != nil {
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: flowID}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -916,7 +979,7 @@ func TestPastedAddressSkipsAListenerOpenedAfterTheFlowBegan(t *testing.T) {
 		}}
 	}
 	client, _, _ := signInClient(t, ways)
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth,
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth,
 		Remote: true})
 	if err != nil {
 		t.Fatal(err)
@@ -942,16 +1005,16 @@ func TestPastedAddressSkipsAListenerOpenedAfterTheFlowBegan(t *testing.T) {
 		}
 		flowID, redirect = cmp.Or(step.GetId(), flowID), step.GetRedirect()
 	}
-	if _, err := client.AnswerSignIn(ctx, &providerv1.AnswerSignInRequest{Profile: "default", Id: flowID,
+	if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: flowID,
 		Pasted: redirect + "?error=access_denied&error_description=planted"}); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("AnswerSignIn to a flow with no listener of its own err = %v, want InvalidArgument", err)
+		t.Fatalf("Answer to a flow without its own listener err = %v, want InvalidArgument", err)
 	}
 	waited, stop := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer stop()
 	if _, err := other.Wait(waited, time.Second, "theirs", "other"); !credentials.Cancelled(err) {
 		t.Fatalf("the listener another sign-in opened received the paste: %v", err)
 	}
-	if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: flowID}); err != nil {
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: flowID}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -977,9 +1040,9 @@ func TestSignInNewerFlowReplacesOlder(t *testing.T) {
 		}}
 	}
 	client, _, _ := signInClient(t, ways)
-	request := &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth}
+	request := &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth}
 
-	first, err := client.StartSignIn(ctx, request)
+	first, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -994,7 +1057,7 @@ func TestSignInNewerFlowReplacesOlder(t *testing.T) {
 		}
 	}
 
-	second, err := client.StartSignIn(ctx, request)
+	second, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1026,7 +1089,7 @@ func TestSignInNewerFlowReplacesOlder(t *testing.T) {
 }
 
 // TestSignInEndedWhileWaitingSaysSo verifies that a flow still waiting for an older flow to let go ends with a last step saying why,
-// rather than with a bare stream error: cancelled when CancelSignIn stops it, and replaced when a third sign-in to the same provider
+// rather than with a bare stream error: cancelled when Cancel stops it, and replaced when a third sign-in to the same provider
 // takes its place in turn.
 func TestSignInEndedWhileWaitingSaysSo(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -1054,29 +1117,21 @@ func TestSignInEndedWhileWaitingSaysSo(t *testing.T) {
 				return credentials.Signed{}, credentials.ErrCancelled
 			}}}
 	}
-	client, s, _ := signInClient(t, ways)
-	request := &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", Method: credentials.OAuth}
-	// waiting returns the ID of the one flow other than the first, once it is registered and waiting for the first to let go.
-	waiting := func(firstID string) string {
+	client, _, _ := signInClient(t, ways)
+	request := &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), Method: credentials.OAuth}
+	// waiting returns the flow ID that is not in ended, once that flow is registered and waits for the first flow to release its port.
+	waiting := func(ended ...string) string {
 		t.Helper()
 		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-			s.signInMu.Lock()
-			var others []string
-			for id := range s.flows {
-				if id != firstID {
-					others = append(others, id)
-				}
-			}
-			s.signInMu.Unlock()
-			if len(others) == 1 {
-				return others[0]
+			if flow, ok := client.host.Under("default", signin.SubjectOf(kindOf("acme"))); ok && !slices.Contains(ended, flow.ID()) {
+				return flow.ID()
 			}
 		}
 		t.Fatal("the waiting sign-in flow never registered")
 		return ""
 	}
 
-	first, err := client.StartSignIn(ctx, request)
+	first, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1094,36 +1149,37 @@ func TestSignInEndedWhileWaitingSaysSo(t *testing.T) {
 	}
 	// The second flow replaces the first and waits for it to let go of its port, which it does not do. Cancelling it there ends it
 	// with a step that says it was cancelled.
-	stopped, err := client.StartSignIn(ctx, request)
+	stopped, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stopped.Close()
-	if _, err := client.CancelSignIn(ctx, &providerv1.CancelSignInRequest{Profile: "default", Id: waiting(firstID)}); err != nil {
+	stoppedID := waiting(firstID)
+	if _, err := client.Cancel(ctx, &signinv1.CancelRequest{Profile: "default", Id: stoppedID}); err != nil {
 		t.Fatal(err)
 	}
-	if ended := last(t, stopped); ended.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_CANCELLED || ended.GetAccount() != nil {
+	if ended := last(t, stopped); ended.GetFailure() != signinv1.Failure_FAILURE_CANCELLED || ended.GetSignIn() != nil {
 		t.Fatalf("flow cancelled while waiting ended with %v, want the step saying it was cancelled", ended)
 	}
 	// Another flow waits the same way, and a third sign-in replaces it while it still waits.
-	second, err := client.StartSignIn(ctx, request)
+	second, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer second.Close()
-	waiting(firstID)
-	third, err := client.StartSignIn(ctx, request)
+	waiting(firstID, stoppedID)
+	third, err := client.Start(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer third.Close()
 	ended := last(t, second)
-	if ended.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_REPLACED || !strings.Contains(ended.GetError(), "newer sign-in") ||
-		ended.GetAccount() != nil {
+	if ended.GetFailure() != signinv1.Failure_FAILURE_REPLACED || !strings.Contains(ended.GetError(), "newer sign-in") ||
+		ended.GetSignIn() != nil {
 		t.Fatalf("second flow ended with %v, want the step saying a newer sign-in replaced it", ended)
 	}
 	close(release)
-	if ended := last(t, first); ended.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_REPLACED {
+	if ended := last(t, first); ended.GetFailure() != signinv1.Failure_FAILURE_REPLACED {
 		t.Fatalf("first flow ended with %v, want it replaced", ended)
 	}
 	for {
@@ -1162,7 +1218,7 @@ func TestSignInTimeoutBeyondDurationHoldsLongest(t *testing.T) {
 		{float64(math.MaxInt64), time.Duration(math.MaxInt64)},
 		{90, 90 * time.Second},
 	} {
-		stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme", TimeoutSeconds: c.seconds})
+		stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"), TimeoutSeconds: c.seconds})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1176,31 +1232,66 @@ func TestSignInTimeoutBeyondDurationHoldsLongest(t *testing.T) {
 // TestSignInLateAnswerNeverAnswersTheNextQuestion verifies that an answer meant for a question already answered, as from a second
 // client, is dropped rather than taken as the answer to the flow's next question.
 func TestSignInLateAnswerNeverAnswersTheNextQuestion(t *testing.T) {
-	f := &signInFlow{answers: make(chan string, 1)}
-	first := f.beginAsk()
-	if !f.answer(first, "one") {
-		t.Fatal("an open question refused its answer")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	gate := make(chan struct{})
+	answers := make(chan string, 2)
+	ways := func() []credentials.SignIn {
+		return []credentials.SignIn{{Spec: "acme", Title: "Acme OAuth", Type: credentials.OAuth,
+			Run: func(p *credentials.Prompter) (credentials.Signed, error) {
+				for i, label := range []string{"First", "Second"} {
+					if i > 0 {
+						<-gate
+					}
+					text, ok := p.Ask(label, false)
+					if !ok {
+						return credentials.Signed{}, credentials.ErrCancelled
+					}
+					answers <- text
+				}
+				return credentials.Signed{}, errors.New("stop here")
+			}}}
 	}
-	if got := <-f.answers; got != "one" {
+	client, _, _ := signInClient(t, ways)
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	asked := func() *signinv1.Step {
+		t.Helper()
+		for {
+			step, err := stream.Receive()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if step.GetAsk() != "" {
+				return step
+			}
+		}
+	}
+	answer := func(step *signinv1.Step, text string) {
+		t.Helper()
+		if _, err := client.Answer(ctx, &signinv1.AnswerRequest{Profile: "default", Id: step.GetId(), Question: step.GetQuestion(),
+			Text: text}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first := asked()
+	answer(first, "one")
+	if got := <-answers; got != "one" {
 		t.Fatalf("first question got %q, want one", got)
 	}
-	// A second client answers the same question before the flow closes it, and again after it closes it.
-	f.answer(first, "late")
-	f.endAsk(first)
-	if f.answer(first, "later") {
-		t.Fatal("a closed question reported the flow still asking")
-	}
-	next := f.beginAsk()
-	f.answer(first, "stale")
-	f.answer(next, "two")
-	if got := <-f.answers; got != "two" {
+	// A second client answers the same question after it closed, and again once the next one is open.
+	answer(first, "late")
+	gate <- struct{}{}
+	next := asked()
+	answer(first, "stale")
+	answer(next, "two")
+	if got := <-answers; got != "two" {
 		t.Fatalf("second question got %q, want two", got)
 	}
-	select {
-	case got := <-f.answers:
-		t.Fatalf("an answer for the first question was left for later: %q", got)
-	default:
-	}
+	last(t, stream)
 }
 
 // ownKinds declares a kind with no address of its own, so the user names a server for each provider of it.
@@ -1236,7 +1327,7 @@ func TestSignInToAServerAlreadyAddedKeepsItsProvider(t *testing.T) {
 		const theirs = "mine"
 		filed(t, cfg, filepath.Join(cfg.ProfileDir("default"), "config.yaml"), "providers:\n  "+theirs+":\n    type: selfhost\n    base_url: "+
 			c.address+"\n    accounts:\n      kept:\n        title: Kept\n        api_key: sk-already-there\n")
-		stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "selfhost",
+		stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("selfhost"),
 			Settings: map[string]string{providerconfig.BaseURL: c.address}})
 		if err != nil {
 			t.Fatal(err)
@@ -1246,9 +1337,9 @@ func TestSignInToAServerAlreadyAddedKeepsItsProvider(t *testing.T) {
 		switch {
 		case !ok || len(instance.Accounts) == 0:
 			t.Fatalf("sign-in to %s (saved=%v) ended with %v and took away the provider already there", c.address, c.saved, ended)
-		case !c.saved && ended.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_UNSAVED:
-			t.Fatalf("sign-in with a rejected key ended with %v, want SIGN_IN_FAILURE_UNSAVED", ended)
-		case c.saved && (ended.GetAccount() == nil || ended.GetProvider().GetName() != theirs || ended.GetAdded()):
+		case !c.saved && ended.GetFailure() != signinv1.Failure_FAILURE_UNSAVED:
+			t.Fatalf("sign-in with a rejected key ended with %v, want FAILURE_UNSAVED", ended)
+		case c.saved && (ended.GetSignIn() == nil || ended.GetSignIn().GetSubject().GetName() != theirs || ended.GetAdded()):
 			t.Fatalf("sign-in to a server already added ended with %v, want its account saved to %s and the provider not reported added", ended,
 				theirs)
 		}
@@ -1257,9 +1348,9 @@ func TestSignInToAServerAlreadyAddedKeepsItsProvider(t *testing.T) {
 
 // last reads a sign-in stream that asks nothing to its final step.
 func last(t *testing.T, stream interface {
-	Receive() (*providerv1.SignInStep, error)
+	Receive() (*signinv1.Step, error)
 	Close() error
-}) *providerv1.SignInStep {
+}) *signinv1.Step {
 	t.Helper()
 	defer stream.Close()
 	for {
@@ -1290,13 +1381,13 @@ func TestSignInKeepsUncheckedCredentialAndDropsRejectedOne(t *testing.T) {
 	gone := httptest.NewServer(http.NotFoundHandler())
 	unreachable := gone.URL + "/v1"
 	gone.Close()
-	stream, err := client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme",
+	stream, err := client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"),
 		Settings: map[string]string{providerconfig.BaseURL: unreachable}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	kept := last(t, stream)
-	if kept.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_UNSPECIFIED || kept.GetAccount() == nil || !kept.GetAdded() {
+	if kept.GetFailure() != signinv1.Failure_FAILURE_UNSPECIFIED || kept.GetSignIn() == nil || !kept.GetAdded() {
 		t.Fatalf("final step with an unreachable model list = %v, want the account saved", kept)
 	}
 	if got := savedKey(t, s, cfg, kept); got != "sk-just-issued" {
@@ -1307,17 +1398,17 @@ func TestSignInKeepsUncheckedCredentialAndDropsRejectedOne(t *testing.T) {
 		http.Error(w, `{"error":"invalid key"}`, http.StatusUnauthorized)
 	}))
 	t.Cleanup(rejecting.Close)
-	if _, err := client.Remove(ctx, &providerv1.RemoveRequest{Profile: "default", Provider: kept.GetProvider().GetName()}); err != nil {
+	if _, err := client.providers.Remove(ctx, &providerv1.RemoveRequest{Profile: "default", Provider: kept.GetSignIn().GetSubject().GetName()}); err != nil {
 		t.Fatal(err)
 	}
-	stream, err = client.StartSignIn(ctx, &providerv1.StartSignInRequest{Profile: "default", Spec: "acme",
+	stream, err = client.Start(ctx, &signinv1.StartRequest{Profile: "default", Subject: kindOf("acme"),
 		Settings: map[string]string{providerconfig.BaseURL: rejecting.URL + "/v1"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	refused := last(t, stream)
-	if refused.GetFailure() != providerv1.SignInFailure_SIGN_IN_FAILURE_UNSAVED || refused.GetAccount() != nil || refused.GetError() == "" {
-		t.Fatalf("final step with a rejected key = %v, want SIGN_IN_FAILURE_UNSAVED", refused)
+	if refused.GetFailure() != signinv1.Failure_FAILURE_UNSAVED || refused.GetSignIn() != nil || refused.GetError() == "" {
+		t.Fatalf("final step with a rejected key = %v, want FAILURE_UNSAVED", refused)
 	}
 	if left := s.providers.Every(cfg.In("default")); len(left) != 0 {
 		t.Fatalf("providers after a sign-in that could not be saved = %d, want the added one removed", len(left))

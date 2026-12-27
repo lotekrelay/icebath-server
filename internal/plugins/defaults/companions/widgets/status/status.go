@@ -6,6 +6,8 @@ import (
 	"time"
 
 	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
+	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
 	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/service"
 	"github.com/lotekrelay/icebath/v2/internal/status"
 	"github.com/lotekrelay/icebath/v2/pkg/strs"
@@ -13,13 +15,16 @@ import (
 
 type report struct {
 	fetcher *service.Service
+	pets    *store.Store
+	hatches *hatchery.Hatchery
 }
 
-func Register(registry *status.Registry, fetcher *service.Service) {
-	registry.Register(report{fetcher: fetcher})
+func Register(registry *status.Registry, fetcher *service.Service, pets *store.Store, hatches *hatchery.Hatchery) {
+	registry.Register(report{fetcher: fetcher, pets: pets, hatches: hatches})
 }
 
-// Sections reports weather and ticker configuration and, in full mode, each widget's latest fetch outcome.
+// Sections reports the weather, ticker and pet widgets: how each is set up and, in full mode, the latest weather and ticker fetch
+// and the pet folder, index and hatches.
 func (r report) Sections(_ context.Context, ask status.Ask) []status.Section {
 	cfg := ask.Config
 	weather := status.Row{Label: "Weather", Value: "Off", Mark: status.Off}
@@ -65,7 +70,7 @@ func (r report) Sections(_ context.Context, ask status.Ask) []status.Section {
 		r.last(&weather, cfg.Profile(), service.WeatherID)
 		r.last(&ticker, cfg.Profile(), service.TickerID)
 	}
-	return []status.Section{{Name: "widgets", Title: "Widgets", Order: 855, Rows: []status.Row{weather, ticker}}}
+	return []status.Section{{Name: "widgets", Title: "Widgets", Order: 855, Rows: []status.Row{weather, ticker, r.pet(ask)}}}
 }
 
 // last appends a sub-row describing the most recent fetch timestamp, output, and any error.

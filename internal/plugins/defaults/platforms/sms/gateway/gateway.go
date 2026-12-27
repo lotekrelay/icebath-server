@@ -69,6 +69,7 @@ func Register(registry *gateway.Registry) {
 		Requires: []string{smsconfig.AccountSID, smsconfig.AuthToken, smsconfig.PhoneNumber},
 		Connect:  connect,
 	})
+	registry.Register(gateway.Preparation{App: smsconfig.Name, Build: material})
 }
 
 // number represents a configured Twilio phone number connection.

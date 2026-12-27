@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -43,6 +44,9 @@ func faults(spec proto.Message) []string {
 	d, ok := spec.(*computerusev1.Driver)
 	if !ok {
 		return nil
+	}
+	if d.GetGrants() && !d.GetDescribes() {
+		return []string{"A computer use driver that sets grants must also set describes, so that it can list the permissions it asks for."}
 	}
 	name := strings.TrimSpace(d.GetName())
 	switch {
@@ -89,6 +93,46 @@ func (c *Catalog) extension(e *extensions.Extension, key, name string, spec *com
 			_, running := at.running(cfg)
 			return running
 		}}
+	// state asks the driver to describe its facts and permissions. A driver that does not describe itself has neither.
+	state := func(ctx context.Context, cfg *config.Config) (*computerusev1.DriverState, error) {
+		told := &computerusev1.DriverState{}
+		if !spec.GetDescribes() {
+			return told, nil
+		}
+		return told, at.call(ctx, cfg, &computerusev1.DriverDescribe{}, told, quickLimit)
+	}
+	permissions := func(told *computerusev1.DriverState, err error) *computerusev1.DriverPermissions {
+		if err != nil {
+			return &computerusev1.DriverPermissions{Driver: name, Problem: "The " + title + " driver could not report its permissions. " +
+				strs.Full(err.Error())}
+		}
+		return &computerusev1.DriverPermissions{Driver: name, Permissions: told.GetPermissions(), Problem: told.GetProblem()}
+	}
+	d.Permissions = func(ctx context.Context, cfg *config.Config) (*computerusev1.DriverPermissions, error) {
+		return permissions(state(ctx, cfg)), nil
+	}
+	if spec.GetGrants() {
+		d.Grant = func(ctx context.Context, cfg *config.Config, permission string) (*computerusev1.DriverPermissions, error) {
+			told := &computerusev1.DriverState{}
+			err := at.call(ctx, cfg, &computerusev1.DriverGrant{Permission: permission}, told, openLimit)
+			return permissions(told, err), nil
+		}
+	}
+	d.Status = func(ctx context.Context, cfg *config.Config) (*computerusev1.DriverStatus, error) {
+		st := &computerusev1.DriverStatus{Name: name, Title: title, Extension: e.Name, ExtensionTitle: e.Title(), Platform: runtime.GOOS,
+			Supported: true, Installed: true, Doctor: spec.GetDoctor(), Ready: d.Available(ctx, cfg),
+			Running: computerusev1.Serving_SERVING_DOWN}
+		if d.Running(cfg) {
+			st.Running = computerusev1.Serving_SERVING_UP
+		}
+		// Asking a stopped driver would start its extension, which a status only reads.
+		if spec.GetDescribes() && st.Running == computerusev1.Serving_SERVING_UP {
+			told, err := state(ctx, cfg)
+			st.Permissions = permissions(told, err)
+			st.Version, st.Facts = told.GetVersion(), told.GetFacts()
+		}
+		return st, nil
+	}
 	if spec.GetDoctor() {
 		d.Doctor = func(ctx context.Context, cfg *config.Config, include, skip []string) (*computerusev1.DoctorResponse, error) {
 			var report computerusev1.DriverReport
@@ -96,8 +140,11 @@ func (c *Catalog) extension(e *extensions.Extension, key, name string, spec *com
 				return &computerusev1.DoctorResponse{Driver: name, Verdict: computerusev1.Verdict_VERDICT_UNAVAILABLE,
 					Problem: "The " + title + " driver could not run its health checks. " + strs.Full(err.Error())}, nil
 			}
-			return &computerusev1.DoctorResponse{Driver: name, Verdict: report.GetVerdict(), Checks: report.GetChecks(),
-				Problem: report.GetProblem(), Fixes: report.GetFixes(), ProgramVersion: report.GetVersion()}, nil
+			return &computerusev1.DoctorResponse{Driver: name, Verdict: report.GetVerdict(), Reported: report.GetReported(),
+				Checks: report.GetChecks(), Problem: report.GetProblem(), Fixes: report.GetFixes(), Platform: report.GetPlatform(),
+				ProgramVersion: report.GetVersion(), ReportVersion: report.GetReportVersion(), Program: report.GetProgram(),
+				VersionMismatch: cua.Differ(report.GetVersion(), report.GetReportVersion()), Synthesized: report.GetSynthesized(),
+				SynthesizedReason: report.GetSynthesizedReason(), Environment: report.GetEnvironment()}, nil
 		}
 	}
 	return d

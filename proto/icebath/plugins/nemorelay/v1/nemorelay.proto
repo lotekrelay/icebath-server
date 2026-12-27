@@ -6,8 +6,12 @@ import "google/protobuf/timestamp.proto";
 import "icebath/options/v1/options.proto";
 import "icebath/status/v1/status.proto";
 
-// Runs a profile's NeMo Relay plugins: their runtime, the plugins file that configures them, the plugins the profile keeps out, and the
-// runtime's log.
+// Runs a profile's NeMo Relay plugins: their runtime and the plugins file that configures them. Switch turns NeMo Relay on and off and
+// streams each step. ConfigService.Set of nemo_relay.enabled does the same work and answers once at the end, without the steps.
+// Standing.phase and Standing.why follow the installation either way. ConfigService.Set also keeps plugins out (nemo_relay.off), which
+// restarts a running runtime.
+// RunnerService.Control restarts it as the unit "runtime" in the service "nemo-relay". PackageService.Install with again set installs the
+// runtime again as the Python set "nemo-relay". LogsService reads the runtime's log under the name in Standing.log.
 service NemoRelayService {
   // Returns NeMo Relay status, runtime state, loaded plugins, counters, and recent failures for a profile.
   rpc Status(ProfileRequest) returns (StatusResponse) {
@@ -38,27 +42,6 @@ service NemoRelayService {
     option (icebath.options.v1.call) = CALL_CLASS_LONG;
     option idempotency_level = IDEMPOTENT;
   }
-  // Keeps a plugin out of the profile or lets it run again, and restarts a running runtime without it or with it. Letting a plugin run
-  // needs a caller that may lower a protection.
-  rpc Keep(KeepRequest) returns (ChangeResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Restarts the profile's NeMo Relay runtime and waits until it runs again. A request sent again with the same request_id gets the
-  // first answer and does nothing twice.
-  rpc Restart(RestartRequest) returns (ChangeResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Reinstalls the runtime's Python environment from pinned dependencies, streaming progress steps. It needs a caller that may lower a
-  // protection, since it downloads and runs the runtime's programs again.
-  rpc Reinstall(ProfileRequest) returns (stream SwitchEvent) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Returns trailing lines from the profile runtime's log file.
-  rpc Log(LogRequest) returns (LogResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
 }
 
 // Names the profile a call is about.
@@ -67,22 +50,14 @@ message ProfileRequest {
   string profile = 1;
 }
 
-// Asks to restart a profile's NeMo Relay runtime.
-message RestartRequest {
-  // Target profile name, defaults to the active profile when empty.
-  string profile = 1;
-  // Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-  // first one and does nothing twice. Empty sends every request as a new one.
-  string request_id = 2;
-}
-
 // NeMo Relay runtime and plugin state of a profile, with the words a client shows for it.
 message Standing {
   // NeMo Relay is turned on for the profile and safe mode does not bypass it.
   bool on = 1;
   // Runtime phase: "stopped", "installing", "starting", "running", "waiting" or "broken".
   string phase = 2;
-  // Why the runtime is in its phase, empty while it runs and when nothing explains the phase.
+  // Why the runtime is in its phase, empty while it runs and when nothing explains the phase. While turning NeMo Relay on installs the
+  // runtime, this is the latest installation step.
   string why = 3;
   // When the runtime entered its phase.
   google.protobuf.Timestamp since = 4;
@@ -121,13 +96,13 @@ message Standing {
   google.protobuf.Timestamp next_start = 20;
   // The plugins file or the plugins the profile keeps out changed since the runtime started, so a restart applies them.
   bool restart_needed = 21;
-  // Short state for a person: "Off", "On", "Running, but plugins are inactive", "Enabled, but the runtime cannot start", or "On, "
-  // followed by the phase.
+  // Short state for a person: "Off", "Installing", "On", "Running, but plugins are inactive", "Enabled, but the runtime cannot start", or
+  // "On, " followed by the phase.
   string headline = 22;
   // How the headline reads at a glance.
   icebath.status.v1.Mark mark = 23;
   // Label of the runtime phase, such as "Starts with the next message" or "Waiting to restart". While on is false no runtime starts,
-  // and it reads "Off, starts when NeMo Relay is turned on".
+  // and it reads "Off", or "Installing" while turning NeMo Relay on installs the runtime.
   string phase_said = 24;
   // Label of the Python environment state, such as "Installed at the pinned version".
   string installed_said = 25;
@@ -135,16 +110,18 @@ message Standing {
   string warning = 26;
   // Sentence that tells a person to restart NeMo Relay to apply plugin changes, empty unless restart_needed is set.
   string restart_said = 27;
-  // Question a client asks before Switch moves the profile to the other state: turning NeMo Relay on while it is off, or off while it is
-  // on.
+  // The question for a client to ask before Switch, or a write to nemo_relay.enabled, moves the profile to the other state: turning NeMo
+  // Relay on while it is off, or off while it is on.
   string confirm = 28;
   // Status summary for a person, one sentence or fact per line, as /nemorelay status answers.
   string said = 29;
+  // Name of the runtime's log, which LogsService.Files lists while NeMo Relay is on and LogsService.Read and Follow take as file.
+  string log = 30;
 }
 
 // One plugin the runtime resolved from the plugins file, or one the profile keeps out.
 message Plugin {
-  // Name Keep takes and the nemo_relay.off setting lists: the component kind, or the dynamic plugin ID.
+  // Name to list in the nemo_relay.off setting to keep the plugin out: the component kind, or the dynamic plugin ID.
   string name = 1;
   // Kind the plugin implements, equal to name for a component.
   string kind = 2;
@@ -163,6 +140,9 @@ message Plugin {
   string title = 8;
   // Label of the effective state, ending with the failure for a failed plugin.
   string said = 9;
+  // Items in the nemo_relay.off setting that keep the plugin out, by its name or by another name for the same plugin. Without them the
+  // plugin runs again. Empty for a plugin the profile does not keep out.
+  repeated string kept_by = 10;
 }
 
 // Runtime activity of a profile since icebath started.
@@ -211,14 +191,6 @@ message StatusResponse {
   Standing standing = 1;
 }
 
-// Outcome of a change to a profile's NeMo Relay runtime or plugins.
-message ChangeResponse {
-  // Sentence saying what changed, for a person.
-  string message = 1;
-  // State of NeMo Relay after the change.
-  Standing standing = 2;
-}
-
 // Asks to turn NeMo Relay on or off for a profile.
 message SwitchRequest {
   // Target profile name, defaults to the active profile when empty.
@@ -227,7 +199,7 @@ message SwitchRequest {
   bool on = 2;
 }
 
-// Progress step of Switch or Reinstall. The last event of a stream has done set.
+// Progress step of Switch. The last event of a stream has done set.
 message SwitchEvent {
   // Progress line for a person. On the last event, the outcome: the last progress line when ok is set, or what went wrong.
   string line = 1;
@@ -283,32 +255,4 @@ message SaveRequest {
   string text = 2;
   // Validate text without writing it.
   bool check = 3;
-}
-
-// Asks to keep a plugin out of a profile or let it run again.
-message KeepRequest {
-  // Target profile name, defaults to the active profile when empty.
-  string profile = 1;
-  // Plugin.name from Standing.plugins: the component kind or the dynamic plugin ID.
-  string name = 2;
-  // Keep the plugin out, or let it run again when false.
-  bool off = 3;
-}
-
-// Asks for the end of a profile runtime's log.
-message LogRequest {
-  // Target profile name, defaults to the active profile when empty.
-  string profile = 1;
-  // Number of trailing log lines to return, 200 when zero.
-  int32 lines = 2;
-}
-
-// End of a profile runtime's log.
-message LogResponse {
-  // Path of the log file.
-  string path = 1;
-  // Trailing lines of the log, without a final line break.
-  string text = 2;
-  // Sentence for a person when the log has no lines yet, empty otherwise.
-  string message = 3;
 }

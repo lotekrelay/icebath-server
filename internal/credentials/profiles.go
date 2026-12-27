@@ -163,7 +163,7 @@ func (p Profiles) copyLent(target *config.Config, held map[string]any) error {
 			continue
 		}
 		kind, _ := entry[providerconfig.Type].(string)
-		if spec, known := p.Providers.Spec(kind); !known || spec.Mode == provider.ModeACP {
+		if spec, known := p.Providers.Spec(kind); !known || p.Providers.Traits(spec.Mode).Agent {
 			continue
 		}
 		entry = maps.Clone(entry)

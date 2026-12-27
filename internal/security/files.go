@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -111,6 +112,41 @@ func Replaceable(path string) (string, error) {
 			return "", nil
 		}
 	}
+}
+
+// Exposed checks whether anyone but the owner can read or change the file or folder of cfg's profile at path, which what names, and offers
+// to restrict it. An empty path, or one where nothing exists, has no finding. On Unix a finding behind an icebath directory closed to
+// others is reported at Low severity as defense-in-depth hygiene.
+func Exposed(cfg *config.Config, path, key, what string) ([]Finding, error) {
+	if path == "" || !fsx.Exists(path) {
+		return nil, nil
+	}
+	reach, err := Others(path)
+	if err != nil {
+		return nil, err
+	}
+	if !reach.Open() {
+		return nil, nil
+	}
+	home, err := Others(cfg.Dir())
+	if err != nil {
+		return nil, err
+	}
+	finding := Finding{Key: key, Severity: High, Title: fmt.Sprintf("Others can %s %s", reach.Said(), what),
+		About:   fmt.Sprintf("%s can %s %s (%s).", reach.Subject(), reach.Said(), path, what),
+		Fix:     "Restrict read and write access on " + path + " to your user account.",
+		Repairs: "Restricts read and write access on " + path + " to your user account.",
+		Repair: func(context.Context) (string, error) {
+			if err := Private(path); err != nil {
+				return "", err
+			}
+			return "Restricted access on " + path + " to your user account.", nil
+		}}
+	if runtime.GOOS != "windows" && !home.Open() {
+		finding.Severity = Low
+		finding.About += " The icebath directory currently blocks access, so this only applies if the file is copied or directory permissions are relaxed."
+	}
+	return []Finding{finding}, nil
 }
 
 // Swappable checks whether non-owners can modify the executable at path or replace it via a writable parent directory.

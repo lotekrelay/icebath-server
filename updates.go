@@ -10,18 +10,20 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/lotekrelay/icebath/v2/internal/client"
 	botdesktopv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/botdesktop/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/botdesktop/v1/botdesktopv1connect"
 	gatewayv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/gateway/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/gateway/v1/gatewayv1connect"
 	migratev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/migrate/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/migrate/v1/migratev1connect"
+	monitoringv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1"
+	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
 	pausev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/pause/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/pause/v1/pausev1connect"
 	peersv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/peers/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/peers/v1/peersv1connect"
 	batchv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1/batchv1connect"
 	cronv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/cron/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/cron/v1/cronv1connect"
 	diskcleanupv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/diskcleanup/v1"
@@ -30,8 +32,6 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/hooks/v1/hooksv1connect"
 	kanbanv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/kanban/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/kanban/v1/kanbanv1connect"
-	langfusev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/langfuse/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/langfuse/v1/langfusev1connect"
 	llamacppv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1/llamacppv1connect"
 	loopsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/loops/v1"
@@ -46,6 +46,7 @@ import (
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/teamspipeline/v1/teamspipelinev1connect"
 	webhooksv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/webhooks/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/webhooks/v1/webhooksv1connect"
+	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
 	remotev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/remote/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/remote/v1/remotev1connect"
 	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
@@ -53,15 +54,15 @@ import (
 	setupv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/setup/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/setup/v1/setupv1connect"
 	trajectoriesv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1/trajectoriesv1connect"
 	updatev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1/updatev1connect"
 )
 
-// FollowPause follows the emergency stops of the server the client reaches as they affect req's profile, the window's when req names none
-// (PauseService.Watch). It hands each the stops as the follow starts and again each time a stop is set or lifted or the suspended work
-// changes. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and its first
-// answer is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowPause follows the emergency stops on the server the client reaches as they affect req's profile, or the window's profile when req
+// does not set it (PauseService.Watch). It calls each with the stops when the follow starts and again each time a stop is set or lifted or
+// the suspended work changes. A stream that broke opens again after the pause, and at once after a move or when the window switches
+// profile, and each gets the new stream's first answer only when it differs. The follower ends when ctx ends, when the client closes, or on
+// a final code (FinalCodes).
 func (c *Client) FollowPause(ctx context.Context, req *pausev1.GetRequest, each func(*pausev1.GetResponse),
 	opts FollowOptions) *Answers[pausev1.GetResponse] {
 	req = orNew(req)
@@ -69,11 +70,11 @@ func (c *Client) FollowPause(ctx context.Context, req *pausev1.GetRequest, each 
 		answerCourse[pausev1.GetResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowUnattendedRuns follows the unattended runs of req's profile, the window's when req names none, in every icebath process of the
-// settings folder (RunnerService.Watch): the runs that are active and the ones that ended lately. It hands each the runs as the follow
-// starts and again each time a run is queued, starts, changes session, delivers, retries, is dropped or ends. A stream that broke opens
-// again after the pause, and at once after a move or when the window switches profile, and its first answer is handed over only when it
-// differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowUnattendedRuns follows the unattended runs of req's profile, or the window's profile when req does not set it, in every icebath
+// process that uses the settings folder (RunnerService.Watch): the runs that are active and the ones that ended lately. It calls each with
+// the runs when the follow starts and again each time a run is queued, starts, changes session, delivers, retries, is dropped or ends. A
+// stream that broke opens again after the pause, and at once after a move or when the window switches profile, and each gets the new
+// stream's first answer only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowUnattendedRuns(ctx context.Context, req *runnerv1.ListRequest, each func(*runnerv1.ListResponse),
 	opts FollowOptions) *Answers[runnerv1.ListResponse] {
 	req = orNew(req)
@@ -81,11 +82,11 @@ func (c *Client) FollowUnattendedRuns(ctx context.Context, req *runnerv1.ListReq
 		each, answerCourse[runnerv1.ListResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowBackgroundServices follows the background services of the server the client reaches and of the other icebath processes of its
-// settings folder (RunnerService.WatchServices). It hands each the services as the follow starts and again each time one starts, stops,
-// becomes ready or unready or fails, or a process starts or exits. A stream that broke opens again after the pause, and at once after a
-// move, and its first answer is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final
-// code (FinalCodes).
+// FollowBackgroundServices follows the background services on the server the client reaches and in the other icebath processes that use its
+// settings folder (RunnerService.WatchServices). It calls each with the services when the follow starts and again each time one starts,
+// stops, becomes ready or unready or fails, a process one of them runs changes state (Service.units), or an icebath process starts or
+// exits. A stream that broke opens again after the pause, and at once after a move, and each gets the new stream's first answer only when
+// it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowBackgroundServices(ctx context.Context, req *runnerv1.ServicesRequest, each func(*runnerv1.ServicesResponse),
 	opts FollowOptions) *Answers[runnerv1.ServicesResponse] {
 	runner := runnerv1connect.NewRunnerServiceClient(c.conn)
@@ -93,11 +94,65 @@ func (c *Client) FollowBackgroundServices(ctx context.Context, req *runnerv1.Ser
 		answerCourse[runnerv1.ServicesResponse]{}, opts)
 }
 
-// FollowChatAppConnections follows the chat apps of req's profile, the window's when req names none, with the state of each connection
-// (GatewayService.Watch). It hands each the apps as the follow starts and again each time a connection comes up, fails, is retried or
-// dropped, an app asks the person for something, a setting of the profile is written, or a failing app passes the reconnect alert time.
-// A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and its first answer
-// is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowJobs follows the background jobs, such as downloads, compressions and batches, that services run on the server the client reaches
+// (RunnerService.WatchJobs). It follows the jobs that req's profile sees, or the window's profile when req does not set it, or only the
+// jobs that req's owner runs. It calls each with the jobs, newest first, when the follow starts and again each time a job starts, moves,
+// stops, ends or is removed. A stream that broke opens again after the pause, and at once after a move or when the window switches profile,
+// and each gets the new stream's first answer only when it differs. The follower ends when ctx ends, when the client closes, or on a final
+// code (FinalCodes), such as NotFound for an owner that does not run background jobs. Each job carries its service's typed message, which
+// CompressionOf, BatchOf and ModelJobOf read.
+func (c *Client) FollowJobs(ctx context.Context, req *runnerv1.JobsRequest, each func(*runnerv1.JobsResponse),
+	opts FollowOptions) *Answers[runnerv1.JobsResponse] {
+	req = orNew(req)
+	runner := runnerv1connect.NewRunnerServiceClient(c.conn)
+	return wholeAnswers(ctx, Opens[runnerv1.JobsRequest, runnerv1.JobsResponse](runner.WatchJobs), req, each,
+		answerCourse[runnerv1.JobsResponse]{}, c.tracking(req.GetProfile(), opts))
+}
+
+// jobRunning is the state of a background job that has not ended (runnerv1.Job.state).
+const jobRunning = "running"
+
+// FollowJob follows the background job in req (RunnerService.FollowJob). It calls each with the job when the follow starts and again each
+// time it changes, until the job no longer runs, and then ends with no error. A stream that broke, or ended while the job still ran, opens
+// again after the pause, and at once after a move or when the window switches profile, and each gets the new stream's first state of the
+// job only when it differs. A server that does not hold the job, as after a restart that forgot it or on the server a move led to, ends the
+// follower with NotFound. It also ends when ctx ends, when the client closes, or on another final code (FinalCodes). The job carries its
+// service's typed message, which CompressionOf, BatchOf and ModelJobOf read.
+func (c *Client) FollowJob(ctx context.Context, req *runnerv1.JobRequest, each func(*runnerv1.Job), opts FollowOptions) *Answers[runnerv1.Job] {
+	req = orNew(req)
+	runner := runnerv1connect.NewRunnerServiceClient(c.conn)
+	return wholeAnswers(ctx, Opens[runnerv1.JobRequest, runnerv1.Job](runner.FollowJob), req, each,
+		answerCourse[runnerv1.Job]{ended: func(last *runnerv1.Job, err error) After {
+			if err == nil && last.GetState() != jobRunning {
+				return AfterDone
+			}
+			return AfterPause
+		}}, c.tracking(req.GetProfile(), opts))
+}
+
+// CompressionOf reads job as a trajectory compression, with its options, its counts and, once it is done, its metrics. It returns false for
+// a job from a service other than "trajectories".
+func CompressionOf(job *runnerv1.Job) (*trajectoriesv1.Job, bool) {
+	return client.RecordOf[trajectoriesv1.Job](job)
+}
+
+// BatchOf reads job as a batch, with its options, its rows by state, its usage, its cost and its files. It returns false for a job from a
+// service other than "batches".
+func BatchOf(job *runnerv1.Job) (*batchv1.Batch, bool) {
+	return client.RecordOf[batchv1.Batch](job)
+}
+
+// ModelJobOf reads job as a local model job, with its model and the provider that loads the model. It returns false for a job from a service
+// other than "local-models" and "lmstudio".
+func ModelJobOf(job *runnerv1.Job) (*providerv1.ModelJob, bool) {
+	return client.RecordOf[providerv1.ModelJob](job)
+}
+
+// FollowChatAppConnections follows the chat apps of req's profile, or the window's profile when req does not set it, with the state of each
+// connection (GatewayService.Watch). It calls each with the apps when the follow starts and again each time a connection comes up, fails,
+// is retried or dropped, an app asks the user for something, a profile setting is written, or a failing app passes the reconnect alert
+// time. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and each gets the
+// new stream's first answer only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowChatAppConnections(ctx context.Context, req *gatewayv1.ListRequest, each func(*gatewayv1.ListResponse),
 	opts FollowOptions) *Answers[gatewayv1.ListResponse] {
 	req = orNew(req)
@@ -105,11 +160,12 @@ func (c *Client) FollowChatAppConnections(ctx context.Context, req *gatewayv1.Li
 		req, each, answerCourse[gatewayv1.ListResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowSetup follows the first-run setup of req's profile, the window's when req names none, as the window sees it (SetupService.Watch).
-// It hands each the state as the follow starts and again each time it changes, and a state with StateResponse.ended set each time a run
-// ends in any window, which it hands over even when the state looks as before. A stream that broke opens again after the pause, and at
-// once after a move or when the window switches profile, and its first state is handed over only when it differs from the last one,
-// leaving aside how a run ended. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowSetup follows the first-run setup of req's profile, or the window's profile when req does not set it, in the state the window sees
+// (SetupService.Watch). It calls each with the state when the follow starts and again each time it changes, and a state with
+// StateResponse.ended set each time a run ends in any window, which it hands over even when the state looks as before. A stream that broke
+// opens again after the pause, and at once after a move or when the window switches profile, and each gets the new stream's first state
+// only when it differs from the last one, leaving aside how a run ended. The follower ends when ctx ends, when the client closes, or on a
+// final code (FinalCodes).
 func (c *Client) FollowSetup(ctx context.Context, req *setupv1.WatchRequest, each func(*setupv1.StateResponse),
 	opts FollowOptions) *Answers[setupv1.StateResponse] {
 	req = orNew(req)
@@ -124,11 +180,11 @@ func (c *Client) FollowSetup(ctx context.Context, req *setupv1.WatchRequest, eac
 		}}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowChatApps follows the chat apps req's profile, the window's when req names none, can connect, with their setup status, and the
-// catalog chat apps an install would add (ChatAppsService.Watch). It hands each the list as the follow starts and again each time what it
-// shows changes, which ChatAppsResponse.signature tells. A stream that broke opens again after the pause, and at once after a move or
-// when the window switches profile, and its first list is handed over only when its signature differs. The follower ends when ctx ends,
-// when the client closes, or on a final code (FinalCodes).
+// FollowChatApps follows the chat apps req's profile, or the window's profile when req does not set it, can connect, with their setup
+// status, and the catalog chat apps an install would add (ChatAppsService.Watch). It calls each with the list when the follow starts and
+// again each time what it shows changes, which ChatAppsResponse.signature tells. A stream that broke opens again after the pause, and at
+// once after a move or when the window switches profile, and each gets the new stream's first list only when its signature differs. The
+// follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowChatApps(ctx context.Context, req *setupv1.ChatAppsRequest, each func(*setupv1.ChatAppsResponse),
 	opts FollowOptions) *Answers[setupv1.ChatAppsResponse] {
 	req = orNew(req)
@@ -141,11 +197,11 @@ func (c *Client) FollowChatApps(ctx context.Context, req *setupv1.ChatAppsReques
 		}}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowSavedServer follows the server the clients of req's profile, the window's when req names none, use on the computer of the server
-// the client reaches (RemoteService.Watch). It hands each the saved server as the follow starts and again each time it changes, whichever
-// program changed it. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and
-// its first answer is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code
-// (FinalCodes).
+// FollowSavedServer follows the server that clients use for req's profile, or for the window's profile when req does not set it, on the
+// computer where the server the client reaches runs (RemoteService.Watch). It calls each with the saved server when the follow starts and
+// again each time it changes, whichever program changed it. A stream that broke opens again after the pause, and at once after a move or
+// when the window switches profile, and each gets the new stream's first answer only when it differs. The follower ends when ctx ends, when
+// the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowSavedServer(ctx context.Context, req *remotev1.GetRequest, each func(*remotev1.GetResponse),
 	opts FollowOptions) *Answers[remotev1.GetResponse] {
 	req = orNew(req)
@@ -153,11 +209,11 @@ func (c *Client) FollowSavedServer(ctx context.Context, req *remotev1.GetRequest
 		answerCourse[remotev1.GetResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowBotDesktop follows the agent desktop of req's profile, the window's when req names none, with the actions that apply for req's
-// viewer, the window when req names none (DesktopService.Watch). It hands each the desktop's state as the follow starts and again after
-// every change to the desktop or to its control lease. A stream that broke or that the server ended opens again after the pause, and at
-// once after a move or when the window switches profile, and its first state is handed over only when it differs. The follower ends
-// when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowBotDesktop follows the agent desktop of req's profile, or the window's profile when req does not set it, with the actions that
+// apply for req's viewer, or for the window when req does not set it (DesktopService.Watch). It calls each with the desktop's state when
+// the follow starts and again after every change to the desktop or to its control lease. A stream that broke or that the server ended opens
+// again after the pause, and at once after a move or when the window switches profile, and each gets the new stream's first state only when
+// it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowBotDesktop(ctx context.Context, req *botdesktopv1.WatchRequest, each func(*botdesktopv1.Screen),
 	opts FollowOptions) *Answers[botdesktopv1.Screen] {
 	req = orNew(req)
@@ -165,11 +221,11 @@ func (c *Client) FollowBotDesktop(ctx context.Context, req *botdesktopv1.WatchRe
 		req, each, answerCourse[botdesktopv1.Screen]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowHooks follows the shell hooks, webhooks and hook folders of req's profile, the window's when req names none (HooksService.Watch).
-// It hands each the listing as the follow starts and again each time it changes: a setting edit, an allowlist write, an approval, a
-// changed hook script or HOOK.yaml, a hook folder appearing or going, or a hook run recorded. A stream that broke opens again after the
-// pause, and at once after a move or when the window switches profile, and its first listing is handed over only when it differs. The
-// follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowHooks follows the shell hooks, webhooks and hook folders of req's profile, or the window's profile when req does not set it
+// (HooksService.Watch). It calls each with the listing when the follow starts and again each time it changes: a setting edit, an allowlist
+// write, an approval, a changed hook script or HOOK.yaml, a hook folder appearing or going, or a hook run recorded. A stream that broke
+// opens again after the pause, and at once after a move or when the window switches profile, and each gets the new stream's first listing
+// only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowHooks(ctx context.Context, req *hooksv1.ListRequest, each func(*hooksv1.ListResponse),
 	opts FollowOptions) *Answers[hooksv1.ListResponse] {
 	req = orNew(req)
@@ -177,23 +233,11 @@ func (c *Client) FollowHooks(ctx context.Context, req *hooksv1.ListRequest, each
 		answerCourse[hooksv1.ListResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowBatches follows the batches of req's profile, the window's when req names none, in every icebath process of the settings folder,
-// with the toolset distributions and the default batch options (BatchService.Watch). It hands each the answer as the follow starts and
-// again each time a batch starts, saves its progress, begins or ends a row, ends or is removed, or a setting changes. A stream that broke
-// opens again after the pause, and at once after a move or when the window switches profile, and its first answer is handed over only
-// when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
-func (c *Client) FollowBatches(ctx context.Context, req *batchv1.ListRequest, each func(*batchv1.ListResponse),
-	opts FollowOptions) *Answers[batchv1.ListResponse] {
-	req = orNew(req)
-	return wholeAnswers(ctx, Opens[batchv1.ListRequest, batchv1.ListResponse](batchv1connect.NewBatchServiceClient(c.conn).Watch), req, each,
-		answerCourse[batchv1.ListResponse]{}, c.tracking(req.GetProfile(), opts))
-}
-
-// FollowNemoRelay follows the NeMo Relay plugin runtime of req's profile, the window's when req names none (NemoRelayService.Watch). It
-// hands each the runtime's state as the follow starts and again each time it changes, at most once a second: a phase, a failure, a call,
-// a session scope, a plugin event, the runtime's Python environment, the plugins file or a nemo_relay setting. A stream that broke opens
-// again after the pause, and at once after a move or when the window switches profile, and its first state is handed over only when it
-// differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowNemoRelay follows the NeMo Relay plugin runtime of req's profile, or the window's profile when req does not set it
+// (NemoRelayService.Watch). It calls each with the runtime's state when the follow starts and again each time it changes, at most once a
+// second: a phase, a failure, a call, a session scope, a plugin event, the runtime's Python environment, the plugins file or a nemo_relay
+// setting. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and each gets the
+// new stream's first state only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowNemoRelay(ctx context.Context, req *nemorelayv1.ProfileRequest, each func(*nemorelayv1.StatusResponse),
 	opts FollowOptions) *Answers[nemorelayv1.StatusResponse] {
 	req = orNew(req)
@@ -215,26 +259,26 @@ func (c *Client) FollowRelay(ctx context.Context, req *relayv1.StatusRequest, ea
 		answerCourse[relayv1.StatusResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowLangfuse follows the trace export to Langfuse of req's profile, the window's when req names none (LangfuseService.Watch). It hands
-// each the export's state as the follow starts and again each time it changes, at most once a second: a batch sent, refused, dropped,
-// retried or spooled, an observation queued, a traced turn, subagent or helper call that opens or closes, the export service starting or
-// stopping, or a langfuse setting. A stream that broke opens again after the pause, and at once after a move or when the window switches
-// profile, and its first state is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a
-// final code (FinalCodes).
-func (c *Client) FollowLangfuse(ctx context.Context, req *langfusev1.ProfileRequest, each func(*langfusev1.StatusResponse),
-	opts FollowOptions) *Answers[langfusev1.StatusResponse] {
+// FollowMonitoring follows every telemetry export that req's profile sees, or the window's profile when req does not set it
+// (MonitoringService.Watch): the export to a collector, the metrics for a Prometheus scraper, and the exports from plugins. It calls each
+// with the overview when the follow starts and again each time it changes, at most once a second: a delivery, a failure, a queue, a service
+// that sends an export starting or stopping, a setting, a profile or the server's address. A stream that broke opens again after the pause,
+// and at once after a move or when the window switches profile, and each gets the new stream's first overview only when it differs. The
+// follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+func (c *Client) FollowMonitoring(ctx context.Context, req *monitoringv1.OverviewRequest, each func(*monitoringv1.OverviewResponse),
+	opts FollowOptions) *Answers[monitoringv1.OverviewResponse] {
 	req = orNew(req)
-	langfuse := langfusev1connect.NewLangfuseServiceClient(c.conn)
-	return wholeAnswers(ctx, Opens[langfusev1.ProfileRequest, langfusev1.StatusResponse](langfuse.Watch), req, each,
-		answerCourse[langfusev1.StatusResponse]{}, c.tracking(req.GetProfile(), opts))
+	monitoring := monitoringv1connect.NewMonitoringServiceClient(c.conn)
+	return wholeAnswers(ctx, Opens[monitoringv1.OverviewRequest, monitoringv1.OverviewResponse](monitoring.Watch), req, each,
+		answerCourse[monitoringv1.OverviewResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowLocalModels follows the overview of the local models of the server's computer as req's profile, the window's when req names none,
-// sees them (LocalModelsService.WatchOverview): the hardware, the engine ladder, the local model server, the models and the background
-// jobs. It hands each the overview as the follow starts and again each time it changes: a job, the local model server, a model, an
-// engine, supervision or a setting. A stream that broke opens again after the pause, and at once after a move or when the window
-// switches profile, and its first overview is handed over only when it differs. The follower ends when ctx ends, when the client closes,
-// or on a final code (FinalCodes).
+// FollowLocalModels follows the overview of the local models on the server's computer that req's profile sees, or the window's profile when
+// req does not set it (LocalModelsService.WatchOverview): the hardware, the engine ladder, the local model server, the models and the
+// background jobs. It calls each with the overview when the follow starts and again each time it changes: a job, the local model server, a
+// model, an engine, supervision or a setting. A stream that broke opens again after the pause, and at once after a move or when the window
+// switches profile, and each gets the new stream's first overview only when it differs. The follower ends when ctx ends, when the client
+// closes, or on a final code (FinalCodes).
 func (c *Client) FollowLocalModels(ctx context.Context, req *llamacppv1.OverviewRequest, each func(*llamacppv1.OverviewResponse),
 	opts FollowOptions) *Answers[llamacppv1.OverviewResponse] {
 	req = orNew(req)
@@ -243,12 +287,12 @@ func (c *Client) FollowLocalModels(ctx context.Context, req *llamacppv1.Overview
 		each, answerCourse[llamacppv1.OverviewResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowModelCatalog follows the catalog of models the server's computer can run, with how each fits its hardware, as req's profile, the
-// window's when req names none, sees it (LocalModelsService.WatchCatalog). It hands each the catalog as the follow starts and again each
-// time it changes: a refresh, a model downloaded or deleted, an engine, the local model server, a measured speed, a learned architecture
-// or a setting. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and its
-// first catalog is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code
-// (FinalCodes).
+// FollowModelCatalog follows the catalog of models the server's computer can run, with how each fits its hardware, as req's profile, or the
+// window's profile when req does not set it, sees it (LocalModelsService.WatchCatalog). It calls each with the catalog when the follow
+// starts and again each time it changes: a refresh, a model downloaded or deleted, an engine, the local model server, a measured speed, a
+// learned architecture or a setting. A stream that broke opens again after the pause, and at once after a move or when the window switches
+// profile, and each gets the new stream's first catalog only when it differs. The follower ends when ctx ends, when the client closes, or
+// on a final code (FinalCodes).
 func (c *Client) FollowModelCatalog(ctx context.Context, req *llamacppv1.CatalogRequest, each func(*llamacppv1.CatalogResponse),
 	opts FollowOptions) *Answers[llamacppv1.CatalogResponse] {
 	req = orNew(req)
@@ -257,44 +301,12 @@ func (c *Client) FollowModelCatalog(ctx context.Context, req *llamacppv1.Catalog
 		each, answerCourse[llamacppv1.CatalogResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowModelJobs follows the background jobs of the local models of the server's computer, the active ones and those that ended
-// lately (LocalModelsService.WatchJobs). It hands each the jobs as the follow starts and again each time a job starts, moves, pauses or
-// ends. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and its first
-// answer is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
-func (c *Client) FollowModelJobs(ctx context.Context, req *llamacppv1.JobsRequest, each func(*llamacppv1.JobsResponse),
-	opts FollowOptions) *Answers[llamacppv1.JobsResponse] {
-	req = orNew(req)
-	models := llamacppv1connect.NewLocalModelsServiceClient(c.conn)
-	return wholeAnswers(ctx, Opens[llamacppv1.JobsRequest, llamacppv1.JobsResponse](models.WatchJobs), req, each,
-		answerCourse[llamacppv1.JobsResponse]{}, c.tracking(req.GetProfile(), opts))
-}
-
-// modelJobRunning is the state of a local models job that has not ended (llamacppv1.Job.state).
-const modelJobRunning = "running"
-
-// FollowModelJob follows the local models job req names (LocalModelsService.Follow). It hands each the job as the follow starts and again
-// each time it changes, until the job is done, failed or paused, and then ends with no error. A stream that broke, or ended while the job
-// still ran, opens again after the pause, and at once after a move or when the window switches profile, and its first state of the job
-// is handed over only when it differs. A server that does not hold the job, as after a restart or on the server a move led to, ends the
-// follower with NotFound. It also ends when ctx ends, when the client closes, or on another final code (FinalCodes).
-func (c *Client) FollowModelJob(ctx context.Context, req *llamacppv1.JobRequest, each func(*llamacppv1.Job),
-	opts FollowOptions) *Answers[llamacppv1.Job] {
-	req = orNew(req)
-	return wholeAnswers(ctx, Opens[llamacppv1.JobRequest, llamacppv1.Job](llamacppv1connect.NewLocalModelsServiceClient(c.conn).Follow), req,
-		each, answerCourse[llamacppv1.Job]{ended: func(last *llamacppv1.Job, err error) After {
-			if err == nil && last.GetState() != modelJobRunning {
-				return AfterDone
-			}
-			return AfterPause
-		}}, c.tracking(req.GetProfile(), opts))
-}
-
-// FollowCron follows the scheduled jobs of req's profile, the window's when req names none, with their incidents and suggestions
-// (CronService.Watch). It hands each the jobs as the follow starts and again each time a job is created, changed, paused, resumed,
-// removed, starts or ends a run, an incident opens, alerts or closes, a provider limit delays a job, a suggestion is made, accepted or
-// dismissed, the job settings, the chat apps or the health of the job store change, or the passing of time moves a run time. A stream
-// that broke opens again after the pause, and at once after a move or when the window switches profile, and its first answer is handed
-// over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowCron follows the scheduled jobs of req's profile, or the window's profile when req does not set it, with their incidents and
+// suggestions (CronService.Watch). It calls each with the jobs when the follow starts and again each time a job is created, changed,
+// paused, resumed, removed, starts or ends a run, an incident opens, alerts or closes, a provider limit delays a job, a suggestion is made,
+// accepted or dismissed, the job settings, the chat apps or the job store's health change, or the passing of time moves a run time. A
+// stream that broke opens again after the pause, and at once after a move or when the window switches profile, and each gets the new
+// stream's first answer only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowCron(ctx context.Context, req *cronv1.ListRequest, each func(*cronv1.ListResponse),
 	opts FollowOptions) *Answers[cronv1.ListResponse] {
 	req = orNew(req)
@@ -302,12 +314,12 @@ func (c *Client) FollowCron(ctx context.Context, req *cronv1.ListRequest, each f
 		answerCourse[cronv1.ListResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowDiskCleanup follows the paths disk cleanup tracks for req's profile, the window's when req names none, with what the next run
-// deletes and what it asks about (DiskCleanupService.Watch). It hands each the status as the follow starts and again each time it
-// changes: the tracking record is written, a cleanup run starts or ends, a disk_cleanup setting changes, a tracked path changes on disk
-// or grows a day older. A stream that broke opens again after the pause, and at once after a move or when the window switches profile,
-// and its first status is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code
-// (FinalCodes).
+// FollowDiskCleanup follows the paths disk cleanup tracks for req's profile, or the window's profile when req does not set it. The status
+// includes what the next run deletes and what it asks about (DiskCleanupService.Watch). It calls each with the status when the follow
+// starts and again each time it changes: the tracking record is written, a cleanup run starts or ends, a disk_cleanup setting changes, a
+// tracked path changes on disk or grows a day older. A stream that broke opens again after the pause, and at once after a move or when the
+// window switches profile, and each gets the new stream's first status only when it differs. The follower ends when ctx ends, when the
+// client closes, or on a final code (FinalCodes).
 func (c *Client) FollowDiskCleanup(ctx context.Context, req *diskcleanupv1.StatusRequest, each func(*diskcleanupv1.StatusResponse),
 	opts FollowOptions) *Answers[diskcleanupv1.StatusResponse] {
 	req = orNew(req)
@@ -316,11 +328,11 @@ func (c *Client) FollowDiskCleanup(ctx context.Context, req *diskcleanupv1.Statu
 		each, answerCourse[diskcleanupv1.StatusResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowBoards follows the kanban boards of req's profile, the window's when req names none (KanbanService.WatchBoards). It hands each the
-// boards as the follow starts and again each time a board is made, changed, archived or deleted, its task counts change, another board
-// becomes the active one, or a linked project is renamed, whichever icebath process made the change. A stream that broke opens again
-// after the pause, and at once after a move or when the window switches profile, and its first list is handed over only when it
-// differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowBoards follows the kanban boards of req's profile, or the window's profile when req does not set it (KanbanService.WatchBoards). It
+// calls each with the boards when the follow starts and again each time a board is made, changed, archived or deleted, its task counts
+// change, another board becomes the active one, or a linked project is renamed, whichever icebath process made the change. A stream that
+// broke opens again after the pause, and at once after a move or when the window switches profile, and each gets the new stream's first
+// list only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowBoards(ctx context.Context, req *kanbanv1.BoardsRequest, each func(*kanbanv1.BoardsResponse),
 	opts FollowOptions) *Answers[kanbanv1.BoardsResponse] {
 	req = orNew(req)
@@ -329,12 +341,12 @@ func (c *Client) FollowBoards(ctx context.Context, req *kanbanv1.BoardsRequest, 
 		answerCourse[kanbanv1.BoardsResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowWebhooks follows the webhooks of req's profile, the window's when req names none, with their listener (WebhooksService.Watch). It
-// hands each the webhooks as the follow starts and again each time a webhook is saved, renamed, turned on or off, rotated, renewed or
-// removed, the listener starts or stops, an icebath process starts or stops serving the profile's events, the webhook settings, the chat
-// apps, the scheduled jobs or a kind's subscriptions change, or a rotated secret's overlap ends. A stream that broke opens again after
-// the pause, and at once after a move or when the window switches profile, and its first answer is handed over only when it differs.
-// The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowWebhooks follows the webhooks of req's profile, or the window's profile when req does not set it, with their listener
+// (WebhooksService.Watch). It calls each with the webhooks when the follow starts and again each time a webhook is saved, renamed, turned
+// on or off, rotated, renewed or removed, the listener starts or stops, an icebath process starts or stops serving the profile's events,
+// the webhook settings, the chat apps, the scheduled jobs or a kind's subscriptions change, or a rotated secret's overlap ends. A stream
+// that broke opens again after the pause, and at once after a move or when the window switches profile, and each gets the new stream's
+// first answer only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowWebhooks(ctx context.Context, req *webhooksv1.ListRequest, each func(*webhooksv1.ListResponse),
 	opts FollowOptions) *Answers[webhooksv1.ListResponse] {
 	req = orNew(req)
@@ -342,11 +354,12 @@ func (c *Client) FollowWebhooks(ctx context.Context, req *webhooksv1.ListRequest
 		req, each, answerCourse[webhooksv1.ListResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowWebhookDeliveries follows the recent deliveries of the webhooks of req's profile, the window's when req names none, or of the one
-// webhook req names (WebhooksService.WatchDeliveries). It hands each the deliveries as the follow starts and again each time an event
-// arrives, is refused, coalesced, held, run or delivered, or deliveries are cleared with a removed webhook or moved with a renamed one.
-// A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and its first answer
-// is handed over only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowWebhookDeliveries follows the recent deliveries for the webhooks in req's profile, or in the window's profile when req does not set
+// it, or only for the webhook in req (WebhooksService.WatchDeliveries). It calls each with the deliveries when the follow starts and again
+// each time an event arrives, is refused, coalesced, held, run or delivered, or deliveries are cleared with a removed webhook or moved with
+// a renamed one. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and each
+// gets the new stream's first answer only when it differs. The follower ends when ctx ends, when the client closes, or on a final code
+// (FinalCodes).
 func (c *Client) FollowWebhookDeliveries(ctx context.Context, req *webhooksv1.DeliveriesRequest, each func(*webhooksv1.DeliveriesResponse),
 	opts FollowOptions) *Answers[webhooksv1.DeliveriesResponse] {
 	req = orNew(req)
@@ -355,11 +368,11 @@ func (c *Client) FollowWebhookDeliveries(ctx context.Context, req *webhooksv1.De
 		req, each, answerCourse[webhooksv1.DeliveriesResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowSecurityGuidance follows the security guidance of req's profile, the window's when req names none, which checks the agent's writes
-// (SecurityGuidanceService.Watch). It hands each the status as the follow starts and again each time a security_guidance setting, an
-// environment variable that overrides one, or a match count changes. A stream that broke opens again after the pause, and at once after
-// a move or when the window switches profile, and its first status is handed over only when it differs. The follower ends when ctx ends,
-// when the client closes, or on a final code (FinalCodes).
+// FollowSecurityGuidance follows the security guidance of req's profile, or the window's profile when req does not set it, which checks the
+// agent's writes (SecurityGuidanceService.Watch). It calls each with the status when the follow starts and again each time a
+// security_guidance setting, an environment variable that overrides one, or a match count changes. A stream that broke opens again after
+// the pause, and at once after a move or when the window switches profile, and each gets the new stream's first status only when it
+// differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowSecurityGuidance(ctx context.Context, req *securityguidancev1.StatusRequest,
 	each func(*securityguidancev1.StatusResponse), opts FollowOptions) *Answers[securityguidancev1.StatusResponse] {
 	req = orNew(req)
@@ -368,12 +381,12 @@ func (c *Client) FollowSecurityGuidance(ctx context.Context, req *securityguidan
 		answerCourse[securityguidancev1.StatusResponse]{}, c.tracking(req.GetProfile(), opts))
 }
 
-// FollowTeamsPipeline follows the Teams meeting summaries pipeline of req's profile, the window's when req names none, with the jobs req
-// asks for (TeamsPipelineService.Watch). It hands each the pipeline's state and jobs as the follow starts and again each time a meeting
-// job changes in any icebath process, a Microsoft Graph subscription changes, the Teams meetings service starts or stops, or a setting
-// changes. A stream that broke opens again after the pause, and at once after a move or when the window switches profile, and its first
-// answer is handed over only when it differs. A request that names a job status no job can have ends the follower with InvalidArgument,
-// and so do ctx ending, the client closing, and the other final codes (FinalCodes).
+// FollowTeamsPipeline follows the Teams meeting summaries pipeline of req's profile, or the window's profile when req does not set it, with
+// the jobs req asks for (TeamsPipelineService.Watch). It calls each with the pipeline's state and jobs when the follow starts and again
+// each time a meeting job changes in any icebath process, a Microsoft Graph subscription changes, the Teams meetings service starts or
+// stops, or a setting changes. A stream that broke opens again after the pause, and at once after a move or when the window switches
+// profile, and each gets the new stream's first answer only when it differs. A request that names a job status no job can have ends the
+// follower with InvalidArgument, and so do ctx ending, the client closing, and the other final codes (FinalCodes).
 func (c *Client) FollowTeamsPipeline(ctx context.Context, req *teamspipelinev1.JobsRequest, each func(*teamspipelinev1.WatchResponse),
 	opts FollowOptions) *Answers[teamspipelinev1.WatchResponse] {
 	req = orNew(req)
@@ -382,12 +395,12 @@ func (c *Client) FollowTeamsPipeline(ctx context.Context, req *teamspipelinev1.J
 		req, each, answerCourse[teamspipelinev1.WatchResponse]{}, finals(c.tracking(req.GetProfile(), opts), connect.CodeInvalidArgument))
 }
 
-// FollowLoops follows the loops and idle heartbeats of the sessions of req's profile, the window's when req names none, in every icebath
-// process of the settings folder (LoopsService.Watch). It hands each the entries as the follow starts and again each time one is set,
-// wakes, finishes a wakeup, pauses, resumes or stops, a setting changes, or a scheduled wakeup comes due, and the entries last read with
-// ListResponse.problem set while the loops file cannot be read. A stream that broke, or that a loops file it cannot read refused at its
-// start, opens again after the pause, and at once after a move or when the window switches profile, and its first answer is handed over
-// only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
+// FollowLoops follows the loops and idle heartbeats for sessions in req's profile, or in the window's profile when req does not set it, in
+// every icebath process that uses the settings folder (LoopsService.Watch). It calls each with the entries when the follow starts and again
+// each time one is set, wakes, finishes a wakeup, pauses, resumes or stops, a setting changes, or a scheduled wakeup comes due, and the
+// entries last read with ListResponse.problem set while the loops file cannot be read. A stream that broke, or that a loops file it cannot
+// read refused at its start, opens again after the pause, and at once after a move or when the window switches profile, and each gets the
+// new stream's first answer only when it differs. The follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowLoops(ctx context.Context, req *loopsv1.ListRequest, each func(*loopsv1.ListResponse),
 	opts FollowOptions) *Answers[loopsv1.ListResponse] {
 	req = orNew(req)
@@ -431,11 +444,11 @@ type UpdateNotice struct {
 	Kind UpdateKind
 	// Text is the server's sentence about it, empty when it has none
 	Text string
-	// Version is the version of icebath the notice is about, empty when it names none
+	// Version is the version of icebath the notice is about, empty when the notice does not give a version
 	Version string
 	// Update is the ID of the update the notice belongs to, as UpdateService.Receipt takes it, empty when it belongs to none
 	Update string
-	// Until is the deadline the notice names, such as when the update stops the server's process, zero when it names none
+	// Until is the deadline in the notice, such as when the update stops the server's process, zero when there is no deadline
 	Until time.Time
 	// At is when it happened, zero when the server did not say
 	At time.Time
@@ -755,12 +768,12 @@ func peerRunID(run *peersv1.StartedRun) string {
 	return run.GetTarget() + "\x00" + run.GetRun()
 }
 
-// FollowPeerRuns follows the runs the server started on peers for req's profile, the window's when req names none, or only those sent to
-// req's target (PeersService.Watch). It keeps them newest first, and a run's ID is its target and its run ID on the peer joined by a NUL
-// character. It hands each ListReplaced with every run once the stream listed them, then ListChanged for each run that starts or whose
-// kept record changes, and ListRemoved with the run's last record for each run the profile no longer keeps. A stream that broke opens
-// again after the pause, and at once and from the start after a move or when the window switches profile, and the runs it lists again
-// replace those kept, told only when they differ. The follower ends when ctx ends, when the client closes, or on a final code
+// FollowPeerRuns follows the runs the server started on peers for req's profile, or the window's profile when req does not set it, or only
+// those sent to req's target (PeersService.Watch). It keeps them newest first, and a run's ID is its target and its run ID on the peer
+// joined by a NUL character. It calls each with ListReplaced and every run once the stream listed them, then with ListChanged for each run
+// that starts or gets a changed record, and with ListRemoved and the run's last record for each run the profile no longer keeps. A stream
+// that broke opens again after the pause, and at once and from the start after a move or when the window switches profile, and the runs it
+// lists again replace those kept, told only when they differ. The follower ends when ctx ends, when the client closes, or on a final code
 // (FinalCodes).
 func (c *Client) FollowPeerRuns(ctx context.Context, req *peersv1.WatchRunsRequest, each func(ListChange[peersv1.StartedRun]),
 	opts FollowOptions) *Listing[peersv1.StartedRun] {
@@ -781,40 +794,6 @@ func (c *Client) FollowPeerRuns(ctx context.Context, req *peersv1.WatchRunsReque
 				change, ok := r.removed(peerRunID(event.Forgotten), event.Forgotten)
 				return passChange(each, change, ok)
 			case *peersv1.WatchRunsResponse_Listed:
-				change, ok := r.listed()
-				return passChange(each, change, ok)
-			}
-			return false
-		},
-	}, c.tracking(req.GetProfile(), opts))}
-}
-
-// FollowTrajectoryJobs follows the trajectory compression jobs of req's profile, the window's when req names none
-// (TrajectoriesService.Watch). It keeps them newest first, by job ID. It hands each ListReplaced with every job once the stream listed
-// them, then ListChanged for each job that starts, makes progress, ends or no longer runs in the server's process, and ListRemoved with
-// the job as it was last for each job that is removed. A stream that broke opens again after the pause, and at once and from the start
-// after a move or when the window switches profile, and the jobs it lists again replace those kept, told only when they differ. The
-// follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
-func (c *Client) FollowTrajectoryJobs(ctx context.Context, req *trajectoriesv1.JobsRequest, each func(ListChange[trajectoriesv1.Job]),
-	opts FollowOptions) *Listing[trajectoriesv1.Job] {
-	req = orNew(req)
-	r := newRoster((*trajectoriesv1.Job).GetId, true)
-	trajectories := trajectoriesv1connect.NewTrajectoriesServiceClient(c.conn)
-	return &Listing[trajectoriesv1.Job]{r: r, Follower: Follow(ctx, Course[trajectoriesv1.JobsRequest, trajectoriesv1.WatchJobsResponse]{
-		Open: Opens[trajectoriesv1.JobsRequest, trajectoriesv1.WatchJobsResponse](trajectories.Watch),
-		Request: func(Opening) *trajectoriesv1.JobsRequest {
-			r.begin()
-			return req
-		},
-		Take: func(msg *trajectoriesv1.WatchJobsResponse) bool {
-			switch event := msg.GetEvent().(type) {
-			case *trajectoriesv1.WatchJobsResponse_Job:
-				change, ok := r.item(event.Job)
-				return passChange(each, change, ok)
-			case *trajectoriesv1.WatchJobsResponse_Removed:
-				change, ok := r.removed(event.Removed, nil)
-				return passChange(each, change, ok)
-			case *trajectoriesv1.WatchJobsResponse_Listed:
 				change, ok := r.listed()
 				return passChange(each, change, ok)
 			}
@@ -853,14 +832,14 @@ func asideID(aside *migratev1.Aside) string {
 	return aside.GetSource() + "\x00" + aside.GetFrom() + "\x00" + aside.GetTo() + "\x00" + aside.GetAt().AsTime().Format(time.RFC3339Nano)
 }
 
-// FollowMigrations follows the import record of req's profile, the window's when req names none (MigrateService.Watch): the imports from
-// other agent apps, kept by import ID in the record's order, and the source folders a cleanup renamed, whose ID is the source, the folder,
-// its new name and when, joined by NUL characters. Once the stream listed the record it hands imports ListReplaced with every import and
-// cleaned ListReplaced with every renamed folder, then imports ListChanged for each import that starts, makes progress, ends or is undone
-// and ListRemoved for each import that leaves the record, and cleaned ListChanged for each folder a cleanup renames. Either callback may
-// be nil. A stream that broke opens again after the pause, and at once and from the start after a move or when the window switches
-// profile, and the record it lists again replaces what was kept, told only where it differs. The follower ends when ctx ends, when the
-// client closes, or on a final code (FinalCodes).
+// FollowMigrations follows the import record of req's profile, or the window's profile when req does not set it (MigrateService.Watch): the
+// imports from other agent apps, kept by import ID in the record's order, and the source folders a cleanup renamed. The ID for a renamed
+// folder is the source, the folder, its new name and when it was renamed, joined by NUL characters. Once the stream listed the record it
+// hands imports ListReplaced with every import and cleaned ListReplaced with every renamed folder, then imports ListChanged for each import
+// that starts, makes progress, ends or is undone and ListRemoved for each import that leaves the record, and cleaned ListChanged for each
+// folder a cleanup renames. Either callback may be nil. A stream that broke opens again after the pause, and at once and from the start
+// after a move or when the window switches profile, and the record it lists again replaces what was kept, told only where it differs. The
+// follower ends when ctx ends, when the client closes, or on a final code (FinalCodes).
 func (c *Client) FollowMigrations(ctx context.Context, req *migratev1.WatchRequest, imports func(ListChange[migratev1.Imported]),
 	cleaned func(ListChange[migratev1.Aside]), opts FollowOptions) *Migrations {
 	req = orNew(req)
@@ -922,19 +901,18 @@ func (b *BoardEvents) History() string {
 	return b.history
 }
 
-// FollowBoardEvents follows the events of the kanban board req names, the active board when it names none, of req's profile, the
-// window's when req names none (KanbanService.WatchEvents). It hands each every event once, in ID order, from where req starts: the
-// events after req's cursor, or with a 0 cursor the most recent events when req asks for them and otherwise none, then each event as it
-// is written. Every message carries the cursor to resume from and the board's history. A stream that broke opens again after the pause
-// from the last cursor taken, with its history and resume set, so no event is missed and none is handed twice. When the events after the
-// cursor can no longer all be read (the board pruned some, the cursor lies past the newest event, or it counts in another history
+// FollowBoardEvents follows the events on the kanban board in req, or on the active board when req does not set it, in req's profile, or
+// the window's profile when req does not set it (KanbanService.WatchEvents). It calls each with every event once, in ID order, from where
+// req starts: the events after req's cursor, or with a 0 cursor the most recent events when req asks for them and otherwise none, then each
+// event as it is written. Every message carries the cursor to resume from and the board's history. A stream that broke opens again after
+// the pause from the last cursor taken, with its history and resume set, so no event is missed and none is handed twice. When the events
+// after the cursor can no longer all be read (the board pruned some, the cursor lies past the newest event, or it counts in another history
 // because the board was deleted and made again or replaced by an import), the server says missed with the board's newest cursor, and the
-// follower calls missed, which a nil missed drops. The program then reads the board again (KanbanService.Tasks, Task) before it applies
-// the events that follow, which each hands from that cursor on. A message of a history other than the one the follower holds counts as
-// missed too, so the program is never handed a gap without being told. After a move or when the window switches profile no cursor
-// holds, and the stream opens at once with req as the program gave it, starting over. A request with an unknown event kind ends the
-// follower with InvalidArgument, a board that does not exist with NotFound, and it also ends when ctx ends, when the client closes, or on
-// another final code (FinalCodes).
+// follower calls missed, which a nil missed drops. The program then reads the board again (KanbanService.Tasks, Task) before it applies the
+// events that follow, which each gets from that cursor. A message with a different history than the follower has counts as missed too, so
+// the program always learns about a gap. After a move or when the window switches profile no cursor holds, and the stream opens at once
+// with the original req, starting over. A request with an unknown event kind ends the follower with InvalidArgument, a board that does not
+// exist with NotFound, and it also ends when ctx ends, when the client closes, or on another final code (FinalCodes).
 func (c *Client) FollowBoardEvents(ctx context.Context, req *kanbanv1.WatchEventsRequest, each func(*kanbanv1.Event), missed func(),
 	opts FollowOptions) *BoardEvents {
 	req = orNew(req)

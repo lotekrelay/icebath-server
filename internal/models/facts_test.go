@@ -172,7 +172,7 @@ func TestShownFacts(t *testing.T) {
 // TestDevFacts verifies models.dev limit, reasoning option, tier, and mode parsing.
 func TestDevFacts(t *testing.T) {
 	entry := devFixture["dev-test"].(map[string]any)["models"].(map[string]any)["model-a"].(map[string]any)
-	facts := Dev("model-a", entry)
+	facts := Dev("model-a", entry, (*provider.Registry)(nil).APIOfPackage)
 	switch {
 	case facts.Window != 400_000 || facts.MaxOutput != 64_000 || facts.Kind != "chat" || !facts.Takes("image"):
 		t.Fatalf("limits mismatch: %+v", facts)

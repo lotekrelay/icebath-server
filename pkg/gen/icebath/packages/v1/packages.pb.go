@@ -1231,7 +1231,12 @@ type InstallRequest struct {
 	// installed.
 	Target string `protobuf:"bytes,4,opt,name=target,proto3" json:"target,omitempty"`
 	// True to trust each installed program's recorded digest instead of re-hashing its files.
-	Trust         bool `protobuf:"varint,5,opt,name=trust,proto3" json:"trust,omitempty"`
+	Trust bool `protobuf:"varint,5,opt,name=trust,proto3" json:"trust,omitempty"`
+	// True to install the named programs and sets again although they are installed and work. It needs names, and no target.
+	Again bool `protobuf:"varint,6,opt,name=again,proto3" json:"again,omitempty"`
+	// Client-made ID for this request. A request sent again with the same request_id, after its stream was lost, gets the first one's final
+	// event and does nothing twice, and the first one finishes although its client went away. Empty sends every request as a new one.
+	RequestId     string `protobuf:"bytes,7,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1299,6 +1304,20 @@ func (x *InstallRequest) GetTrust() bool {
 		return x.Trust
 	}
 	return false
+}
+
+func (x *InstallRequest) GetAgain() bool {
+	if x != nil {
+		return x.Again
+	}
+	return false
+}
+
+func (x *InstallRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
 }
 
 // Asks to remove programs and Python package sets from a profile.
@@ -1560,11 +1579,8 @@ type UpdatesResponse struct {
 	// Names of the Python packages that the profile's own Python environments list in their requirements, sorted. An update upgrades them
 	// within those requirements.
 	Environments []string `protobuf:"bytes,3,rep,name=environments,proto3" json:"environments,omitempty"`
-	// Names of the Node packages that the package.json files in the profile's tracked Node folders list as dependencies, sorted. An update
-	// runs npm update in those folders.
-	Node []string `protobuf:"bytes,4,rep,name=node,proto3" json:"node,omitempty"`
-	// Node packages whose newer versions are held back by the minimum release age, as name@version.
-	Held          []string `protobuf:"bytes,5,rep,name=held,proto3" json:"held,omitempty"`
+	// Newer versions that the minimum release age holds back for the programs' Node packages, as name@version, sorted.
+	Held          []string `protobuf:"bytes,4,rep,name=held,proto3" json:"held,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1620,13 +1636,6 @@ func (x *UpdatesResponse) GetEnvironments() []string {
 	return nil
 }
 
-func (x *UpdatesResponse) GetNode() []string {
-	if x != nil {
-		return x.Node
-	}
-	return nil
-}
-
 func (x *UpdatesResponse) GetHeld() []string {
 	if x != nil {
 		return x.Held
@@ -1641,8 +1650,7 @@ type UpdateRequest struct {
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
 	// Programs and Python sets to update. A named program with a newer version is pinned to it and installed, and a named set is resolved
 	// to newer packages. When empty, every program with a newer version is pinned to it, the new version is installed only for the
-	// programs installed on this computer, and the outdated and broken sets, the profile's own Python environments and its tracked Node
-	// folders are updated too.
+	// programs installed on this computer, and the outdated and broken sets and the profile's own Python environments are updated too.
 	Names         []string `protobuf:"bytes,2,rep,name=names,proto3" json:"names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2707,7 +2715,7 @@ type ResolveRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target profile: the window's profile, else the server's active profile, when empty.
 	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Command name or absolute path to resolve.
+	// Command name or absolute path to resolve. Empty resolves the command that runs program.
 	Command string `protobuf:"bytes,2,opt,name=command,proto3" json:"command,omitempty"`
 	// Managed program providing the command, or the program whose binary has the command's name when empty.
 	Program       string `protobuf:"bytes,3,opt,name=program,proto3" json:"program,omitempty"`
@@ -2890,13 +2898,16 @@ const file_icebath_packages_v1_packages_proto_rawDesc = "" +
 	"\x04note\x18\x17 \x01(\tR\x04note\x12\x16\n" +
 	"\x06system\x18\x18 \x01(\tR\x06system\"H\n" +
 	"\fListResponse\x128\n" +
-	"\bprograms\x18\x01 \x03(\v2\x1c.icebath.packages.v1.ProgramR\bprograms\"\x88\x01\n" +
+	"\bprograms\x18\x01 \x03(\v2\x1c.icebath.packages.v1.ProgramR\bprograms\"\xbd\x01\n" +
 	"\x0eInstallRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
 	"\x05names\x18\x02 \x03(\tR\x05names\x12\x18\n" +
 	"\awithout\x18\x03 \x03(\tR\awithout\x12\x16\n" +
 	"\x06target\x18\x04 \x01(\tR\x06target\x12\x14\n" +
-	"\x05trust\x18\x05 \x01(\bR\x05trust\"?\n" +
+	"\x05trust\x18\x05 \x01(\bR\x05trust\x12\x14\n" +
+	"\x05again\x18\x06 \x01(\bR\x05again\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\a \x01(\tR\trequestId\"?\n" +
 	"\rRemoveRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
 	"\x05names\x18\x02 \x03(\tR\x05names\">\n" +
@@ -2911,13 +2922,12 @@ const file_icebath_packages_v1_packages_proto_rawDesc = "" +
 	"\x06pinned\x18\x02 \x01(\tR\x06pinned\x12\x16\n" +
 	"\x06newest\x18\x03 \x01(\tR\x06newest\x12\x18\n" +
 	"\arebuilt\x18\x04 \x01(\bR\arebuilt\x12\x18\n" +
-	"\afailure\x18\x05 \x01(\tR\afailure\"\xa9\x01\n" +
+	"\afailure\x18\x05 \x01(\tR\afailure\"\x95\x01\n" +
 	"\x0fUpdatesResponse\x126\n" +
 	"\bprograms\x18\x01 \x03(\v2\x1a.icebath.packages.v1.NewerR\bprograms\x12\x12\n" +
 	"\x04sets\x18\x02 \x03(\tR\x04sets\x12\"\n" +
 	"\fenvironments\x18\x03 \x03(\tR\fenvironments\x12\x12\n" +
-	"\x04node\x18\x04 \x03(\tR\x04node\x12\x12\n" +
-	"\x04held\x18\x05 \x03(\tR\x04held\"?\n" +
+	"\x04held\x18\x04 \x03(\tR\x04held\"?\n" +
 	"\rUpdateRequest\x12\x18\n" +
 	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x14\n" +
 	"\x05names\x18\x02 \x03(\tR\x05names\"T\n" +

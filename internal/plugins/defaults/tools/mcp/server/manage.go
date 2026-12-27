@@ -7,8 +7,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	mcpsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/signin"
 	mcptools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/tools"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/signin"
 	mcpv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1/mcpv1connect"
 )
@@ -18,20 +20,19 @@ func (s *service) Add(ctx context.Context, request *mcpv1.AddRequest, stream mcp
 	if err != nil {
 		return err
 	}
+	elsewhere := signin.Elsewhere(ctx, request.GetRemote(), request.GetHere())
+	relayed := elsewhere && request.GetRelay()
 	adding := mcptools.Adding{Name: request.GetName(), Entry: request.GetEntry(), Command: request.GetCommand(), Args: request.GetArgs(),
 		Env: request.GetEnv(), URL: request.GetUrl(), Auth: request.GetAuth(), Token: request.GetToken(), Values: request.GetValues(),
 		ConnectTimeout: time.Duration(request.GetConnectTimeout() * float64(time.Second)), Replace: request.GetReplace(),
-		KeepWhenUnreachable: request.GetKeepWhenUnreachable(), Include: request.GetInclude(), Flow: request.GetFlow(),
-		ClientRedirect: request.GetClientRedirect()}
+		KeepWhenUnreachable: request.GetKeepWhenUnreachable(), Include: request.GetInclude(),
+		Browsing: mcptools.Browsing{Flow: request.GetFlow(), Relayed: relayed}}
 	var told error
-	added := s.manager.Add(ctx, cfg, adding, func(signin *mcptools.Signin) {
-		event := &mcpv1.LoginEvent{Id: signin.ID}
-		if link, code, err := signin.Prepared(ctx); err == nil && link != "" {
-			event.Link, event.Code, event.Redirect, event.Note = link, code, signin.Login.Redirect(), signin.Login.Note()
-		}
+	added := s.manager.Add(ctx, cfg, adding, func(attempt *mcptools.Signin) {
+		step := mcpsignin.Step(ctx, attempt, elsewhere, relayed)
 		// A client that cannot hear the sign-in cannot finish it, so the add is canceled and undone.
-		if told = stream.Send(&mcpv1.AddEvent{Event: &mcpv1.AddEvent_Login{Login: event}}); told != nil {
-			signin.Cancel(told)
+		if told = stream.Send(&mcpv1.AddEvent{Event: &mcpv1.AddEvent_SignIn{SignIn: step}}); told != nil {
+			attempt.Cancel(told)
 		}
 	})
 	if told != nil {

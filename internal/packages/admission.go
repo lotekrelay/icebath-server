@@ -261,6 +261,9 @@ func (p *Package) commands(target string) []string {
 	if len(p.Linked) > 0 {
 		return p.Linked
 	}
+	if p.Via != nil && p.Via.Program != "" {
+		return []string{p.Via.Program}
+	}
 	rel := p.Binary[target]
 	if rel == "" {
 		if strings.HasPrefix(target, "win32") {

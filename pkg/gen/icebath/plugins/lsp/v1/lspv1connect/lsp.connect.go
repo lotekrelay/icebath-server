@@ -53,9 +53,10 @@ var (
 	})
 	lspServiceInstallSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
-			StreamType: connect.StreamTypeServer,
-			Schema:     v1.File_icebath_plugins_lsp_v1_lsp_proto.Services().ByName("LspService").Methods().ByName("Install"),
-			Procedure:  LspServiceInstallProcedure,
+			StreamType:       connect.StreamTypeServer,
+			Schema:           v1.File_icebath_plugins_lsp_v1_lsp_proto.Services().ByName("LspService").Methods().ByName("Install"),
+			Procedure:        LspServiceInstallProcedure,
+			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
 	lspServiceWhichSpec = sync.OnceValue(func() connect.Spec {
@@ -112,9 +113,13 @@ var (
 type LspServiceClient interface {
 	// Returns language server status and configuration for a profile.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Installs one language server or all installable servers, streaming progress and final results.
+	// Installs one language server or all installable servers, streaming progress and final results. It installs programs in
+	// PackageService, and the outcome groups the servers it could not install by the prerequisite they lack. One server that fails does not
+	// stop the others.
+	// A request sent again with the same request_id waits for the first one to end, gets its outcome and exit code, and does nothing twice.
 	Install(context.Context, *v1.InstallRequest) (LspServiceInstallClientStream, error)
-	// Resolves the binary path for a language server.
+	// Resolves the binary path for a language server: the command set for it, a copy on PATH, or the program that icebath installed. An
+	// unknown server is refused with NotFound.
 	Which(context.Context, *v1.WhichRequest) (*v1.WhichResponse, error)
 	// Stops all running language servers for a profile; they restart on the next edit.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.
@@ -163,9 +168,13 @@ func (s LspServiceInstallClientStream) Close() error {
 type LspServiceHandler interface {
 	// Returns language server status and configuration for a profile.
 	Status(context.Context, *v1.StatusRequest) (*v1.StatusResponse, error)
-	// Installs one language server or all installable servers, streaming progress and final results.
+	// Installs one language server or all installable servers, streaming progress and final results. It installs programs in
+	// PackageService, and the outcome groups the servers it could not install by the prerequisite they lack. One server that fails does not
+	// stop the others.
+	// A request sent again with the same request_id waits for the first one to end, gets its outcome and exit code, and does nothing twice.
 	Install(context.Context, *v1.InstallRequest, LspServiceInstallServerStream) error
-	// Resolves the binary path for a language server.
+	// Resolves the binary path for a language server: the command set for it, a copy on PATH, or the program that icebath installed. An
+	// unknown server is refused with NotFound.
 	Which(context.Context, *v1.WhichRequest) (*v1.WhichResponse, error)
 	// Stops all running language servers for a profile; they restart on the next edit.
 	// A request sent again with the same request_id gets the first answer and does nothing twice.

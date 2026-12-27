@@ -76,7 +76,8 @@ func shown(installed packages.Standing, standing runtimes.Standing) string {
 	return runtimes.InstalledSaid(installed)
 }
 
-// Logs returns the NeMo Relay runtime log for debug reports.
+// Logs returns the NeMo Relay runtime log, which clients read by its name through LogsService and debug reports include. It is listed as
+// soon as NeMo Relay is on, before the runtime wrote to it.
 func (report) Logs(cfg *config.Config) []status.Log {
-	return []status.Log{{Title: "NeMo Relay", Path: runtimes.LogPath(cfg)}}
+	return []status.Log{{Title: "NeMo Relay", Path: runtimes.LogPath(cfg), Always: runtimes.On(cfg)}}
 }

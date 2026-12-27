@@ -769,70 +769,6 @@ func (x *Project) GetCommits() int32 {
 	return 0
 }
 
-// A folder left from the checkpoint format before the current store.
-type Archive struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Folder name.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Disk use in bytes.
-	Bytes int64 `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
-	// When the folder last changed.
-	Modified      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=modified,proto3" json:"modified,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Archive) Reset() {
-	*x = Archive{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Archive) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Archive) ProtoMessage() {}
-
-func (x *Archive) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Archive.ProtoReflect.Descriptor instead.
-func (*Archive) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *Archive) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *Archive) GetBytes() int64 {
-	if x != nil {
-		return x.Bytes
-	}
-	return 0
-}
-
-func (x *Archive) GetModified() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Modified
-	}
-	return nil
-}
-
 type StatusResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Folder of the profile's checkpoint store.
@@ -841,25 +777,21 @@ type StatusResponse struct {
 	Exists bool `protobuf:"varint,2,opt,name=exists,proto3" json:"exists,omitempty"`
 	// Bytes the current store takes.
 	StoreBytes int64 `protobuf:"varint,3,opt,name=store_bytes,json=storeBytes,proto3" json:"store_bytes,omitempty"`
-	// Bytes the legacy archives take.
-	LegacyBytes int64 `protobuf:"varint,4,opt,name=legacy_bytes,json=legacyBytes,proto3" json:"legacy_bytes,omitempty"`
 	// Bytes the whole checkpoint folder takes.
-	TotalBytes int64 `protobuf:"varint,5,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	TotalBytes int64 `protobuf:"varint,4,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
 	// Projects with checkpoints.
-	Projects []*Project `protobuf:"bytes,6,rep,name=projects,proto3" json:"projects,omitempty"`
-	// Legacy archives ClearLegacy deletes.
-	Archives []*Archive `protobuf:"bytes,7,rep,name=archives,proto3" json:"archives,omitempty"`
+	Projects []*Project `protobuf:"bytes,5,rep,name=projects,proto3" json:"projects,omitempty"`
 	// Cleanup guidance when checkpoints are enabled and store size meets or exceeds its limit, or empty otherwise.
-	Footprint string `protobuf:"bytes,8,opt,name=footprint,proto3" json:"footprint,omitempty"`
+	Footprint string `protobuf:"bytes,6,opt,name=footprint,proto3" json:"footprint,omitempty"`
 	// Profile name owning the checkpoint store.
-	Profile       string `protobuf:"bytes,9,opt,name=profile,proto3" json:"profile,omitempty"`
+	Profile       string `protobuf:"bytes,7,opt,name=profile,proto3" json:"profile,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[10]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -871,7 +803,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[10]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -884,7 +816,7 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{10}
+	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *StatusResponse) GetBase() string {
@@ -908,13 +840,6 @@ func (x *StatusResponse) GetStoreBytes() int64 {
 	return 0
 }
 
-func (x *StatusResponse) GetLegacyBytes() int64 {
-	if x != nil {
-		return x.LegacyBytes
-	}
-	return 0
-}
-
 func (x *StatusResponse) GetTotalBytes() int64 {
 	if x != nil {
 		return x.TotalBytes
@@ -925,13 +850,6 @@ func (x *StatusResponse) GetTotalBytes() int64 {
 func (x *StatusResponse) GetProjects() []*Project {
 	if x != nil {
 		return x.Projects
-	}
-	return nil
-}
-
-func (x *StatusResponse) GetArchives() []*Archive {
-	if x != nil {
-		return x.Archives
 	}
 	return nil
 }
@@ -975,7 +893,7 @@ type PruneRequest struct {
 
 func (x *PruneRequest) Reset() {
 	*x = PruneRequest{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[11]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -987,7 +905,7 @@ func (x *PruneRequest) String() string {
 func (*PruneRequest) ProtoMessage() {}
 
 func (x *PruneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[11]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1000,7 +918,7 @@ func (x *PruneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneRequest.ProtoReflect.Descriptor instead.
 func (*PruneRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{11}
+	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PruneRequest) GetRetentionDays() int32 {
@@ -1049,13 +967,13 @@ type PruneResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Projects looked at.
 	Scanned int32 `protobuf:"varint,1,opt,name=scanned,proto3" json:"scanned,omitempty"`
-	// Projects deleted, or in a dry run that would be, because their folder is gone and the request confirmed them.
+	// Projects deleted because their folder is gone and the request confirmed them. A dry run counts the projects it would delete.
 	Orphans int32 `protobuf:"varint,2,opt,name=orphans,proto3" json:"orphans,omitempty"`
-	// Projects and legacy archives deleted, or in a dry run that would be, because nothing was saved in them for the retention period.
+	// Projects deleted because nothing was saved in them for the retention period. A dry run counts the projects it would delete.
 	Stale int32 `protobuf:"varint,3,opt,name=stale,proto3" json:"stale,omitempty"`
 	// Deletions that failed. The server log says why.
 	Errors int32 `protobuf:"varint,4,opt,name=errors,proto3" json:"errors,omitempty"`
-	// Bytes freed. In a dry run, the bytes the legacy archives that would go take.
+	// Bytes freed. Zero in a dry run.
 	Freed int64 `protobuf:"varint,5,opt,name=freed,proto3" json:"freed,omitempty"`
 	// Projects whose folder is gone that were kept because the request did not confirm them. Prune again with their hashes in confirmed
 	// to delete them.
@@ -1074,7 +992,7 @@ type PruneResponse struct {
 
 func (x *PruneResponse) Reset() {
 	*x = PruneResponse{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[12]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1086,7 +1004,7 @@ func (x *PruneResponse) String() string {
 func (*PruneResponse) ProtoMessage() {}
 
 func (x *PruneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[12]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1099,7 +1017,7 @@ func (x *PruneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneResponse.ProtoReflect.Descriptor instead.
 func (*PruneResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{12}
+	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PruneResponse) GetScanned() int32 {
@@ -1185,7 +1103,7 @@ type ClearRequest struct {
 
 func (x *ClearRequest) Reset() {
 	*x = ClearRequest{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[13]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1197,7 +1115,7 @@ func (x *ClearRequest) String() string {
 func (*ClearRequest) ProtoMessage() {}
 
 func (x *ClearRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[13]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1210,7 +1128,7 @@ func (x *ClearRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearRequest.ProtoReflect.Descriptor instead.
 func (*ClearRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{13}
+	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ClearRequest) GetProfile() string {
@@ -1237,7 +1155,7 @@ type ClearResponse struct {
 
 func (x *ClearResponse) Reset() {
 	*x = ClearResponse{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[14]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1249,7 +1167,7 @@ func (x *ClearResponse) String() string {
 func (*ClearResponse) ProtoMessage() {}
 
 func (x *ClearResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[14]
+	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1262,130 +1180,12 @@ func (x *ClearResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearResponse.ProtoReflect.Descriptor instead.
 func (*ClearResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{14}
+	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ClearResponse) GetFreed() int64 {
 	if x != nil {
 		return x.Freed
-	}
-	return 0
-}
-
-type ClearLegacyRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Target profile name; defaults to the active profile if empty.
-	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
-	// Client-made ID of this request. A request sent again with the same request_id, after its answer was lost, gets the answer of the
-	// first one and does nothing twice. Empty sends every request as a new one.
-	RequestId     string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ClearLegacyRequest) Reset() {
-	*x = ClearLegacyRequest{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ClearLegacyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ClearLegacyRequest) ProtoMessage() {}
-
-func (x *ClearLegacyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ClearLegacyRequest.ProtoReflect.Descriptor instead.
-func (*ClearLegacyRequest) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *ClearLegacyRequest) GetProfile() string {
-	if x != nil {
-		return x.Profile
-	}
-	return ""
-}
-
-func (x *ClearLegacyRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type ClearLegacyResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Legacy archives deleted.
-	Deleted int32 `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
-	// Bytes freed.
-	Freed int64 `protobuf:"varint,2,opt,name=freed,proto3" json:"freed,omitempty"`
-	// Archives that could not be deleted.
-	Errors        int32 `protobuf:"varint,3,opt,name=errors,proto3" json:"errors,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ClearLegacyResponse) Reset() {
-	*x = ClearLegacyResponse{}
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ClearLegacyResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ClearLegacyResponse) ProtoMessage() {}
-
-func (x *ClearLegacyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ClearLegacyResponse.ProtoReflect.Descriptor instead.
-func (*ClearLegacyResponse) Descriptor() ([]byte, []int) {
-	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *ClearLegacyResponse) GetDeleted() int32 {
-	if x != nil {
-		return x.Deleted
-	}
-	return 0
-}
-
-func (x *ClearLegacyResponse) GetFreed() int64 {
-	if x != nil {
-		return x.Freed
-	}
-	return 0
-}
-
-func (x *ClearLegacyResponse) GetErrors() int32 {
-	if x != nil {
-		return x.Errors
 	}
 	return 0
 }
@@ -1463,23 +1263,17 @@ const file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDesc = "" +
 	"\x06exists\x18\x03 \x01(\bR\x06exists\x124\n" +
 	"\acreated\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\acreated\x124\n" +
 	"\atouched\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\atouched\x12\x18\n" +
-	"\acommits\x18\x06 \x01(\x05R\acommits\"k\n" +
-	"\aArchive\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
-	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x126\n" +
-	"\bmodified\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmodified\"\xe3\x02\n" +
+	"\acommits\x18\x06 \x01(\x05R\acommits\"\xfb\x01\n" +
 	"\x0eStatusResponse\x12\x12\n" +
 	"\x04base\x18\x01 \x01(\tR\x04base\x12\x16\n" +
 	"\x06exists\x18\x02 \x01(\bR\x06exists\x12\x1f\n" +
 	"\vstore_bytes\x18\x03 \x01(\x03R\n" +
-	"storeBytes\x12!\n" +
-	"\flegacy_bytes\x18\x04 \x01(\x03R\vlegacyBytes\x12\x1f\n" +
-	"\vtotal_bytes\x18\x05 \x01(\x03R\n" +
+	"storeBytes\x12\x1f\n" +
+	"\vtotal_bytes\x18\x04 \x01(\x03R\n" +
 	"totalBytes\x12C\n" +
-	"\bprojects\x18\x06 \x03(\v2'.icebath.plugins.checkpoints.v1.ProjectR\bprojects\x12C\n" +
-	"\barchives\x18\a \x03(\v2'.icebath.plugins.checkpoints.v1.ArchiveR\barchives\x12\x1c\n" +
-	"\tfootprint\x18\b \x01(\tR\tfootprint\x12\x18\n" +
-	"\aprofile\x18\t \x01(\tR\aprofile\"\xf2\x01\n" +
+	"\bprojects\x18\x05 \x03(\v2'.icebath.plugins.checkpoints.v1.ProjectR\bprojects\x12\x1c\n" +
+	"\tfootprint\x18\x06 \x01(\tR\tfootprint\x12\x18\n" +
+	"\aprofile\x18\a \x01(\tR\aprofile\"\xf2\x01\n" +
 	"\fPruneRequest\x12*\n" +
 	"\x0eretention_days\x18\x01 \x01(\x05H\x00R\rretentionDays\x88\x01\x01\x12#\n" +
 	"\vmax_size_mb\x18\x02 \x01(\x05H\x01R\tmaxSizeMb\x88\x01\x01\x12\x18\n" +
@@ -1507,23 +1301,14 @@ const file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDesc = "" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tR\trequestId\"%\n" +
 	"\rClearResponse\x12\x14\n" +
-	"\x05freed\x18\x01 \x01(\x03R\x05freed\"M\n" +
-	"\x12ClearLegacyRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\"]\n" +
-	"\x13ClearLegacyResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\x05R\adeleted\x12\x14\n" +
-	"\x05freed\x18\x02 \x01(\x03R\x05freed\x12\x16\n" +
-	"\x06errors\x18\x03 \x01(\x05R\x06errors2\xb1\x06\n" +
+	"\x05freed\x18\x01 \x01(\x03R\x05freed2\xb0\x05\n" +
 	"\x11CheckpointService\x12j\n" +
 	"\x04List\x12+.icebath.plugins.checkpoints.v1.ListRequest\x1a,.icebath.plugins.checkpoints.v1.ListResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12j\n" +
 	"\x04Diff\x12+.icebath.plugins.checkpoints.v1.DiffRequest\x1a,.icebath.plugins.checkpoints.v1.DiffResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12s\n" +
 	"\aRestore\x12..icebath.plugins.checkpoints.v1.RestoreRequest\x1a/.icebath.plugins.checkpoints.v1.RestoreResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12p\n" +
 	"\x06Status\x12-.icebath.plugins.checkpoints.v1.StatusRequest\x1a..icebath.plugins.checkpoints.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12m\n" +
 	"\x05Prune\x12,.icebath.plugins.checkpoints.v1.PruneRequest\x1a-.icebath.plugins.checkpoints.v1.PruneResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12m\n" +
-	"\x05Clear\x12,.icebath.plugins.checkpoints.v1.ClearRequest\x1a-.icebath.plugins.checkpoints.v1.ClearResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12\x7f\n" +
-	"\vClearLegacy\x122.icebath.plugins.checkpoints.v1.ClearLegacyRequest\x1a3.icebath.plugins.checkpoints.v1.ClearLegacyResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xa8\x02\n" +
+	"\x05Clear\x12,.icebath.plugins.checkpoints.v1.ClearRequest\x1a-.icebath.plugins.checkpoints.v1.ClearResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xa8\x02\n" +
 	"\"com.icebath.plugins.checkpoints.v1B\x10CheckpointsProtoP\x01ZUgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/checkpoints/v1;checkpointsv1\xa2\x02\x03IPC\xaa\x02\x1eIcebath.Plugins.Checkpoints.V1\xca\x02\x1eIcebath\\Plugins\\Checkpoints\\V1\xe2\x02*Icebath\\Plugins\\Checkpoints\\V1\\GPBMetadata\xea\x02!Icebath::Plugins::Checkpoints::V1b\x06proto3"
 
 var (
@@ -1538,7 +1323,7 @@ func file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescGZIP() []byte 
 	return file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDescData
 }
 
-var file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_icebath_plugins_checkpoints_v1_checkpoints_proto_goTypes = []any{
 	(*Checkpoint)(nil),            // 0: icebath.plugins.checkpoints.v1.Checkpoint
 	(*ListRequest)(nil),           // 1: icebath.plugins.checkpoints.v1.ListRequest
@@ -1549,47 +1334,40 @@ var file_icebath_plugins_checkpoints_v1_checkpoints_proto_goTypes = []any{
 	(*RestoreResponse)(nil),       // 6: icebath.plugins.checkpoints.v1.RestoreResponse
 	(*StatusRequest)(nil),         // 7: icebath.plugins.checkpoints.v1.StatusRequest
 	(*Project)(nil),               // 8: icebath.plugins.checkpoints.v1.Project
-	(*Archive)(nil),               // 9: icebath.plugins.checkpoints.v1.Archive
-	(*StatusResponse)(nil),        // 10: icebath.plugins.checkpoints.v1.StatusResponse
-	(*PruneRequest)(nil),          // 11: icebath.plugins.checkpoints.v1.PruneRequest
-	(*PruneResponse)(nil),         // 12: icebath.plugins.checkpoints.v1.PruneResponse
-	(*ClearRequest)(nil),          // 13: icebath.plugins.checkpoints.v1.ClearRequest
-	(*ClearResponse)(nil),         // 14: icebath.plugins.checkpoints.v1.ClearResponse
-	(*ClearLegacyRequest)(nil),    // 15: icebath.plugins.checkpoints.v1.ClearLegacyRequest
-	(*ClearLegacyResponse)(nil),   // 16: icebath.plugins.checkpoints.v1.ClearLegacyResponse
-	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
-	(*v1.DiffLine)(nil),           // 18: icebath.tools.v1.DiffLine
+	(*StatusResponse)(nil),        // 9: icebath.plugins.checkpoints.v1.StatusResponse
+	(*PruneRequest)(nil),          // 10: icebath.plugins.checkpoints.v1.PruneRequest
+	(*PruneResponse)(nil),         // 11: icebath.plugins.checkpoints.v1.PruneResponse
+	(*ClearRequest)(nil),          // 12: icebath.plugins.checkpoints.v1.ClearRequest
+	(*ClearResponse)(nil),         // 13: icebath.plugins.checkpoints.v1.ClearResponse
+	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
+	(*v1.DiffLine)(nil),           // 15: icebath.tools.v1.DiffLine
 }
 var file_icebath_plugins_checkpoints_v1_checkpoints_proto_depIdxs = []int32{
-	17, // 0: icebath.plugins.checkpoints.v1.Checkpoint.when:type_name -> google.protobuf.Timestamp
+	14, // 0: icebath.plugins.checkpoints.v1.Checkpoint.when:type_name -> google.protobuf.Timestamp
 	0,  // 1: icebath.plugins.checkpoints.v1.ListResponse.checkpoints:type_name -> icebath.plugins.checkpoints.v1.Checkpoint
-	18, // 2: icebath.plugins.checkpoints.v1.DiffResponse.lines:type_name -> icebath.tools.v1.DiffLine
-	17, // 3: icebath.plugins.checkpoints.v1.Project.created:type_name -> google.protobuf.Timestamp
-	17, // 4: icebath.plugins.checkpoints.v1.Project.touched:type_name -> google.protobuf.Timestamp
-	17, // 5: icebath.plugins.checkpoints.v1.Archive.modified:type_name -> google.protobuf.Timestamp
-	8,  // 6: icebath.plugins.checkpoints.v1.StatusResponse.projects:type_name -> icebath.plugins.checkpoints.v1.Project
-	9,  // 7: icebath.plugins.checkpoints.v1.StatusResponse.archives:type_name -> icebath.plugins.checkpoints.v1.Archive
-	8,  // 8: icebath.plugins.checkpoints.v1.PruneResponse.missing:type_name -> icebath.plugins.checkpoints.v1.Project
-	8,  // 9: icebath.plugins.checkpoints.v1.PruneResponse.deleted:type_name -> icebath.plugins.checkpoints.v1.Project
-	1,  // 10: icebath.plugins.checkpoints.v1.CheckpointService.List:input_type -> icebath.plugins.checkpoints.v1.ListRequest
-	3,  // 11: icebath.plugins.checkpoints.v1.CheckpointService.Diff:input_type -> icebath.plugins.checkpoints.v1.DiffRequest
-	5,  // 12: icebath.plugins.checkpoints.v1.CheckpointService.Restore:input_type -> icebath.plugins.checkpoints.v1.RestoreRequest
-	7,  // 13: icebath.plugins.checkpoints.v1.CheckpointService.Status:input_type -> icebath.plugins.checkpoints.v1.StatusRequest
-	11, // 14: icebath.plugins.checkpoints.v1.CheckpointService.Prune:input_type -> icebath.plugins.checkpoints.v1.PruneRequest
-	13, // 15: icebath.plugins.checkpoints.v1.CheckpointService.Clear:input_type -> icebath.plugins.checkpoints.v1.ClearRequest
-	15, // 16: icebath.plugins.checkpoints.v1.CheckpointService.ClearLegacy:input_type -> icebath.plugins.checkpoints.v1.ClearLegacyRequest
-	2,  // 17: icebath.plugins.checkpoints.v1.CheckpointService.List:output_type -> icebath.plugins.checkpoints.v1.ListResponse
-	4,  // 18: icebath.plugins.checkpoints.v1.CheckpointService.Diff:output_type -> icebath.plugins.checkpoints.v1.DiffResponse
-	6,  // 19: icebath.plugins.checkpoints.v1.CheckpointService.Restore:output_type -> icebath.plugins.checkpoints.v1.RestoreResponse
-	10, // 20: icebath.plugins.checkpoints.v1.CheckpointService.Status:output_type -> icebath.plugins.checkpoints.v1.StatusResponse
-	12, // 21: icebath.plugins.checkpoints.v1.CheckpointService.Prune:output_type -> icebath.plugins.checkpoints.v1.PruneResponse
-	14, // 22: icebath.plugins.checkpoints.v1.CheckpointService.Clear:output_type -> icebath.plugins.checkpoints.v1.ClearResponse
-	16, // 23: icebath.plugins.checkpoints.v1.CheckpointService.ClearLegacy:output_type -> icebath.plugins.checkpoints.v1.ClearLegacyResponse
-	17, // [17:24] is the sub-list for method output_type
-	10, // [10:17] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	15, // 2: icebath.plugins.checkpoints.v1.DiffResponse.lines:type_name -> icebath.tools.v1.DiffLine
+	14, // 3: icebath.plugins.checkpoints.v1.Project.created:type_name -> google.protobuf.Timestamp
+	14, // 4: icebath.plugins.checkpoints.v1.Project.touched:type_name -> google.protobuf.Timestamp
+	8,  // 5: icebath.plugins.checkpoints.v1.StatusResponse.projects:type_name -> icebath.plugins.checkpoints.v1.Project
+	8,  // 6: icebath.plugins.checkpoints.v1.PruneResponse.missing:type_name -> icebath.plugins.checkpoints.v1.Project
+	8,  // 7: icebath.plugins.checkpoints.v1.PruneResponse.deleted:type_name -> icebath.plugins.checkpoints.v1.Project
+	1,  // 8: icebath.plugins.checkpoints.v1.CheckpointService.List:input_type -> icebath.plugins.checkpoints.v1.ListRequest
+	3,  // 9: icebath.plugins.checkpoints.v1.CheckpointService.Diff:input_type -> icebath.plugins.checkpoints.v1.DiffRequest
+	5,  // 10: icebath.plugins.checkpoints.v1.CheckpointService.Restore:input_type -> icebath.plugins.checkpoints.v1.RestoreRequest
+	7,  // 11: icebath.plugins.checkpoints.v1.CheckpointService.Status:input_type -> icebath.plugins.checkpoints.v1.StatusRequest
+	10, // 12: icebath.plugins.checkpoints.v1.CheckpointService.Prune:input_type -> icebath.plugins.checkpoints.v1.PruneRequest
+	12, // 13: icebath.plugins.checkpoints.v1.CheckpointService.Clear:input_type -> icebath.plugins.checkpoints.v1.ClearRequest
+	2,  // 14: icebath.plugins.checkpoints.v1.CheckpointService.List:output_type -> icebath.plugins.checkpoints.v1.ListResponse
+	4,  // 15: icebath.plugins.checkpoints.v1.CheckpointService.Diff:output_type -> icebath.plugins.checkpoints.v1.DiffResponse
+	6,  // 16: icebath.plugins.checkpoints.v1.CheckpointService.Restore:output_type -> icebath.plugins.checkpoints.v1.RestoreResponse
+	9,  // 17: icebath.plugins.checkpoints.v1.CheckpointService.Status:output_type -> icebath.plugins.checkpoints.v1.StatusResponse
+	11, // 18: icebath.plugins.checkpoints.v1.CheckpointService.Prune:output_type -> icebath.plugins.checkpoints.v1.PruneResponse
+	13, // 19: icebath.plugins.checkpoints.v1.CheckpointService.Clear:output_type -> icebath.plugins.checkpoints.v1.ClearResponse
+	14, // [14:20] is the sub-list for method output_type
+	8,  // [8:14] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_icebath_plugins_checkpoints_v1_checkpoints_proto_init() }
@@ -1597,14 +1375,14 @@ func file_icebath_plugins_checkpoints_v1_checkpoints_proto_init() {
 	if File_icebath_plugins_checkpoints_v1_checkpoints_proto != nil {
 		return
 	}
-	file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[11].OneofWrappers = []any{}
+	file_icebath_plugins_checkpoints_v1_checkpoints_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDesc), len(file_icebath_plugins_checkpoints_v1_checkpoints_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

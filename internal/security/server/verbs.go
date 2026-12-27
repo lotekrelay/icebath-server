@@ -9,19 +9,20 @@ import (
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/security"
 	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath/v2/internal/slash"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 )
 
 // Lowers holds what, which does what changes says, to the user of an icebath client. A repair changes a setting or a file and a
 // dismissal changes which findings count, so neither is a chat sender's (tools.AuthorOf) or a sender's who may not lower a protection
-// (tools.GuardOf), and a connection is held to CanLower as SecurityService.Repair and Dismiss are (server.Demand), which refuses an
+// (slash.Guard), and a connection is held to CanLower as SecurityService.Repair and Dismiss are (server.Demand), which refuses an
 // agent's own ticket and a ticket without the capability. Password and in-process callers pass.
 func Lowers(ctx context.Context, what, changes string) error {
 	switch {
 	case tools.AuthorOf(ctx) != (tools.Author{}):
 		return connect.NewError(connect.CodePermissionDenied, what+" "+changes+", so it runs only from an icebath client, not from a chat app.")
-	case tools.GuardOf(ctx) != "":
-		return connect.NewError(connect.CodePermissionDenied, what+" "+changes+", so it was not run. "+tools.GuardOf(ctx))
+	case slash.Guard(ctx) != "":
+		return connect.NewError(connect.CodePermissionDenied, what+" "+changes+", so it was not run. "+slash.Guard(ctx))
 	}
 	return server.Demand(ctx, server.CanLower, what)
 }

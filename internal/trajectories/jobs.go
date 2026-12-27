@@ -612,6 +612,7 @@ func (t *Trajectories) Compress(cfg *config.Config, o Options) (*Job, error) {
 
 // Continue resumes a stopped, failed, or cut compression job from its last checkpoint.
 func (t *Trajectories) Continue(cfg *config.Config, id string) (*Job, error) {
+	t.unfinished(cfg.Profile(), filepath.Base(strings.TrimSpace(id)))
 	record, err := readJob(cfg, filepath.Join(JobsFolder(cfg), filepath.Base(strings.TrimSpace(id))))
 	if err != nil {
 		return nil, ErrNoJob
@@ -702,6 +703,23 @@ func (t *Trajectories) going(name, id string) *job {
 	return t.live[name+"/"+id]
 }
 
+// unfinished returns the running in-process job for profile name and id, or nil. A run whose record says how it ended leaves the running
+// list a moment later, which unfinished waits for, so the caller finds the job as it is on disk.
+func (t *Trajectories) unfinished(name, id string) *job {
+	j := t.going(name, id)
+	if j == nil {
+		return nil
+	}
+	j.mu.Lock()
+	ended := j.record.State != Running
+	j.mu.Unlock()
+	if !ended {
+		return j
+	}
+	<-j.over
+	return nil
+}
+
 // Exists reports whether a job record exists for id in cfg.
 func (t *Trajectories) Exists(cfg *config.Config, id string) bool {
 	id = strings.TrimSpace(id)
@@ -748,7 +766,7 @@ func (t *Trajectories) Jobs(cfg *config.Config) []*Job {
 
 // Stop cancels a running compression job while preserving completed trajectories.
 func (t *Trajectories) Stop(cfg *config.Config, id string) (string, error) {
-	j := t.going(cfg.Profile(), filepath.Base(strings.TrimSpace(id)))
+	j := t.unfinished(cfg.Profile(), filepath.Base(strings.TrimSpace(id)))
 	if j == nil {
 		record, err := t.Job(cfg, id)
 		if err != nil {
@@ -772,14 +790,22 @@ func (t *Trajectories) Stop(cfg *config.Config, id string) (string, error) {
 	return "Compression stopped. Resume it to process remaining trajectories.", nil
 }
 
-// Remove deletes a non-running job directory while keeping its output files.
-func (t *Trajectories) Remove(cfg *config.Config, id string) (string, error) {
+// Remove deletes a job's directory while keeping its output files, stopping the job first when it runs in this process.
+func (t *Trajectories) Remove(ctx context.Context, cfg *config.Config, id string) (string, error) {
+	if j := t.going(cfg.Profile(), filepath.Base(strings.TrimSpace(id))); j != nil {
+		j.stop("Removed by user.")
+		select {
+		case <-j.over:
+		case <-ctx.Done():
+			return "", &StateError{Said: "Compression job " + j.record.ID + " is still stopping, so it was not removed. Remove it once it stopped."}
+		}
+	}
 	record, err := t.Job(cfg, id)
 	if err != nil {
 		return "", err
 	}
 	if record.State == Running {
-		return "", &StateError{Said: "Compression job " + record.ID + " is running. Stop it first with /trajectory stop " + record.ID + "."}
+		return "", &StateError{Said: "Compression job " + record.ID + " is running in another icebath process. Stop it there first."}
 	}
 	if err := os.RemoveAll(record.Dir); err != nil {
 		return "", fmt.Errorf("Failed to remove compression folder: %v.", err)

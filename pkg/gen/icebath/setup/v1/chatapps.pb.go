@@ -97,7 +97,9 @@ type ChatApp struct {
 	Missing string `protobuf:"bytes,11,opt,name=missing,proto3" json:"missing,omitempty"`
 	// Indicates that turning the app on gets what missing names by itself, such as by showing a QR code to scan or a code to sign in
 	// with, so the app can be turned on before anything is set.
-	Links         bool `protobuf:"varint,12,opt,name=links,proto3" json:"links,omitempty"`
+	Links bool `protobuf:"varint,12,opt,name=links,proto3" json:"links,omitempty"`
+	// Indicates that Material answers for this app with the setup its bot needs at the vendor.
+	Material      bool `protobuf:"varint,13,opt,name=material,proto3" json:"material,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -212,6 +214,13 @@ func (x *ChatApp) GetMissing() string {
 func (x *ChatApp) GetLinks() bool {
 	if x != nil {
 		return x.Links
+	}
+	return false
+}
+
+func (x *ChatApp) GetMaterial() bool {
+	if x != nil {
+		return x.Material
 	}
 	return false
 }
@@ -564,13 +573,557 @@ func (x *InstallAppResponse) GetSaid() string {
 	return ""
 }
 
+// Asks for a chat app's setup material.
+type MaterialRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Target profile: the window's profile, else the server's active profile, when empty.
+	Profile string `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	// Name of the chat app (ChatApp.name).
+	App string `protobuf:"bytes,2,opt,name=app,proto3" json:"app,omitempty"`
+	// Values of the app's options by MaterialOption.key. An option left out or empty takes its default.
+	Options map[string]string `protobuf:"bytes,3,rep,name=options,proto3" json:"options,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Saves the files in the profile folder.
+	Save          bool `protobuf:"varint,4,opt,name=save,proto3" json:"save,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaterialRequest) Reset() {
+	*x = MaterialRequest{}
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaterialRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaterialRequest) ProtoMessage() {}
+
+func (x *MaterialRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaterialRequest.ProtoReflect.Descriptor instead.
+func (*MaterialRequest) Descriptor() ([]byte, []int) {
+	return file_icebath_setup_v1_chatapps_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *MaterialRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *MaterialRequest) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *MaterialRequest) GetOptions() map[string]string {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *MaterialRequest) GetSave() bool {
+	if x != nil {
+		return x.Save
+	}
+	return false
+}
+
+// A value an option can take.
+type MaterialChoice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Value string                 `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
+	// Name of the choice for people.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// Description of the choice, or empty.
+	About         string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaterialChoice) Reset() {
+	*x = MaterialChoice{}
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaterialChoice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaterialChoice) ProtoMessage() {}
+
+func (x *MaterialChoice) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaterialChoice.ProtoReflect.Descriptor instead.
+func (*MaterialChoice) Descriptor() ([]byte, []int) {
+	return file_icebath_setup_v1_chatapps_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *MaterialChoice) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *MaterialChoice) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *MaterialChoice) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+// An option in a chat app's setup material.
+type MaterialOption struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The option's key in MaterialRequest.options.
+	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// Name of the option for people.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// What to enter.
+	About string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	// The option's default value, used when the request does not give a value, or empty.
+	DefaultValue string `protobuf:"bytes,4,opt,name=default_value,json=defaultValue,proto3" json:"default_value,omitempty"`
+	// Value this answer was made with.
+	Value string `protobuf:"bytes,5,opt,name=value,proto3" json:"value,omitempty"`
+	// Allowed values. Empty means free text.
+	Choices []*MaterialChoice `protobuf:"bytes,6,rep,name=choices,proto3" json:"choices,omitempty"`
+	// Fewest and most characters in a given value. A 0 means unlimited.
+	Least         int32 `protobuf:"varint,7,opt,name=least,proto3" json:"least,omitempty"`
+	Most          int32 `protobuf:"varint,8,opt,name=most,proto3" json:"most,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaterialOption) Reset() {
+	*x = MaterialOption{}
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaterialOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaterialOption) ProtoMessage() {}
+
+func (x *MaterialOption) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaterialOption.ProtoReflect.Descriptor instead.
+func (*MaterialOption) Descriptor() ([]byte, []int) {
+	return file_icebath_setup_v1_chatapps_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *MaterialOption) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *MaterialOption) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *MaterialOption) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *MaterialOption) GetDefaultValue() string {
+	if x != nil {
+		return x.DefaultValue
+	}
+	return ""
+}
+
+func (x *MaterialOption) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *MaterialOption) GetChoices() []*MaterialChoice {
+	if x != nil {
+		return x.Choices
+	}
+	return nil
+}
+
+func (x *MaterialOption) GetLeast() int32 {
+	if x != nil {
+		return x.Least
+	}
+	return 0
+}
+
+func (x *MaterialOption) GetMost() int32 {
+	if x != nil {
+		return x.Most
+	}
+	return 0
+}
+
+// A file to paste or upload in the vendor's console.
+type MaterialFile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// File name, which is also the name it is saved under in the profile folder.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Purpose of the file.
+	About string `protobuf:"bytes,2,opt,name=about,proto3" json:"about,omitempty"`
+	// Content type, such as application/json.
+	ContentType string `protobuf:"bytes,3,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// Contents of a text file. Empty for any other file.
+	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	// Contents of a file that is not text, such as a zip archive.
+	Data []byte `protobuf:"bytes,5,opt,name=data,proto3" json:"data,omitempty"`
+	// Where the file was saved on the server's computer, or empty when the request did not save it.
+	Path          string `protobuf:"bytes,6,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaterialFile) Reset() {
+	*x = MaterialFile{}
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaterialFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaterialFile) ProtoMessage() {}
+
+func (x *MaterialFile) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaterialFile.ProtoReflect.Descriptor instead.
+func (*MaterialFile) Descriptor() ([]byte, []int) {
+	return file_icebath_setup_v1_chatapps_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *MaterialFile) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *MaterialFile) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *MaterialFile) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *MaterialFile) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *MaterialFile) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *MaterialFile) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+// A command the bot has in the chat app.
+type MaterialCommand struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Command name in the form that the chat app accepts, without the leading slash.
+	Name        string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	// Arguments that the command takes, or empty.
+	Usage         string `protobuf:"bytes,3,opt,name=usage,proto3" json:"usage,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaterialCommand) Reset() {
+	*x = MaterialCommand{}
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaterialCommand) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaterialCommand) ProtoMessage() {}
+
+func (x *MaterialCommand) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaterialCommand.ProtoReflect.Descriptor instead.
+func (*MaterialCommand) Descriptor() ([]byte, []int) {
+	return file_icebath_setup_v1_chatapps_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *MaterialCommand) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *MaterialCommand) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *MaterialCommand) GetUsage() string {
+	if x != nil {
+		return x.Usage
+	}
+	return ""
+}
+
+// A command the chat app's own command list leaves out.
+type MaterialLeftOut struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Command name without the leading slash.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Why it is left out and how to run it.
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaterialLeftOut) Reset() {
+	*x = MaterialLeftOut{}
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaterialLeftOut) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaterialLeftOut) ProtoMessage() {}
+
+func (x *MaterialLeftOut) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaterialLeftOut.ProtoReflect.Descriptor instead.
+func (*MaterialLeftOut) Descriptor() ([]byte, []int) {
+	return file_icebath_setup_v1_chatapps_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *MaterialLeftOut) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *MaterialLeftOut) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// The setup that a chat app's bot needs at its vendor.
+type MaterialResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Name of the chat app.
+	App string `protobuf:"bytes,1,opt,name=app,proto3" json:"app,omitempty"`
+	// The material's options with their values, in the order to ask for them.
+	Options []*MaterialOption `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"`
+	// Files to paste or upload. Empty when the user makes the bot by hand in the console.
+	Files []*MaterialFile `protobuf:"bytes,3,rep,name=files,proto3" json:"files,omitempty"`
+	// The bot's commands.
+	Commands []*MaterialCommand `protobuf:"bytes,4,rep,name=commands,proto3" json:"commands,omitempty"`
+	// Commands that the bot does not have.
+	LeftOut []*MaterialLeftOut `protobuf:"bytes,5,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
+	// Steps that create the bot and connect it, in order.
+	Steps         []string `protobuf:"bytes,6,rep,name=steps,proto3" json:"steps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaterialResponse) Reset() {
+	*x = MaterialResponse{}
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaterialResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaterialResponse) ProtoMessage() {}
+
+func (x *MaterialResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_icebath_setup_v1_chatapps_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaterialResponse.ProtoReflect.Descriptor instead.
+func (*MaterialResponse) Descriptor() ([]byte, []int) {
+	return file_icebath_setup_v1_chatapps_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *MaterialResponse) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *MaterialResponse) GetOptions() []*MaterialOption {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *MaterialResponse) GetFiles() []*MaterialFile {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+func (x *MaterialResponse) GetCommands() []*MaterialCommand {
+	if x != nil {
+		return x.Commands
+	}
+	return nil
+}
+
+func (x *MaterialResponse) GetLeftOut() []*MaterialLeftOut {
+	if x != nil {
+		return x.LeftOut
+	}
+	return nil
+}
+
+func (x *MaterialResponse) GetSteps() []string {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
 var File_icebath_setup_v1_chatapps_proto protoreflect.FileDescriptor
 
 const file_icebath_setup_v1_chatapps_proto_rawDesc = "" +
 	"\n" +
 	"\x1ficebath/setup/v1/chatapps.proto\x12\x10icebath.setup.v1\x1a icebath/options/v1/options.proto\"+\n" +
 	"\x0fChatAppsRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xab\x02\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xc7\x02\n" +
 	"\aChatApp\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -586,7 +1139,8 @@ const file_icebath_setup_v1_chatapps_proto_rawDesc = "" +
 	"\aproblem\x18\n" +
 	" \x01(\tR\aproblem\x12\x18\n" +
 	"\amissing\x18\v \x01(\tR\amissing\x12\x14\n" +
-	"\x05links\x18\f \x01(\bR\x05links\"\x82\x02\n" +
+	"\x05links\x18\f \x01(\bR\x05links\x12\x1a\n" +
+	"\bmaterial\x18\r \x01(\bR\bmaterial\"\x82\x02\n" +
 	"\n" +
 	"CatalogApp\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
@@ -617,10 +1171,53 @@ const file_icebath_setup_v1_chatapps_proto_rawDesc = "" +
 	"\x04apps\x18\x02 \x03(\tR\x04apps\x12\x1a\n" +
 	"\bwarnings\x18\x03 \x03(\tR\bwarnings\x12\x18\n" +
 	"\aalready\x18\x04 \x01(\bR\aalready\x12\x12\n" +
-	"\x04said\x18\x05 \x01(\tR\x04said2\x9f\x02\n" +
+	"\x04said\x18\x05 \x01(\tR\x04said\"\xd7\x01\n" +
+	"\x0fMaterialRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12\x10\n" +
+	"\x03app\x18\x02 \x01(\tR\x03app\x12H\n" +
+	"\aoptions\x18\x03 \x03(\v2..icebath.setup.v1.MaterialRequest.OptionsEntryR\aoptions\x12\x12\n" +
+	"\x04save\x18\x04 \x01(\bR\x04save\x1a:\n" +
+	"\fOptionsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"R\n" +
+	"\x0eMaterialChoice\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\"\xef\x01\n" +
+	"\x0eMaterialOption\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\x12#\n" +
+	"\rdefault_value\x18\x04 \x01(\tR\fdefaultValue\x12\x14\n" +
+	"\x05value\x18\x05 \x01(\tR\x05value\x12:\n" +
+	"\achoices\x18\x06 \x03(\v2 .icebath.setup.v1.MaterialChoiceR\achoices\x12\x14\n" +
+	"\x05least\x18\a \x01(\x05R\x05least\x12\x12\n" +
+	"\x04most\x18\b \x01(\x05R\x04most\"\x97\x01\n" +
+	"\fMaterialFile\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05about\x18\x02 \x01(\tR\x05about\x12!\n" +
+	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12\x12\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12\x12\n" +
+	"\x04data\x18\x05 \x01(\fR\x04data\x12\x12\n" +
+	"\x04path\x18\x06 \x01(\tR\x04path\"]\n" +
+	"\x0fMaterialCommand\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x14\n" +
+	"\x05usage\x18\x03 \x01(\tR\x05usage\"=\n" +
+	"\x0fMaterialLeftOut\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xa9\x02\n" +
+	"\x10MaterialResponse\x12\x10\n" +
+	"\x03app\x18\x01 \x01(\tR\x03app\x12:\n" +
+	"\aoptions\x18\x02 \x03(\v2 .icebath.setup.v1.MaterialOptionR\aoptions\x124\n" +
+	"\x05files\x18\x03 \x03(\v2\x1e.icebath.setup.v1.MaterialFileR\x05files\x12=\n" +
+	"\bcommands\x18\x04 \x03(\v2!.icebath.setup.v1.MaterialCommandR\bcommands\x12<\n" +
+	"\bleft_out\x18\x05 \x03(\v2!.icebath.setup.v1.MaterialLeftOutR\aleftOut\x12\x14\n" +
+	"\x05steps\x18\x06 \x03(\tR\x05steps2\xfb\x02\n" +
 	"\x0fChatAppsService\x12V\n" +
 	"\x04List\x12!.icebath.setup.v1.ChatAppsRequest\x1a\".icebath.setup.v1.ChatAppsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12]\n" +
-	"\aInstall\x12#.icebath.setup.v1.InstallAppRequest\x1a$.icebath.setup.v1.InstallAppResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12U\n" +
+	"\aInstall\x12#.icebath.setup.v1.InstallAppRequest\x1a$.icebath.setup.v1.InstallAppResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Z\n" +
+	"\bMaterial\x12!.icebath.setup.v1.MaterialRequest\x1a\".icebath.setup.v1.MaterialResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12U\n" +
 	"\x05Watch\x12!.icebath.setup.v1.ChatAppsRequest\x1a\".icebath.setup.v1.ChatAppsResponse\"\x03\x90\x02\x020\x01B\xca\x01\n" +
 	"\x14com.icebath.setup.v1B\rChatappsProtoP\x01ZAgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/setup/v1;setupv1\xa2\x02\x03ISX\xaa\x02\x10Icebath.Setup.V1\xca\x02\x10Icebath\\Setup\\V1\xe2\x02\x1cIcebath\\Setup\\V1\\GPBMetadata\xea\x02\x12Icebath::Setup::V1b\x06proto3"
 
@@ -636,7 +1233,7 @@ func file_icebath_setup_v1_chatapps_proto_rawDescGZIP() []byte {
 	return file_icebath_setup_v1_chatapps_proto_rawDescData
 }
 
-var file_icebath_setup_v1_chatapps_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_icebath_setup_v1_chatapps_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_icebath_setup_v1_chatapps_proto_goTypes = []any{
 	(*ChatAppsRequest)(nil),    // 0: icebath.setup.v1.ChatAppsRequest
 	(*ChatApp)(nil),            // 1: icebath.setup.v1.ChatApp
@@ -644,21 +1241,37 @@ var file_icebath_setup_v1_chatapps_proto_goTypes = []any{
 	(*ChatAppsResponse)(nil),   // 3: icebath.setup.v1.ChatAppsResponse
 	(*InstallAppRequest)(nil),  // 4: icebath.setup.v1.InstallAppRequest
 	(*InstallAppResponse)(nil), // 5: icebath.setup.v1.InstallAppResponse
+	(*MaterialRequest)(nil),    // 6: icebath.setup.v1.MaterialRequest
+	(*MaterialChoice)(nil),     // 7: icebath.setup.v1.MaterialChoice
+	(*MaterialOption)(nil),     // 8: icebath.setup.v1.MaterialOption
+	(*MaterialFile)(nil),       // 9: icebath.setup.v1.MaterialFile
+	(*MaterialCommand)(nil),    // 10: icebath.setup.v1.MaterialCommand
+	(*MaterialLeftOut)(nil),    // 11: icebath.setup.v1.MaterialLeftOut
+	(*MaterialResponse)(nil),   // 12: icebath.setup.v1.MaterialResponse
+	nil,                        // 13: icebath.setup.v1.MaterialRequest.OptionsEntry
 }
 var file_icebath_setup_v1_chatapps_proto_depIdxs = []int32{
-	1, // 0: icebath.setup.v1.ChatAppsResponse.apps:type_name -> icebath.setup.v1.ChatApp
-	2, // 1: icebath.setup.v1.ChatAppsResponse.catalog:type_name -> icebath.setup.v1.CatalogApp
-	0, // 2: icebath.setup.v1.ChatAppsService.List:input_type -> icebath.setup.v1.ChatAppsRequest
-	4, // 3: icebath.setup.v1.ChatAppsService.Install:input_type -> icebath.setup.v1.InstallAppRequest
-	0, // 4: icebath.setup.v1.ChatAppsService.Watch:input_type -> icebath.setup.v1.ChatAppsRequest
-	3, // 5: icebath.setup.v1.ChatAppsService.List:output_type -> icebath.setup.v1.ChatAppsResponse
-	5, // 6: icebath.setup.v1.ChatAppsService.Install:output_type -> icebath.setup.v1.InstallAppResponse
-	3, // 7: icebath.setup.v1.ChatAppsService.Watch:output_type -> icebath.setup.v1.ChatAppsResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	1,  // 0: icebath.setup.v1.ChatAppsResponse.apps:type_name -> icebath.setup.v1.ChatApp
+	2,  // 1: icebath.setup.v1.ChatAppsResponse.catalog:type_name -> icebath.setup.v1.CatalogApp
+	13, // 2: icebath.setup.v1.MaterialRequest.options:type_name -> icebath.setup.v1.MaterialRequest.OptionsEntry
+	7,  // 3: icebath.setup.v1.MaterialOption.choices:type_name -> icebath.setup.v1.MaterialChoice
+	8,  // 4: icebath.setup.v1.MaterialResponse.options:type_name -> icebath.setup.v1.MaterialOption
+	9,  // 5: icebath.setup.v1.MaterialResponse.files:type_name -> icebath.setup.v1.MaterialFile
+	10, // 6: icebath.setup.v1.MaterialResponse.commands:type_name -> icebath.setup.v1.MaterialCommand
+	11, // 7: icebath.setup.v1.MaterialResponse.left_out:type_name -> icebath.setup.v1.MaterialLeftOut
+	0,  // 8: icebath.setup.v1.ChatAppsService.List:input_type -> icebath.setup.v1.ChatAppsRequest
+	4,  // 9: icebath.setup.v1.ChatAppsService.Install:input_type -> icebath.setup.v1.InstallAppRequest
+	6,  // 10: icebath.setup.v1.ChatAppsService.Material:input_type -> icebath.setup.v1.MaterialRequest
+	0,  // 11: icebath.setup.v1.ChatAppsService.Watch:input_type -> icebath.setup.v1.ChatAppsRequest
+	3,  // 12: icebath.setup.v1.ChatAppsService.List:output_type -> icebath.setup.v1.ChatAppsResponse
+	5,  // 13: icebath.setup.v1.ChatAppsService.Install:output_type -> icebath.setup.v1.InstallAppResponse
+	12, // 14: icebath.setup.v1.ChatAppsService.Material:output_type -> icebath.setup.v1.MaterialResponse
+	3,  // 15: icebath.setup.v1.ChatAppsService.Watch:output_type -> icebath.setup.v1.ChatAppsResponse
+	12, // [12:16] is the sub-list for method output_type
+	8,  // [8:12] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_icebath_setup_v1_chatapps_proto_init() }
@@ -672,7 +1285,7 @@ func file_icebath_setup_v1_chatapps_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_icebath_setup_v1_chatapps_proto_rawDesc), len(file_icebath_setup_v1_chatapps_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

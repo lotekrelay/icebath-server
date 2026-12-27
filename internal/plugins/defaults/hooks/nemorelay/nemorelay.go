@@ -18,15 +18,15 @@ import (
 // Register wires up NeMo Relay packages, hooks, tool/transport middleware, runtime runner, APIs, diagnostics, and backups.
 func Register(registries *plugins.Registries) {
 	config.Register(registries.Config)
-	packages.Register(registries.Packages)
 	relays := runtimes.New(registries.Config, registries.Packages, registries.Terminal)
+	packages.Register(registries.Packages, relays)
 	hooks.Register(registries.Hooks, relays)
 	registerTools(registries.Tools, relays)
 	registerTransport(registries.Transport, relays)
 	runner.Register(registries.Runner, relays)
 	registerProfile(registries.Profile, relays)
 	server.Register(registries.Server, registries.Config, relays)
-	slash.Register(registries.Slash, registries.Config, relays)
+	slash.Register(registries.Slash, registries.Config, relays, registries.Runner)
 	doctor.Register(registries.Doctor, relays)
 	status.Register(registries.Status, relays)
 	security.Register(registries.Security, relays)

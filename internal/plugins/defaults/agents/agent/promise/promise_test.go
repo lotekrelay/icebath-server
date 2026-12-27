@@ -279,9 +279,9 @@ func TestPlanned(t *testing.T) {
 
 func TestModeOf(t *testing.T) {
 	for _, c := range []struct {
-		setting any
-		codex   bool
-		want    Mode
+		setting   any
+		announces bool
+		want      Mode
 	}{
 		{true, false, All}, {"Always", false, All}, {false, true, Off}, {"never", true, Off},
 		{[]any{"Vendor/Model-A"}, false, All}, {[]any{"model-b"}, false, Off}, {[]string{"vendor/model-a"}, true, All}, {[]any{" "}, true, Off},
@@ -290,8 +290,8 @@ func TestModeOf(t *testing.T) {
 		{true, true, All}, {"true", false, All}, {"yes", false, All}, {"on", false, All}, {"ON", false, All},
 		{nil, true, Workspace}, {"off", true, Off}, {"no", false, Off}, {"false", true, Off},
 	} {
-		if got := ModeOf(c.setting, "vendor/model-a", c.codex); got != c.want {
-			t.Errorf("ModeOf(%v, codex %v) = %v, want %v", c.setting, c.codex, got, c.want)
+		if got := ModeOf(c.setting, "vendor/model-a", c.announces); got != c.want {
+			t.Errorf("ModeOf(%v, announces %v) = %v, want %v", c.setting, c.announces, got, c.want)
 		}
 	}
 }

@@ -14,32 +14,29 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/client"
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	batchconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/config"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/sessions"
 	"github.com/lotekrelay/icebath/v2/internal/tools"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 	batchv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/batch/v1/batchv1connect"
 )
 
-// resumable is a batch service of a profile whose runner has no agent driver, so every row it runs fails at once, and the folder of a
-// stopped batch "demo" over a dataset of four prompts.
+// resumable is a profile's batch service with a stopped batch "demo", which has a dataset of four prompts. dir is the batch folder. The
+// runner does not have an agent driver, so every row it runs fails at once.
 type resumable struct {
 	batches *Batches
-	// root is the settings folder's config, and cfg its default profile's
+	// root is the settings folder's config, and cfg is the default profile's config
 	root    *config.Config
 	cfg     *config.Config
 	dir     string
 	prompts []string
 }
 
-// newResumable returns a resumable whose batch has the lines of its first two rows in its batch file and lists all four rows as
-// completed in its checkpoint and its row file, as a backup copied while the batch's first chunk finished between the copy of the batch
-// file and the copy of the checkpoint holds it.
+// newResumable returns a resumable. Its batch file has the lines for the first two rows, but its checkpoint and its row file list all four
+// rows as completed. A backup looks like this when the batch's first chunk finished after the batch file was copied and before the
+// checkpoint was copied.
 func newResumable(t *testing.T) *resumable {
 	t.Helper()
 	dir := fsx.Written(t.TempDir())
@@ -110,6 +107,13 @@ func newResumable(t *testing.T) *resumable {
 	return s
 }
 
+// finished waits until the batch name in s no longer runs in this process.
+func (s *resumable) finished(name string) {
+	if r := s.batches.going(s.cfg.Profile(), name); r != nil {
+		<-r.over
+	}
+}
+
 // resume continues the batch and waits for its run to end.
 func (s *resumable) resume(t *testing.T) *Record {
 	t.Helper()
@@ -126,8 +130,8 @@ func (s *resumable) resume(t *testing.T) *Record {
 	return record
 }
 
-// A row the checkpoint lists as completed whose line is not in the batch files has no trajectory to combine, so a resumed batch runs it
-// again instead of skipping it and reporting the batch done without it. The rows whose lines are there stay done.
+// When the checkpoint lists a row as completed but the batch files lack its line, there is no trajectory to combine. A resumed batch runs
+// that row again, and does not skip it and report the batch done without it. The rows with their lines there stay done.
 func TestAResumedBatchRunsTheRowsItsCheckpointListsWithoutALine(t *testing.T) {
 	s := newResumable(t)
 	record := s.resume(t)
@@ -151,9 +155,9 @@ func TestAResumedBatchRunsTheRowsItsCheckpointListsWithoutALine(t *testing.T) {
 	}
 }
 
-// A batch that finished with no failed rows has nothing left to run, and a run starts every count again, so Continue refuses it with
-// FailedPrecondition, from Go and over the RPC, and leaves its record as it was. Its actions offer remove alone. Once it has failed
-// rows, its actions offer continue and Continue runs them.
+// A batch that finished with no failed rows has nothing left to run, and a run starts every count again, so Continue refuses it as a
+// FailedPrecondition and leaves its record unchanged. Its job offers only remove. Once it has failed rows, its job offers resume and
+// Continue runs them.
 func TestContinueRefusesACompleteBatchAndKeepsItsCounts(t *testing.T) {
 	s := newResumable(t)
 	record, err := readRecord(s.dir)
@@ -170,16 +174,9 @@ func TestContinueRefusesACompleteBatchAndKeepsItsCounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	const complete = "Batch demo is complete. Remove it or start another."
-	if _, err := s.batches.Continue(s.cfg, "demo"); err == nil || err.Error() != complete {
-		t.Fatalf("Continue on a complete batch = %v, want %q", err, complete)
-	}
-	rpc := service{config: s.root, batches: s.batches}
-	srv := server.New(s.root)
-	srv.Register(rpc)
-	remote := batchv1connect.NewBatchServiceClient(client.InProcess(srv.Services, client.NewIdentity("default")))
-	_, err = remote.Continue(t.Context(), &batchv1.ChangeRequest{Profile: "default", Name: "demo"})
-	if connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), complete) {
-		t.Fatalf("Continue RPC on a complete batch = %v, want FailedPrecondition saying %q", err, complete)
+	if _, err := s.batches.Continue(s.cfg, "demo"); err == nil || err.Error() != complete ||
+		connect.CodeOf(Refused(err)) != connect.CodeFailedPrecondition {
+		t.Fatalf("Continue on a complete batch = %v, want FailedPrecondition saying %q", err, complete)
 	}
 	if s.batches.going(s.cfg.Profile(), "demo") != nil {
 		t.Fatal("a refused Continue started the batch")
@@ -191,81 +188,38 @@ func TestContinueRefusesACompleteBatchAndKeepsItsCounts(t *testing.T) {
 	if !bytes.Equal(before, after) {
 		t.Fatalf("a refused Continue changed the batch record:\n%s\nwant\n%s", after, before)
 	}
-	actions := func() []string {
-		listed := rpc.list(s.cfg).GetBatches()
-		if len(listed) != 1 {
-			t.Fatalf("List = %v, want the one batch", listed)
+	offers := func(resumable bool) {
+		t.Helper()
+		record, err := s.batches.Record(s.cfg, "demo")
+		if err != nil {
+			t.Fatal(err)
 		}
-		return listed[0].GetActions()
+		job, batch := s.batches.current(s.cfg, record)
+		if job.Stoppable || job.Resumable != resumable || !job.Removable {
+			t.Errorf("the job for a batch with %d failed rows offers stop %v, resume %v, remove %v, want resume %v and remove", record.Failed,
+				job.Stoppable, job.Resumable, job.Removable, resumable)
+		}
+		want := []string{ActionRemove}
+		if resumable {
+			want = []string{ActionContinue, ActionRemove}
+		}
+		if got := batch.GetActions(); !slices.Equal(got, want) {
+			t.Errorf("actions for a batch with %d failed rows = %v, want %v", record.Failed, got, want)
+		}
 	}
-	if got := actions(); !slices.Equal(got, []string{ActionRemove}) {
-		t.Errorf("actions of a complete batch = %v, want [remove]", got)
-	}
+	offers(false)
 	record.Done, record.Failed = 2, 2
 	if err := writeRecord(record); err != nil {
 		t.Fatal(err)
 	}
-	if got := actions(); !slices.Equal(got, []string{ActionContinue, ActionRemove}) {
-		t.Errorf("actions of a batch with failed rows = %v, want [continue remove]", got)
-	}
+	offers(true)
 	if again := s.resume(t); again.Skipped != 2 {
-		t.Errorf("the continued batch skipped %d rows, want the 2 completed ones", again.Skipped)
+		t.Errorf("the continued batch skipped %d rows, want the 2 completed rows", again.Skipped)
 	}
 }
 
-// Watch sends the batches at once and again after each change, and sends nothing for a wake that changes nothing.
-func TestWatchSendsBatchesOnceEachTimeTheyChange(t *testing.T) {
-	s := newResumable(t)
-	srv := server.New(s.root)
-	srv.Register(service{config: s.root, batches: s.batches})
-	rpc := batchv1connect.NewBatchServiceClient(client.InProcess(srv.Services, client.NewIdentity("default")))
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	stream, err := rpc.Watch(ctx, &batchv1.ListRequest{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer stream.Close()
-	first, err := stream.Receive()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := first.GetBatches(); len(got) != 1 || got[0].GetState() != Stopped || got[0].GetReason() != "" {
-		t.Fatalf("first Watch answer = %v, want the stopped batch demo", got)
-	}
-	// Another process saving the batch reaches the stream through its record file.
-	record, err := readRecord(s.dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	record.Reason = "Stopped by user."
-	if err := writeRecord(record); err != nil {
-		t.Fatal(err)
-	}
-	second, err := stream.Receive()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := second.GetBatches(); len(got) != 1 || got[0].GetReason() != "Stopped by user." {
-		t.Fatalf("second Watch answer = %v, want demo stopped by the user", got)
-	}
-	// A wake that changes nothing sends nothing, so the next answer is the removal.
-	s.batches.moves.tell()
-	time.Sleep(time.Second)
-	if _, err := s.batches.Remove(t.Context(), s.cfg, "demo"); err != nil {
-		t.Fatal(err)
-	}
-	third, err := stream.Receive()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := third.GetBatches(); len(got) != 0 {
-		t.Fatalf("third Watch answer = %v, want no batches (an unchanged answer was sent again)", got)
-	}
-}
-
-// Start over the RPC names a batch without a name after its dataset, made unique, takes the batch settings for the optional fields it
-// leaves unset, and keeps the ones it sets, even to their zero value.
+// A Start over the RPC without a name takes the batch name from its dataset and makes it unique. It takes the batch settings for the
+// optional fields it leaves unset, and keeps the fields it sets, even to their zero value.
 func TestStartNamesABatchAfterItsDatasetAndTakesUnsetSettings(t *testing.T) {
 	s := newResumable(t)
 	demo, err := readRecord(s.dir)
@@ -281,18 +235,26 @@ func TestStartNamesABatchAfterItsDatasetAndTakesUnsetSettings(t *testing.T) {
 	if defaults.Retries != 2 {
 		t.Fatalf("the retries setting reads %d after setting it to 2", defaults.Retries)
 	}
-	ended := func(name string) {
-		if r := s.batches.going(s.cfg.Profile(), name); r != nil {
-			<-r.over
+	// ran returns the options for the batch called started, once its run ended.
+	ran := func(started *batchv1.StartResponse) *batchv1.Options {
+		t.Helper()
+		name := started.GetBatch().GetOptions().GetName()
+		s.finished(name)
+		read, err := rpc.Get(t.Context(), &batchv1.GetRequest{Profile: "default", Name: name})
+		if err != nil {
+			t.Fatal(err)
 		}
+		if got := started.GetBatch().GetOptions(); !proto.Equal(got, read.GetOptions()) || !proto.Equal(got, read.GetBatch().GetOptions()) {
+			t.Errorf("options from Start = %v, want the ones from Get: %v", got, read)
+		}
+		return started.GetBatch().GetOptions()
 	}
 	first, err := rpc.Start(t.Context(), &batchv1.StartRequest{Profile: "default", Options: &batchv1.Options{Dataset: demo.Dataset}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ended(first.GetBatch().GetOptions().GetName())
-	if got := first.GetBatch().GetOptions(); got.GetName() != "prompts" || int(got.GetRetries()) != defaults.Retries {
-		t.Errorf("Start without a name = %q with %d retries, want prompts with the %d of the setting", got.GetName(), got.GetRetries(),
+	if got := ran(first); got.GetName() != "prompts" || int(got.GetRetries()) != defaults.Retries {
+		t.Errorf("Start without a name = %q with %d retries, want prompts with the %d from the setting", got.GetName(), got.GetRetries(),
 			defaults.Retries)
 	}
 	second, err := rpc.Start(t.Context(), &batchv1.StartRequest{Profile: "default",
@@ -300,12 +262,62 @@ func TestStartNamesABatchAfterItsDatasetAndTakesUnsetSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ended(second.GetBatch().GetOptions().GetName())
-	if got := second.GetBatch().GetOptions(); got.GetName() != "prompts-2" || got.Retries == nil || got.GetRetries() != 0 {
+	if got := ran(second); got.GetName() != "prompts-2" || got.Retries == nil || got.GetRetries() != 0 {
 		t.Errorf("second Start = %q with retries %v, want prompts-2 with the 0 asked for", got.GetName(), got.Retries)
 	}
 	_, err = rpc.Start(t.Context(), &batchv1.StartRequest{Profile: "default", Options: &batchv1.Options{Name: "demo", Dataset: demo.Dataset}})
 	if connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Errorf("Start under a taken name = %v, want AlreadyExists", err)
+	}
+}
+
+// TestAStartSentAgainStartsOneBatch verifies that a start sent again with the same request ID gets the first batch without starting
+// another, while another request ID and no request ID each start a new batch.
+func TestAStartSentAgainStartsOneBatch(t *testing.T) {
+	s := newResumable(t)
+	demo, err := readRecord(s.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rpc := service{config: s.root, batches: s.batches}
+	start := func(request string) string {
+		t.Helper()
+		started, err := rpc.Start(t.Context(), &batchv1.StartRequest{Profile: "default", Options: &batchv1.Options{Dataset: demo.Dataset},
+			RequestId: request})
+		if err != nil {
+			t.Fatalf("Start with request ID %q: %v", request, err)
+		}
+		name := started.GetBatch().GetOptions().GetName()
+		s.finished(name)
+		return name
+	}
+	first := start("go-1")
+	if again := start("go-1"); again != first {
+		t.Fatalf("a start sent again answered batch %q, want %q", again, first)
+	}
+	if got := len(s.batches.Records(s.cfg)); got != 2 {
+		t.Fatalf("the profile has %d batches after two starts with one request ID, want demo and %s", got, first)
+	}
+	other, bare := start("go-2"), start("")
+	if other == first || bare == first || bare == other || len(s.batches.Records(s.cfg)) != 4 {
+		t.Fatalf("another request ID started %q and none started %q beside %q, want three batches beside demo", other, bare, first)
+	}
+}
+
+// TestAStartWithoutItsDatasetSaysWhatToGive verifies that a start is refused when its dataset does not exist or is a folder, with a
+// sentence that quotes the dataset path and asks for the path to a JSONL file, and that it starts nothing.
+func TestAStartWithoutItsDatasetSaysWhatToGive(t *testing.T) {
+	s := newResumable(t)
+	rpc := service{config: s.root, batches: s.batches}
+	before := len(s.batches.Records(s.cfg))
+	for _, dataset := range []string{filepath.Join(t.TempDir(), "gone.jsonl"), t.TempDir()} {
+		_, err := rpc.Start(t.Context(), &batchv1.StartRequest{Profile: "default", Options: &batchv1.Options{Dataset: dataset}})
+		if connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "The dataset "+dataset+" ") ||
+			!strings.Contains(err.Error(), "Give the path to a JSONL file with a prompt object on each line") {
+			t.Errorf("Start with the dataset %s = %v, want it refused, asking for a JSONL file", dataset, err)
+		}
+	}
+	if got := len(s.batches.Records(s.cfg)); got != before {
+		t.Errorf("the refused starts left %d batches, want %d", got, before)
 	}
 }

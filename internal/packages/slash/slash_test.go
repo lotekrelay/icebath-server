@@ -2,15 +2,22 @@ package slash
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect/v2"
+
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/packages"
+	packagessecurity "github.com/lotekrelay/icebath/v2/internal/packages/security"
 	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
+	"github.com/lotekrelay/icebath/v2/internal/security"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
 	"github.com/lotekrelay/icebath/v2/internal/slash"
@@ -121,8 +128,12 @@ func TestTheWordsOfAVerbAreRead(t *testing.T) {
 	given.Words = strings.Fields("node npm without chromium for linux-arm64 trusted")
 	args, err := installing(given)
 	if err != nil || !slices.Equal(args.Names, []string{"node", "npm"}) || !slices.Equal(args.Without, []string{"chromium"}) ||
-		args.Target != "linux-arm64" || !args.Trust {
+		args.Target != "linux-arm64" || !args.Trust || args.Again {
 		t.Fatalf("installing() = %+v, %v", args, err)
+	}
+	given.Words = strings.Fields("node again")
+	if args, err := installing(given); err != nil || !slices.Equal(args.Names, []string{"node"}) || !args.Again {
+		t.Fatalf("installing() with again = %+v, %v", args, err)
 	}
 	given.Words = strings.Fields("tools project /work/app extras cli groups test")
 	options, err := environment(given)
@@ -157,5 +168,58 @@ func TestHistoryIsSaidSafely(t *testing.T) {
 	}
 	if strings.Count(said, calm) != 4 {
 		t.Errorf("history = %q, want the cleaned text four times", said)
+	}
+}
+
+// TestTheSecurityRepairKeepsAProgramFromWhomItsOwnerDoes verifies that the repair of a vulnerable program in the security audit, which
+// updates it, is refused in plain words to a caller the program is kept from (packages.Package.Holds) before any run begins.
+func TestTheSecurityRepairKeepsAProgramFromWhomItsOwnerDoes(t *testing.T) {
+	c, cfg := programs(t)
+	pm := c.verbs.Packages()
+	source := []byte("the program")
+	sum := sha256.Sum256(source)
+	digest, downloads := hex.EncodeToString(sum[:]), t.TempDir()
+	t.Setenv(packages.DownloadsEnv, downloads)
+	if err := os.WriteFile(filepath.Join(downloads, digest), source, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const refusal = "Only a client on the server's computer changes demo."
+	pm.Register(packages.Declared{Tools: []packages.Package{{Name: "demo", About: "Shows a repair", Feature: "Tests", Optional: true, NoProbe: true,
+		Ecosystem: "npm", Project: "demo-tool",
+		Pin: packages.Pin{Version: "1.0", Artifacts: map[string]packages.Archives{"any": {{URL: "https://example.invalid/demo",
+			SHA256: digest}}}},
+		Binary: map[string]string{"posix": "demo", "win32": "demo"},
+		Unpack: func(b *packages.Build, archive string) error {
+			if err := os.MkdirAll(b.Dir, 0o700); err != nil {
+				return err
+			}
+			data, err := os.ReadFile(archive)
+			if err != nil {
+				return err
+			}
+			return os.WriteFile(filepath.Join(b.Dir, "demo"), data, 0o700)
+		},
+		Holds: func(context.Context, *config.Config) error {
+			return connect.NewError(connect.CodePermissionDenied, refusal)
+		}}}})
+	if ok, err := pm.Install(t.Context(), cfg, packages.InstallArgs{Names: []string{"demo"}}, nil); err != nil || !ok {
+		t.Fatalf("Install = %v, %v", ok, err)
+	}
+	runs := len(pm.History(cfg))
+	audit := security.New(cfg)
+	packagessecurity.Register(audit, pm)
+	found, err := audit.Components(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(found, func(one security.Component) bool { return one.Name == "demo-tool" })
+	if at < 0 || found[at].Repair == nil || found[at].Slash != "/programs update demo" {
+		t.Fatalf("components = %+v, want demo with its update", found)
+	}
+	if said, err := found[at].Repair(t.Context()); err == nil || err.Error() != refusal {
+		t.Errorf("the repair = %q, %v, want it refused with %q", said, err, refusal)
+	}
+	if after := len(pm.History(cfg)); after != runs {
+		t.Errorf("the refused repair left %d runs, want 0", after-runs)
 	}
 }

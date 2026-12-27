@@ -16,6 +16,7 @@ import (
 
 	"github.com/lotekrelay/icebath/v2/internal/config"
 	"github.com/lotekrelay/icebath/v2/internal/git"
+	kanbanconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/config"
 	"github.com/lotekrelay/icebath/v2/internal/runner"
 	"github.com/lotekrelay/icebath/v2/internal/worktrees"
 	"github.com/lotekrelay/icebath/v2/pkg/fsx"
@@ -185,7 +186,7 @@ func (s *Store) ensureTree(ctx context.Context, cfg *config.Config, repo, target
 	if fsx.Exists(target) {
 		// Verify target is a linked worktree belonging to this repository's common git dir.
 		if at := s.checkoutOf(ctx, cfg, target); at.linked() && at.top == fsx.Resolved(target) && common != "" && at.common == common {
-			return nil
+			return s.declare(repo, target)
 		}
 	}
 	// Check for branch ref collisions and headless repos before creating directories or worktrees.
@@ -212,6 +213,9 @@ func (s *Store) ensureTree(ctx context.Context, cfg *config.Config, repo, target
 		ignoreWorktrees(repo)
 	}
 	existed := fsx.Lexists(target)
+	if err := s.declare(repo, target); err != nil {
+		return err
+	}
 	args := []string{"worktree", "add", target, branch}
 	if fresh {
 		args = []string{"worktree", "add", "-b", branch, target, "HEAD"}
@@ -227,9 +231,24 @@ func (s *Store) ensureTree(ctx context.Context, cfg *config.Config, repo, target
 	return nil
 }
 
+// declare states that the worktree at target in repo is for work on a board task, and that the board removes it itself.
+func (s *Store) declare(repo, target string) error {
+	if s.boards.trees == nil {
+		return nil
+	}
+	purpose := worktrees.Purpose{Kind: worktrees.KindTask, Owner: kanbanconfig.Key, Title: "Kanban", Shared: true, Managed: true}
+	if err := s.boards.trees.Declare(repo, target, purpose); err != nil {
+		return fmt.Errorf("Cannot create worktree %s, because what it is for could not be recorded: %s", target, strs.Sentence(err.Error()))
+	}
+	return nil
+}
+
 // unmade cleans up partially created worktree directories and fresh branches after a failed creation.
 func (s *Store) unmade(ctx context.Context, cfg *config.Config, repo, target, branch string, existed, fresh bool) {
 	if !existed {
+		if s.boards.trees != nil {
+			s.boards.trees.Undeclare(target)
+		}
 		s.repoGit(ctx, cfg, repo, time.Minute, "worktree", "remove", "--force", target)
 		if fsx.Lexists(target) {
 			if err := os.RemoveAll(target); err != nil {

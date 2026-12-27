@@ -321,7 +321,13 @@ type Service struct {
 	// Live viewer URL for inspecting the remote browser; empty if unavailable.
 	Watch string `protobuf:"bytes,10,opt,name=watch,proto3" json:"watch,omitempty"`
 	// Pricing summary sentences; empty if none.
-	Cost          string `protobuf:"bytes,11,opt,name=cost,proto3" json:"cost,omitempty"`
+	Cost string `protobuf:"bytes,11,opt,name=cost,proto3" json:"cost,omitempty"`
+	// Address for the backend's server, with credentials redacted. Empty when the backend does not have its own address. When address is
+	// set and state is "Not answering", the backend does not answer there.
+	Address string `protobuf:"bytes,12,opt,name=address,proto3" json:"address,omitempty"`
+	// Browser user for the agent's sessions on the backend, such as "Ephemeral user per session". Empty if the backend does not report a
+	// user.
+	Identity      string `protobuf:"bytes,13,opt,name=identity,proto3" json:"identity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -429,6 +435,20 @@ func (x *Service) GetWatch() string {
 func (x *Service) GetCost() string {
 	if x != nil {
 		return x.Cost
+	}
+	return ""
+}
+
+func (x *Service) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *Service) GetIdentity() string {
+	if x != nil {
+		return x.Identity
 	}
 	return ""
 }
@@ -1375,7 +1395,7 @@ const file_icebath_plugins_browser_v1_browser_proto_rawDesc = "" +
 	"\abrowser\x18\x02 \x01(\tR\abrowser\x12B\n" +
 	"\bprofiles\x18\x03 \x03(\v2&.icebath.plugins.browser.v1.OwnProfileR\bprofiles\"+\n" +
 	"\x0fServicesRequest\x12\x18\n" +
-	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xfb\x01\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\"\xb1\x02\n" +
 	"\aService\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -1388,7 +1408,9 @@ const file_icebath_plugins_browser_v1_browser_proto_rawDesc = "" +
 	"\x05group\x18\t \x01(\tR\x05group\x12\x14\n" +
 	"\x05watch\x18\n" +
 	" \x01(\tR\x05watch\x12\x12\n" +
-	"\x04cost\x18\v \x01(\tR\x04cost\"k\n" +
+	"\x04cost\x18\v \x01(\tR\x04cost\x12\x18\n" +
+	"\aaddress\x18\f \x01(\tR\aaddress\x12\x1a\n" +
+	"\bidentity\x18\r \x01(\tR\bidentity\"k\n" +
 	"\x10ServicesResponse\x12?\n" +
 	"\bservices\x18\x01 \x03(\v2#.icebath.plugins.browser.v1.ServiceR\bservices\x12\x16\n" +
 	"\x06chosen\x18\x02 \x01(\tR\x06chosen\")\n" +

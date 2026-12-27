@@ -213,11 +213,15 @@ func samePort(address string, port int) bool {
 	return (host == "127.0.0.1" || host == "localhost" || host == "::1") && parsed.Port() == strconv.Itoa(port)
 }
 
+// Title returns what a provider for the server is called.
+func (s Server) Title() string {
+	return LlamaCpp + " " + s.Where()
+}
+
 // AddServer adds a discovered llama.cpp server to the profile as a llamacpp provider.
 func (e *Engine) AddServer(cfg *config.Config, s Server) (provider.Instance, error) {
 	if s.Provider != "" {
 		return provider.Instance{}, fmt.Errorf("Provider %s is already configured at %s.", s.Provider, s.Address)
 	}
-	title := LlamaCpp + " " + s.Where()
-	return e.providers.Add(cfg, llamacppconfig.Name, "", title, s.Address)
+	return e.providers.Add(cfg, llamacppconfig.Name, "", s.Title(), s.Address)
 }

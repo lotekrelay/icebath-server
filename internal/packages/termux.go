@@ -498,7 +498,7 @@ func (h *Packages) plan(ctx context.Context, env httpx.Env, p *Package, target s
 			return termux.Files{}, err
 		}
 		r.Status("Inspecting Termux package " + q.Name + " " + q.Version + "...")
-		fetched, err := s.fetch(ctx, env, Archives{{URL: termux.Pool(termux.Upstream, q.Filename), SHA256: q.SHA256}}, scratch, nil)
+		fetched, err := s.fetch(ctx, env, nil, Archives{{URL: termux.Pool(termux.Upstream, q.Filename), SHA256: q.SHA256}}, scratch, nil)
 		if err != nil {
 			return termux.Files{}, err
 		}

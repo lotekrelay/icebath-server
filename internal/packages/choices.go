@@ -101,8 +101,8 @@ type use struct {
 	profile, name string
 }
 
-// uses records that the active profile uses name, once per process.
-func (h *Packages) uses(cfg *config.Config, name string) {
+// Use records that cfg's profile uses the program or Python set name, once per process, so its files stay when another profile removes it.
+func (h *Packages) Use(cfg *config.Config, name string) {
 	if cfg == nil || cfg.Profile() == "" {
 		return
 	}

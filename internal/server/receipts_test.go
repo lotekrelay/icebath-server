@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -10,7 +11,10 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"github.com/lotekrelay/icebath/v2/pkg/fsx"
 )
 
 // TestReceiptsAnswerARepeatOnce verifies that a request sent again with the same request ID gets the first answer, a copy of it, without
@@ -147,5 +151,100 @@ func TestReceiptsForgetTheOldest(t *testing.T) {
 	}
 	if forgotten, _ := made.Once(ctx, "default", "request-0", work); forgotten.GetValue() != strconv.Itoa(ReceiptsKept+2) {
 		t.Errorf("the oldest ID = %v, want the work run again as %d", forgotten, ReceiptsKept+2)
+	}
+}
+
+// TestTheLedgerAnswersARepeatAfterARestart verifies that a request sent again with the same request ID gets the first answer without the
+// work running again. Fresh receipts over the same ledger file give the first answer too, which is the case after the restart that the work
+// causes. The work runs for another request ID, for another scope and without a request ID. Failed work leaves nothing behind, an answer
+// that the caller marks as not lasting is not on disk, and an answer given ledgerFor ago or longer is forgotten.
+func TestTheLedgerAnswersARepeatAfterARestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "service", "requests.json")
+	var runs atomic.Int32
+	work := func() (*wrapperspb.StringValue, error) {
+		return wrapperspb.String("run " + strconv.Itoa(int(runs.Add(1)))), nil
+	}
+	ctx := t.Context()
+	l := NewLedger(path)
+	var receipts Receipts[*wrapperspb.StringValue]
+	if first, err := receipts.OnceLasting(ctx, l, "folder-a", "request-a", nil, work); err != nil || first.GetValue() != "run 1" {
+		t.Fatalf("first request = %v, %v, want run 1", first, err)
+	}
+	if again, err := receipts.OnceLasting(ctx, l, "folder-a", "request-a", nil, work); err != nil || again.GetValue() != "run 1" || runs.Load() != 1 {
+		t.Errorf("the same request sent again = %v, %v after %d runs, want run 1 after one run", again, err, runs.Load())
+	}
+	// Fresh receipts over the same file stand for the server that takes the settings folder over after a restart.
+	var restarted Receipts[*wrapperspb.StringValue]
+	if after, err := restarted.OnceLasting(ctx, NewLedger(path), "folder-a", "request-a", nil, work); err != nil || after.GetValue() != "run 1" ||
+		runs.Load() != 1 {
+		t.Errorf("the same request sent again after a restart = %v, %v after %d runs, want run 1 after one run", after, err, runs.Load())
+	}
+	for i, c := range []struct{ scope, id string }{{"folder-a", "request-b"}, {"folder-b", "request-a"}, {"folder-a", ""}} {
+		if other, err := receipts.OnceLasting(ctx, l, c.scope, c.id, nil, work); err != nil || other.GetValue() != "run "+strconv.Itoa(i+2) {
+			t.Errorf("request %q in scope %q = %v, %v, want run %d", c.id, c.scope, other, err, i+2)
+		}
+	}
+	refused := errors.New("refused")
+	failing := func() (*wrapperspb.StringValue, error) { return nil, refused }
+	if _, err := receipts.OnceLasting(ctx, l, "folder-a", "request-c", nil, failing); !errors.Is(err, refused) {
+		t.Fatalf("a failing request = %v, want its own error", err)
+	}
+	fresh := NewLedger(path)
+	if retried, err := restarted.OnceLasting(ctx, fresh, "folder-a", "request-c", nil, work); err != nil || retried.GetValue() != "run 5" {
+		t.Errorf("a request repeating a failed one after a restart = %v, %v, want run 5", retried, err)
+	}
+	brief := func() bool { return false }
+	if once, err := receipts.OnceLasting(ctx, l, "folder-a", "request-d", brief, work); err != nil || once.GetValue() != "run 6" {
+		t.Fatalf("a request with an answer that does not last = %v, %v, want run 6", once, err)
+	}
+	if again, err := receipts.OnceLasting(ctx, l, "folder-a", "request-d", brief, work); err != nil || again.GetValue() != "run 6" {
+		t.Errorf("the same request sent again to the same server = %v, %v, want run 6", again, err)
+	}
+	if after, err := restarted.OnceLasting(ctx, fresh, "folder-a", "request-d", brief, work); err != nil || after.GetValue() != "run 7" {
+		t.Errorf("the same request sent again after a restart = %v, %v, want run 7", after, err)
+	}
+	data, err := proto.Marshal(wrapperspb.String("run 0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fsx.UpdateJSON(path, 0o600, func(held *map[string]entry) error {
+		if *held == nil {
+			*held = map[string]entry{}
+		}
+		(*held)["folder-a\x00request-old"] = entry{Answer: data, At: time.Now().Add(-ledgerFor - time.Minute)}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if aged, err := restarted.OnceLasting(ctx, fresh, "folder-a", "request-old", nil, work); err != nil || aged.GetValue() != "run 8" {
+		t.Errorf("a request with an answer given longer than ledgerFor ago = %v, %v, want run 8", aged, err)
+	}
+}
+
+// TestTheLedgerHoldsTheNewestAnswers verifies that a ledger that would hold more than ledgerMost answers drops the oldest one.
+func TestTheLedgerHoldsTheNewestAnswers(t *testing.T) {
+	l := NewLedger(filepath.Join(t.TempDir(), "service", "requests.json"))
+	given := time.Now().Add(-time.Hour)
+	if err := fsx.UpdateJSON(l.path, 0o600, func(held *map[string]entry) error {
+		*held = map[string]entry{}
+		for i := range ledgerMost {
+			data, err := proto.Marshal(wrapperspb.String(strconv.Itoa(i)))
+			if err != nil {
+				return err
+			}
+			(*held)["scope-a\x00request-"+strconv.Itoa(i)] = entry{Answer: data, At: given.Add(time.Duration(i) * time.Second)}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	l.Keep("scope-a\x00request-new", wrapperspb.String("new"))
+	if _, ok := Recall[*wrapperspb.StringValue](l, "scope-a\x00request-0"); ok {
+		t.Error("the oldest answer is still held past ledgerMost answers")
+	}
+	for _, key := range []string{"scope-a\x00request-1", "scope-a\x00request-new"} {
+		if _, ok := Recall[*wrapperspb.StringValue](l, key); !ok {
+			t.Errorf("the answer under %q is gone, want only the oldest dropped", key)
+		}
 	}
 }

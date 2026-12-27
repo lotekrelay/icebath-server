@@ -28,6 +28,7 @@ func Register(registry *browser.Registry) {
 		Available: func(cfg *config.Config) bool { return key(cfg) != "" },
 		Create:    create,
 		Close:     closeSession,
+		Where:     func(cfg *config.Config) (string, string) { return base(cfg), "" },
 	}}})
 }
 

@@ -2,10 +2,13 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/lotekrelay/icebath/v2/internal/install"
 	"github.com/lotekrelay/icebath/v2/internal/server"
 	agentv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/agent/v1"
 	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/agent/v1/agentv1connect"
@@ -24,12 +27,27 @@ func (s *service) Roster(ctx context.Context, request *agentv1.RosterRequest) (*
 	return &agentv1.RosterResponse{Sessions: rows}, nil
 }
 
-// Command runs one slash command (session-bound or sessionless) and returns its outcome and optional UI action, once per request ID: a
-// command sent again with the same request ID in the same profile and session gets the first answer and runs nothing twice.
+// Command runs one slash command (session-bound or sessionless) and returns its outcome and optional UI action, once per request ID: the
+// same command line sent again with the same request ID from the same window, in the same profile and session, gets the first answer and
+// runs nothing twice, also from the server that takes the settings folder over when the command may stop or restart this one
+// (slash.Command.Lasting). An answer is kept for whoever asked and for the line they sent. Another window, another command line or another
+// installation that shares the settings folder sends a new request, and the command's rules apply to it as well.
 func (s *service) Command(ctx context.Context, request *agentv1.CommandRequest) (*agentv1.CommandResponse, error) {
-	return once(ctx, s.agent, &s.keyed.command, request.GetProfile(), request.GetRequestId(),
-		[]string{strings.TrimSpace(request.GetSessionId())}, func(ctx context.Context) (*agentv1.CommandResponse, error) {
-			return s.agent.runCommand(ctx, request)
+	outcome := &commandOutcome{}
+	id := strings.TrimSpace(request.GetRequestId())
+	if id == "" {
+		return s.agent.runCommand(ctx, request, outcome)
+	}
+	profile, err := s.agent.profileOf(ctx, request.GetProfile())
+	if err != nil {
+		return nil, err
+	}
+	line := sha256.Sum256([]byte(strings.TrimSpace(request.GetLine())))
+	scope := strings.Join([]string{server.WindowID(ctx), profile, strings.TrimSpace(request.GetSessionId()), install.ID(),
+		hex.EncodeToString(line[:])}, "\x00")
+	return s.keyed.command.OnceLasting(ctx, s.lasting, scope, id, func() bool { return outcome.lasting },
+		func() (*agentv1.CommandResponse, error) {
+			return s.agent.runCommand(context.WithoutCancel(ctx), request, outcome)
 		})
 }
 

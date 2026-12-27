@@ -40,7 +40,7 @@ func (c *Config) UseAway(check func(home string) Away) {
 }
 
 // Away returns why a plugin runs c's profile somewhere other than this host, or nil when the profile runs here. While it is away this
-// host reads none of the profile's .env, .op.env or secret stores and starts none of the commands its files name. The answer is kept
+// host reads none of the profile's .env, other keys files or secret stores and starts none of the commands its files name. The answer is kept
 // until a marker is added or removed or a profile folder is replaced, which change the versions of those two folders, and a reading
 // asks only once.
 func (c *Config) Away() Away {

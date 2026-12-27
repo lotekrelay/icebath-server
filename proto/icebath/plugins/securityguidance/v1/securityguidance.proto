@@ -2,10 +2,9 @@ syntax = "proto3";
 
 package icebath.plugins.securityguidance.v1;
 
-import "icebath/options/v1/options.proto";
-
-// Flags dangerous code patterns in what the agent writes: the status of a profile and its changes, one switch per pattern, file and
-// text scans, and the /security-guidance verbs.
+// Flags dangerous code patterns in what the agent writes: the status of a profile and its changes, and file and text scans. The
+// security_guidance settings switch it: ConfigService.Set of security_guidance.rules_off, the patterns that are off by name, switches a
+// pattern and answers with a sentence about it.
 service SecurityGuidanceService {
   // Returns security guidance status, active mode, and pattern match counts for a profile.
   rpc Status(StatusRequest) returns (StatusResponse) {
@@ -17,19 +16,9 @@ service SecurityGuidanceService {
   rpc Watch(StatusRequest) returns (stream StatusResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Enables or disables a single security pattern for a profile and returns the pattern after the change.
-  rpc Rule(RuleRequest) returns (RuleResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
-  }
   // Scans a file on the server's computer, or inline text, for matching security patterns and returns corresponding reminders.
   rpc Scan(ScanRequest) returns (ScanResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Executes the words that follow /security-guidance in a typed slash command, and returns the formatted answer.
-  rpc Command(CommandRequest) returns (CommandResponse) {
-    option (icebath.options.v1.call) = CALL_CLASS_LONG;
-    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -41,7 +30,7 @@ message StatusRequest {
 
 // Security pattern rule for detecting unsafe code writes.
 message Rule {
-  // Stable name of the pattern, as /security-guidance rule and RuleRequest.name take it, such as "child_process_exec".
+  // Stable name of the pattern, as /security-guidance rule and security_guidance.rules_off take it, such as "child_process_exec".
   string name = 1;
   // Short title for showing to a person, such as "Node exec".
   string title = 2;
@@ -85,25 +74,6 @@ message StatusResponse {
   string response = 8;
 }
 
-// Switches one pattern on or off.
-message RuleRequest {
-  // Target profile name, defaults to the active profile when empty.
-  string profile = 1;
-  // Name of the pattern, matched without regard to letter case.
-  string name = 2;
-  // True switches the pattern on, false switches it off.
-  bool on = 3;
-}
-
-// What switching a pattern did.
-message RuleResponse {
-  // The pattern after the change.
-  Rule rule = 1;
-  // Sentence about the change, such as "Node exec is off for this profile.", followed by anything that still keeps the pattern from
-  // checking writes.
-  string said = 2;
-}
-
 // Asks which patterns a file or a text matches.
 message ScanRequest {
   // Target profile name, defaults to the active profile when empty.
@@ -140,20 +110,4 @@ message ScanResponse {
   string said = 3;
   // The path that was scanned, made absolute.
   string path = 4;
-}
-
-// A /security-guidance line to run.
-message CommandRequest {
-  // Target profile name, defaults to the active profile when empty. A line that starts with "@profile" acts on that profile instead.
-  string profile = 1;
-  // The words after /security-guidance, such as "rule eval_injection off".
-  string line = 2;
-  // The folder to resolve relative paths in the line against, such as the path for /security-guidance scan.
-  string cwd = 3;
-}
-
-// Answer to a /security-guidance line.
-message CommandResponse {
-  // The text the command answers with.
-  string said = 1;
 }

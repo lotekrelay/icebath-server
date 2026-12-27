@@ -1225,18 +1225,16 @@ func ResponseView(cfg *config.Config, model string, response *provider.Response)
 		"assistant_message": map[string]any{"role": "assistant", "content": message.GetText(), "tool_calls": calls}, "usage": UsageOf(response.Usage)})
 }
 
-// Topics of change signals. A feature raises its topic when the list a client fetches from it moved.
+// Topics for the change signals that a core feature raises, or that one feature raises and another hears. A feature raises its topic when
+// the list a client fetches from it moved. A plugin that alone raises and hears a topic declares it itself.
 const (
-	ChangedCron              = "cron"
-	ChangedProjects          = "projects"
-	ChangedSkills            = "skills"
-	ChangedPlatforms         = "platforms"
-	ChangedPairing           = "pairing"
-	ChangedPet               = "pet"
-	ChangedHatches           = "hatches"
-	ChangedWebhooks          = "webhooks"
-	ChangedWebhookDeliveries = "webhook_deliveries"
-	ChangedLanguages         = "languages"
+	// The scheduled jobs a runner.Scheduler lists moved.
+	ChangedCron      = "cron"
+	ChangedProjects  = "projects"
+	ChangedSkills    = "skills"
+	ChangedPlatforms = "platforms"
+	ChangedPairing   = "pairing"
+	ChangedLanguages = "languages"
 )
 
 // Change says that something a client lists moved, so the client fetches it again instead of polling for it.

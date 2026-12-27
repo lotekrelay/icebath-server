@@ -32,10 +32,9 @@ type Servers struct {
 	mu       sync.Mutex
 	services map[string]*service
 
-	// Cached binary lookups and LSP bin directories keyed by profile.
+	// Cached binary lookups keyed by profile.
 	looksMu sync.Mutex
 	looks   map[string]*look
-	bins    map[string]string
 }
 
 // Register wires the LSP manager into tool, profile, worktree, config, and session registries.
@@ -55,8 +54,8 @@ func Register(cfg *config.Config, registry *tools.Registry, profiles *profile.Re
 func newServers(host *terminal.Terminal, pm *packages.Packages) *Servers {
 	ctx, stop := context.WithCancel(context.Background())
 	m := &Servers{ctx: ctx, stop: stop, terminal: host, packages: pm, notes: newNotes(), services: map[string]*service{},
-		announce: announcer{warned: map[string]bool{}}, installs: installs{locks: map[string]*sync.Mutex{}, results: map[string]string{}},
-		looks: map[string]*look{}, bins: map[string]string{}}
+		announce: announcer{warned: map[string]bool{}}, installs: installs{locks: map[string]*sync.Mutex{}, failed: map[string]bool{}},
+		looks: map[string]*look{}}
 	for i := range m.announce.said {
 		m.announce.said[i] = map[[2]string]bool{}
 	}
@@ -159,7 +158,7 @@ func (m *Servers) offer(s *service, path, owner string) string {
 	if owner == "" || srv == nil || s.installs() || !automatic(srv) {
 		return ""
 	}
-	if found, err := m.recent(s.cfg).locate(s, srv); err != nil || found != "" {
+	if m.recent(s.cfg).locate(s, srv) != "" {
 		return ""
 	}
 	if !m.once(announceOffer, [2]string{owner, srv.id}) {
@@ -211,7 +210,6 @@ func (m *Servers) Delete(name string) error {
 	m.mu.Unlock()
 	m.looksMu.Lock()
 	delete(m.looks, name)
-	delete(m.bins, name)
 	m.looksMu.Unlock()
 	if s != nil {
 		s.shutdown()
@@ -236,6 +234,16 @@ func (m *Servers) Release(tree string) int {
 		released += s.release(tree)
 	}
 	return released
+}
+
+// Drop stops every language server that runs the managed program name, across every profile, and returns the stopped count. They start
+// again with the next edit that needs them.
+func (m *Servers) Drop(name string) int {
+	stopped := 0
+	for _, s := range m.all() {
+		stopped += s.drop(name)
+	}
+	return stopped
 }
 
 func (m *Servers) all() []*service {

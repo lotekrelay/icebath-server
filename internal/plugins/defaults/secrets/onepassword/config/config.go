@@ -27,6 +27,9 @@ const (
 	DefaultTokenEnv = "OP_SERVICE_ACCOUNT_TOKEN"
 )
 
+// KeysFile is the file in the profile folder holding a service account token apart from .env.
+const KeysFile = ".op.env"
+
 // Accounts is the picker kind registered for 1Password account settings.
 const Accounts = "onepassword-account"
 

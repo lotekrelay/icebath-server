@@ -103,18 +103,10 @@ const (
 	// ProviderServiceRemoveModelTimeoutsProcedure is the procedure name of the ProviderService's
 	// RemoveModelTimeouts RPC.
 	ProviderServiceRemoveModelTimeoutsProcedure = "/icebath.provider.v1.ProviderService/RemoveModelTimeouts"
-	// ProviderServiceSignInMethodsProcedure is the procedure name of the ProviderService's
-	// SignInMethods RPC.
-	ProviderServiceSignInMethodsProcedure = "/icebath.provider.v1.ProviderService/SignInMethods"
-	// ProviderServiceStartSignInProcedure is the procedure name of the ProviderService's StartSignIn
-	// RPC.
-	ProviderServiceStartSignInProcedure = "/icebath.provider.v1.ProviderService/StartSignIn"
-	// ProviderServiceAnswerSignInProcedure is the procedure name of the ProviderService's AnswerSignIn
-	// RPC.
-	ProviderServiceAnswerSignInProcedure = "/icebath.provider.v1.ProviderService/AnswerSignIn"
-	// ProviderServiceCancelSignInProcedure is the procedure name of the ProviderService's CancelSignIn
-	// RPC.
-	ProviderServiceCancelSignInProcedure = "/icebath.provider.v1.ProviderService/CancelSignIn"
+	// ProviderServiceLoadProcedure is the procedure name of the ProviderService's Load RPC.
+	ProviderServiceLoadProcedure = "/icebath.provider.v1.ProviderService/Load"
+	// ProviderServiceUnloadProcedure is the procedure name of the ProviderService's Unload RPC.
+	ProviderServiceUnloadProcedure = "/icebath.provider.v1.ProviderService/Unload"
 )
 
 var (
@@ -398,35 +390,19 @@ var (
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	providerServiceSignInMethodsSpec = sync.OnceValue(func() connect.Spec {
+	providerServiceLoadSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_provider_v1_provider_proto.Services().ByName("ProviderService").Methods().ByName("SignInMethods"),
-			Procedure:        ProviderServiceSignInMethodsProcedure,
-			IdempotencyLevel: connect.IdempotencyNoSideEffects,
-		}
-	})
-	providerServiceStartSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeServer,
-			Schema:           v1.File_icebath_provider_v1_provider_proto.Services().ByName("ProviderService").Methods().ByName("StartSignIn"),
-			Procedure:        ProviderServiceStartSignInProcedure,
+			Schema:           v1.File_icebath_provider_v1_provider_proto.Services().ByName("ProviderService").Methods().ByName("Load"),
+			Procedure:        ProviderServiceLoadProcedure,
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
-	providerServiceAnswerSignInSpec = sync.OnceValue(func() connect.Spec {
+	providerServiceUnloadSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_provider_v1_provider_proto.Services().ByName("ProviderService").Methods().ByName("AnswerSignIn"),
-			Procedure:        ProviderServiceAnswerSignInProcedure,
-			IdempotencyLevel: connect.IdempotencyIdempotent,
-		}
-	})
-	providerServiceCancelSignInSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType:       connect.StreamTypeUnary,
-			Schema:           v1.File_icebath_provider_v1_provider_proto.Services().ByName("ProviderService").Methods().ByName("CancelSignIn"),
-			Procedure:        ProviderServiceCancelSignInProcedure,
+			Schema:           v1.File_icebath_provider_v1_provider_proto.Services().ByName("ProviderService").Methods().ByName("Unload"),
+			Procedure:        ProviderServiceUnloadProcedure,
 			IdempotencyLevel: connect.IdempotencyIdempotent,
 		}
 	})
@@ -447,8 +423,9 @@ type ProviderServiceClient interface {
 	Allow(context.Context, *v1.AllowRequest) (*v1.AllowResponse, error)
 	// Sets the provider and model new sessions start on, after the model guards allow it.
 	SetPrimary(context.Context, *v1.SetPrimaryRequest) (*v1.SetPrimaryResponse, error)
-	// Adds a provider of a kind. A kind with a server address of its own reuses the provider already added at that address. A request
-	// sent again with the same request_id gets the first answer and does nothing twice.
+	// Adds a provider with a given kind. With a base_url and no name, when a provider with that kind already exists at that address, it
+	// answers with that provider instead of adding a second one. A request sent again with the same request_id gets the first answer and
+	// does nothing twice.
 	Add(context.Context, *v1.AddRequest) (*v1.AddResponse, error)
 	// Deletes a provider and its accounts, clearing references in every setting, session, scheduled job and kanban task that names it. A
 	// request sent again with the same request_id gets the first answer and does nothing twice.
@@ -519,48 +496,19 @@ type ProviderServiceClient interface {
 	SetModelTimeouts(context.Context, *v1.SetModelTimeoutsRequest) (*v1.SetModelTimeoutsResponse, error)
 	// Removes per-model timeout overrides for a model.
 	RemoveModelTimeouts(context.Context, *v1.RemoveModelTimeoutsRequest) (*v1.RemoveModelTimeoutsResponse, error)
-	// Lists the ways to connect a provider kind, or one configured provider, or to connect one of its accounts again, in the order a
-	// client offers them.
-	SignInMethods(context.Context, *v1.SignInMethodsRequest) (*v1.SignInMethodsResponse, error)
-	// Starts a provider sign-in flow on the server, streaming its steps: what it says, links, codes, questions, and the last step with
-	// the account saved or the reason nothing was saved. The service comment gives the whole protocol. A request sent again with the same
-	// request_id gets the first answer and does nothing twice: after the first flow ended, its flow ID and then its last step.
-	StartSignIn(context.Context, *v1.StartSignInRequest) (ProviderServiceStartSignInClientStream, error)
-	// Answers the open question of a sign-in flow, hands it the address the browser ended on as the user pasted it, or hands it the
-	// browser's return a client relayed from the user's computer. It answers NotFound once the flow ended, InvalidArgument for a pasted
-	// address that holds neither a code nor an error, and FailedPrecondition for a pasted address while the flow waits for no browser.
-	// A relayed return is always answered with a page for the browser, the one that says the sign-in stopped waiting when it did. A
-	// request sent again with the same request_id gets the first answer and does nothing twice.
-	AnswerSignIn(context.Context, *v1.AnswerSignInRequest) (*v1.AnswerSignInResponse, error)
-	// Cancels an active sign-in flow. Its stream ends with a cancelled last step. Cancelling a flow that ended does nothing.
-	CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error)
+	// Starts a background job that loads a model into memory on the server a provider reaches, and answers with the job.
+	// RunnerService.FollowJob follows the job and RunnerService.StopJob stops it. Provider.loads says which providers take it, and any other
+	// is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Load(context.Context, *v1.LoadRequest) (*v1.LoadResponse, error)
+	// Unloads a model from memory on the server a provider reaches. Provider.loads says which providers take it, and any other is
+	// refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Unload(context.Context, *v1.UnloadRequest) (*v1.UnloadResponse, error)
 }
 
 // NewProviderServiceClient constructs a client for the icebath.provider.v1.ProviderService service.
 // Multiple service clients may share a single connect.Client.
 func NewProviderServiceClient(client *connect.Client) ProviderServiceClient {
 	return &providerServiceClient{client: client}
-}
-
-// ProviderServiceStartSignInClientStream is the client stream for the ProviderService's StartSignIn
-// RPC.
-type ProviderServiceStartSignInClientStream struct {
-	stream connect.ClientStream
-}
-
-// Receive returns the next response message from the server.
-func (s ProviderServiceStartSignInClientStream) Receive() (*v1.SignInStep, error) {
-	var res v1.SignInStep
-	if err := s.stream.Receive(&res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
-// stream abandoned before io.EOF.
-func (s ProviderServiceStartSignInClientStream) Close() error {
-	return s.stream.Close()
 }
 
 // ProviderServiceHandler is an implementation of the icebath.provider.v1.ProviderService service.
@@ -578,8 +526,9 @@ type ProviderServiceHandler interface {
 	Allow(context.Context, *v1.AllowRequest) (*v1.AllowResponse, error)
 	// Sets the provider and model new sessions start on, after the model guards allow it.
 	SetPrimary(context.Context, *v1.SetPrimaryRequest) (*v1.SetPrimaryResponse, error)
-	// Adds a provider of a kind. A kind with a server address of its own reuses the provider already added at that address. A request
-	// sent again with the same request_id gets the first answer and does nothing twice.
+	// Adds a provider with a given kind. With a base_url and no name, when a provider with that kind already exists at that address, it
+	// answers with that provider instead of adding a second one. A request sent again with the same request_id gets the first answer and
+	// does nothing twice.
 	Add(context.Context, *v1.AddRequest) (*v1.AddResponse, error)
 	// Deletes a provider and its accounts, clearing references in every setting, session, scheduled job and kanban task that names it. A
 	// request sent again with the same request_id gets the first answer and does nothing twice.
@@ -650,21 +599,13 @@ type ProviderServiceHandler interface {
 	SetModelTimeouts(context.Context, *v1.SetModelTimeoutsRequest) (*v1.SetModelTimeoutsResponse, error)
 	// Removes per-model timeout overrides for a model.
 	RemoveModelTimeouts(context.Context, *v1.RemoveModelTimeoutsRequest) (*v1.RemoveModelTimeoutsResponse, error)
-	// Lists the ways to connect a provider kind, or one configured provider, or to connect one of its accounts again, in the order a
-	// client offers them.
-	SignInMethods(context.Context, *v1.SignInMethodsRequest) (*v1.SignInMethodsResponse, error)
-	// Starts a provider sign-in flow on the server, streaming its steps: what it says, links, codes, questions, and the last step with
-	// the account saved or the reason nothing was saved. The service comment gives the whole protocol. A request sent again with the same
-	// request_id gets the first answer and does nothing twice: after the first flow ended, its flow ID and then its last step.
-	StartSignIn(context.Context, *v1.StartSignInRequest, ProviderServiceStartSignInServerStream) error
-	// Answers the open question of a sign-in flow, hands it the address the browser ended on as the user pasted it, or hands it the
-	// browser's return a client relayed from the user's computer. It answers NotFound once the flow ended, InvalidArgument for a pasted
-	// address that holds neither a code nor an error, and FailedPrecondition for a pasted address while the flow waits for no browser.
-	// A relayed return is always answered with a page for the browser, the one that says the sign-in stopped waiting when it did. A
-	// request sent again with the same request_id gets the first answer and does nothing twice.
-	AnswerSignIn(context.Context, *v1.AnswerSignInRequest) (*v1.AnswerSignInResponse, error)
-	// Cancels an active sign-in flow. Its stream ends with a cancelled last step. Cancelling a flow that ended does nothing.
-	CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error)
+	// Starts a background job that loads a model into memory on the server a provider reaches, and answers with the job.
+	// RunnerService.FollowJob follows the job and RunnerService.StopJob stops it. Provider.loads says which providers take it, and any other
+	// is refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Load(context.Context, *v1.LoadRequest) (*v1.LoadResponse, error)
+	// Unloads a model from memory on the server a provider reaches. Provider.loads says which providers take it, and any other is
+	// refused with FailedPrecondition. A request sent again with the same request_id gets the first answer and does nothing twice.
+	Unload(context.Context, *v1.UnloadRequest) (*v1.UnloadResponse, error)
 }
 
 // RegisterProviderServiceHandler registers svc as the icebath.provider.v1.ProviderService
@@ -707,27 +648,9 @@ func RegisterProviderServiceHandler(server *connect.Server, svc ProviderServiceH
 		connect.Method{Spec: providerServiceSetOnExhaustedSpec(), Handler: adapter.setOnExhausted},
 		connect.Method{Spec: providerServiceSetModelTimeoutsSpec(), Handler: adapter.setModelTimeouts},
 		connect.Method{Spec: providerServiceRemoveModelTimeoutsSpec(), Handler: adapter.removeModelTimeouts},
-		connect.Method{Spec: providerServiceSignInMethodsSpec(), Handler: adapter.signInMethods},
-		connect.Method{Spec: providerServiceStartSignInSpec(), Handler: adapter.startSignIn},
-		connect.Method{Spec: providerServiceAnswerSignInSpec(), Handler: adapter.answerSignIn},
-		connect.Method{Spec: providerServiceCancelSignInSpec(), Handler: adapter.cancelSignIn},
+		connect.Method{Spec: providerServiceLoadSpec(), Handler: adapter.load},
+		connect.Method{Spec: providerServiceUnloadSpec(), Handler: adapter.unload},
 	)
-}
-
-// ProviderServiceStartSignInServerStream is the server stream for the ProviderService's StartSignIn
-// RPC.
-type ProviderServiceStartSignInServerStream struct {
-	stream connect.ServerStream
-}
-
-// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
-func (s ProviderServiceStartSignInServerStream) SendHeaders() error {
-	return s.stream.SendHeaders()
-}
-
-// Send sends a response message to the client.
-func (s ProviderServiceStartSignInServerStream) Send(res *v1.SignInStep) error {
-	return s.stream.Send(res)
 }
 
 // UnimplementedProviderServiceHandler returns CodeUnimplemented from all methods.
@@ -873,20 +796,12 @@ func (UnimplementedProviderServiceHandler) RemoveModelTimeouts(context.Context, 
 	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.provider.v1.ProviderService.RemoveModelTimeouts is not implemented")
 }
 
-func (UnimplementedProviderServiceHandler) SignInMethods(context.Context, *v1.SignInMethodsRequest) (*v1.SignInMethodsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.provider.v1.ProviderService.SignInMethods is not implemented")
+func (UnimplementedProviderServiceHandler) Load(context.Context, *v1.LoadRequest) (*v1.LoadResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.provider.v1.ProviderService.Load is not implemented")
 }
 
-func (UnimplementedProviderServiceHandler) StartSignIn(context.Context, *v1.StartSignInRequest, ProviderServiceStartSignInServerStream) error {
-	return connect.NewError(connect.CodeUnimplemented, "icebath.provider.v1.ProviderService.StartSignIn is not implemented")
-}
-
-func (UnimplementedProviderServiceHandler) AnswerSignIn(context.Context, *v1.AnswerSignInRequest) (*v1.AnswerSignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.provider.v1.ProviderService.AnswerSignIn is not implemented")
-}
-
-func (UnimplementedProviderServiceHandler) CancelSignIn(context.Context, *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.provider.v1.ProviderService.CancelSignIn is not implemented")
+func (UnimplementedProviderServiceHandler) Unload(context.Context, *v1.UnloadRequest) (*v1.UnloadResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "icebath.provider.v1.ProviderService.Unload is not implemented")
 }
 
 type providerServiceClient struct {
@@ -1173,33 +1088,17 @@ func (c *providerServiceClient) RemoveModelTimeouts(ctx context.Context, req *v1
 	return &res, nil
 }
 
-func (c *providerServiceClient) SignInMethods(ctx context.Context, req *v1.SignInMethodsRequest) (*v1.SignInMethodsResponse, error) {
-	var res v1.SignInMethodsResponse
-	if err := c.client.CallUnary(ctx, providerServiceSignInMethodsSpec(), req, &res); err != nil {
+func (c *providerServiceClient) Load(ctx context.Context, req *v1.LoadRequest) (*v1.LoadResponse, error) {
+	var res v1.LoadResponse
+	if err := c.client.CallUnary(ctx, providerServiceLoadSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
 }
 
-func (c *providerServiceClient) StartSignIn(ctx context.Context, req *v1.StartSignInRequest) (ProviderServiceStartSignInClientStream, error) {
-	stream, err := c.client.CallServerStream(ctx, providerServiceStartSignInSpec(), req)
-	if err != nil {
-		return ProviderServiceStartSignInClientStream{}, err
-	}
-	return ProviderServiceStartSignInClientStream{stream: stream}, nil
-}
-
-func (c *providerServiceClient) AnswerSignIn(ctx context.Context, req *v1.AnswerSignInRequest) (*v1.AnswerSignInResponse, error) {
-	var res v1.AnswerSignInResponse
-	if err := c.client.CallUnary(ctx, providerServiceAnswerSignInSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *providerServiceClient) CancelSignIn(ctx context.Context, req *v1.CancelSignInRequest) (*v1.CancelSignInResponse, error) {
-	var res v1.CancelSignInResponse
-	if err := c.client.CallUnary(ctx, providerServiceCancelSignInSpec(), req, &res); err != nil {
+func (c *providerServiceClient) Unload(ctx context.Context, req *v1.UnloadRequest) (*v1.UnloadResponse, error) {
+	var res v1.UnloadResponse
+	if err := c.client.CallUnary(ctx, providerServiceUnloadSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1627,44 +1526,24 @@ func (h providerServiceHandler) removeModelTimeouts(ctx context.Context, _ conne
 	return stream.Send(res)
 }
 
-func (h providerServiceHandler) signInMethods(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SignInMethodsRequest
+func (h providerServiceHandler) load(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.LoadRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}
-	res, err := h.svc.SignInMethods(ctx, &req)
+	res, err := h.svc.Load(ctx, &req)
 	if err != nil {
 		return err
 	}
 	return stream.Send(res)
 }
 
-func (h providerServiceHandler) startSignIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.StartSignInRequest
+func (h providerServiceHandler) unload(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UnloadRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}
-	return h.svc.StartSignIn(ctx, &req, ProviderServiceStartSignInServerStream{stream: stream})
-}
-
-func (h providerServiceHandler) answerSignIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.AnswerSignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.AnswerSignIn(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h providerServiceHandler) cancelSignIn(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.CancelSignInRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.CancelSignIn(ctx, &req)
+	res, err := h.svc.Unload(ctx, &req)
 	if err != nil {
 		return err
 	}
