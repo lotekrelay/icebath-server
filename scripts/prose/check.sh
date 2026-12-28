@@ -167,8 +167,7 @@ scope() {
 Dockerfile
 .gitignore
 .dockerignore
-.gitattributes
-/packaging/stamps/*'
+.gitattributes'
 		;;
 	slash)
 		kind=plain

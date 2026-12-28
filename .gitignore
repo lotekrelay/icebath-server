@@ -480,5 +480,3 @@ icebath_agent.egg-info/
 !pkg/gen/**/logs/
 !pkg/gen/**/debug/
 
-# The channel archive the release workflow writes and signs on main, which the pattern of build output above takes
-!/releases/

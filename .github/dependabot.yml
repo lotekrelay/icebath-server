@@ -1,9 +1,8 @@
-# Weekly dependency updates for Docker base images and GitHub Actions.
+# Weekly dependency updates for the sandbox image's base image and GitHub Actions.
 version: 2
 updates:
   - package-ecosystem: docker
     directories:
-      - /
       - /internal/terminal/sandbox
     schedule:
       interval: weekly

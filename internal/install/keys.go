@@ -16,7 +16,8 @@ type Key struct {
 }
 
 // Trusted release-signing public keys, built on first use. When rotating keys, add the new key and set Retired on the old one.
-// Keep in sync with TRUSTED_KEYS in scripts/install.sh and $TrustedKeys in scripts/install.ps1 (prefer ECDSA P-256 for OpenSSL compatibility).
+// Keep in sync with TRUSTED_KEYS in scripts/install.sh and $TrustedKeys in scripts/install.ps1 of the icebath repository, which signs
+// with these keys (prefer ECDSA P-256 for OpenSSL compatibility). scripts/release/setup.sh adds a key here.
 var trusted = sync.OnceValue(func() []Key {
 	return []Key{
 		{Added: time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC), PEM: `-----BEGIN PUBLIC KEY-----
