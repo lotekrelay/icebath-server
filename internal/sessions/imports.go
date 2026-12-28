@@ -17,9 +17,9 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Importer describes an external coding agent supporting session import.

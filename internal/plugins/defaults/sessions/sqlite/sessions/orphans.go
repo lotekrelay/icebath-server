@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
 )
 
 // Orphaned chat-app session repair and stale unstarted session pruning for the routing facet.

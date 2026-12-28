@@ -13,9 +13,9 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/pkg/clock"
-	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/clock"
+	providerv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/provider/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Usage bar rendering constants.

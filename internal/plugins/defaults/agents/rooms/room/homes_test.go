@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
 )
 
 // Expected error messages from work table schema triggers.

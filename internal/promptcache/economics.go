@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // MinCacheable is the minimum prompt token count eligible for caching.

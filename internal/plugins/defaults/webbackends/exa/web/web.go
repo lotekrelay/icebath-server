@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	exaconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/exa/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	exaconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/exa/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
 )
 
 const (

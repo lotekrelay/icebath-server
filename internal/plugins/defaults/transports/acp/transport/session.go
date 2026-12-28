@@ -16,15 +16,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
-	"github.com/lotekrelay/icebath/v2/pkg/acp"
-	"github.com/lotekrelay/icebath/v2/pkg/fence"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
+	"github.com/lotekrelay/icebath-server/v2/pkg/acp"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fence"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Process output buffer and shutdown/probe timeout constants.

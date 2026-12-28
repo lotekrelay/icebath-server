@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
 )
 
 // Verifies that holderLives only treats structured process-key holders from ended processes as dead.

@@ -5,7 +5,7 @@ package profile
 import (
 	"errors"
 
-	"github.com/lotekrelay/icebath/v2/internal/launch"
+	"github.com/lotekrelay/icebath-server/v2/internal/launch"
 )
 
 // give is unsupported on Windows because ownership is account-based rather than numeric UID/GID.

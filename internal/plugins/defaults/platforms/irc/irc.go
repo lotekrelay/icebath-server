@@ -1,10 +1,10 @@
 package irc
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/irc/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/irc/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/irc/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/irc/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/irc/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/irc/security"
 )
 
 // Registers IRC config, gateway connection, and security checks.

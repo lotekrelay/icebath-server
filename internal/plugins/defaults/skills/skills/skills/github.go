@@ -26,15 +26,15 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	hubconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/skills/config"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	hubconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/skills/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // tapProviders maps lowercase owner/repo names to display provider labels.

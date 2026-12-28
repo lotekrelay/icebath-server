@@ -25,12 +25,12 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
-	telegramconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/telegram/config"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/wire"
+	telegramconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/telegram/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // fake is a test Bot API server that serves queued updates once and records API calls.

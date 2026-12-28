@@ -17,14 +17,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/logs"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/acp"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/logx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/logs"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/pkg/acp"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/logx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // Embedded Python bridge script run inside the NeMo Relay environment.

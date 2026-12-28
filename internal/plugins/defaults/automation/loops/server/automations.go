@@ -8,8 +8,8 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
 )
 
 // Automations shows the loop and heartbeat of a session in its control snapshot and applies their control actions.

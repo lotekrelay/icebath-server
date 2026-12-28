@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/contexts"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/contexts"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // Sample leaked API key and OAuth callback URL used to verify strict summary redaction.

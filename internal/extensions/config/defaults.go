@@ -3,7 +3,7 @@ package config
 import (
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // DefaultCatalog is the extension catalog URL used when no custom URL is configured.

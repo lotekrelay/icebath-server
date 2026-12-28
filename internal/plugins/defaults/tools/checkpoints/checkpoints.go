@@ -1,11 +1,11 @@
 package checkpoints
 
 import (
-	checkpointsconfig "github.com/lotekrelay/icebath/v2/internal/checkpoints/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/checkpoints/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/checkpoints/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/checkpoints/tools"
+	checkpointsconfig "github.com/lotekrelay/icebath-server/v2/internal/checkpoints/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/checkpoints/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/checkpoints/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/checkpoints/tools"
 )
 
 func Register(registries *plugins.Registries) {

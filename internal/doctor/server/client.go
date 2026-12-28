@@ -10,13 +10,13 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	doctorconfig "github.com/lotekrelay/icebath/v2/internal/doctor/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	doctorv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/doctor/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/doctor/v1/doctorv1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	doctorconfig "github.com/lotekrelay/icebath-server/v2/internal/doctor/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	doctorv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/doctor/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/doctor/v1/doctorv1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Some facts only a client program can see: its permissions, its rendering, its own version and its connection. That program checks

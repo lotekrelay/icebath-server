@@ -3,9 +3,9 @@ package kanban
 import (
 	"slices"
 
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/board"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/dispatch"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/board"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/dispatch"
 )
 
 // registerHooks registers hook event metadata emitted by the task board and dispatcher.

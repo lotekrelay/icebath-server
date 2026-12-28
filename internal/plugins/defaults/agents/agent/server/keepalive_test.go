@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
 )
 
 // keepRoute is the test route used for keep-alive accounting tests.

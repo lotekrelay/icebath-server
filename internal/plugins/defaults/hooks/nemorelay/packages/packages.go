@@ -4,9 +4,9 @@ import (
 	"context"
 	_ "embed"
 
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	nemorelayconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
 )
 
 //go:embed extras.json

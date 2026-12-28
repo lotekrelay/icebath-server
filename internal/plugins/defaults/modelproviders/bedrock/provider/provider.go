@@ -4,14 +4,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials/aws"
-	bedrockconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/bedrock/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1/providerv1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials/aws"
+	bedrockconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/bedrock/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/provider/v1/providerv1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // specs holds the provider registry and a cache. The registry knows the formats that a setting may choose. The cache maps application

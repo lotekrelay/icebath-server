@@ -4,10 +4,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/dialect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/matrix/dialect"
 )
 
 // Access control shape for Matrix rooms, threads, mentions, bots, and Matrix IDs.

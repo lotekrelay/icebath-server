@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // settle is how long a watch waits after it hears a change for more changes before it builds the standing again.

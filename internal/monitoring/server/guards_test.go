@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
 )
 
 // TestMakingAMetricsTokenIsGuarded verifies that making a /metrics token, which saves a new key to the server's metrics and hands it to

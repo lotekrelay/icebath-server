@@ -10,15 +10,15 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	loopsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/loops/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	loopsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/loops/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // writtenOr returns the trimmed raw config string for key when it contains a variable reference, or fallback otherwise.

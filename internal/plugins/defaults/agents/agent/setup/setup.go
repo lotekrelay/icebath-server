@@ -7,15 +7,15 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	agentconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/server"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/setup"
-	"github.com/lotekrelay/icebath/v2/pkg/firstrun"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	agentconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/setup"
+	"github.com/lotekrelay/icebath-server/v2/pkg/firstrun"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 type steps struct {

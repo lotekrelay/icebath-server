@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/hooks/v1/hooksv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/hooks/v1/hooksv1connect"
 )
 
 // TestWhatLetsAHookRunIsGuardedLikeItsSetting verifies that every hooks procedure that adds, edits, approves, turns on or runs a hook or

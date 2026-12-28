@@ -6,8 +6,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // linkWait bounds how long reading or removing the accounts one chat app links takes, since its record may be on another computer.

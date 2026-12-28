@@ -4,7 +4,7 @@ import (
 	"os"
 	"slices"
 
-	"github.com/lotekrelay/icebath/v2/pkg/logx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/logx"
 )
 
 // sweeper maps tracked log file paths to their last observed byte sizes.

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	"github.com/lotekrelay/icebath/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
 )
 
 // hit represents a single Parallel search result.

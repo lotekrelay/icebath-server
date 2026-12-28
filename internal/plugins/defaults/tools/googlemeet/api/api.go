@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/api"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/meet"
+	"github.com/lotekrelay/icebath-server/v2/internal/api"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/googlemeet/meet"
 )
 
 // Register mounts HTTP endpoints for joining, inspecting, transcribing, speaking in, and leaving Google Meet calls.

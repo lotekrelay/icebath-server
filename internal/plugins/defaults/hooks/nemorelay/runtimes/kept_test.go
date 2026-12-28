@@ -8,11 +8,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	hooksconfig "github.com/lotekrelay/icebath/v2/internal/hooks/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
-	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	hooksconfig "github.com/lotekrelay/icebath-server/v2/internal/hooks/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
+	nemorelayconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // Verify that DeleteProfile and MoveProfile remove filtered plugins copies beside external plugins files while preserving the source file.

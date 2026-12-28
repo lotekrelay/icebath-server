@@ -1,9 +1,9 @@
 package whatsapp
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/whatsapp/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/whatsapp/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/whatsapp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/whatsapp/gateway"
 )
 
 // Register adds the WhatsApp Web linked-device platform and registers ffmpeg media conversion via speech host.

@@ -13,10 +13,10 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
 )
 
 // Register connects the speech subsystem to the messaging gateway.

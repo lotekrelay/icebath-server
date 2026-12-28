@@ -11,7 +11,7 @@
   extraPythonPackages ? (_: [ ]),
 }:
 let
-  built = "github.com/lotekrelay/icebath/v2/internal/install.built";
+  built = "github.com/lotekrelay/icebath-server/v2/internal/install.built";
   pythonEnv = python3.withPackages extraPythonPackages;
   # Site directories the environment imports from, in import order.
   pythonPath = [ "${pythonEnv}/${python3.sitePackages}" ];

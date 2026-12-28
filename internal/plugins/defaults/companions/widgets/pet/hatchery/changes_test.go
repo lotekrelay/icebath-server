@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	widgetsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/store"
 )
 
 // keep writes the record of a hatch of the default profile into h's folder.

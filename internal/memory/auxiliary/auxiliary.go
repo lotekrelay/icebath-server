@@ -1,9 +1,9 @@
 package auxiliary
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
 )
 
 // tasks registers the auxiliary model task that rewrites user messages into memory retrieval queries.

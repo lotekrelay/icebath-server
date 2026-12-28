@@ -9,12 +9,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Name is the registered tool name.

@@ -14,13 +14,13 @@ import (
 	"connectrpc.com/connect/v2/connectinprocess"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	terminalserver "github.com/lotekrelay/icebath/v2/internal/terminal/server"
-	terminalv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/terminal/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/terminal/v1/terminalv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	terminalserver "github.com/lotekrelay/icebath-server/v2/internal/terminal/server"
+	terminalv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/terminal/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/terminal/v1/terminalv1connect"
 )
 
 // processes returns the ProcessService client of the server of a fresh settings folder whose default profile is in use, its settings,

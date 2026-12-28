@@ -2,20 +2,20 @@
 package llamacpp
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/models"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/provider"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/runner"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/security"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/status"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/tokenizers"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/uninstall"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/tokenizers"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/uninstall"
 )
 
 func Register(registries *plugins.Registries) {

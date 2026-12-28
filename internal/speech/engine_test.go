@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
 )
 
 func testWakeConfig(t *testing.T) *config.Config {

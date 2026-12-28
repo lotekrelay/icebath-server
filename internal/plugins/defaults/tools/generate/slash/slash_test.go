@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	generateserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/generate/server"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	generateserver "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/generate/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server/servertest"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // Settings the fake service keeps its image model and its video model in.

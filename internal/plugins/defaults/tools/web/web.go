@@ -1,12 +1,12 @@
 package web
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/web/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/web/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/web/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/web/tools"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/web/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/web/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/web/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/web/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/web/web"
 )
 
 func Register(registries *plugins.Registries) {

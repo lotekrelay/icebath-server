@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	egressv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	ironconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	egressv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/egress/v1"
 )
 
 // Verbs runs the key proxy actions for /egress and for the runner service's units, through the same code as EgressService.

@@ -23,11 +23,11 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	feishuconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/feishu/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	feishuconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/feishu/config"
 )
 
 // fake mocks the Feishu Open API and WebSocket event stream for tests.

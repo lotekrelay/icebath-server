@@ -8,16 +8,16 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/client"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	configserver "github.com/lotekrelay/icebath/v2/internal/config/server"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/proxy"
-	proxyconfig "github.com/lotekrelay/icebath/v2/internal/proxy/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	configv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1/configv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/client"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	configserver "github.com/lotekrelay/icebath-server/v2/internal/config/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/proxy"
+	proxyconfig "github.com/lotekrelay/icebath-server/v2/internal/proxy/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	configv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1/configv1connect"
 )
 
 // TestSharingTheSignInIsGuarded verifies that the proxy's settings declare turning it off free and turning it on and choosing its upstream

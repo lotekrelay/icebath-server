@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	feishuconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/feishu/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	feishuconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/feishu/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // emojiTypes returns the map from emoji to Feishu reaction type names.

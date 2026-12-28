@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/generation"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
 )
 
 // Ask contains tool-level generation parameters before schema adaptation.

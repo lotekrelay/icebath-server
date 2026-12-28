@@ -13,9 +13,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/running"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/running"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // SpawnEnv stamps long-lived child processes with the spawner's key and purpose.

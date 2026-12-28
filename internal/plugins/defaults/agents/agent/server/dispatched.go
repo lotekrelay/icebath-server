@@ -1,6 +1,6 @@
 package server
 
-import "github.com/lotekrelay/icebath/v2/internal/slash"
+import "github.com/lotekrelay/icebath-server/v2/internal/slash"
 
 // Outcomes of a slash command run for a client.
 const (

@@ -7,10 +7,10 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/setup"
-	"github.com/lotekrelay/icebath/v2/pkg/firstrun"
-	setupv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/setup/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/setup"
+	"github.com/lotekrelay/icebath-server/v2/pkg/firstrun"
+	setupv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/setup/v1"
 )
 
 // sentOnce verifies that a request sent twice with the same request ID takes effect once and gets the first answer the second time, and

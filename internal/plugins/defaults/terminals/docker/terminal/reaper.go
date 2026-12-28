@@ -9,11 +9,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	dockerconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/docker/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	dockerconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/docker/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 const (

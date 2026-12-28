@@ -12,10 +12,10 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // ownProgram is the runtime phrase expected in hardline self-protection blocks.

@@ -1,8 +1,8 @@
 package provider
 
 import (
-	fireworksconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/fireworks/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	fireworksconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/fireworks/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 type specs struct{}

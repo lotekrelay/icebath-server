@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	pipelineconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	pipelineconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/teamspipeline/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
 )
 
 // TestTurningSummariesOnNeedsCanLower verifies that the meeting summaries switch declares only turning them off as free, so a ConfigService

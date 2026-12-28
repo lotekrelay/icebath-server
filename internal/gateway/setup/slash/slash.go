@@ -9,15 +9,15 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	gatewayserver "github.com/lotekrelay/icebath/v2/internal/gateway/server"
-	gatewaysetup "github.com/lotekrelay/icebath/v2/internal/gateway/setup"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	gatewayserver "github.com/lotekrelay/icebath-server/v2/internal/gateway/server"
+	gatewaysetup "github.com/lotekrelay/icebath-server/v2/internal/gateway/setup"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // usage is the /chatapps argument syntax summary.

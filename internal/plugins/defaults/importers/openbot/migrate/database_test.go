@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 // TestReadDatabaseReadsItsCopyInAFolderOfAnyName verifies that copying openbot.db works even when the temp directory path contains

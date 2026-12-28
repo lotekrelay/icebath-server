@@ -12,12 +12,12 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
-	"github.com/lotekrelay/icebath/v2/pkg/safetext"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/safetext"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Waits of a relayed run of claude setup-token.

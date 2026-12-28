@@ -1,8 +1,8 @@
 package actual
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/actual/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/actual/provider"
 )
 
 func Register(registries *plugins.Registries) {

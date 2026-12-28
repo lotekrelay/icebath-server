@@ -7,11 +7,11 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	packagesserver "github.com/lotekrelay/icebath-server/v2/internal/packages/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 type checks struct {

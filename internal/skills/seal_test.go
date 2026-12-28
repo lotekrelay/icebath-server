@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	skillsconfig "github.com/lotekrelay/icebath-server/v2/internal/skills/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // fileText returns the content of path, failing the test when it cannot be read.

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // seen records the protocol, ALPN, and headers observed by the TLS test server.

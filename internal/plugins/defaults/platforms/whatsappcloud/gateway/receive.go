@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // post represents the top-level Meta WhatsApp Cloud webhook payload.

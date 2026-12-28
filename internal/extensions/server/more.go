@@ -10,13 +10,13 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/extensions"
-	extensionssignin "github.com/lotekrelay/icebath/v2/internal/extensions/signin"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions"
+	extensionssignin "github.com/lotekrelay/icebath-server/v2/internal/extensions/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	signinv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // updateAll plans every available update and, when confirmed, applies the ones that need no review.

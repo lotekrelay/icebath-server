@@ -4,8 +4,8 @@ package packages
 import (
 	_ "embed"
 
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	neuttsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/neutts/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	neuttsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/neutts/config"
 )
 
 //go:embed extras.json

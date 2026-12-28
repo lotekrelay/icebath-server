@@ -9,10 +9,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
-	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsconfig "github.com/lotekrelay/icebath-server/v2/internal/secrets/config"
+	secretsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/secrets/v1"
 )
 
 // keeper is a test mapped store using keeper:// references. It accepts every token but a-refused-token, and cannot find its program for

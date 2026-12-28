@@ -3,9 +3,9 @@ package auxiliary
 import (
 	"testing"
 
-	auxiliaryconfig "github.com/lotekrelay/icebath/v2/internal/auxiliary/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	auxiliaryconfig "github.com/lotekrelay/icebath-server/v2/internal/auxiliary/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Verify missing providers preserve raw unexpanded values such as ${NAME}.

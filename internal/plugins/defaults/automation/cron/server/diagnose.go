@@ -7,11 +7,11 @@ import (
 	"os"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	cronconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	cronconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/cron/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Issue is a health problem of one job found by Diagnose.

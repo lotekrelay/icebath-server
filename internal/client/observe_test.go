@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	serverconfig "github.com/lotekrelay/icebath/v2/internal/server/config"
-	serverserver "github.com/lotekrelay/icebath/v2/internal/server/server"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	serverconfig "github.com/lotekrelay/icebath-server/v2/internal/server/config"
+	serverserver "github.com/lotekrelay/icebath-server/v2/internal/server/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // lone gives the test its own settings folder, inside home, cache, config and managed folders that only the test uses, so the process

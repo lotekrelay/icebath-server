@@ -15,8 +15,8 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
-	"github.com/lotekrelay/icebath/v2/internal/profile/home"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile/home"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // taskProbeWait bounds each Task Scheduler query made while probing whether this user has used icebath.

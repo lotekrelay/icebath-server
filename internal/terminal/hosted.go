@@ -4,9 +4,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // LocalTenant is the tenant of a profile that runs on its own computer.

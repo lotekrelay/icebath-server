@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	bitwardenconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	bitwardenconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/bitwarden/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // needsToken is the refusal for a setup without an entered or saved access token.

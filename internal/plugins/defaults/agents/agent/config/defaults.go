@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	auxiliaryconfig "github.com/lotekrelay/icebath/v2/internal/auxiliary/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	surfaces "github.com/lotekrelay/icebath/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	auxiliaryconfig "github.com/lotekrelay/icebath-server/v2/internal/auxiliary/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
+	surfaces "github.com/lotekrelay/icebath-server/v2/internal/surface"
 )
 
 // choices builds profile-scoped setting options for the active config.

@@ -5,17 +5,16 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"runtime/debug"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
-// embeds is worked out once: a program whose main module is not icebath's is another program that runs an icebath server in its own
-// process.
+// embeds is worked out once. A program with another main module than the server module, unless it is an icebath program built
+// around the server, is another program that runs an icebath server in its own process.
 var embeds = sync.OnceValue(func() bool {
-	info, ok := debug.ReadBuildInfo()
-	return ok && info.Main.Path != "" && info.Main.Path != mainModule
+	info := buildRecord()
+	return info != nil && info.Main.Path != "" && info.Main.Path != serverModule && !isProgram(info)
 })
 
 // Embeds reports whether the running program is another program that runs an icebath server in its own process, so its executable is

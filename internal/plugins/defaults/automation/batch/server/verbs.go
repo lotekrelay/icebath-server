@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Maximum log lines included in chat and HTTP /batch show responses.

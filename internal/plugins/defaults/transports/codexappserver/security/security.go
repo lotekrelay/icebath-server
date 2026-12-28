@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	codexappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/config"
-	codexapptransport "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/transport"
-	"github.com/lotekrelay/icebath/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	codexappconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/codexappserver/config"
+	codexapptransport "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/codexappserver/transport"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
 )
 
 type checks struct {

@@ -4,10 +4,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/feeds"
-	"github.com/lotekrelay/icebath/v2/pkg/pet"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/feeds"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pet"
 )
 
 // WeatherFloor is the minimum refresh interval for weather; two requests per refresh stay well under Open-Meteo's 600/min and 10,000/day limits.

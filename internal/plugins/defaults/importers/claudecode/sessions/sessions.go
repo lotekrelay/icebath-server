@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // Name identifies Claude Code as the source of imported sessions.

@@ -19,10 +19,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // githubTimeout is the HTTP timeout for GitHub API requests.

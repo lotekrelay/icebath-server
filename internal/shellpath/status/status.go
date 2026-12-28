@@ -3,8 +3,8 @@ package status
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/shellpath"
-	"github.com/lotekrelay/icebath/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/shellpath"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
 )
 
 type report struct {

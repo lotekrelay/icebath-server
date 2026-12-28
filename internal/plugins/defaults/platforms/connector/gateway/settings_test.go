@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	connectorconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/wire"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	connectorconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/wire"
 )
 
 // TestBotTableReadsEitherSpelling verifies that the shared bot table reads the connector's camelCase fields (botId, waNumber) the same

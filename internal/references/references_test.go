@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/references/preview"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/references/preview"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
 )
 
 type fixedPrefixes []Prefix

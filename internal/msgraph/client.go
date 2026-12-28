@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	msgraphconfig "github.com/lotekrelay/icebath/v2/internal/msgraph/config"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	msgraphconfig "github.com/lotekrelay/icebath-server/v2/internal/msgraph/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Provider is the chat provider key used to reuse Microsoft app sign-in credentials.

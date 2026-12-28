@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/export"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
-	"github.com/lotekrelay/icebath/v2/internal/trajectories"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/export"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/internal/trajectories"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Verbs handles /trajectory subcommands across chat channels.

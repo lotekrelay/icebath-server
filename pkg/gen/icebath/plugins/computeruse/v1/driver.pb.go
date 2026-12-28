@@ -2409,8 +2409,8 @@ const file_icebath_plugins_computeruse_v1_driver_proto_rawDesc = "" +
 	"\x1cPERMISSION_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18PERMISSION_STATE_GRANTED\x10\x01\x12\x1b\n" +
 	"\x17PERMISSION_STATE_DENIED\x10\x02\x12\x1c\n" +
-	"\x18PERMISSION_STATE_UNKNOWN\x10\x03B\xa3\x02\n" +
-	"\"com.icebath.plugins.computeruse.v1B\vDriverProtoP\x01ZUgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/computeruse/v1;computerusev1\xa2\x02\x03IPC\xaa\x02\x1eIcebath.Plugins.Computeruse.V1\xca\x02\x1eIcebath\\Plugins\\Computeruse\\V1\xe2\x02*Icebath\\Plugins\\Computeruse\\V1\\GPBMetadata\xea\x02!Icebath::Plugins::Computeruse::V1b\x06proto3"
+	"\x18PERMISSION_STATE_UNKNOWN\x10\x03B\xaa\x02\n" +
+	"\"com.icebath.plugins.computeruse.v1B\vDriverProtoP\x01Z\\github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/computeruse/v1;computerusev1\xa2\x02\x03IPC\xaa\x02\x1eIcebath.Plugins.Computeruse.V1\xca\x02\x1eIcebath\\Plugins\\Computeruse\\V1\xe2\x02*Icebath\\Plugins\\Computeruse\\V1\\GPBMetadata\xea\x02!Icebath::Plugins::Computeruse::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_computeruse_v1_driver_proto_rawDescOnce sync.Once

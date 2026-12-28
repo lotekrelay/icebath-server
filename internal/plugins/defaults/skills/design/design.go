@@ -1,16 +1,16 @@
 package design
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packs"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/skills"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/packs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/status"
 )
 
 // Register registers the design skill packs (Google's Elephant-Goldfish Model, Nutlope's Hallmark, and Paul Bakaus's Impeccable),

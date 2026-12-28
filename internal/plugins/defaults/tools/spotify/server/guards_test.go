@@ -4,12 +4,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	spotifysignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/signin"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	spotifysignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath-server/v2/internal/signin/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // TestSigningInToSpotifyIsGuarded verifies that starting a Spotify sign-in and handing it the pasted address, which save the account's

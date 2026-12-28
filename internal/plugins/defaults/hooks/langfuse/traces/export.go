@@ -22,14 +22,14 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	langfuseconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Name is the runner service name for Langfuse export.

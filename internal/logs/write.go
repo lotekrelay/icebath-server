@@ -4,10 +4,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	logsconfig "github.com/lotekrelay/icebath/v2/internal/logs/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/logx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	logsconfig "github.com/lotekrelay/icebath-server/v2/internal/logs/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/pkg/logx"
 )
 
 // Stamp is the timestamp layout prefixing feature log lines.

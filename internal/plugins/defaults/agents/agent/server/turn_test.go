@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	agentconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	agentconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // refusing is a mock transport that rejects every session reply via content_filter or a safety API error.

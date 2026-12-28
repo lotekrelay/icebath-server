@@ -13,10 +13,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
-	retaindbconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/memory/retaindb/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
+	retaindbconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/memory/retaindb/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 func testService(t *testing.T, handler http.HandlerFunc) (*service, *config.Config) {

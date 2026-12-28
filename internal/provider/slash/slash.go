@@ -6,13 +6,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	providerserver "github.com/lotekrelay/icebath/v2/internal/provider/server"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/slash/views"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	providerserver "github.com/lotekrelay/icebath-server/v2/internal/provider/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash/views"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Usage of /providers: the view and its search words, then each change the command makes.

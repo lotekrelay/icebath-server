@@ -8,8 +8,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // member is one entry in SimpleX's member list for a group.

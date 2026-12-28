@@ -10,9 +10,9 @@ import (
 
 	"github.com/spf13/cast"
 
-	browserconfig "github.com/lotekrelay/icebath/v2/internal/browser/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/security"
+	browserconfig "github.com/lotekrelay/icebath-server/v2/internal/browser/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
 )
 
 type checks struct{}

@@ -3,11 +3,11 @@ package slash
 import (
 	"context"
 
-	backupserver "github.com/lotekrelay/icebath/v2/internal/backup/server"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
+	backupserver "github.com/lotekrelay/icebath-server/v2/internal/backup/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
 )
 
 type commands struct {

@@ -3,8 +3,8 @@ package monitoring
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/pipeline"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/teamspipeline/pipeline"
 )
 
 type measures struct {

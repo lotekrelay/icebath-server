@@ -10,13 +10,13 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/approvals"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	cuconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/computeruse/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/computeruse/cua"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/computeruse/drivers"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	cuconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/computeruse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/computeruse/cua"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/computeruse/drivers"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // Name is the computer_use tool identifier.

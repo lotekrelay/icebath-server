@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
 )
 
 // runtimeTitles returns the display label of a runtime ID, or an empty string for an unknown runtime.

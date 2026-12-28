@@ -6,7 +6,7 @@ import (
 	"image"
 	"image/draw"
 
-	"github.com/lotekrelay/icebath/v2/pkg/pictures"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pictures"
 )
 
 // Alpha threshold at or below which a pixel is treated as transparent.

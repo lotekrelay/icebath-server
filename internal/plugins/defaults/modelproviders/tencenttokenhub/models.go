@@ -1,8 +1,8 @@
 package tencenttokenhub
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	tencenttokenhubconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/tencenttokenhub/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	tencenttokenhubconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/tencenttokenhub/config"
 )
 
 func registerModels(registry *models.Registry) {

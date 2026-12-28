@@ -1,8 +1,8 @@
 package provider
 
 import (
-	commandcodeconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/commandcode/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	commandcodeconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/commandcode/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 type specs struct{}

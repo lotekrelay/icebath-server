@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/peers"
+	"github.com/lotekrelay/icebath-server/v2/internal/peers"
 )
 
 // TestStandingShowsPeerTextSafely verifies standingSaid sanitizes run IDs, statuses, outputs, and errors while preserving newlines in output.

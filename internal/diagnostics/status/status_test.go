@@ -7,11 +7,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/diagnostics"
-	diagnosticsconfig "github.com/lotekrelay/icebath/v2/internal/diagnostics/config"
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/diagnostics"
+	diagnosticsconfig "github.com/lotekrelay/icebath-server/v2/internal/diagnostics/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
 )
 
 const mebibyte = 1 << 20

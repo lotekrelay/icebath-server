@@ -3,10 +3,10 @@ package security
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	meetconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/meet"
-	"github.com/lotekrelay/icebath/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	meetconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/googlemeet/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/googlemeet/meet"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
 )
 
 type checks struct{}

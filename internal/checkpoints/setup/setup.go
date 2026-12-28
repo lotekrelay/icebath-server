@@ -1,9 +1,9 @@
 package setup
 
 import (
-	checkpointsconfig "github.com/lotekrelay/icebath/v2/internal/checkpoints/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/setup"
+	checkpointsconfig "github.com/lotekrelay/icebath-server/v2/internal/checkpoints/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/setup"
 )
 
 type blank struct{}

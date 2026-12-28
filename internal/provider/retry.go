@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Retry defines a retry backoff plan for a failed request.

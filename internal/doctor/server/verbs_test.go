@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	doctorconfig "github.com/lotekrelay/icebath/v2/internal/doctor/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	doctorconfig "github.com/lotekrelay/icebath-server/v2/internal/doctor/config"
 )
 
 // doctorIn returns the configuration of a settings folder holding the profiles default and work, on default, with a doctor that runs

@@ -10,12 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/api"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	kanbanboard "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/board"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/server"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/api"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	kanbanboard "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/board"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Register exposes the shared task board HTTP endpoints backed by the /kanban verbs.

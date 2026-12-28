@@ -8,12 +8,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	connectorgateway "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/wire"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	connectorv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/connector/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/connector/v1/connectorv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	connectorgateway "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/wire"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	connectorv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/connector/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/connector/v1/connectorv1connect"
 )
 
 // service serves ConnectorService.

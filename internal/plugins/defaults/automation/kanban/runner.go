@@ -1,9 +1,9 @@
 package kanban
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/dispatch"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/notify"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/dispatch"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/notify"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
 )
 
 // registerRunner registers the task dispatcher and notification listener with the runner.

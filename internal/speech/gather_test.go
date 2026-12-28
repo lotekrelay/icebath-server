@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
 )
 
 // TestGatherTranscribesTheWholeRecordingAtTheEnd checks that a gathered live transcription keeps the audio it is fed as a WAV file of

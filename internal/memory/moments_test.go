@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // recorder is a mock memory Service that logs all lifecycle calls in order.

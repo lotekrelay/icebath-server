@@ -3,8 +3,8 @@ package prompt
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/prompt"
 )
 
 type section struct {

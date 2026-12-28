@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/approvals/shell"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals/shell"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 var (

@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 const windows = runtime.GOOS == "windows"

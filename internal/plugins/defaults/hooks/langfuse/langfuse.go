@@ -1,16 +1,16 @@
 package langfuse
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/security"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/status"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/traces"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/uninstall"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/traces"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/uninstall"
 )
 
 // Register wires up Langfuse tracing hooks, background exporter, diagnostics, and settings.

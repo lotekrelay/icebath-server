@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // usageMark prefixes usage errors returned by Answered as user-visible replies rather than hard errors.

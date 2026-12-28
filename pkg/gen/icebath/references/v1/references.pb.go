@@ -7,7 +7,7 @@
 package referencesv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -1872,8 +1872,8 @@ const file_icebath_references_v1_references_proto_rawDesc = "" +
 	"\n" +
 	"Previewers\x12(.icebath.references.v1.PreviewersRequest\x1a).icebath.references.v1.PreviewersResponse\"\x03\x90\x02\x01\x12m\n" +
 	"\vPullRequest\x12).icebath.references.v1.PullRequestRequest\x1a*.icebath.references.v1.PullRequestResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12[\n" +
-	"\x05Issue\x12#.icebath.references.v1.IssueRequest\x1a$.icebath.references.v1.IssueResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\xef\x01\n" +
-	"\x19com.icebath.references.v1B\x0fReferencesProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/references/v1;referencesv1\xa2\x02\x03IRX\xaa\x02\x15Icebath.References.V1\xca\x02\x15Icebath\\References\\V1\xe2\x02!Icebath\\References\\V1\\GPBMetadata\xea\x02\x17Icebath::References::V1b\x06proto3"
+	"\x05Issue\x12#.icebath.references.v1.IssueRequest\x1a$.icebath.references.v1.IssueResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\xf6\x01\n" +
+	"\x19com.icebath.references.v1B\x0fReferencesProtoP\x01ZRgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/references/v1;referencesv1\xa2\x02\x03IRX\xaa\x02\x15Icebath.References.V1\xca\x02\x15Icebath\\References\\V1\xe2\x02!Icebath\\References\\V1\\GPBMetadata\xea\x02\x17Icebath::References::V1b\x06proto3"
 
 var (
 	file_icebath_references_v1_references_proto_rawDescOnce sync.Once

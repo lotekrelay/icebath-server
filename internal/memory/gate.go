@@ -10,11 +10,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Gated represents the outcome of an approval check: Held for staged changes, Refused with an error for the model,

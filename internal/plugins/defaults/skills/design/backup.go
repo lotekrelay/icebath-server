@@ -1,9 +1,9 @@
 package design
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/backup"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/payload"
+	"github.com/lotekrelay/icebath-server/v2/internal/backup"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/payload"
 )
 
 type kept struct{}

@@ -5,17 +5,17 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	onepasswordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/config"
-	onepasswordsecrets "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/secrets"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/slash/views"
-	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	onepasswordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/onepassword/config"
+	onepasswordsecrets "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/onepassword/secrets"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsserver "github.com/lotekrelay/icebath-server/v2/internal/secrets/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash/views"
+	secretsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/secrets/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // usage is how /onepassword is called.

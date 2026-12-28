@@ -19,17 +19,17 @@ import (
 	"connectrpc.com/connect/v2/connectinprocess"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/account"
-	spotifyconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/config"
-	spotifysignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/signin"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
-	spotifyv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/spotify/v1"
-	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/account"
+	spotifyconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/config"
+	spotifysignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath-server/v2/internal/signin/server"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
+	spotifyv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/spotify/v1"
+	signinv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // spotified returns a Spotify service over a settings folder of its own whose Web API and accounts service are api, signed in with an

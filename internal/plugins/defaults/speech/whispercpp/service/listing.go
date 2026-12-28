@@ -8,11 +8,11 @@ import (
 	"path"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/whispercpp/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/internal/speech/listing"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/whispercpp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/listing"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Hugging Face repositories hosting whisper.cpp speech and VAD models.

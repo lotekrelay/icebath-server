@@ -10,11 +10,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	spotifyconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	spotifyconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Validates redirect as an explicit loopback IP URL with a port, returning a user-facing error if invalid

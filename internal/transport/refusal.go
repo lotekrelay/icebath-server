@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Dot-separated request field keys tracked in Facts.Refused alongside provider reasoning fields.

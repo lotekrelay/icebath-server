@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	llamacppconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
-	llamacpppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
-	llamacppserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	llamacppconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
+	llamacpppackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/packages"
+	llamacppserver "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 const usage = "[status|models|catalog|servers|jobs|search <words>|files <repository>|license <repository>|use <model>|choose <model>|" +

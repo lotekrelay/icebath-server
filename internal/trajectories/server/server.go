@@ -8,13 +8,13 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/trajectories"
-	trajectoriesconfig "github.com/lotekrelay/icebath/v2/internal/trajectories/config"
-	trajectoriesrunner "github.com/lotekrelay/icebath/v2/internal/trajectories/runner"
-	trajectoriesv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1/trajectoriesv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/trajectories"
+	trajectoriesconfig "github.com/lotekrelay/icebath-server/v2/internal/trajectories/config"
+	trajectoriesrunner "github.com/lotekrelay/icebath-server/v2/internal/trajectories/runner"
+	trajectoriesv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/trajectories/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/trajectories/v1/trajectoriesv1connect"
 )
 
 type service struct {

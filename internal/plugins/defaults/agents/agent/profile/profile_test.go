@@ -3,8 +3,8 @@ package profile
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	agentconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	agentconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/config"
 )
 
 // Summarize returns the configured model and provider without expanding environment variables.

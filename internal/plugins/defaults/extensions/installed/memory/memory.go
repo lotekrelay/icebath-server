@@ -14,15 +14,15 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/extensions"
-	extensionsconfig "github.com/lotekrelay/icebath/v2/internal/extensions/config"
-	"github.com/lotekrelay/icebath/v2/internal/memory"
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	installedtools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/extensions/installed/tools"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions"
+	extensionsconfig "github.com/lotekrelay/icebath-server/v2/internal/extensions/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/memory"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	installedtools "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/extensions/installed/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	protocolv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/extensions/protocol/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // kind identifies the MemoryProvider extension spec.

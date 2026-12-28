@@ -20,21 +20,22 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	extensionsconfig "github.com/lotekrelay/icebath/v2/internal/extensions/config"
-	"github.com/lotekrelay/icebath/v2/internal/extensions/manifests"
-	"github.com/lotekrelay/icebath/v2/internal/extensions/packs"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/pkg/extensionsdk/wire"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
-	extensionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	extensionsconfig "github.com/lotekrelay/icebath-server/v2/internal/extensions/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions/manifests"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions/packs"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/pkg/extensionsdk/wire"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	protocolv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/extensions/protocol/v1"
+	extensionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/extensions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Go module path required by Go extensions using the extensionsdk.
-const sdkModule = "github.com/lotekrelay/icebath/v2"
+const sdkModule = "github.com/lotekrelay/icebath-server/v2"
 
 // Report summarizes validation findings for an extension directory or pack file.
 type Report struct {
@@ -337,7 +338,8 @@ func sdkFindings(path string, add func(file string, line int, level manifests.Le
 			version, line = m[2], n
 		}
 	}
-	this := provider.Version()
+	// A Go extension is built against the module the server lives in, which a program built around the server has at its own version.
+	this := install.ServerBuild().Shown()
 	switch {
 	case version == "":
 		add("go.mod", 0, manifests.Noted, "Does not require %s; implements extension protocol version %d directly.",
@@ -347,7 +349,7 @@ func sdkFindings(path string, add func(file string, line int, level manifests.Le
 	case pseudoVersion().MatchString(version):
 		add("go.mod", line, manifests.Noted, "Pins icebath to commit pseudo-version %s rather than a release.", version)
 	case this != "dev" && strs.CompareVersions(strings.TrimPrefix(version, "v"), strings.TrimPrefix(this, "v")) > 0:
-		add("go.mod", line, manifests.Warned, "Built against extensionsdk %s, which is newer than this icebath (%s); some requests may be unsupported.",
+		add("go.mod", line, manifests.Warned, "Built against extensionsdk %s, which is newer than the one this icebath has (%s). Some requests may be unsupported.",
 			version, this)
 	}
 }

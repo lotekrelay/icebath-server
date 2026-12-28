@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
 )
 
 // Register adds the computer use settings, listing the selectable drivers through drivers.

@@ -3,10 +3,10 @@ package api
 import (
 	"net/http"
 
-	"github.com/lotekrelay/icebath/v2/internal/api"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/msgraph"
-	msgraphconfig "github.com/lotekrelay/icebath/v2/internal/msgraph/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/api"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/msgraph"
+	msgraphconfig "github.com/lotekrelay/icebath-server/v2/internal/msgraph/config"
 )
 
 // Register mounts unauthenticated Microsoft Graph webhook and health HTTP routes; requests authenticate via subscription secrets and IP allowlists.

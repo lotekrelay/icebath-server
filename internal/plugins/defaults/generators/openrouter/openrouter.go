@@ -1,9 +1,9 @@
 package openrouter
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/generators/openrouter/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/generators/openrouter/generate"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/generators/openrouter/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/generators/openrouter/generate"
 )
 
 func Register(registries *plugins.Registries) {

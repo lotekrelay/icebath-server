@@ -10,9 +10,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
-	"github.com/lotekrelay/icebath/v2/pkg/slashmatch"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/pkg/slashmatch"
 )
 
 // Ask provides context and partial argument tokens when completing a slash command.

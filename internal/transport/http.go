@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Pool caches http.Transport instances keyed by connect timeout, TLS trust settings, and protocol mode.

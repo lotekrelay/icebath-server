@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
 )
 
 // refusedField extracts the invalid_params field name from err, or returns false.

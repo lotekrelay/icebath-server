@@ -7,10 +7,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	openrouterconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/openrouter/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	openrouterconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/openrouter/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // creditsURL is the OpenRouter billing and credits page.

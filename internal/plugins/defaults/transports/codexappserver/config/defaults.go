@@ -3,9 +3,9 @@ package config
 import (
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/codexappserver/v1/codexappserverv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/codexappserver/v1/codexappserverv1connect"
 )
 
 func Register(cfg *config.Config) {

@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/client"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/update"
-	updateserver "github.com/lotekrelay/icebath/v2/internal/update/server"
-	updatev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1/updatev1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/client"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/update"
+	updateserver "github.com/lotekrelay/icebath-server/v2/internal/update/server"
+	updatev1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/update/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/update/v1/updatev1connect"
 )
 
 // TestAWatchOpensWithWhatStands verifies UpdateService.Watch through the server: a stream opened before any check first says "none"

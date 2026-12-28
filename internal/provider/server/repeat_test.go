@@ -14,13 +14,13 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
-	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
-	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
+	providerv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/provider/v1"
+	runnerv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1"
+	signinv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1"
 )
 
 // renewing is a credential source that resolves nothing, renews every account it is asked to and counts the renewals.

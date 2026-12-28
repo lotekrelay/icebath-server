@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
 )
 
 // TestTheSuspendAddressIsShownAsASecret verifies that the suspend address, which carries whatever tells the host a suspend request comes

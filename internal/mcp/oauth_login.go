@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Callback ports reserved between provider initialization and listener startup. The map is made on the first reservation.

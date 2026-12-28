@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	speechv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/speech/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/vad"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	speechv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/speech/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/vad"
 )
 
 // fakeAgent is a session runner that records what voice mode sends and replays the replies a test gives it.

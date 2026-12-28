@@ -8,9 +8,9 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
 )
 
 // Shared transaction helpers for runtime authority checks: epoch fencing, admission/session lookups,

@@ -5,10 +5,10 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	vercelterminal "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/vercel/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/uninstall"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	vercelterminal "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/vercel/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/uninstall"
 )
 
 type left struct{}

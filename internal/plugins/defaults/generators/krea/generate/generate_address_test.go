@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	"github.com/lotekrelay/icebath/v2/internal/generation/shape"
-	kreaconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/generators/krea/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation/shape"
+	kreaconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/generators/krea/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // kreaToken is the synthetic Krea API key used in tests.

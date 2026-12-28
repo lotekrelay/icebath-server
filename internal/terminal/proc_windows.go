@@ -16,7 +16,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // Windows does not use POSIX process groups; trees are terminated via job objects or descendant enumeration.

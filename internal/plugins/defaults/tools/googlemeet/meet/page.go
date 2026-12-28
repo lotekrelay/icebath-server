@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/browser"
+	"github.com/lotekrelay/icebath-server/v2/internal/browser"
 )
 
 // Timeout for single DevTools protocol commands.

@@ -1,10 +1,10 @@
 package agents
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms"
 )
 
 func Register(registries *plugins.Registries) {

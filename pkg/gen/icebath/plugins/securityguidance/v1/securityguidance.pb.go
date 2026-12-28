@@ -572,8 +572,8 @@ const file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDesc = 
 	"\x17SecurityGuidanceService\x12v\n" +
 	"\x06Status\x122.icebath.plugins.securityguidance.v1.StatusRequest\x1a3.icebath.plugins.securityguidance.v1.StatusResponse\"\x03\x90\x02\x01\x12w\n" +
 	"\x05Watch\x122.icebath.plugins.securityguidance.v1.StatusRequest\x1a3.icebath.plugins.securityguidance.v1.StatusResponse\"\x03\x90\x02\x010\x01\x12p\n" +
-	"\x04Scan\x120.icebath.plugins.securityguidance.v1.ScanRequest\x1a1.icebath.plugins.securityguidance.v1.ScanResponse\"\x03\x90\x02\x01B\xd0\x02\n" +
-	"'com.icebath.plugins.securityguidance.v1B\x15SecurityguidanceProtoP\x01Z_github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/securityguidance/v1;securityguidancev1\xa2\x02\x03IPS\xaa\x02#Icebath.Plugins.Securityguidance.V1\xca\x02#Icebath\\Plugins\\Securityguidance\\V1\xe2\x02/Icebath\\Plugins\\Securityguidance\\V1\\GPBMetadata\xea\x02&Icebath::Plugins::Securityguidance::V1b\x06proto3"
+	"\x04Scan\x120.icebath.plugins.securityguidance.v1.ScanRequest\x1a1.icebath.plugins.securityguidance.v1.ScanResponse\"\x03\x90\x02\x01B\xd7\x02\n" +
+	"'com.icebath.plugins.securityguidance.v1B\x15SecurityguidanceProtoP\x01Zfgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/securityguidance/v1;securityguidancev1\xa2\x02\x03IPS\xaa\x02#Icebath.Plugins.Securityguidance.V1\xca\x02#Icebath\\Plugins\\Securityguidance\\V1\xe2\x02/Icebath\\Plugins\\Securityguidance\\V1\\GPBMetadata\xea\x02&Icebath::Plugins::Securityguidance::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_securityguidance_v1_securityguidance_proto_rawDescOnce sync.Once

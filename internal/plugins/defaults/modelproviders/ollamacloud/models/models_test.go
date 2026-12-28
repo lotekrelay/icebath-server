@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Tag parses model capabilities and details and hides models without completion or embedding support.

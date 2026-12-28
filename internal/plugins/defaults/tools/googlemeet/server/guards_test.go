@@ -4,12 +4,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	meetsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/signin"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	meetsignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/googlemeet/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath-server/v2/internal/signin/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // TestSigningTheMeetingBotInIsGuarded verifies that signing the meeting bot in, which lets it join calls as the Google account, needs

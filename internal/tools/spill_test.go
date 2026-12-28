@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // spillStore is an in-memory Archives mock with optional synchronization hooks for concurrency tests.

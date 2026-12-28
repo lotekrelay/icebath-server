@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
 )
 
 // ledgerGuards refuses compression-closed sessions (only when ended_at is set) with *fault.CompressionClosed

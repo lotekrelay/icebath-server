@@ -12,16 +12,16 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/engine"
-	designpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/payload"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	designconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/engine"
+	designpackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/payload"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // Pack identifiers and skill namespaces.

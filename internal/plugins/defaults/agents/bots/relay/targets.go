@@ -7,13 +7,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	botsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/mail"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/roster"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	botsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/mail"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/roster"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Target is the delivery target kind for a bot's Bot Session.

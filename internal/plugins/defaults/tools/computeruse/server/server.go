@@ -10,13 +10,13 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	cuconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/computeruse/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/computeruse/drivers"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	computerusev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/computeruse/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/computeruse/v1/computerusev1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	cuconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/computeruse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/computeruse/drivers"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	computerusev1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/computeruse/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/computeruse/v1/computerusev1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Verbs is what ComputerUseService and /computer do, so the RPC and the slash command run the same code and answer with the same results.

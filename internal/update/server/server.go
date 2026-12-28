@@ -9,12 +9,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/update"
-	updatev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1/updatev1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/update"
+	updatev1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/update/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/update/v1/updatev1connect"
 )
 
 type service struct {

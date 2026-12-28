@@ -3,8 +3,8 @@ package secrets
 import (
 	"context"
 
-	commandconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/command/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
+	commandconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/command/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
 )
 
 // Asks returns the command, the one thing the store cannot do without.

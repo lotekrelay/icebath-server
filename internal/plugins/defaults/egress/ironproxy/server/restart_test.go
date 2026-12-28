@@ -7,15 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
-	ironterminal "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	ironconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/config"
+	ironterminal "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsconfig "github.com/lotekrelay/icebath-server/v2/internal/secrets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
 )
 
 // keyProxy returns the EgressService for a fresh settings folder with its default profile in use, and the key proxy, wired the same way the

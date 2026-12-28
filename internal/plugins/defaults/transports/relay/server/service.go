@@ -10,11 +10,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	relayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	relayv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/relay/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/relay/v1/relayv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	relayconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	relayv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/relay/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/relay/v1/relayv1connect"
 )
 
 type service struct {

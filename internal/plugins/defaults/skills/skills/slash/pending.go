@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 
-	approvalsconfig "github.com/lotekrelay/icebath/v2/internal/approvals/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	approvalsconfig "github.com/lotekrelay/icebath-server/v2/internal/approvals/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	skillsconfig "github.com/lotekrelay/icebath-server/v2/internal/skills/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // waiting handles the /skills slash command to inspect and act on pending skill edits.

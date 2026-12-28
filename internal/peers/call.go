@@ -16,9 +16,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/safetext"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/safetext"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Default limits for peer HTTP requests.

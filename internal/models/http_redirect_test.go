@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
 )
 
 // bouncedHop records a single HTTP request received by a test loopback server.

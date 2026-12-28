@@ -8,9 +8,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
-	slashv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/slash/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
+	slashv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/slash/v1"
 )
 
 type stubRegistrant []Command

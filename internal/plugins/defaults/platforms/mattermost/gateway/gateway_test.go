@@ -15,9 +15,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	mattermostconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/mattermost/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	mattermostconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/mattermost/config"
 )
 
 // knownID is Ada's Mattermost user ID.

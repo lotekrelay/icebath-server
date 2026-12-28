@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
-	signalconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/signal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
+	signalconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/signal/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // fake simulates signal-cli's SSE stream and JSON-RPC endpoint for tests.

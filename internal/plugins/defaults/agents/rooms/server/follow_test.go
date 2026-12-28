@@ -14,10 +14,10 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectinprocess"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/room"
-	roomsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/rooms/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/rooms/v1/roomsv1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/room"
+	roomsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/rooms/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/rooms/v1/roomsv1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // roomsClient serves v as RoomsService in this process and returns a client for that service.
@@ -301,12 +301,20 @@ func TestWatchSendsEverySummaryThenEachChange(t *testing.T) {
 	for {
 		gone, err := stream.Receive()
 		testFine(t, "reading the disbanding", err)
-		if at := slices.IndexFunc(gone.GetChanges(), func(change *roomsv1.Change) bool { return change.GetRoom() == "team" }); at >= 0 {
-			if change := gone.GetChanges()[at]; !change.GetGone() || change.GetSummary() != nil {
-				t.Fatalf("watch message after disbanding: want team gone without a summary, got %v", change)
-			}
-			return
+		at := slices.IndexFunc(gone.GetChanges(), func(change *roomsv1.Change) bool { return change.GetRoom() == "team" })
+		if at < 0 {
+			continue
 		}
+		change := gone.GetChanges()[at]
+		// Disbanding stops the room's replies before it disbands the room. A watcher that wakes between the two sends the stopped room's
+		// summary first.
+		if !change.GetGone() && change.GetSummary() != nil {
+			continue
+		}
+		if !change.GetGone() || change.GetSummary() != nil {
+			t.Fatalf("watch message after disbanding: want team gone without a summary, got %v", change)
+		}
+		return
 	}
 }
 

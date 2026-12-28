@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	smsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/sms/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	smsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/sms/config"
 )
 
 // material builds the steps that connect a Twilio number, with the webhook address its page takes.

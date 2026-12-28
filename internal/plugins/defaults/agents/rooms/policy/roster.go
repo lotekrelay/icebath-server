@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/room"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/room"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Seat validates and normalizes a new room roster of 2 to 6 members, defaulting ID and handle from profile.

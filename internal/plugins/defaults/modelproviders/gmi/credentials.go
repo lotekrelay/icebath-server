@@ -1,8 +1,8 @@
 package gmi
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	gmiconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/gmi/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	gmiconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/gmi/config"
 )
 
 func registerCredentials(registry *credentials.Registry) {

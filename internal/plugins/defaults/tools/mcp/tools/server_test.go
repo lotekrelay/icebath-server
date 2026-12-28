@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
 )
 
 // TestRefreshLogsToolNamesSafely verifies that tool-change warnings redact credentials and strip TAG characters from added/removed names.

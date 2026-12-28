@@ -5,13 +5,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	diagnosticsconfig "github.com/lotekrelay/icebath/v2/internal/diagnostics/config"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/launch"
-	launchconfig "github.com/lotekrelay/icebath/v2/internal/launch/config"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/update"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	diagnosticsconfig "github.com/lotekrelay/icebath-server/v2/internal/diagnostics/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/launch"
+	launchconfig "github.com/lotekrelay/icebath-server/v2/internal/launch/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/update"
 )
 
 func TestServingProgramWiresExitStatusToDiagnostics(t *testing.T) {

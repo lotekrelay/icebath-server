@@ -5,7 +5,7 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/lotekrelay/icebath/v2/internal/tools/diff"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/diff"
 )
 
 // Speaker echo filtering.

@@ -1,10 +1,10 @@
 package worktrees
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/worktrees/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/worktrees/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/worktrees/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/worktrees/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/worktrees/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/worktrees/slash"
 )
 
 func Register(registries *plugins.Registries) {

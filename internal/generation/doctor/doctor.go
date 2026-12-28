@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	generationconfig "github.com/lotekrelay/icebath/v2/internal/generation/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	generationconfig "github.com/lotekrelay/icebath-server/v2/internal/generation/config"
 )
 
 type checks struct {

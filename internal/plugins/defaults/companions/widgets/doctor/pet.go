@@ -8,13 +8,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
-	"github.com/lotekrelay/icebath/v2/pkg/pet"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	widgetsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/store"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pet"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // hatching reports incomplete hatches (stopped, failed with saved images, or ready to save).

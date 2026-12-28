@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
 )
 
 type exporting struct {

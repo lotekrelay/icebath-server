@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal/sandbox"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	ironconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsconfig "github.com/lotekrelay/icebath-server/v2/internal/secrets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal/sandbox"
 )
 
 func TestListenHost(t *testing.T) {

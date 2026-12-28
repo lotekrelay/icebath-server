@@ -3,11 +3,11 @@ package setup
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/setup"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
-	"github.com/lotekrelay/icebath/v2/pkg/firstrun"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/setup"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/firstrun"
 )
 
 type steps struct {

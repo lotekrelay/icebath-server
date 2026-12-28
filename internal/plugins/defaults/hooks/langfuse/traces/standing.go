@@ -10,10 +10,10 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	langfuseconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Starting says how to start the export service.

@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/browser"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	camofoxconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/camofox/config"
-	camofoxtools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/camofox/tools"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/browser"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	camofoxconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/camofox/config"
+	camofoxtools "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/camofox/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // TestCamofoxSetsUpTheServer checks that /camofox saves the Camofox server address through its setting's guard, says whether the server

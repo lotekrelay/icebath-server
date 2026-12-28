@@ -8,8 +8,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Exit code returned by /usr/bin/security for errSecItemNotFound.

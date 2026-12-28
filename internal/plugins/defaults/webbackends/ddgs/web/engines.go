@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // order returns engines starting with Wikipedia and Grokipedia, followed by the remaining engines in random order.

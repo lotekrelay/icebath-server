@@ -16,11 +16,11 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	lspconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/config"
-	lsppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/packages"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	lspconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/lsp/config"
+	lsppackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/lsp/packages"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // Maps file extensions to LSP language IDs, built on first use.

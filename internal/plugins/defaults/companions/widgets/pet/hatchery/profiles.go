@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
 )
 
 // running returns the runs of profile's hatches in this process.

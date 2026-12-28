@@ -5,10 +5,10 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/memory"
-	notestools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/memory/notes/tools"
-	"github.com/lotekrelay/icebath/v2/internal/prompt"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/memory"
+	notestools "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/memory/notes/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
 )
 
 type sections struct {

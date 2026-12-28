@@ -7,8 +7,8 @@
 package providerv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
-	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -7444,8 +7444,8 @@ const file_icebath_provider_v1_provider_proto_rawDesc = "" +
 	"\x10SetModelTimeouts\x12,.icebath.provider.v1.SetModelTimeoutsRequest\x1a-.icebath.provider.v1.SetModelTimeoutsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12\x81\x01\n" +
 	"\x13RemoveModelTimeouts\x12/.icebath.provider.v1.RemoveModelTimeoutsRequest\x1a0.icebath.provider.v1.RemoveModelTimeoutsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12T\n" +
 	"\x04Load\x12 .icebath.provider.v1.LoadRequest\x1a!.icebath.provider.v1.LoadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Z\n" +
-	"\x06Unload\x12\".icebath.provider.v1.UnloadRequest\x1a#.icebath.provider.v1.UnloadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xdf\x01\n" +
-	"\x17com.icebath.provider.v1B\rProviderProtoP\x01ZGgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1;providerv1\xa2\x02\x03IPX\xaa\x02\x13Icebath.Provider.V1\xca\x02\x13Icebath\\Provider\\V1\xe2\x02\x1fIcebath\\Provider\\V1\\GPBMetadata\xea\x02\x15Icebath::Provider::V1b\x06proto3"
+	"\x06Unload\x12\".icebath.provider.v1.UnloadRequest\x1a#.icebath.provider.v1.UnloadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xe6\x01\n" +
+	"\x17com.icebath.provider.v1B\rProviderProtoP\x01ZNgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/provider/v1;providerv1\xa2\x02\x03IPX\xaa\x02\x13Icebath.Provider.V1\xca\x02\x13Icebath\\Provider\\V1\xe2\x02\x1fIcebath\\Provider\\V1\\GPBMetadata\xea\x02\x15Icebath::Provider::V1b\x06proto3"
 
 var (
 	file_icebath_provider_v1_provider_proto_rawDescOnce sync.Once

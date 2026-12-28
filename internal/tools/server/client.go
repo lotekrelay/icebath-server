@@ -3,12 +3,12 @@ package server
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	toolsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/tools/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	toolsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/tools/v1"
 )
 
 // ClientEnvRules returns the rules a session keeps a client's environment by, as tools.ClientRules holds them for a client on this

@@ -12,15 +12,15 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
-	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/engine"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/packs"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/payload"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	packagesserver "github.com/lotekrelay/icebath-server/v2/internal/packages/server"
+	designconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/engine"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/packs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/payload"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Slash command names handled by Verbs.

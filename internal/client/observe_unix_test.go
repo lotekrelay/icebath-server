@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
 )
 
 // channel answers the control channel for the settings folder dir in place of a server, until the returned function or the test's

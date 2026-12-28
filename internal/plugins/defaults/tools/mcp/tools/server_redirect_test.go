@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
 )
 
 // sseRequest records an incoming HTTP request and the response classification sent by a test origin.

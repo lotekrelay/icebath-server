@@ -15,12 +15,12 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/delegation"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	agentprompt "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/prompt"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/toolsearch"
+	"github.com/lotekrelay/icebath-server/v2/internal/delegation"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	agentprompt "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/toolsearch"
 )
 
 // toolPinKey stores per-session tool pin metadata and tool_search state in ModelConfig.

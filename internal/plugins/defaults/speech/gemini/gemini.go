@@ -1,9 +1,9 @@
 package gemini
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/gemini/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/gemini/service"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/gemini/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/gemini/service"
 )
 
 func Register(registries *plugins.Registries) {

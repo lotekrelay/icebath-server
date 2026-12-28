@@ -1,10 +1,10 @@
 package widgets
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/mood"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/mood"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 type profileHost struct {

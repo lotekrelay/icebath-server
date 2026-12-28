@@ -10,9 +10,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Capability represents a web backend operation.

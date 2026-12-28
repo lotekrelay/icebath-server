@@ -11,10 +11,10 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	langfuseconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
 )
 
 // openTurns bounds concurrently open turns. Past it, the least recently updated turn is evicted.

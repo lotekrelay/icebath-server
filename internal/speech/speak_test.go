@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
 )
 
 func TestUnsetStreamingProviderFollowsTheSpeaker(t *testing.T) {

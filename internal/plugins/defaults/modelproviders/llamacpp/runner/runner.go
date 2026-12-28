@@ -4,11 +4,11 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	llamacppconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	llamacppconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/engine"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
 )
 
 // serverTitle is the server's display name.

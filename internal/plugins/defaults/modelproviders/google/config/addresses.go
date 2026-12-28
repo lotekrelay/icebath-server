@@ -5,8 +5,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
 )
 
 // lazyRegexp compiles expr the first time it is asked for and returns that regexp on every call.

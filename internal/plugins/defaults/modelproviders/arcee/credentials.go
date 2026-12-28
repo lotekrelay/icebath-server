@@ -1,8 +1,8 @@
 package arcee
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	arceeconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/arcee/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	arceeconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/arcee/config"
 )
 
 func registerCredentials(registry *credentials.Registry) {

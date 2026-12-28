@@ -13,9 +13,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // finishScript is the POSIX cleanup script. Arguments: log path, wait PID, then rm:<path> or rmdir:<path> entries. It waits for

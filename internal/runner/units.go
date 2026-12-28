@@ -14,11 +14,11 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	runnerv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Unit states.

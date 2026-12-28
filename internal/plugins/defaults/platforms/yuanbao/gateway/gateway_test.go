@@ -20,9 +20,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	yuanbaoconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/yuanbao/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	yuanbaoconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/yuanbao/config"
 )
 
 // fake is a test Yuanbao HTTP and WebSocket server that handles auth, uploads, group queries, and pushed messages.

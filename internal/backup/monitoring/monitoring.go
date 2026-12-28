@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/backup"
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/backup"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
 )
 
 // Polling interval for checking backup status.

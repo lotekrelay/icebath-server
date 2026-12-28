@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	tokenizersconfig "github.com/lotekrelay/icebath/v2/internal/tokenizers/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	tokenizersconfig "github.com/lotekrelay/icebath-server/v2/internal/tokenizers/config"
 )
 
 func hubFixture(t *testing.T, handler http.HandlerFunc) (*Tokenizers, *config.Config) {

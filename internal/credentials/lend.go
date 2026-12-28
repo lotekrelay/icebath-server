@@ -3,9 +3,9 @@ package credentials
 import (
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Lend configures the provider registry used to borrow default-profile accounts for named profiles and to read the traits of API formats.

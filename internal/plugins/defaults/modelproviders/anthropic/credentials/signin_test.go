@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
 )
 
 // TestClaudeCodeWayNeedsASignInOnTheIcebathComputer verifies that the Claude Code way fails with a sentence that names the computer

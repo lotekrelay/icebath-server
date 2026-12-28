@@ -3,10 +3,10 @@ package teamspipeline
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/msgraph"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/pipeline"
-	graph "github.com/lotekrelay/icebath/v2/pkg/msgraph"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/msgraph"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/teamspipeline/pipeline"
+	graph "github.com/lotekrelay/icebath-server/v2/pkg/msgraph"
 )
 
 type subscriptions struct {

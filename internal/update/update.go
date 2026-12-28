@@ -7,11 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/backup"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	updatesconfig "github.com/lotekrelay/icebath/v2/internal/update/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/backup"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	updatesconfig "github.com/lotekrelay/icebath-server/v2/internal/update/config"
 )
 
 // Event reports an update lifecycle or progress event.

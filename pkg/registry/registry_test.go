@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/pkg/registry"
+	"github.com/lotekrelay/icebath-server/v2/pkg/registry"
 )
 
 type recordingCloser struct {

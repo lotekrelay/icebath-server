@@ -4,11 +4,11 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
-	emailconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/email/config"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
+	emailconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/email/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 type checks struct{}

@@ -28,7 +28,7 @@ if command -v git >/dev/null 2>&1 && git config --global --add safe.directory /s
 else
     vcs=false
     # Format for internal/install.built: builder,version,revision,committed, (empty if unset).
-    ldflags="$ldflags -X github.com/lotekrelay/icebath/v2/internal/install.built=icebath-build,${VERSION:+v${VERSION#v}},$REVISION,$COMMITTED,"
+    ldflags="$ldflags -X github.com/lotekrelay/icebath-server/v2/internal/install.built=icebath-build,${VERSION:+v${VERSION#v}},$REVISION,$COMMITTED,"
 fi
 mkdir -p /out
 CGO_ENABLED=0 GOOS="$TARGETOS" GOARCH="$TARGETARCH" \

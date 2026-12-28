@@ -1,9 +1,9 @@
 package pastes
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/pastes/dpaste"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/pastes/pasters"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/pastes/dpaste"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/pastes/pasters"
 )
 
 // Register registers debug paste services in fallback order.

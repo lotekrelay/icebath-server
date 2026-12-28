@@ -1,9 +1,9 @@
 package custom
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	customconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/custom/config"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	customconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/custom/config"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
 )
 
 type source struct{}

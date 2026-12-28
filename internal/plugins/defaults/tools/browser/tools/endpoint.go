@@ -17,12 +17,12 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/browser"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/browser"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // liveOverrides stores the endpoint published by /browser connect per profile along with a publication counter.

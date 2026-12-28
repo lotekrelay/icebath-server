@@ -1,9 +1,9 @@
 package groq
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/groq/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/groq/service"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/groq/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/groq/service"
 )
 
 func Register(registries *plugins.Registries) {

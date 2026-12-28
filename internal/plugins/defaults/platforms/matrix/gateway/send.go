@@ -26,11 +26,11 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
-	matrixconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/dialect"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
+	matrixconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/matrix/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/matrix/dialect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Voice message waveform sample count and peak amplitude.

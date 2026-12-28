@@ -12,16 +12,16 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/internal/prompt"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Kind describes a pluggable external memory service selected via memory.service.

@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	slashv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/slash/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server/servertest"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	slashv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/slash/v1"
 )
 
 // The callers the rules tell apart, each with a link that is known.

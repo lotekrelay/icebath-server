@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/slashmatch"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/slashmatch"
 )
 
 // What a command does when it is sent while a reply runs.

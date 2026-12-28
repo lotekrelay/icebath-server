@@ -3,9 +3,9 @@ package backup
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/api"
-	"github.com/lotekrelay/icebath/v2/internal/backup"
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/api"
+	"github.com/lotekrelay/icebath-server/v2/internal/backup"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 type kept struct{}

@@ -4,11 +4,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/email/dialect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/email/dialect"
 )
 
 // Shape defines email access rules: direct chats only, ignoring unknown senders to avoid replying to spam.

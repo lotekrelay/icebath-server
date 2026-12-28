@@ -4,11 +4,11 @@ import (
 	"context"
 	"strings"
 
-	agentconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/config"
-	agenttools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/tools"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	agentconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/config"
+	agenttools "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // hinting reports folder-hint configuration and counts for status output.

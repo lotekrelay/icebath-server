@@ -9,16 +9,16 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	packagesserver "github.com/lotekrelay/icebath/v2/internal/packages/server"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/slash/views"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/safetext"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	packagesserver "github.com/lotekrelay/icebath-server/v2/internal/packages/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash/views"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/safetext"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // usage is the /programs argument syntax summary.

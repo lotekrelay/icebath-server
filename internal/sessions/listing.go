@@ -7,9 +7,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // Listing provides session queries for listings, counts, pickers, and rosters, along with view-scoped and empty-session deletions.

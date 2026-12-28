@@ -1,8 +1,8 @@
 package terminal
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/terminal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/terminal/tools"
 )
 
 // Registers hook sites fired by the terminal tool so hooks UI and Doctor can inspect them

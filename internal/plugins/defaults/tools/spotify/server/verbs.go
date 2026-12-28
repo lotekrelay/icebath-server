@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/account"
-	spotifyconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/config"
-	spotifysignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/signin"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/account"
+	spotifyconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/config"
+	spotifysignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	signinv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Slash command name for Spotify control

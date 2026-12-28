@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
 )
 
 // listened records one HTTP request received by a loopback test server.

@@ -11,7 +11,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Status represents an MSALRUNTIME_RESPONSE_STATUS value from an error handle.

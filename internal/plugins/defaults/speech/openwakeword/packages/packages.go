@@ -4,8 +4,8 @@ package packages
 import (
 	_ "embed"
 
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	openwakewordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/openwakeword/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	openwakewordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/openwakeword/config"
 )
 
 //go:embed extras.json

@@ -6,12 +6,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	codexappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/config"
-	codexapptransport "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/transport"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	codexappconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/codexappserver/config"
+	codexapptransport "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/codexappserver/transport"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	signinv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1"
 )
 
 // Subject is Codex's own account as something to sign in to.

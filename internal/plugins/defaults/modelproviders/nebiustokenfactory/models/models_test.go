@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	nebiustokenfactoryconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/nebiustokenfactory/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	nebiustokenfactoryconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/nebiustokenfactory/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Read extracts context window, features, sampling parameters, and quantization from a verbose listing.

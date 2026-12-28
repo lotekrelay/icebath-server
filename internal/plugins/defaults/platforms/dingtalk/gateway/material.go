@@ -3,9 +3,9 @@ package gateway
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	dingconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/dingtalk/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	dingconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/dingtalk/config"
 )
 
 // cardField is the card template text field that a streamed reply fills.

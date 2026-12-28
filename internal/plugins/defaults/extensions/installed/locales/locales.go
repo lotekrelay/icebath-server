@@ -16,15 +16,15 @@ import (
 
 	"golang.org/x/text/feature/plural"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/extensions"
-	"github.com/lotekrelay/icebath/v2/internal/languages"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions"
+	"github.com/lotekrelay/icebath-server/v2/internal/languages"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	protocolv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/extensions/protocol/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // grant is the permission required to add new languages or register locale packs from extension code.

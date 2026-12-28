@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // Capped runs git without stdin, capturing up to most stdout bytes and killing the process group if output exceeds that limit.

@@ -5,12 +5,12 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech/voice"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	speechv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/speech/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/voice"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	speechv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/speech/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 type report struct {

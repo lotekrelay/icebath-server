@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/workers"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/workers"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
 )
 
 // retiredExpires returns the expires flag of id's marker as text, or "" if none exists.

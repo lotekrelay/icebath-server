@@ -10,14 +10,14 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/client"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/prompt"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	serverserver "github.com/lotekrelay/icebath/v2/internal/server/server"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
-	promptv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/prompt/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/prompt/v1/promptv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/client"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	serverserver "github.com/lotekrelay/icebath-server/v2/internal/server/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
+	promptv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/prompt/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/prompt/v1/promptv1connect"
 )
 
 // previewing is a prompt builder that answers every preview with a one-section prompt and remembers the surface each preview was for.

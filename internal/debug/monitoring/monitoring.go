@@ -3,8 +3,8 @@ package monitoring
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/debug"
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/debug"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
 )
 
 type measures struct {

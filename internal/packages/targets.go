@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // Supported targets for pinned package archives.

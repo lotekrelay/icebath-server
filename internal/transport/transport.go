@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
-	"github.com/lotekrelay/icebath/v2/pkg/registry"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/registry"
 )
 
 type Registrant interface {

@@ -1,9 +1,9 @@
 package piper
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/piper/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/piper/service"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/piper/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/piper/service"
 )
 
 func Register(registries *plugins.Registries) {

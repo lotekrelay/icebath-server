@@ -6,12 +6,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	installv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/install/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server/servertest"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	installv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/install/v1"
 )
 
 // TestTheReportSaysAClientWithATicketOfThisComputerIsHere verifies that Report says here to a local ticketed client, not a password one.

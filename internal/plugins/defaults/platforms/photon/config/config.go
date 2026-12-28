@@ -1,6 +1,6 @@
 package config
 
-import gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+import gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
 
 // Name is the Photon platform identifier, and Program the managed program that connects it to iMessage.
 const (

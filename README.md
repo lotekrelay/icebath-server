@@ -32,8 +32,11 @@ program in any other language calls.
 You use it in two ways:
 
 - **The icebath program** takes no arguments and runs the icebath server.
-- **The Go package** `github.com/lotekrelay/icebath/v2` runs the same server inside your own program, and gives your program a client
-  for that server or for any other icebath server.
+- **The Go package** `github.com/lotekrelay/icebath-server/v2` runs the same server inside your own program, and gives your program a
+  client for that server or for any other icebath server.
+
+This repository is the server, its protos and that package, with no client in it. The icebath program with the terminal client in it
+is built in [`lotekrelay/icebath`](https://github.com/lotekrelay/icebath) around the package.
 
 ## Install
 
@@ -111,7 +114,7 @@ PyPI, with the program inside the wheel: `pipx install icebath-server` (or `uv t
 
 mise: `mise use -g github:lotekrelay/icebath`
 
-Go 1.27 or later: `go install -tags goolm github.com/lotekrelay/icebath/v2/cmd/icebath@latest`
+Go 1.27 or later: `go install -tags goolm github.com/lotekrelay/icebath-server/v2/cmd/icebath@latest`
 
 ### Container
 
@@ -224,9 +227,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/lotekrelay/icebath/v2"
-	serverv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/server/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/server/v1/serverv1connect"
+	icebath "github.com/lotekrelay/icebath-server/v2"
+	serverv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/server/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/server/v1/serverv1connect"
 )
 
 func main() {
@@ -261,9 +264,11 @@ Build it with `-tags goolm`, which the release builds use too. The package gives
 - `icebath.Connect` uses the server the profile saved while it answers. Otherwise it uses the settings folder's server on this
   computer, or failing that an embedded server it starts, and moves between them while your program keeps one connection.
 
-`icebath.Main` is the icebath program when it is started without a terminal: `cmd/icebath` calls it then, and is the terminal client
-when it is started in one. The package comment in `icebath.go`
-and `go doc github.com/lotekrelay/icebath/v2` cover events, waits, the window a client is, and what an embedded server leaves alone.
+`icebath.Main` is the standalone server, and `cmd/icebath` in this repository calls it and nothing else. A program in another module
+is icebath too when its main package is that module's `cmd/icebath` folder: the icebath program in `lotekrelay/icebath` calls
+`icebath.Connect` when it is started in a terminal and `icebath.Main` when it is not, and the server installs, updates and checks it
+like its own. The package comment in `icebath.go` and `go doc github.com/lotekrelay/icebath-server/v2` cover events, waits, the window
+a client is, and what an embedded server leaves alone.
 
 ### From any other language
 

@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	firecrawlconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/firecrawl/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	firecrawlconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/firecrawl/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
 )
 
 // cloud is the default Firecrawl cloud API base URL.

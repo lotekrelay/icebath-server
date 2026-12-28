@@ -4,8 +4,8 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/generate/v1/generatev1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/generate/v1/generatev1connect"
 )
 
 // TestChoosingTheGenerationServiceAndVideosAreGuarded verifies that choosing the image or video service or its model and turning video

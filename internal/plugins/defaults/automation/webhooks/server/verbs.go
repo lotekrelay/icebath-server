@@ -11,11 +11,11 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webhooksconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/webhooks/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	webhooksv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/webhooks/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webhooksconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/webhooks/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	webhooksv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/webhooks/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // VerbsUsage is the syntax of /webhooks.

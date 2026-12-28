@@ -4,8 +4,8 @@ import (
 	"encoding/binary"
 	"math"
 
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/pkg/vad"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/pkg/vad"
 )
 
 // Encoding is how samples are written as bytes.

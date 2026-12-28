@@ -10,9 +10,9 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	secretsconfig "github.com/lotekrelay/icebath-server/v2/internal/secrets/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // TokenField is the key for a store's token among its setup values. Every other value uses its setting's key.

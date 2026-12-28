@@ -12,11 +12,11 @@ import (
 	"connectrpc.com/connect/v2/connectinprocess"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
-	monitoringv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
+	monitoringv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/monitoring/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
 )
 
 // TestTestAnswersARepeatOnce verifies that a test export sent again with the same request ID gets the first answer and sends nothing

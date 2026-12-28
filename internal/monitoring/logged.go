@@ -3,7 +3,7 @@ package monitoring
 import (
 	"github.com/rs/zerolog"
 
-	"github.com/lotekrelay/icebath/v2/internal/logs"
+	"github.com/lotekrelay/icebath-server/v2/internal/logs"
 )
 
 // Diagnostic event names emitted from process log warnings and errors.

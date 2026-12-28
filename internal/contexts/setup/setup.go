@@ -1,9 +1,9 @@
 package setup
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	contextsconfig "github.com/lotekrelay/icebath/v2/internal/contexts/config"
-	"github.com/lotekrelay/icebath/v2/internal/setup"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	contextsconfig "github.com/lotekrelay/icebath-server/v2/internal/contexts/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/setup"
 )
 
 type blank struct{}

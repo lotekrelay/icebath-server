@@ -9,9 +9,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // free reports whether every write changes a setting in a direction the setting declares free (config.Setting.Free). A write to an entry,

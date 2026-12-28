@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/fence"
+	skillsconfig "github.com/lotekrelay/icebath-server/v2/internal/skills/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fence"
 )
 
 // sudoWait caps how long sudo prompts wait for user input.

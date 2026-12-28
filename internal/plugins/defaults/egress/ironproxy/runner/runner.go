@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	ironconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // look is how often the service checks whether a proxy that another icebath process started still runs, because the end of such a proxy is

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	"github.com/lotekrelay/icebath/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
 )
 
 // TestFailedShowsTheHeadOfARefusedAnswer verifies that failed truncates refused response bodies, collapses newlines, and masks credentials.

@@ -9,13 +9,13 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
-	petv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/pet/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	widgetsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/store"
+	petv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/pet/v1"
 )
 
 // painter is an image service that takes a reference image and draws nothing, so a hatch starts and then fails without a network.

@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/approvals"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // refusedPress answers a button press from someone the chat's access rules do not let use the bot there.

@@ -1,9 +1,9 @@
 package tools
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/board"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/board"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 const (

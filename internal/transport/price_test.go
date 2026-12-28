@@ -3,7 +3,7 @@ package transport
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Tokens prices every image part at the given per-image token cost across all supported wire payload shapes.

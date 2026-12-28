@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
 )
 
 // Metrics records compression statistics for a single trajectory.

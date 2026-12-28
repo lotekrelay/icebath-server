@@ -4,8 +4,8 @@ package packages
 import (
 	_ "embed"
 
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	discordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	discordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/discord/config"
 )
 
 // Libdave is the package name of Discord's end-to-end encryption library.

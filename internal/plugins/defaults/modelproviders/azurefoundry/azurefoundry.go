@@ -1,12 +1,12 @@
 package azurefoundry
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/credentials"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/models"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/credentials"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/provider"
 )
 
 func Register(registries *plugins.Registries) {

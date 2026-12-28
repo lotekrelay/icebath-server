@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	debugconfig "github.com/lotekrelay/icebath/v2/internal/debug/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	debugconfig "github.com/lotekrelay/icebath-server/v2/internal/debug/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // ownName is the service name of the paste server set in debug.address.

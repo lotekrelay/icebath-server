@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
 )
 
 // Viewer close tracking in state_meta (under closePrefix + session ID), pending ledger probes, and ledger-gated session ending.

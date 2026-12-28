@@ -3,8 +3,8 @@ package config
 import (
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	surfaces "github.com/lotekrelay/icebath/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	surfaces "github.com/lotekrelay/icebath-server/v2/internal/surface"
 )
 
 // Audio file formats supported by speech programs.

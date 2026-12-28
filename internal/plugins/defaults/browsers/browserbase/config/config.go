@@ -1,6 +1,6 @@
 package config
 
-import browserconfig "github.com/lotekrelay/icebath/v2/internal/browser/config"
+import browserconfig "github.com/lotekrelay/icebath-server/v2/internal/browser/config"
 
 const (
 	Key       = browserconfig.Key + ".browserbase"

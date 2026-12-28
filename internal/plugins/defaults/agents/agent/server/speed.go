@@ -13,15 +13,15 @@ import (
 	"github.com/rs/zerolog/log"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/contexts"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	agentconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/fast"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/contexts"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	agentconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/fast"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // speeding manages per-session fast-tier window state and expiration timers.

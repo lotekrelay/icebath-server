@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // exitLook is how often awaitPolled looks at a process.

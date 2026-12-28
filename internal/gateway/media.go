@@ -17,14 +17,14 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
-	"github.com/lotekrelay/icebath/v2/internal/mediacache"
-	mediacacheconfig "github.com/lotekrelay/icebath/v2/internal/mediacache/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/mediacache"
+	mediacacheconfig "github.com/lotekrelay/icebath-server/v2/internal/mediacache/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Retry and timeout parameters for downloading incoming user attachments.

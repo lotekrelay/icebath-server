@@ -7,7 +7,7 @@ import (
 
 	"github.com/yuin/goldmark-emoji/definition"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
 )
 
 // Variation selector-16 stripped from Unicode emoji when matching Mattermost emoji names.

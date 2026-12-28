@@ -7,7 +7,7 @@
 package signinv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -2114,8 +2114,8 @@ const file_icebath_signin_v1_signin_proto_rawDesc = "" +
 	"\x06Answer\x12 .icebath.signin.v1.AnswerRequest\x1a!.icebath.signin.v1.AnswerResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12V\n" +
 	"\x06Cancel\x12 .icebath.signin.v1.CancelRequest\x1a!.icebath.signin.v1.CancelResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12S\n" +
 	"\x05Renew\x12\x1f.icebath.signin.v1.RenewRequest\x1a .icebath.signin.v1.RenewResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Y\n" +
-	"\aSignOut\x12!.icebath.signin.v1.SignOutRequest\x1a\".icebath.signin.v1.SignOutResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xcf\x01\n" +
-	"\x15com.icebath.signin.v1B\vSigninProtoP\x01ZCgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1;signinv1\xa2\x02\x03ISX\xaa\x02\x11Icebath.Signin.V1\xca\x02\x11Icebath\\Signin\\V1\xe2\x02\x1dIcebath\\Signin\\V1\\GPBMetadata\xea\x02\x13Icebath::Signin::V1b\x06proto3"
+	"\aSignOut\x12!.icebath.signin.v1.SignOutRequest\x1a\".icebath.signin.v1.SignOutResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xd6\x01\n" +
+	"\x15com.icebath.signin.v1B\vSigninProtoP\x01ZJgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1;signinv1\xa2\x02\x03ISX\xaa\x02\x11Icebath.Signin.V1\xca\x02\x11Icebath\\Signin\\V1\xe2\x02\x1dIcebath\\Signin\\V1\\GPBMetadata\xea\x02\x13Icebath::Signin::V1b\x06proto3"
 
 var (
 	file_icebath_signin_v1_signin_proto_rawDescOnce sync.Once

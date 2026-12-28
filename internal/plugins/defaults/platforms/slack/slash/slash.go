@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	slackconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/slack/config"
-	slackgateway "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/slack/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	slackconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/slack/config"
+	slackgateway "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/slack/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
 )
 
 // appUsage is the argument hint for /slackapp.

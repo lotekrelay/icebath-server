@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // TestVerifyRepairStaysReadOnly verifies Verify(repair=true) removes corrupt uv cache entries without downloading uv or Python.

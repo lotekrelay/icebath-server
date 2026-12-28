@@ -17,10 +17,12 @@ import (
 	"time"
 )
 
-// Main package and module paths expected in icebath binary build metadata.
+// Paths that tell an icebath program by its build record. The icebath server lives in serverModule, and a program is icebath when its
+// main package is its module's programFolder and it holds the server. That is the standalone server this module builds, and the
+// program another module builds around the server, the one with a client in it.
 const (
-	mainPackage = "github.com/lotekrelay/icebath/v2/cmd/icebath"
-	mainModule  = "github.com/lotekrelay/icebath/v2"
+	serverModule  = "github.com/lotekrelay/icebath-server/v2"
+	programFolder = "/cmd/icebath"
 )
 
 // Build stores metadata extracted from an icebath binary without executing it.
@@ -62,7 +64,7 @@ func lazyRegexp(expr string) func() *regexp.Regexp {
 
 // Version, commit, and commit time injected via -ldflags:
 //
-//	-X github.com/lotekrelay/icebath/v2/internal/install.built=icebath-build,v1.4.2,<40 hex>,<RFC 3339>,
+//	-X github.com/lotekrelay/icebath-server/v2/internal/install.built=icebath-build,v1.4.2,<40 hex>,<RFC 3339>,
 //
 // Used for builds without VCS metadata (such as Nix or source archives); prefixed so Read can locate it even with -trimpath.
 var built string
@@ -79,12 +81,18 @@ type given struct {
 	at              time.Time
 }
 
+// The running process's build record, or nil when the binary lacks it.
+var buildRecord = sync.OnceValue(func() *debug.BuildInfo {
+	info, _ := debug.ReadBuildInfo()
+	return info
+})
+
 // Build metadata for the running process.
 var running = sync.OnceValue(func() Build {
 	b := Build{OS: runtime.GOOS, Arch: runtime.GOARCH, Go: runtime.Version()}
-	if info, ok := debug.ReadBuildInfo(); ok {
+	if info := buildRecord(); info != nil {
 		b = fromInfo(info)
-		if info.Main.Path != mainModule {
+		if info.Main.Path != serverModule && !isProgram(info) {
 			// A program that runs an icebath server in its own process: its own version and commit are not icebath's.
 			b = within(info, b)
 		}
@@ -98,9 +106,26 @@ var running = sync.OnceValue(func() Build {
 	return b
 })
 
+// Build metadata for the server module in the running process.
+var serving = sync.OnceValue(func() Build {
+	b := running()
+	if info := buildRecord(); info != nil && info.Main.Path != serverModule {
+		// Another module built the program around the server, so the version and commit in b belong to that module.
+		b = within(info, b)
+	}
+	return b
+})
+
 // Running returns the build metadata for the current process.
 func Running() Build {
 	return running()
+}
+
+// ServerBuild returns build metadata for the server module in the current process. It is what Running returns for the program this
+// module builds. A program another module builds around the server has that module's version and commit in Running, and here it has
+// the server module's version it was built with. Go extensions are built against the server module.
+func ServerBuild() Build {
+	return serving()
 }
 
 // Read extracts build metadata from the binary at program without executing it.
@@ -109,7 +134,7 @@ func Read(program string) (Build, error) {
 	if err != nil {
 		return Build{}, fmt.Errorf("%s is not a readable binary: %v.", program, err)
 	}
-	if info.Path != mainPackage || info.Main.Path != mainModule {
+	if !isProgram(info) {
 		return Build{}, fmt.Errorf("%s is not an icebath binary (found %s).", program, cmp.Or(info.Path, "another module"))
 	}
 	b := fromInfo(info)
@@ -163,21 +188,43 @@ func fromInfo(info *debug.BuildInfo) Build {
 	return b
 }
 
-// within returns b with the version of the icebath module the program info describes was built with, as its dependency on the module
-// names it, and none of the program's own commit, commit time or modified state.
-func within(info *debug.BuildInfo, b Build) Build {
-	b.Version, b.Commit, b.Time, b.Modified = "", "", time.Time{}, false
+// isProgram reports whether info describes an icebath program: the main package is its module's cmd/icebath folder, and the binary
+// holds the icebath server as its main module or as a module it was built with.
+func isProgram(info *debug.BuildInfo) bool {
+	if info.Main.Path == "" || info.Path != info.Main.Path+programFolder {
+		return false
+	}
+	if info.Main.Path == serverModule {
+		return true
+	}
+	_, holds := builtWith(info)
+	return holds
+}
+
+// builtWith reads the server module's version from the dependencies in the build record info, and reports whether the binary depends
+// on the module at all. The version is empty when a folder replaces the module.
+func builtWith(info *debug.BuildInfo) (string, bool) {
 	for _, dep := range info.Deps {
-		if dep.Path != mainModule {
+		if dep.Path != serverModule {
 			continue
 		}
 		if dep.Replace != nil {
 			dep = dep.Replace
 		}
-		if b.Version = strings.TrimSuffix(dep.Version, "+dirty"); b.Version == "(devel)" {
-			b.Version = ""
+		version := strings.TrimSuffix(dep.Version, "+dirty")
+		if version == "(devel)" {
+			version = ""
 		}
+		return version, true
 	}
+	return "", false
+}
+
+// within returns b at the server module's version from the dependencies in info, without the program's own commit, commit time or
+// modified state.
+func within(info *debug.BuildInfo, b Build) Build {
+	b.Version, _ = builtWith(info)
+	b.Commit, b.Time, b.Modified = "", time.Time{}, false
 	return b
 }
 

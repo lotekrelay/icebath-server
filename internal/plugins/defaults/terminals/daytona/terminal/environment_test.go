@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
 )
 
 // Verify that overLimit logs the raw disk setting expression without expanding variables.

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
 )
 
 // Delivery obligations track outbound chat replies across crashes, reconnects, and rate limits.

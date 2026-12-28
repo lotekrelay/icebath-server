@@ -3,10 +3,10 @@ package security
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	relayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/config"
-	relayserver "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/server"
-	"github.com/lotekrelay/icebath/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	relayconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/config"
+	relayserver "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
 )
 
 type checks struct {

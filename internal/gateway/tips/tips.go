@@ -12,10 +12,10 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // Tip is one catalog entry.

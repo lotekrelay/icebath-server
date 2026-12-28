@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/running"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/running"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
 )
 
 func TestClaimTakesAnUnreadResultOnceAndChargesItsCostOnce(t *testing.T) {

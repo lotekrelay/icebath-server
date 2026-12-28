@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
 )
 
 // Deliveries tracks pending chat delivery obligations across processes with bounded lock wait (authority.LedgerPatience).

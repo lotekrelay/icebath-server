@@ -7,8 +7,8 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // Compression-lineage graph queries capped at sessions.ChainLimit hops with cycle detection.

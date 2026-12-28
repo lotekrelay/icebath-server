@@ -1,6 +1,6 @@
 package config
 
-import sessionsconfig "github.com/lotekrelay/icebath/v2/internal/sessions/config"
+import sessionsconfig "github.com/lotekrelay/icebath-server/v2/internal/sessions/config"
 
 const (
 	Key  = sessionsconfig.Key + ".sqlite"

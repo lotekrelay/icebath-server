@@ -10,11 +10,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	settings "github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/openwakeword/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	settings "github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/openwakeword/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // reinstall is the slash command that installs openWakeWord again.

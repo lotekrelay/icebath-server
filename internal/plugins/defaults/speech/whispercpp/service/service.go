@@ -14,14 +14,14 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/whispercpp/config"
-	whisperpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/whispercpp/packages"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/whispercpp/config"
+	whisperpackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/whispercpp/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // native reports whether ext is a format that a local program reads directly.

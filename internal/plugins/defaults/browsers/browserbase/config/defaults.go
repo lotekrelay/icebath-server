@@ -3,8 +3,8 @@ package config
 import (
 	"time"
 
-	browserconfig "github.com/lotekrelay/icebath/v2/internal/browser/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	browserconfig "github.com/lotekrelay/icebath-server/v2/internal/browser/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 func Register(cfg *config.Config) {

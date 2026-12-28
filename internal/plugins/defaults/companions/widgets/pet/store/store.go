@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/pet"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	widgetsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pet"
 )
 
 // Subdirectory and manifest names under the pets storage directory.

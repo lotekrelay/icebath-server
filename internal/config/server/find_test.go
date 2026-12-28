@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	configv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	configv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1"
 )
 
 // findFixture loads a profile whose sections nest three deep, with a custom, an internal and a paired setting, a table with declared

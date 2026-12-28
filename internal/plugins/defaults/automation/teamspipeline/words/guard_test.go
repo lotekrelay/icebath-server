@@ -8,11 +8,11 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	pipelineconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	pipelineconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/teamspipeline/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server/servertest"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // TestTurningSummariesOnIsKeptToTheUser verifies that /teams-pipeline on, which sends every Teams transcript to the summary model, is

@@ -7,7 +7,7 @@
 package designv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -527,8 +527,8 @@ const file_icebath_plugins_design_v1_design_proto_rawDesc = "" +
 	"\x06folder\x18\b \x01(\tR\x06folder\x12:\n" +
 	"\atallies\x18\t \x03(\v2 .icebath.plugins.design.v1.TallyR\atallies2w\n" +
 	"\rDesignService\x12f\n" +
-	"\x06Status\x12(.icebath.plugins.design.v1.StatusRequest\x1a).icebath.plugins.design.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x80\x02\n" +
-	"\x1dcom.icebath.plugins.design.v1B\vDesignProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/design/v1;designv1\xa2\x02\x03IPD\xaa\x02\x19Icebath.Plugins.Design.V1\xca\x02\x19Icebath\\Plugins\\Design\\V1\xe2\x02%Icebath\\Plugins\\Design\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Design::V1b\x06proto3"
+	"\x06Status\x12(.icebath.plugins.design.v1.StatusRequest\x1a).icebath.plugins.design.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x87\x02\n" +
+	"\x1dcom.icebath.plugins.design.v1B\vDesignProtoP\x01ZRgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/design/v1;designv1\xa2\x02\x03IPD\xaa\x02\x19Icebath.Plugins.Design.V1\xca\x02\x19Icebath\\Plugins\\Design\\V1\xe2\x02%Icebath\\Plugins\\Design\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Design::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_design_v1_design_proto_rawDescOnce sync.Once

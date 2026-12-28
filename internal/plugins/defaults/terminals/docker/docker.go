@@ -1,13 +1,13 @@
 package docker
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/docker/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/docker/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/docker/profile"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/docker/security"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/docker/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/docker/uninstall"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/docker/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/docker/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/docker/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/docker/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/docker/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/docker/uninstall"
 )
 
 func Register(registries *plugins.Registries) {

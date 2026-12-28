@@ -3,11 +3,11 @@ package widgets
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/pkg/pet"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	widgetsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/store"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pet"
 )
 
 type checks struct{}

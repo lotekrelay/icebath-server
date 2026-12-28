@@ -1,9 +1,9 @@
 package config
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	hooksconfig "github.com/lotekrelay/icebath/v2/internal/hooks/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/hooks/v1/hooksv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	hooksconfig "github.com/lotekrelay/icebath-server/v2/internal/hooks/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/hooks/v1/hooksv1connect"
 )
 
 func Register(cfg *config.Config) {

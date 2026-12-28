@@ -3,9 +3,9 @@ package monitoring
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
 )
 
 type measures struct {

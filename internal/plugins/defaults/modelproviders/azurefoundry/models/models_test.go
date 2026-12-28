@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	azurefoundryprovider "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/provider"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	azurefoundryprovider "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 func item(t *testing.T, raw string) map[string]any {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // ParseEffort parses a reasoning effort setting value. It returns "none" for disabled states ("none", "false", "disabled", false, or

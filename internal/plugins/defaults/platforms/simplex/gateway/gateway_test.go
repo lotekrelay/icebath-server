@@ -19,9 +19,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	simplexconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/simplex/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	simplexconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/simplex/config"
 )
 
 // fake simulates the simplex-chat WebSocket protocol for tests.

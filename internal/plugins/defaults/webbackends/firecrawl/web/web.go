@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	firecrawlconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/firecrawl/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	firecrawlconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/firecrawl/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
 )
 
 const (

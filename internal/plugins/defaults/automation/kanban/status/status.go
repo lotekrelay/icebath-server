@@ -5,11 +5,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/board"
-	kanbanconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/dispatch"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/board"
+	kanbanconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/dispatch"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 type report struct {

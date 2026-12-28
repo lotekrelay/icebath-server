@@ -7,7 +7,7 @@ import (
 
 	"github.com/slack-go/slack"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
 )
 
 // Send target shapes: a conversation ID with an optional thread timestamp, a user ID, a user mention tag as Slack writes it in text,

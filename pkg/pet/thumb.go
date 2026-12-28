@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/image/draw"
 
-	"github.com/lotekrelay/icebath/v2/pkg/pictures"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pictures"
 )
 
 // ThumbW is the pixel width of picker thumbnails, twice their usual display size so they stay crisp on high-density displays.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
 )
 
 func TestAddressesAnAppIsPostedAt(t *testing.T) {

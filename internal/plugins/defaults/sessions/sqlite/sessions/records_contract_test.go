@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // Verify Resolve prioritizes exact ID matches, then unique ID prefixes within the profile, then titles,

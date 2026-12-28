@@ -23,16 +23,16 @@ import (
 	"github.com/spf13/cast"
 	"modernc.org/sqlite"
 
-	"github.com/lotekrelay/icebath/v2/internal/browser"
-	browserconfig "github.com/lotekrelay/icebath/v2/internal/browser/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/browser"
+	browserconfig "github.com/lotekrelay/icebath-server/v2/internal/browser/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // product defines installation and profile directory locations for a Chromium browser.

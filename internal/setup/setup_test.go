@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/firstrun"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/firstrun"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 type testBlanker struct {

@@ -14,14 +14,14 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webhooksconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/webhooks/config"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
-	"github.com/lotekrelay/icebath/v2/pkg/hooksig"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webhooksconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/webhooks/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/hooksig"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Source identifies runs started by webhooks.

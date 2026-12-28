@@ -18,11 +18,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	huggingfaceconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/huggingface/config"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	huggingfaceconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/huggingface/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Keys for the upload's fields.

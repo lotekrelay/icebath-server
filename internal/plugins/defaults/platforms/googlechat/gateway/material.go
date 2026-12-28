@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	chatconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/googlechat/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	chatconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/googlechat/config"
 )
 
 // optionEvents is the key for the option that chooses how Google Chat delivers messages.

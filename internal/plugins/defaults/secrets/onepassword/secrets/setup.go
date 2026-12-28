@@ -5,9 +5,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	onepasswordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	onepasswordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/onepassword/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
 )
 
 // What to do when op signs in with neither a token nor an account.

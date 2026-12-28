@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
 )
 
 // TestCooldownSnapshotCheck verifies CooldownSnapshot.Check rejects deadlines or errors on missing sessions.

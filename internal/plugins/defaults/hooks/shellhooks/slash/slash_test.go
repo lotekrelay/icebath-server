@@ -7,17 +7,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	hooksconfig "github.com/lotekrelay/icebath/v2/internal/hooks/config"
-	shellconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/shellhooks/config"
-	shellhooks "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/shellhooks/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/shellhooks/server"
-	iceserver "github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	hooksconfig "github.com/lotekrelay/icebath-server/v2/internal/hooks/config"
+	shellconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/shellhooks/config"
+	shellhooks "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/shellhooks/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/shellhooks/server"
+	iceserver "github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
 )
 
 // settingsOf returns default profile settings in a fresh settings folder with hook settings registered.

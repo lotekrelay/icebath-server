@@ -9,11 +9,11 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/projects"
-	"github.com/lotekrelay/icebath/v2/internal/worktrees"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	projectsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/projects/v1"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/projects"
+	"github.com/lotekrelay/icebath-server/v2/internal/worktrees"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	projectsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/projects/v1"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // Home is the ID and label of the bucket holding sessions no project claims (no folder, a bare home folder, a deleted workspace).

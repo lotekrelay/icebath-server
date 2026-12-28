@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	hooksconfig "github.com/lotekrelay/icebath/v2/internal/hooks/config"
-	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	hooksconfig "github.com/lotekrelay/icebath-server/v2/internal/hooks/config"
+	nemorelayconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // TestWhatLetsAPluginRunIsKeptToTheUser verifies that /nemorelay on, run and reinstall, which let third-party plugins run, are refused to a

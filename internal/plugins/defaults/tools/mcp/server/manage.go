@@ -7,12 +7,12 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	mcpsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/signin"
-	mcptools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/tools"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	mcpv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1/mcpv1connect"
+	mcpsignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/mcp/signin"
+	mcptools "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/mcp/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	mcpv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/mcp/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/mcp/v1/mcpv1connect"
 )
 
 func (s *service) Add(ctx context.Context, request *mcpv1.AddRequest, stream mcpv1connect.McpServiceAddServerStream) error {

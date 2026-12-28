@@ -20,9 +20,9 @@ import (
 	"github.com/rs/zerolog/log"
 	"modernc.org/sqlite"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // probeWait caps how long a health probe waits for a locked database before failing instead of queuing behind a writer.

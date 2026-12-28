@@ -11,10 +11,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/safetext"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/safetext"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // utilityHandler returns the tool handler for a server's resource, prompt, or event utility tool.

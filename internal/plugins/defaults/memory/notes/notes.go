@@ -2,12 +2,12 @@
 package notes
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/memory/notes/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/memory/notes/prompt"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/memory/notes/runner"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/memory/notes/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/memory/notes/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/memory/notes/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/memory/notes/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/memory/notes/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/memory/notes/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/memory/notes/tools"
 )
 
 func Register(registries *plugins.Registries) {

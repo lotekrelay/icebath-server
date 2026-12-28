@@ -6,10 +6,10 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/backup"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	migrateconfig "github.com/lotekrelay/icebath/v2/internal/migrate/config"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/backup"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	migrateconfig "github.com/lotekrelay/icebath-server/v2/internal/migrate/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
 )
 
 // Place identifies a source application's location on disk.

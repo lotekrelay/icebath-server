@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // decoded unmarshals a JSON fixture into T.

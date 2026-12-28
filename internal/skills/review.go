@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/skills/pending"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills/pending"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // Actor constants recorded in the skill change ledger.

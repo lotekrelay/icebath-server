@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	photonconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/photon/config"
+	photonconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/photon/config"
 )
 
 // Sidecars are the connections that can run the managed sidecar, so it can be stopped while its files are replaced.

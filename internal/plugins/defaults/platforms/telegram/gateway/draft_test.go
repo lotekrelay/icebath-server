@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
 )
 
 func TestDraftsAndTheirStopButton(t *testing.T) {

@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/memory"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/memory"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // call stores a parsed memory or skill_manage tool invocation.

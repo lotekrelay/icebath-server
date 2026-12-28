@@ -5,8 +5,8 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	agentconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/reach"
+	agentconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/reach"
 )
 
 // onceTaken saves the session's prior route and failover state while a one-reply model override is active.

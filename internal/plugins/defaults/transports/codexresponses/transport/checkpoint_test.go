@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/transport"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
 )
 
 // keptText marshals a carried struct into JSON bytes for testing.

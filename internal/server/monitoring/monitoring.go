@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // look is the polling interval for server health state changes.

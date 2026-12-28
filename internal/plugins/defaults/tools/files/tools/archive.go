@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // readArchive reads a pruned tool result archive from the host using tools.ArchiveText pagination.

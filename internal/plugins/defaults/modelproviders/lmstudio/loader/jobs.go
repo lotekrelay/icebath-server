@@ -13,13 +13,13 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	lmstudioconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/lmstudio/config"
-	lmstudiomodels "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/lmstudio/models"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	providerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/provider/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	lmstudioconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/lmstudio/config"
+	lmstudiomodels "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/lmstudio/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	providerv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/provider/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // jobKept is how long a job that ended stays listed.

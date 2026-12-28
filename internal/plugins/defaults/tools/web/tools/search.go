@@ -6,10 +6,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/web/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
 )
 
 // Standard request sizes so nearby search limits can share cached responses.

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // followPoll is how often FollowRuns and FollowServices look again while file notifications cannot be trusted to report the changes

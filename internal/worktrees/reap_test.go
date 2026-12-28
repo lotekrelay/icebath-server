@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // TestReapKeepsATreeThatMovedSinceItWasChecked verifies reapOne keeps a worktree when HEAD moved, deletes an unchanged one and its

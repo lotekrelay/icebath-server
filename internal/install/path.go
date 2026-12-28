@@ -8,20 +8,19 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // standalone is whether this process runs the icebath program, read once from its build metadata by the rule Read applies to another
 // binary.
 var standalone = sync.OnceValue(func() bool {
-	info, ok := debug.ReadBuildInfo()
-	return ok && info.Path == mainPackage && info.Main.Path == mainModule
+	info := buildRecord()
+	return info != nil && isProgram(info)
 })
 
 // Standalone reports whether this process runs the icebath program itself. A program with an embedded icebath server is another program

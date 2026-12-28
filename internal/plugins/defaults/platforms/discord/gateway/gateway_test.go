@@ -18,12 +18,12 @@ import (
 
 	"github.com/bwmarrin/discordgo"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	discordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/config"
-	discordpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/discord/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	discordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/discord/config"
+	discordpackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/discord/packages"
 )
 
 // offline creates a test bot with pre-populated guild, channel, and DM state without dialing Discord.

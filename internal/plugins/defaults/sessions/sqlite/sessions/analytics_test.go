@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
 )
 
 // analyticsC is the cutoff timestamp for test queries; analyticsFar is beyond all seeded sessions.

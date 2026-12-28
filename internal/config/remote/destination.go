@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // DestinationError reports a disallowed credential destination URL (non-retryable).

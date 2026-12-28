@@ -19,14 +19,14 @@ import (
 	"go.yaml.in/yaml/v3"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/config/credential"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	configv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1/configv1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config/credential"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	configv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1/configv1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // masked is the placeholder displayed for configured secrets.

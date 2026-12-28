@@ -1,15 +1,15 @@
 package ironproxy
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/runner"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/security"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/status"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/terminal"
 )
 
 func Register(registries *plugins.Registries) {

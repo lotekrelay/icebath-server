@@ -14,13 +14,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	onepasswordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
-	"github.com/lotekrelay/icebath/v2/pkg/safetext"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	onepasswordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/onepassword/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/safetext"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 const (

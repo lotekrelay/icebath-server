@@ -8,9 +8,9 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
-	surfaces "github.com/lotekrelay/icebath/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
+	surfaces "github.com/lotekrelay/icebath-server/v2/internal/surface"
 )
 
 // Delegation ledger operations on the receipt stream. Each operation runs with

@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	emailconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/email/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	emailconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/email/config"
 )
 
 const sample = "From: =?utf-8?q?Ad=C3=A4_L?= <Ada@Example.com>\r\n" +

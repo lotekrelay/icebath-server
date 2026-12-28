@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
 )
 
 // TestSudoCommandStartsOnlyOnceThePasswordIsAnswered runs a sudo command through the tool registry twice, once with the user leaving

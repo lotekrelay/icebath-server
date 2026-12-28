@@ -12,15 +12,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	debugconfig "github.com/lotekrelay/icebath/v2/internal/debug/config"
-	"github.com/lotekrelay/icebath/v2/internal/logs"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/logx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	debugconfig "github.com/lotekrelay/icebath-server/v2/internal/debug/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/logs"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/logx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // keptFor is how long a collected bundle remains available to Share.

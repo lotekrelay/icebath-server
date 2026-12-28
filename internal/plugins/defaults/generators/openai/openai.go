@@ -1,9 +1,9 @@
 package openai
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/generators/openai/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/generators/openai/generate"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/generators/openai/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/generators/openai/generate"
 )
 
 func Register(registries *plugins.Registries) {

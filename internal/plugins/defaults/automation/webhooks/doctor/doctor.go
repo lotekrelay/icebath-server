@@ -4,13 +4,13 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	webhooksconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/webhooks/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/webhooks/server"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/pkg/hooksig"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	webhooksconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/webhooks/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/webhooks/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/pkg/hooksig"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 type checks struct {

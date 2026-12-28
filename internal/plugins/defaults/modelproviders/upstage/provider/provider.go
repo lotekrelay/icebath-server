@@ -1,8 +1,8 @@
 package provider
 
 import (
-	upstageconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/upstage/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	upstageconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/upstage/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 type specs struct{}

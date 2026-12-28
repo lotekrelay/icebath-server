@@ -17,11 +17,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	runnerconfig "github.com/lotekrelay/icebath/v2/internal/runner/config"
-	"github.com/lotekrelay/icebath/v2/internal/running"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	runnerconfig "github.com/lotekrelay/icebath-server/v2/internal/runner/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/running"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Exponential backoff bounds for restarting crashed services (1s initial, doubling up to 1m while runs last under 10s).

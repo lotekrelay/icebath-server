@@ -11,7 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // Blueprint defines a scheduled automation parsed from metadata.icebath.blueprint in SKILL.md.

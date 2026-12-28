@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
 )
 
 func navConfig(t *testing.T, proxy string) *config.Config {

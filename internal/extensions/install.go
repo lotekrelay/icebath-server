@@ -14,15 +14,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	extensionsconfig "github.com/lotekrelay/icebath/v2/internal/extensions/config"
-	extensionspackages "github.com/lotekrelay/icebath/v2/internal/extensions/packages"
-	"github.com/lotekrelay/icebath/v2/internal/git"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	extensionsconfig "github.com/lotekrelay/icebath-server/v2/internal/extensions/config"
+	extensionspackages "github.com/lotekrelay/icebath-server/v2/internal/extensions/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/git"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Expiration lifetimes for pending install reviews and orphaned cache staging/replaced folders.

@@ -1,8 +1,8 @@
 package nebiustokenfactory
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	nebiustokenfactoryconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/nebiustokenfactory/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	nebiustokenfactoryconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/nebiustokenfactory/config"
 )
 
 func registerCredentials(registry *credentials.Registry) {

@@ -5,15 +5,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	"github.com/lotekrelay/icebath/v2/internal/generation/shaping"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	deepinfraconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/generators/deepinfra/config"
-	deepinfraprovider "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/deepinfra/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation/shaping"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	deepinfraconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/generators/deepinfra/config"
+	deepinfraprovider "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/deepinfra/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // pickerLimit bounds how long a tool schema waits for a model list or schema refresh.

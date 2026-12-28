@@ -5,7 +5,7 @@ package failure
 import (
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Code identifies an agent-loop failure or outcome that has dedicated error copy.

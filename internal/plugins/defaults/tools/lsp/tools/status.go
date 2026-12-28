@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	packagesconfig "github.com/lotekrelay/icebath/v2/internal/packages/config"
-	lspconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/config"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	packagesconfig "github.com/lotekrelay/icebath-server/v2/internal/packages/config"
+	lspconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/lsp/config"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // ClientStatus describes a running or starting LSP client.

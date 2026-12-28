@@ -12,14 +12,14 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/web/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/internal/tools/document"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	webareaconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/document"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	webareaconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 const toolset = "web"

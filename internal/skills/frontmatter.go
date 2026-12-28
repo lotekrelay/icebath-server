@@ -10,9 +10,9 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	skillsconfig "github.com/lotekrelay/icebath-server/v2/internal/skills/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Frontmatter holds parsed SKILL.md YAML frontmatter using YAML 1.1 scalar rules.

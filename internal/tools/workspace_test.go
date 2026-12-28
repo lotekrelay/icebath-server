@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
 )
 
 func TestTrustAddsFoldersAndKeepsWhatTheListHolds(t *testing.T) {

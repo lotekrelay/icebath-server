@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/device/bridge"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/device/bridge"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Raw bytes per fetch exec: about 700 KB of base64, under the roughly 1 MiB of output a client keeps per exec.

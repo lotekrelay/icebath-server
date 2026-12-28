@@ -7,7 +7,7 @@
 package spotifyv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -616,8 +616,8 @@ const file_icebath_plugins_spotify_v1_spotify_proto_rawDesc = "" +
 	"\x0eSpotifyService\x12h\n" +
 	"\x06Player\x12).icebath.plugins.spotify.v1.PlayerRequest\x1a*.icebath.plugins.spotify.v1.PlayerResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12k\n" +
 	"\aDevices\x12*.icebath.plugins.spotify.v1.DevicesRequest\x1a+.icebath.plugins.spotify.v1.DevicesResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12k\n" +
-	"\aControl\x12*.icebath.plugins.spotify.v1.ControlRequest\x1a+.icebath.plugins.spotify.v1.ControlResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x88\x02\n" +
-	"\x1ecom.icebath.plugins.spotify.v1B\fSpotifyProtoP\x01ZMgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/spotify/v1;spotifyv1\xa2\x02\x03IPS\xaa\x02\x1aIcebath.Plugins.Spotify.V1\xca\x02\x1aIcebath\\Plugins\\Spotify\\V1\xe2\x02&Icebath\\Plugins\\Spotify\\V1\\GPBMetadata\xea\x02\x1dIcebath::Plugins::Spotify::V1b\x06proto3"
+	"\aControl\x12*.icebath.plugins.spotify.v1.ControlRequest\x1a+.icebath.plugins.spotify.v1.ControlResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x8f\x02\n" +
+	"\x1ecom.icebath.plugins.spotify.v1B\fSpotifyProtoP\x01ZTgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/spotify/v1;spotifyv1\xa2\x02\x03IPS\xaa\x02\x1aIcebath.Plugins.Spotify.V1\xca\x02\x1aIcebath\\Plugins\\Spotify\\V1\xe2\x02&Icebath\\Plugins\\Spotify\\V1\\GPBMetadata\xea\x02\x1dIcebath::Plugins::Spotify::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_spotify_v1_spotify_proto_rawDescOnce sync.Once

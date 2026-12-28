@@ -10,9 +10,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // payloadBase is 2026-01-01 12:00:00 UTC in Unix seconds.

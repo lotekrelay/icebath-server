@@ -22,12 +22,12 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	extensionsconfig "github.com/lotekrelay/icebath/v2/internal/extensions/config"
-	"github.com/lotekrelay/icebath/v2/internal/extensions/manifests"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	extensionsconfig "github.com/lotekrelay/icebath-server/v2/internal/extensions/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions/manifests"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // OAuth timings: refresh ahead of expiry, token request timeout, browser wait, and refresh lock wait.

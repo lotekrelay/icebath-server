@@ -4,9 +4,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
 )
 
 // Shape defines Telegram access rules: groups, mentions, other bots, and numeric user IDs.

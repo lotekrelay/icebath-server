@@ -1,8 +1,8 @@
 package compressor
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/contexts/compressor/engine"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/contexts/compressor/engine"
 )
 
 func Register(registries *plugins.Registries) {

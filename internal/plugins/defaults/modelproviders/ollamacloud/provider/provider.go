@@ -1,8 +1,8 @@
 package provider
 
 import (
-	ollamacloudconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/ollamacloud/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	ollamacloudconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/ollamacloud/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 type specs struct{}

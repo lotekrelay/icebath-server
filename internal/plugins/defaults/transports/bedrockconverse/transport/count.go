@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
 )
 
 // countFields lists the Converse fields accepted by CountTokens.

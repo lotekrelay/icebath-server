@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 // Share represents a locally hosted room mirrored to a peer icebath instance.

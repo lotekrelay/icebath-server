@@ -1,10 +1,10 @@
 package photon
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/photon/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/photon/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/photon/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/photon/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/photon/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/photon/packages"
 )
 
 // Register registers Photon config and iMessage gateway integration.

@@ -1,9 +1,9 @@
 package server
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	generationconfig "github.com/lotekrelay/icebath/v2/internal/generation/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/generate/v1/generatev1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	generationconfig "github.com/lotekrelay/icebath-server/v2/internal/generation/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/generate/v1/generatev1connect"
 )
 
 // Manages names this service as the one that chooses the image and video services.

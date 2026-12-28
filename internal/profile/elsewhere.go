@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // awayFolder holds one marker per profile that a plugin runs somewhere other than this host. It lives under the data folder and never

@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
 )
 
 // framing lists transport headers managed by the HTTP client that must not be restored on replay.

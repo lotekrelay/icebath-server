@@ -7,9 +7,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/roster"
-	"github.com/lotekrelay/icebath/v2/internal/prompt"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/roster"
+	"github.com/lotekrelay/icebath-server/v2/internal/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
 )
 
 // Refreshes Bot Session prompts when teammate rules no longer match the current roster, peers, or settings.

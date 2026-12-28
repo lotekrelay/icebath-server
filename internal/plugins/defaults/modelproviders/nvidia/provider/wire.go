@@ -3,8 +3,8 @@ package provider
 import (
 	"maps"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // cloudHost is NVIDIA's hosted API domain that tracks application billing headers.

@@ -13,7 +13,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 func buildSQLiteBytes(t *testing.T, stmts ...string) []byte {

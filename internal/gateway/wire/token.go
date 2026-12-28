@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // early refreshes tokens before expiry; leeway allows clock skew during validation.

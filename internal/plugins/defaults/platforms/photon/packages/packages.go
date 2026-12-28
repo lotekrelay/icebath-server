@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"io/fs"
 
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	photonconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/photon/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/photon/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	photonconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/photon/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/photon/gateway"
 )
 
 // declared is the sidecar, with the running ones that are stopped while it is replaced.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // dangerous reports whether text contains an escape sequence or control character other than tab or newline.

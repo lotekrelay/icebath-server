@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Format describes one API format: its name for a person choosing a provider's request format, and the facts about its requests and

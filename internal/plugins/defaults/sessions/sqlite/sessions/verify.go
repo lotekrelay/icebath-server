@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // copiedStatuses lists copy outcomes tracked against source row counts.

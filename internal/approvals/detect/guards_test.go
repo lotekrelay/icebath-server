@@ -11,10 +11,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/approvals/shell"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals/shell"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Commands that pass sudo passwords via stdin across wrappers, carriers, and shell syntax.

@@ -5,14 +5,14 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/proxy"
-	proxyconfig "github.com/lotekrelay/icebath/v2/internal/proxy/config"
-	proxyserver "github.com/lotekrelay/icebath/v2/internal/proxy/server"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/proxy"
+	proxyconfig "github.com/lotekrelay/icebath-server/v2/internal/proxy/config"
+	proxyserver "github.com/lotekrelay/icebath-server/v2/internal/proxy/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // usage describes the /signin-proxy arguments.

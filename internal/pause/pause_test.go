@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	pauseconfig "github.com/lotekrelay/icebath/v2/internal/pause/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	pauseconfig "github.com/lotekrelay/icebath-server/v2/internal/pause/config"
 )
 
 // feature records Halt and Resume scope arguments received during tests.

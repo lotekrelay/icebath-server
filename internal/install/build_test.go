@@ -2,6 +2,7 @@ package install
 
 import (
 	"bytes"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,88 @@ var builtTime = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 // builtText prepends the runtime marker prefix to an ldflags payload.
 func builtText(values string) string {
 	return string(builtStart()) + values
+}
+
+// Module paths for a program that another module builds around the server and for a program that only runs a server in its own process.
+const (
+	aroundModule   = "example.com/around/v3"
+	embedderModule = "example.com/notes"
+)
+
+// recordOf returns the build record for the main package at folder in the module main, built with the server module at version when
+// main is another module. A version that starts with a slash is a folder that replaces the server module.
+func recordOf(main, folder, version string) *debug.BuildInfo {
+	info := &debug.BuildInfo{Path: main + folder, Main: debug.Module{Path: main, Version: "v3.1.0"}}
+	info.Settings = []debug.BuildSetting{{Key: "vcs.revision", Value: builtCommit}, {Key: "vcs.modified", Value: "true"}}
+	if main == serverModule {
+		return info
+	}
+	dep := &debug.Module{Path: serverModule, Version: version}
+	if strings.HasPrefix(version, "/") {
+		dep.Version, dep.Replace = "v2.4.0", &debug.Module{Path: version}
+	}
+	info.Deps = []*debug.Module{{Path: "example.com/other", Version: "v1.0.0"}, dep}
+	return info
+}
+
+func TestIsProgramTellsAnIcebathProgramByItsFolderAndTheServerItHolds(t *testing.T) {
+	apart := recordOf(aroundModule, programFolder, "v2.4.0")
+	apart.Deps = apart.Deps[:1]
+	for _, c := range []struct {
+		name string
+		info *debug.BuildInfo
+		want bool
+	}{
+		{"the standalone server this module builds", recordOf(serverModule, programFolder, ""), true},
+		{"the program another module builds around the server", recordOf(aroundModule, programFolder, "v2.4.0"), true},
+		{"that program built with a folder for the server module", recordOf(aroundModule, programFolder, "/src/server"), true},
+		{"another main package in this module", recordOf(serverModule, "/internal/update/internal/archive", ""), false},
+		{"a program that only runs a server in its own process", recordOf(embedderModule, "/cmd/notes", "v2.4.0"), false},
+		{"a main package at the root of another module", recordOf(embedderModule, "", "v2.4.0"), false},
+		{"a cmd/icebath folder in a module without the server", apart, false},
+		{"a cmd/icebath folder below the module root", recordOf(aroundModule, "/tools"+programFolder, "v2.4.0"), false},
+		{"a build from files with no module", &debug.BuildInfo{Path: "command-line-arguments"}, false},
+	} {
+		if got := isProgram(c.info); got != c.want {
+			t.Errorf("%s: isProgram is %t, want %t", c.name, got, c.want)
+		}
+	}
+}
+
+func TestBuiltWithReadsTheVersionOfTheServerModuleABinaryWasBuiltWith(t *testing.T) {
+	for _, c := range []struct {
+		name, version, want string
+	}{
+		{"a release", "v2.4.0", "v2.4.0"},
+		{"a release with changes", "v2.4.0+dirty", "v2.4.0"},
+		{"a pseudo-version", "v2.4.1-0.20261201120000-81488371a431", "v2.4.1-0.20261201120000-81488371a431"},
+		{"a development build", "(devel)", ""},
+		{"a folder that replaces the module", "/src/server", ""},
+	} {
+		got, holds := builtWith(recordOf(aroundModule, programFolder, c.version))
+		if !holds || got != c.want {
+			t.Errorf("%s: built with %q (holds %t), want %q", c.name, got, holds, c.want)
+		}
+	}
+	if got, holds := builtWith(recordOf(serverModule, programFolder, "")); holds || got != "" {
+		t.Errorf("the server module's own binary: built with %q (holds %t), want it without the dependency", got, holds)
+	}
+}
+
+func TestWithinKeepsTheServerVersionAndNoneOfTheProgramsOwnCommit(t *testing.T) {
+	info := recordOf(embedderModule, "/cmd/notes", "v2.4.0")
+	own := fromInfo(info)
+	if own.Version != "v3.1.0" || own.Commit != builtCommit || !own.Modified {
+		t.Fatalf("the program's own build is %+v, want version v3.1.0 at %s with changes", own, builtCommit)
+	}
+	own.Time = builtTime
+	got := within(info, own)
+	if got.Version != "v2.4.0" || got.Commit != "" || !got.Time.IsZero() || got.Modified {
+		t.Errorf("within gave %+v, want version v2.4.0 with no commit, time or changes", got)
+	}
+	if got.Go != own.Go || got.OS != own.OS || got.Tags != own.Tags {
+		t.Errorf("within changed the toolchain or platform: got %+v, want them as in %+v", got, own)
+	}
 }
 
 func TestGivenOfReadsTheValuesARecipeGives(t *testing.T) {

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	mcpconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	mcpconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/mcp/config"
 )
 
 // Ways a server is reached, which Reconnect moves it between.

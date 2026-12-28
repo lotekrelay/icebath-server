@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/tools/schema"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/schema"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // sharedArguments lists built-in image_generate parameters that services cannot override with custom arguments.

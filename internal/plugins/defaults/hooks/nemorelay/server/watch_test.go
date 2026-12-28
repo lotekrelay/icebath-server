@@ -14,19 +14,19 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/client"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	hooksconfig "github.com/lotekrelay/icebath/v2/internal/hooks/config"
-	launchconfig "github.com/lotekrelay/icebath/v2/internal/launch/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
-	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	nemorelayv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/nemorelay/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/nemorelay/v1/nemorelayv1connect"
-	statusv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/status/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/client"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	hooksconfig "github.com/lotekrelay/icebath-server/v2/internal/hooks/config"
+	launchconfig "github.com/lotekrelay/icebath-server/v2/internal/launch/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/bridge"
+	nemorelayconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/runtimes"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	nemorelayv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/nemorelay/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/nemorelay/v1/nemorelayv1connect"
+	statusv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/status/v1"
 )
 
 // relayed hosts a NemoRelayService over a settings folder of the test's own, with runtimes that have no package manager and no process

@@ -10,14 +10,14 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	widgetsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	petv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/pet/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/pet/v1/petv1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/pet"
-	"github.com/lotekrelay/icebath/v2/pkg/pictures"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	widgetsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/hatchery"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	petv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/pet/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/pet/v1/petv1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pet"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pictures"
 )
 
 // hatching converts a hatchery.Hatch into its protobuf representation.

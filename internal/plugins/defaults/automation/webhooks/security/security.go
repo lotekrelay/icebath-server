@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webhooksconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/webhooks/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/webhooks/server"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/pkg/hooksig"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webhooksconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/webhooks/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/webhooks/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/pkg/hooksig"
 )
 
 type checks struct {

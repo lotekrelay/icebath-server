@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // pnpmNoMature is pnpm's error code when the minimum release age refused every version a request matches.

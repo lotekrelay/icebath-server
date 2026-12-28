@@ -2,7 +2,7 @@
 
 package terminal
 
-import "github.com/lotekrelay/icebath/v2/internal/config"
+import "github.com/lotekrelay/icebath-server/v2/internal/config"
 
 func sharedScratchCandidate(*config.Config) string { return "" }
 

@@ -3,11 +3,11 @@ package tools
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	auxiliaryconfig "github.com/lotekrelay/icebath/v2/internal/auxiliary/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	visionconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/vision/config"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	auxiliaryconfig "github.com/lotekrelay/icebath-server/v2/internal/auxiliary/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	visionconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/vision/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // TestTheModelIsNamedAsWritten verifies that model() preserves unexpanded ${NAME} placeholders.

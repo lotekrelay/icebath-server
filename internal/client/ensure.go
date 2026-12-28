@@ -8,7 +8,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
 )
 
 const (

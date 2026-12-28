@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/extensions"
-	"github.com/lotekrelay/icebath/v2/internal/extensions/apps"
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions/apps"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 type servers struct {

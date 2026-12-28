@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // FanMost is the largest number of bots one message_agent call can message together.

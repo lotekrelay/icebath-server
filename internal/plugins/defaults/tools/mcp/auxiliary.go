@@ -1,8 +1,8 @@
 package mcp
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	mcpconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	mcpconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/mcp/config"
 )
 
 type tasks struct{}

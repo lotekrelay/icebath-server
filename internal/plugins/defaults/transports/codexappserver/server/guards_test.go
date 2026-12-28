@@ -4,12 +4,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	codexsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexappserver/signin"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	signinserver "github.com/lotekrelay/icebath/v2/internal/signin/server"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1/signinv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	codexsignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/codexappserver/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	signinserver "github.com/lotekrelay/icebath-server/v2/internal/signin/server"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1/signinv1connect"
 )
 
 // TestSigningInToCodexIsGuarded verifies that signing in to Codex needs CanLower, and that cancelling it and signing out do not.

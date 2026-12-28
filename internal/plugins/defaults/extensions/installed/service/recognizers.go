@@ -13,13 +13,13 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/extensions"
-	extensionsconfig "github.com/lotekrelay/icebath/v2/internal/extensions/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/pkg/extensionsdk/wire"
-	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions"
+	extensionsconfig "github.com/lotekrelay/icebath-server/v2/internal/extensions/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/pkg/extensionsdk/wire"
+	protocolv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/extensions/protocol/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Timeout limits for starting, feeding, and canceling a live transcription.

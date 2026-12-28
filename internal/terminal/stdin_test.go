@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/terminal/pty"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal/pty"
 )
 
 // Maximum time a test waits for terminal output or write completion.

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // efforts lists supported reasoning_effort values in ascending order; "none" is rejected.

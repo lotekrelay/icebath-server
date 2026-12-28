@@ -1,10 +1,10 @@
 package shellhooks
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/backup"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/shellhooks/folders"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/shellhooks/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/backup"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/shellhooks/folders"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/shellhooks/hooks"
 )
 
 type kept struct{}

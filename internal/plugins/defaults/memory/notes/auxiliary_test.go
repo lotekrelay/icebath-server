@@ -4,12 +4,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // Verifies that automatic memory reviews are enabled by default for new profiles.

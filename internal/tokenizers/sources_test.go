@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	tokenizersconfig "github.com/lotekrelay/icebath/v2/internal/tokenizers/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	tokenizersconfig "github.com/lotekrelay/icebath-server/v2/internal/tokenizers/config"
 )
 
 // catalogA is a test Catalog returning fixed model facts and provider encoding.

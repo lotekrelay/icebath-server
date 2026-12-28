@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	a2aconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/a2a/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	a2aconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/a2a/config"
 )
 
 // connected connects an A2A test agent with values and returns the agent, harness, and any error.

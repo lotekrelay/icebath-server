@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	packagesconfig "github.com/lotekrelay/icebath/v2/internal/packages/config"
-	lspconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/config"
-	lsppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/packages"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	packagesconfig "github.com/lotekrelay/icebath-server/v2/internal/packages/config"
+	lspconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/lsp/config"
+	lsppackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/lsp/packages"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
 )
 
 // managed creates a temporary config and LSP manager with initial YAML config text.

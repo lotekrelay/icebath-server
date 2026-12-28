@@ -17,11 +17,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	launchconfig "github.com/lotekrelay/icebath/v2/internal/launch/config"
-	"github.com/lotekrelay/icebath/v2/internal/profile/home"
-	"github.com/lotekrelay/icebath/v2/pkg/jsonx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	launchconfig "github.com/lotekrelay/icebath-server/v2/internal/launch/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile/home"
+	"github.com/lotekrelay/icebath-server/v2/pkg/jsonx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 const (

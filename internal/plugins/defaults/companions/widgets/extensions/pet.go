@@ -15,14 +15,14 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/extensions"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/feeds"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/mood"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/companions/widgets/pet/store"
-	protocolv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/extensions/protocol/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/pet"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/extensions"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/feeds"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/mood"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/companions/widgets/pet/store"
+	protocolv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/extensions/protocol/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/pet"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // petID is the pet widget's ID, which is also the slash command that opens it.

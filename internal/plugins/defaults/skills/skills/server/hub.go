@@ -9,9 +9,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	hub "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/skills/skills"
-	skillsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/skills/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/skills/v1/skillsv1connect"
+	hub "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/skills/skills"
+	skillsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/skills/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/skills/v1/skillsv1connect"
 )
 
 func line(l hub.Line) *skillsv1.Line {

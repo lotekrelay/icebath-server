@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
 )
 
 // HTML returns the Matrix HTML dialect, which preserves newlines inside <pre> blocks.

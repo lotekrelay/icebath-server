@@ -9,9 +9,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	xaiconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/xai/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	xaiconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/xai/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Extra metadata keys populated from xAI's /language-models endpoint.

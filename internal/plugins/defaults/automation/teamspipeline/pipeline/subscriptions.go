@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/msgraph"
-	pipelineconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/teamspipeline/config"
-	graph "github.com/lotekrelay/icebath/v2/pkg/msgraph"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/msgraph"
+	pipelineconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/teamspipeline/config"
+	graph "github.com/lotekrelay/icebath-server/v2/pkg/msgraph"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // feature is what the pipeline's Microsoft Graph subscriptions are kept for (msgraph.Want.Holder), each owned by teams_pipeline:<resource>.

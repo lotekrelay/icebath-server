@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	linearconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/references/linear/config"
-	"github.com/lotekrelay/icebath/v2/internal/references/preview"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	linearconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/references/linear/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/references/preview"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Linear lookup settings.

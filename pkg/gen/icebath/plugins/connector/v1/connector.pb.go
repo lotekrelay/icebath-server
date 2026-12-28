@@ -7,7 +7,7 @@
 package connectorv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -730,8 +730,8 @@ const file_icebath_plugins_connector_v1_connector_proto_rawDesc = "" +
 	"\x10ConnectorService\x12l\n" +
 	"\x06Status\x12+.icebath.plugins.connector.v1.StatusRequest\x1a,.icebath.plugins.connector.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12{\n" +
 	"\vRequestLink\x120.icebath.plugins.connector.v1.RequestLinkRequest\x1a1.icebath.plugins.connector.v1.RequestLinkResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12u\n" +
-	"\tLinkState\x12..icebath.plugins.connector.v1.LinkStateRequest\x1a/.icebath.plugins.connector.v1.LinkStateResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x98\x02\n" +
-	" com.icebath.plugins.connector.v1B\x0eConnectorProtoP\x01ZQgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/connector/v1;connectorv1\xa2\x02\x03IPC\xaa\x02\x1cIcebath.Plugins.Connector.V1\xca\x02\x1cIcebath\\Plugins\\Connector\\V1\xe2\x02(Icebath\\Plugins\\Connector\\V1\\GPBMetadata\xea\x02\x1fIcebath::Plugins::Connector::V1b\x06proto3"
+	"\tLinkState\x12..icebath.plugins.connector.v1.LinkStateRequest\x1a/.icebath.plugins.connector.v1.LinkStateResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x9f\x02\n" +
+	" com.icebath.plugins.connector.v1B\x0eConnectorProtoP\x01ZXgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/connector/v1;connectorv1\xa2\x02\x03IPC\xaa\x02\x1cIcebath.Plugins.Connector.V1\xca\x02\x1cIcebath\\Plugins\\Connector\\V1\xe2\x02(Icebath\\Plugins\\Connector\\V1\\GPBMetadata\xea\x02\x1fIcebath::Plugins::Connector::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_connector_v1_connector_proto_rawDescOnce sync.Once

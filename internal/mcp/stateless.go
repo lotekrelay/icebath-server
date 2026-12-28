@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // ErrUnrecognized indicates a stateless response contained no valid JSON-RPC response.

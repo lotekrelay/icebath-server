@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	ironconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/egress/ironproxy/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
-	egressv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	ironconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/egress/ironproxy/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsconfig "github.com/lotekrelay/icebath-server/v2/internal/secrets/config"
+	egressv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/egress/v1"
 )
 
 // TestSetupKeepsReferences verifies that variable references matching the target value are preserved while new values are flagged for overwrite.

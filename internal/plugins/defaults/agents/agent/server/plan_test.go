@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
 )
 
 // machines provides a remote test backend that keeps each profile's files in a folder of its own on a machine several profiles and

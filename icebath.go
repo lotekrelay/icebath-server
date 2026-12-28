@@ -2,9 +2,13 @@
 // start an icebath server inside its own process (Start), and to get a client for that server or for any other icebath server
 // (Server.Client, Local, Remote, Connect). The program stays in control: icebath never runs its main loop. Everything icebath does is a
 // typed Connect call on the one connection a Client hands out (Client.Conn), made through the generated clients in pkg/gen, such as
-// sessionsv1connect.NewSessionServiceClient. The icebath program in cmd/icebath takes no arguments: started in a terminal it is the
-// terminal client, a program that imports this package like any other, and started without a terminal it is Main, which runs a
-// standalone server.
+// sessionsv1connect.NewSessionServiceClient.
+//
+// No client is in this module. Its program in cmd/icebath takes no arguments and is Main, which runs a standalone server. The icebath
+// program with the terminal client in it is built in its own repository (github.com/lotekrelay/icebath) around this package, like any
+// other program that imports it: started in a terminal it is a client that calls Connect, and started without a terminal it calls
+// Main. A program is icebath to the server's installs, updates and doctor checks when its main package is its module's cmd/icebath
+// folder. Any other program that imports this package is one that runs an embedded server.
 //
 // # Four ways in
 //
@@ -192,12 +196,14 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/lotekrelay/icebath/v2/internal/kernel"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/kernel"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
 )
 
 // Main runs the icebath server while the process lives, like the icebath program: it stops the server on a termination signal, writes
-// what ended a failed run to standard error and ends the process with the status the run asked for. It takes no arguments.
+// what ended a failed run to standard error and ends the process with the status the run asked for. It takes no arguments. A Linux
+// server collects orphaned processes on the initial OS thread, which Main takes when it is called on that thread. A program keeps its
+// main function there with an init function that calls runtime.LockOSThread, like cmd/icebath.
 func Main() {
 	kernel.Main()
 }

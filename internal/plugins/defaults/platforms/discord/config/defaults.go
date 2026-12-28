@@ -4,10 +4,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
 )
 
 // Shape defines Discord access rules: servers with channels, threads, mentions, bots, and roles.

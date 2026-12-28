@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	toolsconfig "github.com/lotekrelay/icebath/v2/internal/tools/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	toolsconfig "github.com/lotekrelay/icebath-server/v2/internal/tools/config"
 )
 
 // placesShelf registers test tools, toolsets, and surface bundles for PlaceProblems tests.

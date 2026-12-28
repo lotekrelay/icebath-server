@@ -11,14 +11,14 @@ import (
 	"github.com/spf13/cast"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/proxy"
-	proxyconfig "github.com/lotekrelay/icebath/v2/internal/proxy/config"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	proxyv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/proxy/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/proxy/v1/proxyv1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/proxy"
+	proxyconfig "github.com/lotekrelay/icebath-server/v2/internal/proxy/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	proxyv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/proxy/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/proxy/v1/proxyv1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Verbs runs the sign-in proxy actions for writes to the proxy's settings, for SignInProxyService and for /signin-proxy.

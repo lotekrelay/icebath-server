@@ -11,7 +11,7 @@ import (
 	"github.com/dlclark/regexp2/v2"
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/lotekrelay/icebath/v2/pkg/tokenizers/pattern"
+	"github.com/lotekrelay/icebath-server/v2/pkg/tokenizers/pattern"
 )
 
 // span records a byte range in the original input string.

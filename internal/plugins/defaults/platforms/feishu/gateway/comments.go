@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Prefix for document comment chat IDs (followed by file_type:file_token).

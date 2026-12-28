@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // stop stops the runs in flight for the job named at the start of rest, by its ID or its name with any spaces in it, giving the words

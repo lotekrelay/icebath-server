@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	generationconfig "github.com/lotekrelay/icebath/v2/internal/generation/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	generationconfig "github.com/lotekrelay/icebath-server/v2/internal/generation/config"
 )
 
 // Register adds Krea image and video settings, listing enhancer choices for a media kind ("image" or "video") through enhancers.

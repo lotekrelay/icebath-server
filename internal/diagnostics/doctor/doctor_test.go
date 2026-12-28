@@ -6,10 +6,10 @@ import (
 	"runtime/debug"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/diagnostics"
-	diagnosticsconfig "github.com/lotekrelay/icebath/v2/internal/diagnostics/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/diagnostics"
+	diagnosticsconfig "github.com/lotekrelay/icebath-server/v2/internal/diagnostics/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
 )
 
 const mebibyte = 1 << 20

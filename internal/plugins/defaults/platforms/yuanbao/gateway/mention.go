@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
 )
 
 // Mentionee returns the member of chat's group who names: a member ID, a nickname or a name in the group. Direct chats have no members.

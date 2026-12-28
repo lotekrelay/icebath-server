@@ -15,9 +15,9 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	runnerconfig "github.com/lotekrelay/icebath/v2/internal/runner/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	runnerconfig "github.com/lotekrelay/icebath-server/v2/internal/runner/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // Record is the persisted state of a live or completed run inside a profile directory.

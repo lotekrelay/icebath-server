@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // announced contains a query credential and Unicode TAG characters to verify Redact masks both.

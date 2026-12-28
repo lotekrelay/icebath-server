@@ -1,9 +1,9 @@
 package monitoring
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/server"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Event name for fast-tier model requests.

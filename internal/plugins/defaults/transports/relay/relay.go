@@ -1,14 +1,14 @@
 package relay
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/security"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/relay/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/relay/status"
 )
 
 func Register(registries *plugins.Registries) {

@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
 )
 
 // Verify passSteers transfers admitted steers into terminal steering, reverts on write failure, and settles with the turn claim.

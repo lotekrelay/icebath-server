@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
 )
 
 // quiet discards progress messages during copy tests.

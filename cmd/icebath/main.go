@@ -1,10 +1,8 @@
+// The icebath server as a standalone program. It takes no arguments.
 package main
 
-import (
-	"github.com/lotekrelay/icebath/v2"
-)
+import icebath "github.com/lotekrelay/icebath-server/v2"
 
 func main() {
-
 	icebath.Main()
 }

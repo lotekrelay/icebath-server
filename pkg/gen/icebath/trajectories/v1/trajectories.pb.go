@@ -7,8 +7,8 @@
 package trajectoriesv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
-	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1354,8 +1354,8 @@ const file_icebath_trajectories_v1_trajectories_proto_rawDesc = "" +
 	"\x04Save\x12$.icebath.trajectories.v1.SaveRequest\x1a'.icebath.trajectories.v1.ChangeResponse\"\x03\x90\x02\x02\x12b\n" +
 	"\x06Upload\x12&.icebath.trajectories.v1.UploadRequest\x1a'.icebath.trajectories.v1.UploadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12d\n" +
 	"\bCompress\x12(.icebath.trajectories.v1.CompressRequest\x1a).icebath.trajectories.v1.CompressResponse\"\x03\x90\x02\x02\x12U\n" +
-	"\x03Job\x12#.icebath.trajectories.v1.JobRequest\x1a$.icebath.trajectories.v1.JobResponse\"\x03\x90\x02\x01B\xff\x01\n" +
-	"\x1bcom.icebath.trajectories.v1B\x11TrajectoriesProtoP\x01ZOgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/trajectories/v1;trajectoriesv1\xa2\x02\x03ITX\xaa\x02\x17Icebath.Trajectories.V1\xca\x02\x17Icebath\\Trajectories\\V1\xe2\x02#Icebath\\Trajectories\\V1\\GPBMetadata\xea\x02\x19Icebath::Trajectories::V1b\x06proto3"
+	"\x03Job\x12#.icebath.trajectories.v1.JobRequest\x1a$.icebath.trajectories.v1.JobResponse\"\x03\x90\x02\x01B\x86\x02\n" +
+	"\x1bcom.icebath.trajectories.v1B\x11TrajectoriesProtoP\x01ZVgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/trajectories/v1;trajectoriesv1\xa2\x02\x03ITX\xaa\x02\x17Icebath.Trajectories.V1\xca\x02\x17Icebath\\Trajectories\\V1\xe2\x02#Icebath\\Trajectories\\V1\\GPBMetadata\xea\x02\x19Icebath::Trajectories::V1b\x06proto3"
 
 var (
 	file_icebath_trajectories_v1_trajectories_proto_rawDescOnce sync.Once

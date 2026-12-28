@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
 )
 
 // Filename storing sandbox snapshot IDs per task inside the profile directory.

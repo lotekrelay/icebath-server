@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	alibabaconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/alibaba/config"
-	"github.com/lotekrelay/icebath/v2/internal/prompt"
+	alibabaconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/alibaba/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/prompt"
 )
 
 type sections struct{}

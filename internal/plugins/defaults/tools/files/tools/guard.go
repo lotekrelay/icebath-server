@@ -1,8 +1,8 @@
 package tools
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/approvals"
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // Unwritable returns a refusal reason for host paths blocked for all external writers (protected system or credential files, paths

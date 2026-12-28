@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
 )
 
 // freezeFlag matches one leading --freeze flag of /goal gate add: a double- or single-quoted path kept whole, or a bare

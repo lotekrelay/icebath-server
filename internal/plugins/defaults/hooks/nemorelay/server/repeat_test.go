@@ -7,14 +7,14 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/client"
-	nemorelayconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/config"
-	nemorelayrunner "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/nemorelay/runner"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	runnerserver "github.com/lotekrelay/icebath/v2/internal/runner/server"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1/runnerv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/client"
+	nemorelayconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/config"
+	nemorelayrunner "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/nemorelay/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	runnerserver "github.com/lotekrelay/icebath-server/v2/internal/runner/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	runnerv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1/runnerv1connect"
 )
 
 // TestARestartThatFailedRunsAgainUnderItsRequestID verifies that RunnerService.Control does not keep an answer for a runtime restart that

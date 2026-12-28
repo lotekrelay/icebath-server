@@ -1,9 +1,9 @@
 package provider
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	minimaxconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/minimax/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	minimaxconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/minimax/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 type specs struct{}

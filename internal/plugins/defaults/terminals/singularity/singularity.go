@@ -1,10 +1,10 @@
 package singularity
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/singularity/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/singularity/terminal"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/singularity/uninstall"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/singularity/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/singularity/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/singularity/uninstall"
 )
 
 func Register(registries *plugins.Registries) {

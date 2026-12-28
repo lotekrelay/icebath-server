@@ -18,12 +18,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	msgraphconfig "github.com/lotekrelay/icebath/v2/internal/msgraph/config"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	graph "github.com/lotekrelay/icebath/v2/pkg/msgraph"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	msgraphconfig "github.com/lotekrelay/icebath-server/v2/internal/msgraph/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	graph "github.com/lotekrelay/icebath-server/v2/pkg/msgraph"
 )
 
 // graphToken and graphSecret are synthetic test credentials.

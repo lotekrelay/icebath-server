@@ -10,14 +10,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/approvals"
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/link"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/room"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/link"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/room"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // TestWatchedAndEndedConcurrency verifies that Watch updates do not block on SQLite writes, persist asynchronously via follow, and never

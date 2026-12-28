@@ -13,8 +13,8 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config/credential"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config/credential"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // defaultProfileName is the built-in default profile, listed first by Profiles.

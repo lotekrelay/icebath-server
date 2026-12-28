@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/speech/listing"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/listing"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Row kinds listed by speech services.

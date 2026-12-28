@@ -3,9 +3,9 @@ package gateway
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	wecomconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/wecom/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	wecomconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/wecom/config"
 )
 
 // materialOptions returns the options for the WeCom app's setup material.

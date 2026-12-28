@@ -3,11 +3,11 @@ package provider
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	lmstudioconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/lmstudio/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/lmstudio/loader"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	runnerv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	lmstudioconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/lmstudio/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/lmstudio/loader"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	runnerv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1"
 )
 
 type specs struct {

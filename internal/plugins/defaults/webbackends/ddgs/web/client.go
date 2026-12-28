@@ -18,11 +18,11 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	ddgsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/ddgs/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	ddgsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/ddgs/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // query contains normalized search parameters passed to each engine.

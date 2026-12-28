@@ -11,8 +11,8 @@ import (
 	"maunium.net/go/mautrix/event"
 	"maunium.net/go/mautrix/id"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	matrixconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	matrixconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/matrix/config"
 )
 
 // Cached metadata for a Matrix room.

@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/running"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/running"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // holding is a mock Freezer/Mover/Registrant that records profile freeze calls and verifies directory state at freeze boundaries.

@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/config/credential"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	serverconfig "github.com/lotekrelay/icebath/v2/internal/server/config"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config/credential"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	serverconfig "github.com/lotekrelay/icebath-server/v2/internal/server/config"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
 )
 
 // owning is a test registrant with a lowercase backend secret and supplied values, including managed names.

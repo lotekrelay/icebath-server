@@ -9,13 +9,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/contexts"
-	verifyconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/verify/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/verify/nudges"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/verify/recipes"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/contexts"
+	verifyconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/verify/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/verify/nudges"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/verify/recipes"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 const (

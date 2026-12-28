@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	serverconfig "github.com/lotekrelay/icebath/v2/internal/server/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	serverconfig "github.com/lotekrelay/icebath-server/v2/internal/server/config"
 )
 
 // waited bounds how long a test in this package waits for a server to listen, answer or stop.

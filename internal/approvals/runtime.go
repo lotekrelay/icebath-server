@@ -16,12 +16,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/lotekrelay/icebath/v2/internal/approvals/shell"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	installer "github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals/shell"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	installer "github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Inspect shell commands for operations that delete, overwrite, stop, or uninstall icebath's running binary, process, service, or package across wrappers, evals, scripts, and cd transitions.

@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/proxy"
-	proxyconfig "github.com/lotekrelay/icebath/v2/internal/proxy/config"
-	proxyserver "github.com/lotekrelay/icebath/v2/internal/proxy/server"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/proxy"
+	proxyconfig "github.com/lotekrelay/icebath-server/v2/internal/proxy/config"
+	proxyserver "github.com/lotekrelay/icebath-server/v2/internal/proxy/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 type report struct {

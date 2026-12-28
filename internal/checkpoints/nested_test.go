@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/git"
+	"github.com/lotekrelay/icebath-server/v2/internal/git"
 )
 
 func makeNestedRepo(t *testing.T, wd, rel string) {

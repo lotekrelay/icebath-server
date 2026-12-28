@@ -21,10 +21,10 @@ import (
 	"github.com/rs/zerolog/log"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	googleconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/google/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	googleconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/google/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // lazyRegexp compiles expr the first time it is asked for and returns that regexp on every call.

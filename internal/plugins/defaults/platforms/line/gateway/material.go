@@ -3,9 +3,9 @@ package gateway
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	lineconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/line/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	lineconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/line/config"
 )
 
 // material builds the steps that create a LINE bot, with the webhook address its console takes.

@@ -7,7 +7,7 @@
 package setupv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -1218,8 +1218,8 @@ const file_icebath_setup_v1_chatapps_proto_rawDesc = "" +
 	"\x04List\x12!.icebath.setup.v1.ChatAppsRequest\x1a\".icebath.setup.v1.ChatAppsResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12]\n" +
 	"\aInstall\x12#.icebath.setup.v1.InstallAppRequest\x1a$.icebath.setup.v1.InstallAppResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12Z\n" +
 	"\bMaterial\x12!.icebath.setup.v1.MaterialRequest\x1a\".icebath.setup.v1.MaterialResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12U\n" +
-	"\x05Watch\x12!.icebath.setup.v1.ChatAppsRequest\x1a\".icebath.setup.v1.ChatAppsResponse\"\x03\x90\x02\x020\x01B\xca\x01\n" +
-	"\x14com.icebath.setup.v1B\rChatappsProtoP\x01ZAgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/setup/v1;setupv1\xa2\x02\x03ISX\xaa\x02\x10Icebath.Setup.V1\xca\x02\x10Icebath\\Setup\\V1\xe2\x02\x1cIcebath\\Setup\\V1\\GPBMetadata\xea\x02\x12Icebath::Setup::V1b\x06proto3"
+	"\x05Watch\x12!.icebath.setup.v1.ChatAppsRequest\x1a\".icebath.setup.v1.ChatAppsResponse\"\x03\x90\x02\x020\x01B\xd1\x01\n" +
+	"\x14com.icebath.setup.v1B\rChatappsProtoP\x01ZHgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/setup/v1;setupv1\xa2\x02\x03ISX\xaa\x02\x10Icebath.Setup.V1\xca\x02\x10Icebath\\Setup\\V1\xe2\x02\x1cIcebath\\Setup\\V1\\GPBMetadata\xea\x02\x12Icebath::Setup::V1b\x06proto3"
 
 var (
 	file_icebath_setup_v1_chatapps_proto_rawDescOnce sync.Once

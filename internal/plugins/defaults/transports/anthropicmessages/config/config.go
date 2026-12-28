@@ -1,6 +1,6 @@
 package config
 
-import transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
+import transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
 
 const (
 	Key = transportconfig.Key + ".anthropic_messages"

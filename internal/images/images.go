@@ -27,8 +27,8 @@ import (
 	"golang.org/x/image/tiff/lzw"
 	"golang.org/x/image/webp"
 
-	"github.com/lotekrelay/icebath/v2/internal/heic"
-	"github.com/lotekrelay/icebath/v2/internal/heic/heif"
+	"github.com/lotekrelay/icebath-server/v2/internal/heic"
+	"github.com/lotekrelay/icebath-server/v2/internal/heic/heif"
 )
 
 // MaxPixels is the maximum decoded pixel count allowed before rejecting an image as a decompression bomb.

@@ -14,7 +14,7 @@ import (
 	"github.com/rivo/uniseg"
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/lotekrelay/icebath/v2/pkg/tokenizers/pattern"
+	"github.com/lotekrelay/icebath-server/v2/pkg/tokenizers/pattern"
 )
 
 type normalizer func(text) (text, error)

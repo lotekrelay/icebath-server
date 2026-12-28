@@ -3,8 +3,8 @@ package gateway
 import (
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
 )
 
 // AutoThreads reports whether the gateway opens a thread, and with it a session of its own, for a top-level message in chat on the chat

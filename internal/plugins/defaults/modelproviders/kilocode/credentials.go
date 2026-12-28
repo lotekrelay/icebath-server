@@ -1,8 +1,8 @@
 package kilocode
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	kilocodeconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/kilocode/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	kilocodeconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/kilocode/config"
 )
 
 func registerCredentials(registry *credentials.Registry) {

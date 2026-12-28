@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
 )
 
 func Register(cfg *config.Config) {

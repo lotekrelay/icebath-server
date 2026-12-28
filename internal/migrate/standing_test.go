@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // TestAPlaceStandsWhileAnImportFromItIsNotUndone verifies that a place whose newest import was undone, while the import before it

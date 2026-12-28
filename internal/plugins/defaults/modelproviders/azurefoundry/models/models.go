@@ -10,11 +10,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	azurefoundryconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/config"
-	azurefoundryprovider "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/azurefoundry/provider"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	azurefoundryconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/config"
+	azurefoundryprovider "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/azurefoundry/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // projectVersion and openAIVersion are the API versions for the Foundry project API and the Azure OpenAI authoring API.

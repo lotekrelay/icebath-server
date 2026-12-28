@@ -7,15 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/remote"
-	remoteserver "github.com/lotekrelay/icebath/v2/internal/remote/server"
-	remotestatus "github.com/lotekrelay/icebath/v2/internal/remote/status"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/server/servertest"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/remote"
+	remoteserver "github.com/lotekrelay/icebath-server/v2/internal/remote/server"
+	remotestatus "github.com/lotekrelay/icebath-server/v2/internal/remote/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server/servertest"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // fixture is /server over a settings folder of its own with the profiles default and other.

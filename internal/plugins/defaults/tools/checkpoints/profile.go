@@ -1,10 +1,10 @@
 package checkpoints
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/checkpoints"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/checkpoints"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // registrant cleans up and rekeys checkpoint data when a profile is deleted or renamed.

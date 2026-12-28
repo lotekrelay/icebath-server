@@ -4,9 +4,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/clocks"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/pausing"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/cron/clocks"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/cron/pausing"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // ownerGone reports whether the local process that created claim c has exited.

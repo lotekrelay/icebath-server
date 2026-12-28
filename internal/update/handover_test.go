@@ -3,7 +3,7 @@ package update
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
 )
 
 // TestAnUpdateNeverStopsAProgramThatEmbedsAServer verifies what an update asks of each other process of the installation: a program that

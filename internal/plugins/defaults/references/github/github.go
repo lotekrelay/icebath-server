@@ -1,9 +1,9 @@
 package github
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/references/github/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/references/github/references"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/references/github/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/references/github/references"
 )
 
 func Register(registries *plugins.Registries) {

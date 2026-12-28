@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/images/imagestest"
+	"github.com/lotekrelay/icebath-server/v2/internal/images/imagestest"
 )
 
 // allocated returns the bytes the Go heap allocated while fn ran.

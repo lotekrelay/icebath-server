@@ -3,9 +3,9 @@ package config
 import (
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1/secretsv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	secretsconfig "github.com/lotekrelay/icebath-server/v2/internal/secrets/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/secrets/v1/secretsv1connect"
 )
 
 func Register(cfg *config.Config) {

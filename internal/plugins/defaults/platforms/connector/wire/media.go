@@ -19,7 +19,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // MediaLimit mirrors the connector's media store cap, so an oversized file fails here instead of after an upload.

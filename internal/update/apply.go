@@ -10,7 +10,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
 )
 
 // Progress reports an update step or transient status line.

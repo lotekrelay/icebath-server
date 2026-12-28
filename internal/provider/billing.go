@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Billing returns the billing destination for route: first the route's provider spec if its hosts match, otherwise any registered spec

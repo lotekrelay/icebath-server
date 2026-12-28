@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // makers lists supported GPU vendor label values.

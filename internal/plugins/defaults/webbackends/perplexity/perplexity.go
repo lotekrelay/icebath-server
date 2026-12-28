@@ -1,9 +1,9 @@
 package perplexity
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/perplexity/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/perplexity/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/perplexity/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/perplexity/web"
 )
 
 func Register(registries *plugins.Registries) {

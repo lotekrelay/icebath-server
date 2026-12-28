@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
-	matrixconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/matrix/dialect"
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
+	matrixconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/matrix/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/matrix/dialect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 // Mock Matrix homeserver for gateway tests.

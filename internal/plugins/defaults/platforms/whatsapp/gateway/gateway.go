@@ -26,13 +26,13 @@ import (
 	waLog "go.mau.fi/whatsmeow/util/log"
 	_ "modernc.org/sqlite"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
-	whatsappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/whatsapp/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
+	whatsappconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/whatsapp/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // WhatsApp limits: 4,096 characters per text message (unless configured otherwise), 12 poll options, 100 characters per option, and 1,024 per caption.

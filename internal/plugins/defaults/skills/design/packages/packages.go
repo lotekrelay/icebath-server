@@ -10,13 +10,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	designconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/engine"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/skills/design/payload"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	designconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/engine"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/skills/design/payload"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Impeccable is the package and command name of the Impeccable engine. It stays on PATH, where the skill's own launcher looks for it

@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	diagnosticsconfig "github.com/lotekrelay/icebath/v2/internal/diagnostics/config"
-	"github.com/lotekrelay/icebath/v2/internal/running"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	diagnosticsconfig "github.com/lotekrelay/icebath-server/v2/internal/diagnostics/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/running"
 )
 
 func shutdownTestDiagnostics(t *testing.T, grace string) (*Diagnostics, string) {

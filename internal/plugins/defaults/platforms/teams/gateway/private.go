@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/wire"
 )
 
 // In Teams, a targeted message is a message in a channel or group chat that only one person sees. People send targeted messages from the /

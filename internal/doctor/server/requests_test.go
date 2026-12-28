@@ -10,11 +10,11 @@ import (
 	"connectrpc.com/connect/v2/connectinprocess"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	doctorconfig "github.com/lotekrelay/icebath/v2/internal/doctor/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	doctorv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/doctor/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/doctor/v1/doctorv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	doctorconfig "github.com/lotekrelay/icebath-server/v2/internal/doctor/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	doctorv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/doctor/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/doctor/v1/doctorv1connect"
 )
 
 // TestDismissAnswersARepeatOnce verifies that restoring a dismissed finding sent again with the same request ID gets the first answer and

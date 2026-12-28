@@ -24,10 +24,10 @@ import (
 	waLog "go.mau.fi/whatsmeow/util/log"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	whatsappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/whatsapp/config"
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	whatsappconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/whatsapp/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 // Verify WhatsApp device keys open cleanly when the directory name contains ?, #, or URL escapes.

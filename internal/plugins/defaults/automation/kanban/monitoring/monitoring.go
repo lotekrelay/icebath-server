@@ -3,9 +3,9 @@ package monitoring
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/board"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/dispatch"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/board"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/dispatch"
 )
 
 // Task status values exposed as metric labels.

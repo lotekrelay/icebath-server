@@ -27,7 +27,7 @@ termux_step_make() {
 		-modcacherw \
 		-tags goolm \
 		-ldflags "-s -w \
-		-X github.com/lotekrelay/icebath/v2/internal/install.built=icebath-build,v${TERMUX_PKG_VERSION},${commit},${committed}, \
+		-X github.com/lotekrelay/icebath-server/v2/internal/install.built=icebath-build,v${TERMUX_PKG_VERSION},${commit},${committed}, \
 		" \
 		-o icebath \
 		./cmd/icebath

@@ -17,14 +17,14 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	connectorconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/wire"
-	"github.com/lotekrelay/icebath/v2/internal/tools/redact"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	connectorconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/wire"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools/redact"
 )
 
 // Provisioning pace: the waits before each retry after a failed attempt, the last repeating, and the wait after the connector refused

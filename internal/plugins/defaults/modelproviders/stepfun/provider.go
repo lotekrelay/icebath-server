@@ -1,8 +1,8 @@
 package stepfun
 
 import (
-	stepfunconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/stepfun/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	stepfunconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/stepfun/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 type specs struct{}

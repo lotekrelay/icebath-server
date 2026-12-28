@@ -22,11 +22,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
-	teamsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/teams/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/wire"
+	teamsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/teams/config"
 )
 
 // fake is a test Microsoft/Teams server that handles token requests, JWKS, activities, and uploads.

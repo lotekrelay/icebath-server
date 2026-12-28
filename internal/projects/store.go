@@ -15,8 +15,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // lockWait bounds how long mutations wait for the projects file lock.

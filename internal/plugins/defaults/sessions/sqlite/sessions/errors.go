@@ -8,8 +8,8 @@ import (
 
 	"modernc.org/sqlite"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/fault"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/fault"
 )
 
 // SQLite result codes distinguished by the store. Codes above 255 are extended codes with the primary code in the low byte.

@@ -7,14 +7,14 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	codexconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/codexresponses/config"
-	promptconfig "github.com/lotekrelay/icebath/v2/internal/prompt/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	codexconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/codexresponses/config"
+	promptconfig "github.com/lotekrelay/icebath-server/v2/internal/prompt/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
 )
 
 // Verify that a request with no instructions gets icebath's persona, except on a route that goes without the identity part of the

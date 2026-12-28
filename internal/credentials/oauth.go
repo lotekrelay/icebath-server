@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // maxReply caps OAuth endpoint response bodies at 1 MiB.

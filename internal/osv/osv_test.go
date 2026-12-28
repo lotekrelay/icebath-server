@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	osvconfig "github.com/lotekrelay/icebath/v2/internal/osv/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	osvconfig "github.com/lotekrelay/icebath-server/v2/internal/osv/config"
 )
 
 // testOSVConfig creates an isolated profile Config pointing OSV lookups at endpoint.

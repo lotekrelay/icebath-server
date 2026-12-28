@@ -9,12 +9,12 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	lsppackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/packages"
-	lsptools "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/lsp/tools"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	lspv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/lsp/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/lsp/v1/lspv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	lsppackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/lsp/packages"
+	lsptools "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/lsp/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	lspv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/lsp/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/lsp/v1/lspv1connect"
 )
 
 type service struct {

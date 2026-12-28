@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
 )
 
 // olderAt is the identity a ready server answers for the settings folder dir when an older icebath left it running, listening at

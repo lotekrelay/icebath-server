@@ -12,9 +12,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
-	"github.com/lotekrelay/icebath/v2/internal/transport/chat"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport/chat"
 )
 
 // fieldMaxOutput is the generateContent path that caps output tokens.

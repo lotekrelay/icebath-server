@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/transport"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
 )
 
 // progressDeltas lists SSE delta event types that indicate substantive model output.

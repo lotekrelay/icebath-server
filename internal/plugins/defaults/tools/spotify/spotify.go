@@ -1,16 +1,16 @@
 package spotify
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/account"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/security"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/signin"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/status"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/spotify/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/account"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/spotify/tools"
 )
 
 // Registers Spotify config, tools, RPC service, /spotify slash command, and health/security checks

@@ -7,10 +7,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/references"
-	"github.com/lotekrelay/icebath/v2/internal/references/preview"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	referencesv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/references/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/references"
+	"github.com/lotekrelay/icebath-server/v2/internal/references/preview"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	referencesv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/references/v1"
 )
 
 // codes maps a preview failure to the status a client branches on.

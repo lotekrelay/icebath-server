@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // memberID matches the user ID that QQ creates for one bot, guildID matches a user ID in a guild, and mentionTag matches a mention in QQ's

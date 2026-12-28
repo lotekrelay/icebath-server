@@ -1,9 +1,9 @@
 package gateway
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
 )
 
 // registerService exposes messaging platforms with their preferred voice-note formats and audio upload limits to the speech registry.

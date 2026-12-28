@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // Notice kinds matching tools.Notice values for transcript display.

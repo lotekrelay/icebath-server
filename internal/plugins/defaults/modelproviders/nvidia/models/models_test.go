@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Read extracts NVIDIA model metadata when present and leaves minimal entries unset.

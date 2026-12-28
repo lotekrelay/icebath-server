@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
 )
 
 // backend is the PEP 517 build backend embedded in the sdist.

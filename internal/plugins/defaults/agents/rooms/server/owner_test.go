@@ -15,16 +15,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	roomsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/link"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/policy"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/room"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/turns"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	roomsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/link"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/policy"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/room"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/turns"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 // ownerFrom is the default caller used in ownership tests.

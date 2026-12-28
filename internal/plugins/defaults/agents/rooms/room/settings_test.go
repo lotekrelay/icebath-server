@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 // Error strings expected from settings validation for malformed whitespace/lead combinations and unknown routing modes.

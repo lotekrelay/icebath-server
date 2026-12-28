@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	vercelconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/terminals/vercel/config"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
-	terminalconfig "github.com/lotekrelay/icebath/v2/internal/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	vercelconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/terminals/vercel/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
+	terminalconfig "github.com/lotekrelay/icebath-server/v2/internal/terminal/config"
 )
 
 // TestRefusalsAreToldAsWritten verifies that invalid runtime errors report unexpanded setting values and that Disk settings are ignored.

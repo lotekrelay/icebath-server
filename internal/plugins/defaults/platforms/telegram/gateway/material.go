@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	telegramconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/telegram/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	telegramconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/telegram/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // material builds the steps that create a Telegram bot with @BotFather, and the command menu icebath publishes once it connects.

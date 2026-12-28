@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/surface"
 )
 
 // TestChangesRunOnlyFromAnIcebathClient verifies that /security fix, dismiss and restore are refused with a sentence to a chat app's

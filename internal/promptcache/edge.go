@@ -5,9 +5,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
 )
 
 const (

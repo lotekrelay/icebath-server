@@ -9,8 +9,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/internal/sessions/authority"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions/authority"
 )
 
 // Hand-off of local conversations when the target session was claimed by a chat lane (messaging surface or /resume).

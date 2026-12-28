@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/skills"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // TestScopeCarriesTheCallGate verifies scope copies platform, session, and gate from the tool call.

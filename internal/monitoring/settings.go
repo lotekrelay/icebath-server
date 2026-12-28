@@ -14,10 +14,10 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Default local OpenTelemetry collector endpoints.

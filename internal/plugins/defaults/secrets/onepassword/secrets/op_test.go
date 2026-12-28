@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	onepasswordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
-	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
-	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	onepasswordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/onepassword/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsserver "github.com/lotekrelay/icebath-server/v2/internal/secrets/server"
+	vaultconfig "github.com/lotekrelay/icebath-server/v2/internal/vault/config"
+	secretsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/secrets/v1"
 )
 
 // TestScrubFollowsTheUpstreamScrub verifies Scrub removes ANSI sequences, stray ESC bytes, and Python-trimmed whitespace.

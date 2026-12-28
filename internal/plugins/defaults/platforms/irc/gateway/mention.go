@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
 )
 
 // nickname matches a nickname a server may accept: text without spaces and the characters IRC keeps for itself, which does not start like

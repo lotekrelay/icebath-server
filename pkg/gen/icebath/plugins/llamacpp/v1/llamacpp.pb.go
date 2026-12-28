@@ -7,8 +7,8 @@
 package llamacppv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
-	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/runner/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/runner/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -2574,8 +2574,8 @@ const file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDesc = "" +
 	"\x06Choose\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12a\n" +
 	"\x05Check\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a(.icebath.plugins.llamacpp.v1.JobResponse\"\x03\x90\x02\x02\x12i\n" +
 	"\x06Delete\x12).icebath.plugins.llamacpp.v1.ModelRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12d\n" +
-	"\x05Retry\x12).icebath.plugins.llamacpp.v1.RetryRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\x03\x90\x02\x02B\x90\x02\n" +
-	"\x1fcom.icebath.plugins.llamacpp.v1B\rLlamacppProtoP\x01ZOgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/llamacpp/v1;llamacppv1\xa2\x02\x03IPL\xaa\x02\x1bIcebath.Plugins.Llamacpp.V1\xca\x02\x1bIcebath\\Plugins\\Llamacpp\\V1\xe2\x02'Icebath\\Plugins\\Llamacpp\\V1\\GPBMetadata\xea\x02\x1eIcebath::Plugins::Llamacpp::V1b\x06proto3"
+	"\x05Retry\x12).icebath.plugins.llamacpp.v1.RetryRequest\x1a+.icebath.plugins.llamacpp.v1.ActionResponse\"\x03\x90\x02\x02B\x97\x02\n" +
+	"\x1fcom.icebath.plugins.llamacpp.v1B\rLlamacppProtoP\x01ZVgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/llamacpp/v1;llamacppv1\xa2\x02\x03IPL\xaa\x02\x1bIcebath.Plugins.Llamacpp.V1\xca\x02\x1bIcebath\\Plugins\\Llamacpp\\V1\xe2\x02'Icebath\\Plugins\\Llamacpp\\V1\\GPBMetadata\xea\x02\x1eIcebath::Plugins::Llamacpp::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_llamacpp_v1_llamacpp_proto_rawDescOnce sync.Once

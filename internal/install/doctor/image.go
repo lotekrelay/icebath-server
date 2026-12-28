@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
 )
 
 // Recovery advice for tampered or unreadable container images.

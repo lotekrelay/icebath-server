@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	skillsconfig "github.com/lotekrelay/icebath-server/v2/internal/skills/config"
 )
 
 // Verify trusted project entries preserve variable references across updates and display formatting.

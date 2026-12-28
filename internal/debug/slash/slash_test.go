@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/debug"
-	debugconfig "github.com/lotekrelay/icebath/v2/internal/debug/config"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/debug"
+	debugconfig "github.com/lotekrelay/icebath-server/v2/internal/debug/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
 )
 
 func TestDebugShareSlashGuardsConcurrentAndExpiredTokens(t *testing.T) {

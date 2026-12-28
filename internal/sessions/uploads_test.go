@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // TestUploadsNothingUsedLeaveTheDisk verifies that a sweep removes an upload, and the part of one that never ended, once it received

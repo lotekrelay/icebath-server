@@ -8,11 +8,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	sherpaconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/sherpa/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/internal/speech/listing"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	sherpaconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/sherpa/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/listing"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Repository and Release identify the GitHub release hosting sherpa-onnx keyword models.

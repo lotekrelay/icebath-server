@@ -4,8 +4,8 @@ package packages
 import (
 	_ "embed"
 
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	fasterwhisperconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/fasterwhisper/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	fasterwhisperconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/fasterwhisper/config"
 )
 
 //go:embed extras.json

@@ -13,15 +13,15 @@ import (
 	"github.com/rs/zerolog/log"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	agentsummary "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/summary"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/summary/turns"
-	agentusage "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/agent/usage"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	sessionsconfig "github.com/lotekrelay/icebath/v2/internal/sessions/config"
-	agentv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/agent/v1"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	agentsummary "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/summary"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/summary/turns"
+	agentusage "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/agent/usage"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	sessionsconfig "github.com/lotekrelay/icebath-server/v2/internal/sessions/config"
+	agentv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/agent/v1"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Phases of a session a window leaves behind: a reply runs, or the session waits for the person.

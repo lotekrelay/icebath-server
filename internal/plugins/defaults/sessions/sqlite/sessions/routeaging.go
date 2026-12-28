@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
 )
 
 // IdleRoutes lists routing rows last written before cutoff, oldest first, up to limit (all when limit <= 0).

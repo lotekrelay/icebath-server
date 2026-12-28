@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/gatewaytest"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	connectorconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/connector/wire"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/gatewaytest"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	connectorconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/connector/wire"
 )
 
 // TestUnadmittedInteractionLearnsNothing verifies that a Discord interaction from a sender this agent never admitted neither learns

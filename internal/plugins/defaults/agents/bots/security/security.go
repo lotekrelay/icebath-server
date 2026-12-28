@@ -4,12 +4,12 @@ import (
 	"context"
 	"strings"
 
-	approvalsconfig "github.com/lotekrelay/icebath/v2/internal/approvals/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	botsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/roster"
-	"github.com/lotekrelay/icebath/v2/internal/security"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	approvalsconfig "github.com/lotekrelay/icebath-server/v2/internal/approvals/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	botsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/roster"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Security checks for bot profiles: unapproved command execution from incoming messages and disabled loop guards.

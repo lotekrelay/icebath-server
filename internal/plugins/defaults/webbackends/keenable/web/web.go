@@ -13,11 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
-	keenableconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/keenable/config"
-	"github.com/lotekrelay/icebath/v2/internal/web"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
+	keenableconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/keenable/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/web"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
 )
 
 const (

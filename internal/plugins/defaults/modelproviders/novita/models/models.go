@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	novitaconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/novita/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	novitaconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/novita/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // Extra metadata keys extracted from NovitaAI model listings.

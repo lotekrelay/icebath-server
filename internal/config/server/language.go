@@ -3,9 +3,9 @@ package server
 import (
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	configv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	configv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // spoken translates groups, sections, settings, options, and entry fields in response into language l.

@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 const (

@@ -3,7 +3,7 @@ package tools
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/mcp"
+	"github.com/lotekrelay/icebath-server/v2/internal/mcp"
 )
 
 // TestSettingsFindsBundledServers verifies that the settings a probe reads exist for a server an extension brings, as the package

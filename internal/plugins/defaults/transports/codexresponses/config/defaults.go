@@ -3,8 +3,8 @@ package config
 import (
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
 )
 
 func Register(cfg *config.Config) {

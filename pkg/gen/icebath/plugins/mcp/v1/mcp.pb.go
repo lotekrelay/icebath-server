@@ -7,8 +7,8 @@
 package mcpv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
-	v1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
+	v1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -6367,8 +6367,8 @@ const file_icebath_plugins_mcp_v1_mcp_proto_rawDesc = "" +
 	"\x05Serve\x12$.icebath.plugins.mcp.v1.ServeRequest\x1a%.icebath.plugins.mcp.v1.ServeResponse(\x010\x01\x12b\n" +
 	"\bEndpoint\x12'.icebath.plugins.mcp.v1.EndpointRequest\x1a(.icebath.plugins.mcp.v1.EndpointResponse\"\x03\x90\x02\x02\x12\\\n" +
 	"\x06Events\x12%.icebath.plugins.mcp.v1.EventsRequest\x1a&.icebath.plugins.mcp.v1.EventsResponse\"\x03\x90\x02\x01\x12o\n" +
-	"\vEventAction\x12*.icebath.plugins.mcp.v1.EventActionRequest\x1a+.icebath.plugins.mcp.v1.EventActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xe8\x01\n" +
-	"\x1acom.icebath.plugins.mcp.v1B\bMcpProtoP\x01ZEgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1;mcpv1\xa2\x02\x03IPM\xaa\x02\x16Icebath.Plugins.Mcp.V1\xca\x02\x16Icebath\\Plugins\\Mcp\\V1\xe2\x02\"Icebath\\Plugins\\Mcp\\V1\\GPBMetadata\xea\x02\x19Icebath::Plugins::Mcp::V1b\x06proto3"
+	"\vEventAction\x12*.icebath.plugins.mcp.v1.EventActionRequest\x1a+.icebath.plugins.mcp.v1.EventActionResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\xef\x01\n" +
+	"\x1acom.icebath.plugins.mcp.v1B\bMcpProtoP\x01ZLgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/mcp/v1;mcpv1\xa2\x02\x03IPM\xaa\x02\x16Icebath.Plugins.Mcp.V1\xca\x02\x16Icebath\\Plugins\\Mcp\\V1\xe2\x02\"Icebath\\Plugins\\Mcp\\V1\\GPBMetadata\xea\x02\x19Icebath::Plugins::Mcp::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_mcp_v1_mcp_proto_rawDescOnce sync.Once

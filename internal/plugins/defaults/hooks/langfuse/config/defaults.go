@@ -3,9 +3,9 @@ package config
 import (
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/monitoring/v1/monitoringv1connect"
 )
 
 // captures returns the available trace content capture options.

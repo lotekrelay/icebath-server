@@ -7,15 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/botdesktop"
-	botdesktopserver "github.com/lotekrelay/icebath/v2/internal/botdesktop/server"
-	"github.com/lotekrelay/icebath/v2/internal/browser"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/terminal"
+	"github.com/lotekrelay/icebath-server/v2/internal/botdesktop"
+	botdesktopserver "github.com/lotekrelay/icebath-server/v2/internal/botdesktop/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/browser"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/terminal"
 )
 
 // desktop returns /desktop over a settings folder the test owns, and the folder's configuration.

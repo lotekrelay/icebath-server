@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/approvals/shell"
+	"github.com/lotekrelay/icebath-server/v2/internal/approvals/shell"
 )
 
 // Verify GitDirs reads the git -C directory inside a shell's command string under every option grammar the shell's name may follow,

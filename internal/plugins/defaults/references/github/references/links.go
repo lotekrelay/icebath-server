@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/references/preview"
+	"github.com/lotekrelay/icebath-server/v2/internal/references/preview"
 )
 
 // hosts are the GitHub hosts a pasted link may name.

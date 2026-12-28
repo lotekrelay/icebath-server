@@ -8,17 +8,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	meetconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/meet"
-	meetsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/googlemeet/signin"
-	"github.com/lotekrelay/icebath/v2/internal/runner"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	signinv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/signin/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	meetconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/googlemeet/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/googlemeet/meet"
+	meetsignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/googlemeet/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	signinv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/signin/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Usage is the /meet slash command syntax.

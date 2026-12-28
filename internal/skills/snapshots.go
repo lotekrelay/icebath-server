@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/skills/snapshots"
+	"github.com/lotekrelay/icebath-server/v2/internal/skills/snapshots"
 )
 
 // Snapshots returns the curator backup snapshot store for the active profile.

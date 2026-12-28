@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	installv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/install/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	installv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/install/v1"
 )
 
 // lasting returns the context the work of a request runs under: ctx, or for a request that carries the request ID id, ctx without its

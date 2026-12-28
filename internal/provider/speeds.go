@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // Speed tier identifiers used across settings, UI pages, and messages.

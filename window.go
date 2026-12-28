@@ -9,12 +9,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	configv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/config/v1/configv1connect"
-	serverv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/server/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/server/v1/serverv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	configv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/config/v1/configv1connect"
+	serverv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/server/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/server/v1/serverv1connect"
 )
 
 // Presence limits and the ways a window measures how long the user has been idle (Activity).

@@ -1,15 +1,15 @@
 package batch
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/api"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/runner"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/security"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/api"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/runner"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/status"
 )
 
 // Register registers the Batches plugin, which executes dataset prompts through the runner host with sampled toolsets,

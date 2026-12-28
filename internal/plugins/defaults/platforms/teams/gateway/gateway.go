@@ -14,13 +14,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/markup"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
-	teamsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/teams/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/markup"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/wire"
+	teamsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/teams/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // messageLimit caps a single Teams message below Teams' documented 28 KB limit; longer replies are split by the host.

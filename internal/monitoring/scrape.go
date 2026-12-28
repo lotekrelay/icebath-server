@@ -13,11 +13,11 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
-	"github.com/lotekrelay/icebath/v2/internal/remote"
-	serverconfig "github.com/lotekrelay/icebath/v2/internal/server/config"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/remote"
+	serverconfig "github.com/lotekrelay/icebath-server/v2/internal/server/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // ScrapePath is the HTTP path serving Prometheus text metrics.

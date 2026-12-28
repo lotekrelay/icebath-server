@@ -3,10 +3,10 @@ package kanban
 import (
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	auxiliaryconfig "github.com/lotekrelay/icebath/v2/internal/auxiliary/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	kanbanconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/kanban/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	auxiliaryconfig "github.com/lotekrelay/icebath-server/v2/internal/auxiliary/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	kanbanconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/kanban/config"
 )
 
 // tasks registers auxiliary session models for task specification and decomposition.

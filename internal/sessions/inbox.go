@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // SourceCron is the source of the sessions scheduled job runs write.

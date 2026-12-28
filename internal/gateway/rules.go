@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	accessconfig "github.com/lotekrelay/icebath/v2/internal/gateway/access/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	accessconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/access/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // expectation says whether a chat message needs a reply.

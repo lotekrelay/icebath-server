@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	cloudconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/whatsappcloud/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	cloudconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/whatsappcloud/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // materialOptions returns the options for the WhatsApp Business setup material.

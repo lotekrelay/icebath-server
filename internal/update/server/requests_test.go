@@ -14,12 +14,12 @@ import (
 	"connectrpc.com/connect/v2/connectinprocess"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/update"
-	updatev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1/updatev1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/update"
+	updatev1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/update/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/update/v1/updatev1connect"
 )
 
 // homed points the home and cache folders at a fresh folder and returns a loaded settings folder inside it, with the updater of its

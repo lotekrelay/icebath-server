@@ -1,8 +1,8 @@
 package securityguidance
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/securityguidance/guidance"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/securityguidance/guidance"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
 )
 
 type profileHost struct {

@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // sendLimit bounds how long flushing one export waits.

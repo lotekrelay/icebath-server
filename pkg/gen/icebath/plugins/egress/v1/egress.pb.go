@@ -7,7 +7,7 @@
 package egressv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -922,8 +922,8 @@ const file_icebath_plugins_egress_v1_egress_proto_rawDesc = "" +
 	"\rEgressService\x12f\n" +
 	"\x06Status\x12(.icebath.plugins.egress.v1.StatusRequest\x1a).icebath.plugins.egress.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12V\n" +
 	"\x04Turn\x12&.icebath.plugins.egress.v1.TurnRequest\x1a$.icebath.plugins.egress.v1.TurnEvent0\x01\x12f\n" +
-	"\x06Reload\x12(.icebath.plugins.egress.v1.ReloadRequest\x1a).icebath.plugins.egress.v1.ReloadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x80\x02\n" +
-	"\x1dcom.icebath.plugins.egress.v1B\vEgressProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/egress/v1;egressv1\xa2\x02\x03IPE\xaa\x02\x19Icebath.Plugins.Egress.V1\xca\x02\x19Icebath\\Plugins\\Egress\\V1\xe2\x02%Icebath\\Plugins\\Egress\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Egress::V1b\x06proto3"
+	"\x06Reload\x12(.icebath.plugins.egress.v1.ReloadRequest\x1a).icebath.plugins.egress.v1.ReloadResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02B\x87\x02\n" +
+	"\x1dcom.icebath.plugins.egress.v1B\vEgressProtoP\x01ZRgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/egress/v1;egressv1\xa2\x02\x03IPE\xaa\x02\x19Icebath.Plugins.Egress.V1\xca\x02\x19Icebath\\Plugins\\Egress\\V1\xe2\x02%Icebath\\Plugins\\Egress\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Egress::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_egress_v1_egress_proto_rawDescOnce sync.Once

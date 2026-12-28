@@ -6,8 +6,8 @@ import (
 
 	"maunium.net/go/mautrix/id"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Mentionee returns the member of place's room who names: a Matrix ID, its local part, or the name the member shows.

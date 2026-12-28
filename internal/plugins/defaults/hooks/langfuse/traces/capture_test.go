@@ -8,9 +8,9 @@ import (
 
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
-	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
+	langfuseconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/config"
 )
 
 // Sample token matching redaction patterns, plus its hidden middle substring.

@@ -1,18 +1,18 @@
 package webbackends
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/brave"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/ddgs"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/exa"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/firecrawl"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/keenable"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/openainative"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/parallel"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/perplexity"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/searxng"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/tavily"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/xai"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/brave"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/ddgs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/exa"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/firecrawl"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/keenable"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/openainative"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/parallel"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/perplexity"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/searxng"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/tavily"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/xai"
 )
 
 // Register registers web search backends in priority order, which also governs free-plan rotation.

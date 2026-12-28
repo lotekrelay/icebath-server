@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/internal/profile/describe"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	profilev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/profile/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile/describe"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	profilev1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/profile/v1"
 )
 
 // invalid refuses a request whose fields contradict each other.

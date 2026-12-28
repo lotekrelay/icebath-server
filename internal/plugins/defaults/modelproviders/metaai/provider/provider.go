@@ -1,9 +1,9 @@
 package provider
 
 import (
-	metaaiconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/metaai/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	metaaiconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/metaai/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 type specs struct{}

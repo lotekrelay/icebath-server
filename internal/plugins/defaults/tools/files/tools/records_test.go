@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
 )
 
 // TestIcebathsRecordsOfExtensionsStayOutOfTheFileTools verifies that the agent's file tools neither read nor write what icebath keeps

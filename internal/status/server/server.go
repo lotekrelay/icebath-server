@@ -12,13 +12,13 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lotekrelay/icebath/v2/internal/api"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/status"
-	statusv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/status/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/status/v1/statusv1connect"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/api"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
+	statusv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/status/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/status/v1/statusv1connect"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 type service struct {

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/groq/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/internal/speech/compatible"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/groq/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/compatible"
 )
 
 // transcriber specifies the Groq STT model lookup parameters.

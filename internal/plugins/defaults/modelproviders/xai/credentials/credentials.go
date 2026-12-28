@@ -3,9 +3,9 @@ package credentials
 import (
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	xaiconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/xai/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	xaiconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/xai/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 func Register(registry *credentials.Registry) {

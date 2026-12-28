@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	modelsconfig "github.com/lotekrelay/icebath/v2/internal/models/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	modelsconfig "github.com/lotekrelay/icebath-server/v2/internal/models/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 // TestListPricedReadsTheOrigin verifies HTTPS port-443 domain matching for models.dev pricing.

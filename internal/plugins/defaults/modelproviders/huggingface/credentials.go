@@ -1,8 +1,8 @@
 package huggingface
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	huggingfaceconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/huggingface/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	huggingfaceconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/huggingface/config"
 )
 
 func registerCredentials(registry *credentials.Registry) {

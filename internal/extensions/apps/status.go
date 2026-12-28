@@ -15,8 +15,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // Liveness states that keep a server from being offered, besides the availability states.

@@ -1,6 +1,6 @@
 package sessions
 
-import "github.com/lotekrelay/icebath/v2/internal/hooks"
+import "github.com/lotekrelay/icebath-server/v2/internal/hooks"
 
 // Fires lists the hook sites emitted by the sessions package.
 var Fires = []hooks.Site{

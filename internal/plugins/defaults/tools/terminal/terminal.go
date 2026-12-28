@@ -1,12 +1,12 @@
 package terminal
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/terminal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/terminal/prompt"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/terminal/server"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/terminal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/terminal/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/terminal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/terminal/prompt"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/terminal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/terminal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/terminal/tools"
 )
 
 func Register(registries *plugins.Registries) {

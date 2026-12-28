@@ -10,9 +10,9 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	webconfig "github.com/lotekrelay/icebath/v2/internal/web/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	webconfig "github.com/lotekrelay/icebath-server/v2/internal/web/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // Block describes why the website blocklist rejected a URL.

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 func buildProfileTarGz(t *testing.T, entries []tar.Header, bodies map[string][]byte) []byte {

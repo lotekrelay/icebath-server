@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/generation"
-	toolschema "github.com/lotekrelay/icebath/v2/internal/tools/schema"
+	"github.com/lotekrelay/icebath-server/v2/internal/generation"
+	toolschema "github.com/lotekrelay/icebath-server/v2/internal/tools/schema"
 )
 
 // Uncapped indicates a list property without an explicit maxItems limit.

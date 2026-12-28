@@ -1,10 +1,10 @@
 package firecrawl
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/firecrawl/browser"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/firecrawl/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/firecrawl/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/firecrawl/browser"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/firecrawl/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/firecrawl/web"
 )
 
 func Register(registries *plugins.Registries) {

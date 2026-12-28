@@ -12,11 +12,11 @@ import (
 
 	"golang.org/x/text/feature/plural"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	languagesconfig "github.com/lotekrelay/icebath/v2/internal/languages/config"
-	"github.com/lotekrelay/icebath/v2/internal/languages/internal/guard"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	languagesconfig "github.com/lotekrelay/icebath-server/v2/internal/languages/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/languages/internal/guard"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // carriedDir is the fixture for a program that embeds the server: Go code that says its own words, and the locales folder it carries.

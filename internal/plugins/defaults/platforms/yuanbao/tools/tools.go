@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	yuanbaoconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/yuanbao/config"
-	yuanbao "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/yuanbao/gateway"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	yuanbaoconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/yuanbao/config"
+	yuanbao "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/yuanbao/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Toolset name for Yuanbao tools.

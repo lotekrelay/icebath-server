@@ -7,7 +7,7 @@
 package teamspipelinev1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1011,8 +1011,8 @@ const file_icebath_plugins_teamspipeline_v1_teamspipeline_proto_rawDesc = "" +
 	"\x04Jobs\x12-.icebath.plugins.teamspipeline.v1.JobsRequest\x1a..icebath.plugins.teamspipeline.v1.JobsResponse\"\x03\x90\x02\x01\x12g\n" +
 	"\x03Job\x12,.icebath.plugins.teamspipeline.v1.JobRequest\x1a-.icebath.plugins.teamspipeline.v1.JobResponse\"\x03\x90\x02\x01\x12k\n" +
 	"\x03Run\x12,.icebath.plugins.teamspipeline.v1.RunRequest\x1a-.icebath.plugins.teamspipeline.v1.JobResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12n\n" +
-	"\x05Watch\x12-.icebath.plugins.teamspipeline.v1.JobsRequest\x1a/.icebath.plugins.teamspipeline.v1.WatchResponse\"\x03\x90\x02\x010\x01B\xb8\x02\n" +
-	"$com.icebath.plugins.teamspipeline.v1B\x12TeamspipelineProtoP\x01ZYgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/teamspipeline/v1;teamspipelinev1\xa2\x02\x03IPT\xaa\x02 Icebath.Plugins.Teamspipeline.V1\xca\x02 Icebath\\Plugins\\Teamspipeline\\V1\xe2\x02,Icebath\\Plugins\\Teamspipeline\\V1\\GPBMetadata\xea\x02#Icebath::Plugins::Teamspipeline::V1b\x06proto3"
+	"\x05Watch\x12-.icebath.plugins.teamspipeline.v1.JobsRequest\x1a/.icebath.plugins.teamspipeline.v1.WatchResponse\"\x03\x90\x02\x010\x01B\xbf\x02\n" +
+	"$com.icebath.plugins.teamspipeline.v1B\x12TeamspipelineProtoP\x01Z`github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/teamspipeline/v1;teamspipelinev1\xa2\x02\x03IPT\xaa\x02 Icebath.Plugins.Teamspipeline.V1\xca\x02 Icebath\\Plugins\\Teamspipeline\\V1\xe2\x02,Icebath\\Plugins\\Teamspipeline\\V1\\GPBMetadata\xea\x02#Icebath::Plugins::Teamspipeline::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_teamspipeline_v1_teamspipeline_proto_rawDescOnce sync.Once

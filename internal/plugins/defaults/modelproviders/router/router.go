@@ -1,8 +1,8 @@
 package router
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/router/models"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/router/models"
 )
 
 func Register(registries *plugins.Registries) {

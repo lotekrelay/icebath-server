@@ -14,15 +14,15 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech/portaudio"
-	"github.com/lotekrelay/icebath/v2/pkg/audio"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	speechv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/speech/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
-	"github.com/lotekrelay/icebath/v2/pkg/vad"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/portaudio"
+	"github.com/lotekrelay/icebath-server/v2/pkg/audio"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	speechv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/speech/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/vad"
 )
 
 // ErrHereOwned is why voice mode here cannot start while another icebath server on this computer runs it.

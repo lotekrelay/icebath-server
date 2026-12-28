@@ -10,12 +10,12 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsconfig "github.com/lotekrelay/icebath/v2/internal/secrets/config"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsconfig "github.com/lotekrelay/icebath-server/v2/internal/secrets/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	secretsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/secrets/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Verbs is what SecretService, /secrets and each store's own command do with a profile's secret stores. The verbs list the stores, set them

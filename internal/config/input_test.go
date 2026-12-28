@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // TestInputTextOpensANumberInItsUnit verifies the text and the unit tag a value opens in for editing: a share in percent, a size in its

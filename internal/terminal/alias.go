@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // seedTimeout is the maximum time allowed to copy a parent session's environment snapshot.

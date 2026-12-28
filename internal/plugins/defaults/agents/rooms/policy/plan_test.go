@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/rooms/room"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/rooms/room"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // testLimits allows three rounds and six replies per discussion.

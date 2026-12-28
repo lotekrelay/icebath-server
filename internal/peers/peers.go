@@ -14,10 +14,10 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	peersconfig "github.com/lotekrelay/icebath/v2/internal/peers/config"
-	"github.com/lotekrelay/icebath/v2/internal/profile"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	peersconfig "github.com/lotekrelay/icebath-server/v2/internal/peers/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/profile"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Field length limits for peer entries.

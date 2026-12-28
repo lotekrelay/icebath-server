@@ -6,15 +6,15 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/doctor"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	cronconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/pausing"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/cron/server"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/doctor"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	cronconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/cron/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/cron/pausing"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/cron/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 type checks struct {

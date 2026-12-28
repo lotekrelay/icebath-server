@@ -7,7 +7,7 @@
 package codexappserverv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1361,8 +1361,8 @@ const file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDesc = "" +
 	"\x0fCodexAppService\x12v\n" +
 	"\x06Status\x120.icebath.plugins.codexappserver.v1.StatusRequest\x1a1.icebath.plugins.codexappserver.v1.StatusResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01\x12m\n" +
 	"\x03Use\x12-.icebath.plugins.codexappserver.v1.UseRequest\x1a..icebath.plugins.codexappserver.v1.UseResponse\"\a\xa0\xbb\x18\x02\x90\x02\x02\x12v\n" +
-	"\x06Extras\x120.icebath.plugins.codexappserver.v1.ExtrasRequest\x1a1.icebath.plugins.codexappserver.v1.ExtrasResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\xc0\x02\n" +
-	"%com.icebath.plugins.codexappserver.v1B\x13CodexappserverProtoP\x01Z[github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/codexappserver/v1;codexappserverv1\xa2\x02\x03IPC\xaa\x02!Icebath.Plugins.Codexappserver.V1\xca\x02!Icebath\\Plugins\\Codexappserver\\V1\xe2\x02-Icebath\\Plugins\\Codexappserver\\V1\\GPBMetadata\xea\x02$Icebath::Plugins::Codexappserver::V1b\x06proto3"
+	"\x06Extras\x120.icebath.plugins.codexappserver.v1.ExtrasRequest\x1a1.icebath.plugins.codexappserver.v1.ExtrasResponse\"\a\xa0\xbb\x18\x02\x90\x02\x01B\xc7\x02\n" +
+	"%com.icebath.plugins.codexappserver.v1B\x13CodexappserverProtoP\x01Zbgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/codexappserver/v1;codexappserverv1\xa2\x02\x03IPC\xaa\x02!Icebath.Plugins.Codexappserver.V1\xca\x02!Icebath\\Plugins\\Codexappserver\\V1\xe2\x02-Icebath\\Plugins\\Codexappserver\\V1\\GPBMetadata\xea\x02$Icebath::Plugins::Codexappserver::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_codexappserver_v1_codexappserver_proto_rawDescOnce sync.Once

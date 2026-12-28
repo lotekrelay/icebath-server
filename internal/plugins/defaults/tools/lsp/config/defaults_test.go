@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 func TestServersDeclareTheFieldsOfEachServer(t *testing.T) {

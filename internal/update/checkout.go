@@ -13,11 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/git"
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	updatesconfig "github.com/lotekrelay/icebath/v2/internal/update/config"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/git"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	updatesconfig "github.com/lotekrelay/icebath-server/v2/internal/update/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Timeouts for git commands and source builds.

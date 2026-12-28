@@ -9,7 +9,7 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/speech/native"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/native"
 )
 
 var (

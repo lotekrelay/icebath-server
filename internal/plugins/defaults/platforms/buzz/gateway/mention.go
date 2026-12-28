@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
 )
 
 // Mentionee returns the member of chat's channel who names: a public key, in either form, or a display name.

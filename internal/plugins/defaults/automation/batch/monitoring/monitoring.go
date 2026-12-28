@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/automation/batch/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/automation/batch/server"
 )
 
 // Batch row event names.

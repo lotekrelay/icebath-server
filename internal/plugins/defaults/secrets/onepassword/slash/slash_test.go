@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	onepasswordconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/config"
-	onepasswordsecrets "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/onepassword/secrets"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	onepasswordconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/onepassword/config"
+	onepasswordsecrets "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/onepassword/secrets"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsserver "github.com/lotekrelay/icebath-server/v2/internal/secrets/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	vaultconfig "github.com/lotekrelay/icebath-server/v2/internal/vault/config"
 )
 
 // compose builds /onepassword over a settings folder of its own, with a PATH that holds no op and no token saved.

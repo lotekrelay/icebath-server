@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/languages/internal/guard"
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/internal/languages/internal/guard"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // Verify every localized call and whole-folder registry text exists in all 16 language catalogs of the speaker that says it,
@@ -73,15 +73,7 @@ func TestCatalogFilesAreWhole(t *testing.T) {
 	for _, problem := range problems {
 		t.Error(problem)
 	}
-	client, problems := clientFiles()
-	for _, problem := range problems {
-		t.Error(problem)
-	}
-	files := map[string]guard.Files{guard.Host: host}
-	if slices.Contains(speakers, guard.Client) {
-		files[guard.Client] = client
-	}
-	for _, whole := range guard.Whole(tr.Texts, files) {
+	for _, whole := range guard.Whole(tr.Texts, map[string]guard.Files{guard.Host: host}) {
 		t.Error(whole)
 	}
 }

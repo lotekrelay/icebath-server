@@ -1,10 +1,10 @@
 package kittentts
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/kittentts/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/kittentts/packages"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/kittentts/service"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/kittentts/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/kittentts/packages"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/kittentts/service"
 )
 
 func Register(registries *plugins.Registries) {

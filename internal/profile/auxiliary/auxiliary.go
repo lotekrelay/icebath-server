@@ -1,8 +1,8 @@
 package auxiliary
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	profileconfig "github.com/lotekrelay/icebath/v2/internal/profile/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	profileconfig "github.com/lotekrelay/icebath-server/v2/internal/profile/config"
 )
 
 type tasks struct{}

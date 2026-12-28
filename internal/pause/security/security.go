@@ -3,10 +3,10 @@ package security
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway/access"
-	pauseconfig "github.com/lotekrelay/icebath/v2/internal/pause/config"
-	"github.com/lotekrelay/icebath/v2/internal/security"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/access"
+	pauseconfig "github.com/lotekrelay/icebath-server/v2/internal/pause/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/security"
 )
 
 type checks struct {

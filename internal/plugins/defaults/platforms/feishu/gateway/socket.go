@@ -21,8 +21,8 @@ import (
 	"github.com/gorilla/websocket"
 	"google.golang.org/protobuf/encoding/protowire"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway/wire"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway/wire"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Feishu WebSocket frame method types: control (ping/pong) and data (events).

@@ -7,13 +7,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	anthropicconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/transports/anthropicmessages/config"
-	promptcacheconfig "github.com/lotekrelay/icebath/v2/internal/promptcache/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/internal/transport"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	anthropicconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/transports/anthropicmessages/config"
+	promptcacheconfig "github.com/lotekrelay/icebath-server/v2/internal/promptcache/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/internal/transport"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // messagesClient returns a test Anthropic Messages client with prompt caching disabled.

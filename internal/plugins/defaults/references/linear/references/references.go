@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/references"
-	"github.com/lotekrelay/icebath/v2/internal/references/preview"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/references"
+	"github.com/lotekrelay/icebath-server/v2/internal/references/preview"
 )
 
 // Prefix name of the reference that attaches an issue.

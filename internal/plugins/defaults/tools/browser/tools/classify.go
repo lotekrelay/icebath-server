@@ -13,7 +13,7 @@ import (
 	"github.com/spf13/cast"
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 var (

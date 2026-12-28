@@ -1,8 +1,8 @@
 package provider
 
 import (
-	kimicodingconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/kimicoding/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
+	kimicodingconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/kimicoding/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
 )
 
 type specs struct{}

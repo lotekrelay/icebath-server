@@ -17,8 +17,8 @@ import (
 	"github.com/rs/zerolog/log"
 	"modernc.org/sqlite"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 // Repair reports the outcome of a database check or repair (ok, mendable, repaired, corrupt, or missing).

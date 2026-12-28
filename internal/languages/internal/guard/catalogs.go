@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/text/feature/plural"
 
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 // Files maps a language ID and domain name (without .yaml) to its parsed catalog.

@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/models"
-	promptcacheconfig "github.com/lotekrelay/icebath/v2/internal/promptcache/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	providerconfig "github.com/lotekrelay/icebath/v2/internal/provider/config"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/models"
+	promptcacheconfig "github.com/lotekrelay/icebath-server/v2/internal/promptcache/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	providerconfig "github.com/lotekrelay/icebath-server/v2/internal/provider/config"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
 )
 
 // knownHost is an in-memory Knower stub for refusal and timeout tests.

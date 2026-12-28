@@ -18,10 +18,10 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/minimax/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/internal/speech/listing"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/minimax/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/listing"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // endpoints has each region's speech address, and official has each region's MiniMax hosts. They are built on first use.

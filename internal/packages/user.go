@@ -3,7 +3,7 @@ package packages
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // User is implemented by features that declare a program or Python set and keep it running, such as a server started from it. The host asks

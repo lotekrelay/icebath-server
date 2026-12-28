@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
 )
 
 // Generated session ID formats recognized during recovery.

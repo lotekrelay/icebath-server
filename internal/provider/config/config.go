@@ -6,9 +6,9 @@ import (
 
 	"github.com/spf13/cast"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	promptconfig "github.com/lotekrelay/icebath/v2/internal/prompt/config"
-	transportconfig "github.com/lotekrelay/icebath/v2/internal/transport/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	promptconfig "github.com/lotekrelay/icebath-server/v2/internal/prompt/config"
+	transportconfig "github.com/lotekrelay/icebath-server/v2/internal/transport/config"
 )
 
 // Key is the config key holding configured providers.

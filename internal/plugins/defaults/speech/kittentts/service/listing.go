@@ -13,10 +13,10 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/speech/kittentts/config"
-	"github.com/lotekrelay/icebath/v2/internal/speech"
-	"github.com/lotekrelay/icebath/v2/internal/speech/listing"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/speech/kittentts/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/listing"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // publisher is the Hugging Face account where KittenTTS publishes its models.

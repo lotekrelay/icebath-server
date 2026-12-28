@@ -1,9 +1,9 @@
 package parallel
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/parallel/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/webbackends/parallel/web"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/parallel/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/webbackends/parallel/web"
 )
 
 func Register(registries *plugins.Registries) {

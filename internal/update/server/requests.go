@@ -5,9 +5,9 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/install"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	updatev1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/update/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/install"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	updatev1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/update/v1"
 )
 
 // appliedMost is how many updates started with a request ID applying holds, the oldest forgotten first.

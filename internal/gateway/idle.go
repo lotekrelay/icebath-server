@@ -3,8 +3,8 @@ package gateway
 import (
 	"os"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	gatewayconfig "github.com/lotekrelay/icebath/v2/internal/gateway/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	gatewayconfig "github.com/lotekrelay/icebath-server/v2/internal/gateway/config"
 )
 
 // Idle invokes each with the title of every disabled platform in cfg that the user set up: it holds every credential it connects

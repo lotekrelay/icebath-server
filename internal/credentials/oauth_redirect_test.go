@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // TestTokenRequestsKeepTheBodyOnTheirOrigin verifies that same-origin redirects preserve POST bodies and auth headers,

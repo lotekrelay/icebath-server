@@ -14,10 +14,10 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	securityconfig "github.com/lotekrelay/icebath/v2/internal/security/config"
-	"github.com/lotekrelay/icebath/v2/pkg/registry"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	securityconfig "github.com/lotekrelay/icebath-server/v2/internal/security/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/registry"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Severity ranks the risk level of a security finding.

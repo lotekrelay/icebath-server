@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
-	surfaces "github.com/lotekrelay/icebath/v2/internal/surface"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	skillsconfig "github.com/lotekrelay/icebath-server/v2/internal/skills/config"
+	surfaces "github.com/lotekrelay/icebath-server/v2/internal/surface"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Surface describes an app surface where individual skills can be disabled.

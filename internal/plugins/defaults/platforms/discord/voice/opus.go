@@ -9,8 +9,8 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/lotekrelay/icebath/v2/internal/speech/native"
-	"github.com/lotekrelay/icebath/v2/pkg/proc"
+	"github.com/lotekrelay/icebath-server/v2/internal/speech/native"
+	"github.com/lotekrelay/icebath-server/v2/pkg/proc"
 )
 
 // Discord voice audio format: 48 kHz stereo 16-bit PCM in 20 ms frames.

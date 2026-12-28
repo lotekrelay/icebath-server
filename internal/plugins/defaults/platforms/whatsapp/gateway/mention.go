@@ -8,9 +8,9 @@ import (
 
 	"go.mau.fi/whatsmeow/types"
 
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	whatsappconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/platforms/whatsapp/config"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	whatsappconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/platforms/whatsapp/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // barePhone matches a phone number written with an optional plus and any spaces, parentheses, dots or dashes.

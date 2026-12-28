@@ -10,7 +10,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"google.golang.org/protobuf/proto"
 
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
 )
 
 // batchSize is the maximum events sent per export request.

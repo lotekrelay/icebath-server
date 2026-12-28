@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/modelproviders/llamacpp/gguf"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/modelproviders/llamacpp/gguf"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // KV cache bytes per element for q8_0 and f16.

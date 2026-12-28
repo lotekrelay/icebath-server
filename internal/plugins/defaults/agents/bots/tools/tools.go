@@ -9,14 +9,14 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/hooks"
-	botsconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/mail"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/relay"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/roster"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/hooks"
+	botsconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/mail"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/relay"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/roster"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Toolset identifier for bot messaging tools

@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/mail"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/agents/bots/roster"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/mail"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/agents/bots/roster"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // MostWait is the maximum duration a single Wait call waits for delivery completion.

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/auxiliary"
-	auxiliaryconfig "github.com/lotekrelay/icebath/v2/internal/auxiliary/config"
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	memoryconfig "github.com/lotekrelay/icebath/v2/internal/memory/config"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/auxiliary"
+	auxiliaryconfig "github.com/lotekrelay/icebath-server/v2/internal/auxiliary/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	memoryconfig "github.com/lotekrelay/icebath-server/v2/internal/memory/config"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // rewriting registers the memory_query_rewrite auxiliary task for tests.

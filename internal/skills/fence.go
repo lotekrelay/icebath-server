@@ -7,10 +7,10 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	skillsconfig "github.com/lotekrelay/icebath/v2/internal/skills/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fence"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	skillsconfig "github.com/lotekrelay/icebath-server/v2/internal/skills/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fence"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // fencing is what a registry knows about holding locked skills in the operating system.

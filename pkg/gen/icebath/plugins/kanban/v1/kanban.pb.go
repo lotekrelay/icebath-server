@@ -7,7 +7,7 @@
 package kanbanv1
 
 import (
-	_ "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/options/v1"
+	_ "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/options/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -11480,8 +11480,8 @@ const file_icebath_plugins_kanban_v1_kanban_proto_rawDesc = "" +
 	"\x06Events\x12(.icebath.plugins.kanban.v1.EventsRequest\x1a).icebath.plugins.kanban.v1.EventsResponse\"\x03\x90\x02\x02\x12n\n" +
 	"\vWatchEvents\x12-.icebath.plugins.kanban.v1.WatchEventsRequest\x1a).icebath.plugins.kanban.v1.EventsResponse\"\x03\x90\x02\x020\x01\x12n\n" +
 	"\n" +
-	"EventKinds\x12,.icebath.plugins.kanban.v1.EventKindsRequest\x1a-.icebath.plugins.kanban.v1.EventKindsResponse\"\x03\x90\x02\x01B\x80\x02\n" +
-	"\x1dcom.icebath.plugins.kanban.v1B\vKanbanProtoP\x01ZKgithub.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/kanban/v1;kanbanv1\xa2\x02\x03IPK\xaa\x02\x19Icebath.Plugins.Kanban.V1\xca\x02\x19Icebath\\Plugins\\Kanban\\V1\xe2\x02%Icebath\\Plugins\\Kanban\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Kanban::V1b\x06proto3"
+	"EventKinds\x12,.icebath.plugins.kanban.v1.EventKindsRequest\x1a-.icebath.plugins.kanban.v1.EventKindsResponse\"\x03\x90\x02\x01B\x87\x02\n" +
+	"\x1dcom.icebath.plugins.kanban.v1B\vKanbanProtoP\x01ZRgithub.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/kanban/v1;kanbanv1\xa2\x02\x03IPK\xaa\x02\x19Icebath.Plugins.Kanban.V1\xca\x02\x19Icebath\\Plugins\\Kanban\\V1\xe2\x02%Icebath\\Plugins\\Kanban\\V1\\GPBMetadata\xea\x02\x1cIcebath::Plugins::Kanban::V1b\x06proto3"
 
 var (
 	file_icebath_plugins_kanban_v1_kanban_proto_rawDescOnce sync.Once

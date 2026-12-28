@@ -13,10 +13,10 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	packagesconfig "github.com/lotekrelay/icebath/v2/internal/packages/config"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	packagesconfig "github.com/lotekrelay/icebath-server/v2/internal/packages/config"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Kinds of package manager a package installs through (Via.With).

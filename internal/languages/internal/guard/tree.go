@@ -24,18 +24,16 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/lotekrelay/icebath/v2/pkg/lang"
+	"github.com/lotekrelay/icebath-server/v2/pkg/lang"
 )
 
 const (
 	// Module path
-	Module = "github.com/lotekrelay/icebath/v2"
+	Module = "github.com/lotekrelay/icebath-server/v2"
 	// Library is the core localization package defining Language and message functions.
 	Library = Module + "/pkg/lang"
 	// Host is the relative path to the core host's bundled catalog directory.
 	Host = "internal/languages/locales"
-	// Client is the relative path to the terminal client's catalog directory, which the client carries to every server it reaches.
-	Client = "cmd/icebath/internal/core/locales"
 	// Domain manifest file name in a catalog directory
 	domainsName = "domains.yaml"
 )
@@ -103,14 +101,6 @@ func HostCopy() map[string][]string {
 		Module + "/internal/status.Section":   {"Title"},
 		Module + "/internal/runner.Service":   {"Title", "About"},
 		Module + "/internal/backup.Kept":      {"Title"},
-	}
-}
-
-// ClientCopy returns the translatable struct fields used across the terminal client's registries.
-func ClientCopy() map[string][]string {
-	return map[string][]string{
-		Module + "/cmd/icebath/internal/views.View": {"Title", "About", "Group"},
-		Module + "/cmd/icebath/internal/kit.Accent": {"Title"},
 	}
 }
 

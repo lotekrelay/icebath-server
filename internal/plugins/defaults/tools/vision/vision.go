@@ -1,9 +1,9 @@
 package vision
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/plugins"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/vision/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/vision/tools"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/vision/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/vision/tools"
 )
 
 func Register(registries *plugins.Registries) {

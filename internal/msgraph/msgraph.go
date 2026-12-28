@@ -9,11 +9,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/gateway"
-	msgraphconfig "github.com/lotekrelay/icebath/v2/internal/msgraph/config"
-	graph "github.com/lotekrelay/icebath/v2/pkg/msgraph"
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/gateway"
+	msgraphconfig "github.com/lotekrelay/icebath-server/v2/internal/msgraph/config"
+	graph "github.com/lotekrelay/icebath-server/v2/pkg/msgraph"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Want declares a Graph subscription requested by a feature for a profile.

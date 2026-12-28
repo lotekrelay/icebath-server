@@ -1,6 +1,6 @@
 package skills
 
-import "github.com/lotekrelay/icebath/v2/pkg/fsx"
+import "github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 
 // Pin reads nothing on Linux, where running finds the file this process runs at any moment after the start.
 func Pin() {}

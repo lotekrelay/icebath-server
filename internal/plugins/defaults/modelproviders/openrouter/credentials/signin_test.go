@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/credentials"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/credentials"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // TestASignInFollowsWhereTheBrowserIs verifies both ways the OpenRouter sign-in runs. When the browser's return reaches the flow, it

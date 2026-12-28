@@ -3,12 +3,12 @@ package monitoring
 import (
 	"context"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/monitoring"
-	monitoringconfig "github.com/lotekrelay/icebath/v2/internal/monitoring/config"
-	langfuseconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/config"
-	"github.com/lotekrelay/icebath/v2/internal/plugins/defaults/hooks/langfuse/traces"
-	"github.com/lotekrelay/icebath/v2/internal/status"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/monitoring"
+	monitoringconfig "github.com/lotekrelay/icebath-server/v2/internal/monitoring/config"
+	langfuseconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/hooks/langfuse/traces"
+	"github.com/lotekrelay/icebath-server/v2/internal/status"
 )
 
 // signalMedia is the kind of telemetry the images and videos of traced sessions are.

@@ -3,11 +3,11 @@ package server
 import (
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	mcpsignin "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/tools/mcp/signin"
-	"github.com/lotekrelay/icebath/v2/internal/server"
-	"github.com/lotekrelay/icebath/v2/internal/signin"
-	"github.com/lotekrelay/icebath/v2/pkg/gen/icebath/plugins/mcp/v1/mcpv1connect"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	mcpsignin "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/tools/mcp/signin"
+	"github.com/lotekrelay/icebath-server/v2/internal/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/signin"
+	"github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/plugins/mcp/v1/mcpv1connect"
 )
 
 // TestWhatRunsAToolServerIsGuarded verifies that probing a tool server, which runs the command in the settings it is given, needs the same

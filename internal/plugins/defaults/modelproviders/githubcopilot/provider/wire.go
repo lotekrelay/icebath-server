@@ -3,8 +3,8 @@ package provider
 import (
 	"slices"
 
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	"github.com/lotekrelay/icebath/v2/pkg/httpx"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	"github.com/lotekrelay/icebath-server/v2/pkg/httpx"
 )
 
 // Copilot API base domain covering individual, business, and enterprise subdomains.

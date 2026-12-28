@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // Analytics provides read-only usage queries for the usage dashboard and insights report without draining the usage queue.

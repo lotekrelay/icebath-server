@@ -12,11 +12,11 @@ import (
 	"slices"
 	"strings"
 
-	sqliteconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/sessions/sqlite/config"
-	"github.com/lotekrelay/icebath/v2/internal/sessions"
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
-	"github.com/lotekrelay/icebath/v2/pkg/sqlitex"
+	sqliteconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/sessions/sqlite/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/sessions"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/pkg/sqlitex"
 )
 
 func (s *store) journalMode(ctx context.Context, r *sessionsv1.MaintainRequest, progress sessions.Progress) error {

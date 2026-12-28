@@ -7,16 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	bitwardenconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/config"
-	bitwardenpackages "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/packages"
-	bitwardensecrets "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/secrets"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
-	"github.com/lotekrelay/icebath/v2/internal/slash"
-	"github.com/lotekrelay/icebath/v2/internal/tools"
-	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	bitwardenconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/bitwarden/config"
+	bitwardenpackages "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/bitwarden/packages"
+	bitwardensecrets "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/bitwarden/secrets"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsserver "github.com/lotekrelay/icebath-server/v2/internal/secrets/server"
+	"github.com/lotekrelay/icebath-server/v2/internal/slash"
+	"github.com/lotekrelay/icebath-server/v2/internal/tools"
+	vaultconfig "github.com/lotekrelay/icebath-server/v2/internal/vault/config"
 )
 
 // compose builds /bitwarden over a settings folder of its own, with a PATH that holds no bws and no access token saved.

@@ -12,10 +12,10 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/lotekrelay/icebath/v2/internal/contexts"
-	contextsconfig "github.com/lotekrelay/icebath/v2/internal/contexts/config"
-	"github.com/lotekrelay/icebath/v2/internal/provider"
-	sessionsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/sessions/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/contexts"
+	contextsconfig "github.com/lotekrelay/icebath-server/v2/internal/contexts/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/provider"
+	sessionsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/sessions/v1"
 )
 
 // userMessage creates a plain user message with row ID id (0 if unstored) and uid.

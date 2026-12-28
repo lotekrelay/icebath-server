@@ -13,13 +13,13 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
-	"github.com/lotekrelay/icebath/v2/internal/packages"
-	bitwardenconfig "github.com/lotekrelay/icebath/v2/internal/plugins/defaults/secrets/bitwarden/config"
-	"github.com/lotekrelay/icebath/v2/internal/secrets"
-	secretsserver "github.com/lotekrelay/icebath/v2/internal/secrets/server"
-	vaultconfig "github.com/lotekrelay/icebath/v2/internal/vault/config"
-	secretsv1 "github.com/lotekrelay/icebath/v2/pkg/gen/icebath/secrets/v1"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/packages"
+	bitwardenconfig "github.com/lotekrelay/icebath-server/v2/internal/plugins/defaults/secrets/bitwarden/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/secrets"
+	secretsserver "github.com/lotekrelay/icebath-server/v2/internal/secrets/server"
+	vaultconfig "github.com/lotekrelay/icebath-server/v2/internal/vault/config"
+	secretsv1 "github.com/lotekrelay/icebath-server/v2/pkg/gen/icebath/secrets/v1"
 )
 
 func TestTokenIsNamedAsWritten(t *testing.T) {

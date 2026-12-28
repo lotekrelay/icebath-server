@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // Provenance describes metadata from the container image's provenance marker written at build time.

@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/pkg/fsx"
+	"github.com/lotekrelay/icebath-server/v2/pkg/fsx"
 )
 
 // loginless names the programs /etc/shells lists that give no interactive shell.

@@ -1,7 +1,7 @@
 package heif
 
 import (
-	"github.com/lotekrelay/icebath/v2/internal/heic/hevc"
+	"github.com/lotekrelay/icebath-server/v2/internal/heic/hevc"
 )
 
 const (

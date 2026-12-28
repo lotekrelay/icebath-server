@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lotekrelay/icebath/v2/internal/config"
+	"github.com/lotekrelay/icebath-server/v2/internal/config"
 )
 
 // Verify leave removes feature-excluded settings from config.yaml and variables from .env while preserving other content,

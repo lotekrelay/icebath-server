@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lotekrelay/icebath/v2/pkg/strs"
+	"github.com/lotekrelay/icebath-server/v2/pkg/strs"
 )
 
 // Aliased reports a change to a launcher: a script that starts the icebath server of this settings folder on a profile.

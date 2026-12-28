@@ -117,7 +117,7 @@ release:
     The deb, rpm, apk, and Arch packages are below.
     {{ end }}
 
-    Run `icebath` to start the icebath server. It takes no arguments and listens on `127.0.0.1:7433` unless its `server.address` setting gives another address. Your icebath client connects to it, a Go program through the `github.com/lotekrelay/icebath/v2` package, and any other program through the protos in `proto/icebath`, as the README describes.
+    Run `icebath` to start the icebath server. It takes no arguments and listens on `127.0.0.1:7433` unless its `server.address` setting gives another address. Your icebath client connects to it, a Go program through the `github.com/lotekrelay/icebath-server/v2` package, and any other program through the protos in `proto/icebath`, as the README describes.
   footer: |
     ## Verifying a download
 
@@ -344,7 +344,7 @@ aur_sources:
       export CGO_CXXFLAGS="${CXXFLAGS}"
       export CGO_LDFLAGS="${LDFLAGS}"
       export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
-      go build -tags goolm -o icebath -ldflags="-linkmode=external -X github.com/lotekrelay/icebath/v2/internal/install.built=icebath-build,v${pkgver},{{ .FullCommit }},{{ .CommitDate }}," ./cmd/icebath
+      go build -tags goolm -o icebath -ldflags="-linkmode=external -X github.com/lotekrelay/icebath-server/v2/internal/install.built=icebath-build,v${pkgver},{{ .FullCommit }},{{ .CommitDate }}," ./cmd/icebath
     package: |-
       install -Dm755 ./icebath "${pkgdir}/usr/lib/icebath/icebath"
       printf 'method=pacman\npackage=icebath\nrepository=https://github.com/lotekrelay/icebath\n' | install -Dm644 /dev/stdin "${pkgdir}/usr/lib/icebath/.icebath-install"

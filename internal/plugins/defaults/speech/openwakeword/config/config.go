@@ -1,6 +1,6 @@
 package config
 
-import speechconfig "github.com/lotekrelay/icebath/v2/internal/speech/config"
+import speechconfig "github.com/lotekrelay/icebath-server/v2/internal/speech/config"
 
 const (
 	Name  = "openwakeword"
