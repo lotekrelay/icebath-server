@@ -59,7 +59,7 @@ FROM build-${BINARY_SOURCE} AS binary
 # programs the package manager installs at the image's first start into the volume's store, with no network, each named by its sha256 in
 # /opt/icebath/downloads; and Chromium unpacked as Playwright lays a browser out, its program named in /etc/icebath/chromium-executable-path,
 # the one the browser runs in the image
-FROM --platform=$BUILDPLATFORM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS downloads
+FROM --platform=$BUILDPLATFORM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS downloads
 ARG TARGETARCH
 RUN apt-get -o Acquire::Retries=5 update \
     && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates curl jq unzip \
@@ -115,7 +115,7 @@ EOF
 # What the image holds that is no part of a release: the system's packages, Chromium's policy, the account and the image's settings. A
 # stage of its own, so a release builds it for each platform on a computer of that platform (docker buildx build --target system) and
 # the build of the image takes it from there
-FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS system
+FROM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS system
 # The agent desktop (TigerVNC's Xvnc and the core of Xfce) is built in, as the published image carries it; 0 builds an image without it
 ARG ICEBATH_DESKTOP=1
 ARG DEBIAN_FRONTEND=noninteractive
